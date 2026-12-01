@@ -35,7 +35,7 @@ import { cn } from "@/lib/utils";
  *   최소 높이 min-h-64(256px) · 패딩 p-4 · 본문 --text-base
  *
  * 상태
- *   기본 / focus-visible(도구: ring-3 --color-ring/50 · 편집 영역: 전역 outline) / 비활성
+ *   기본 / focus-visible(도구: ui-focus(불투명 2px outline) · 편집 영역: 전역 outline) / 비활성
  *
  * 키보드·ARIA
  *   편집 영역은 `role="textbox" aria-multiline="true"` 이고 `aria-label` 이 필수다.

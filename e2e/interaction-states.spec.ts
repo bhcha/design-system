@@ -1,0 +1,241 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+/**
+ * /design#interaction-states — Button loading · FormField 연결을 실제 조작으로 검사한다.
+ * 처리 중 버튼은 aria-disabled 라 Playwright 의 click 은 기다리기만 한다.
+ * 중복 실행 검사는 그래서 실제 마우스 좌표 클릭(page.mouse)과 키보드로 보낸다.
+ */
+
+function section(page: Page) {
+  return page.locator('section[aria-labelledby="interaction-states"]');
+}
+
+function specimen(page: Page, name: string, state: string) {
+  return section(page).locator(
+    `[data-specimen="${name}"][data-specimen-state="${state}"]`,
+  );
+}
+
+async function size(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("요소가 화면에 그려지지 않았다");
+  return { width: box.width, height: box.height };
+}
+
+async function mouseClickCenter(page: Page, locator: Locator, clickCount = 1) {
+  // focus() 는 긴 카탈로그의 요소를 화면 안으로 스크롤한다고 보장하지 않는다.
+  await locator.scrollIntoViewIfNeeded();
+  await expect(locator).toBeInViewport();
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("요소가 화면에 그려지지 않았다");
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { clickCount });
+}
+
+/** aria-describedby 가 가리키는 요소들의 글자. 없는 id 는 null 로 드러난다. */
+async function describedTexts(locator: Locator) {
+  return locator.evaluate((node) =>
+    (node.getAttribute("aria-describedby") ?? "")
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((id) => document.getElementById(id)?.textContent?.trim() ?? null),
+  );
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/design", { waitUntil: "networkidle" });
+  await section(page).scrollIntoViewIfNeeded();
+});
+
+test("loading 은 진짜 disabled 와 구별되고 크기·포커스를 지킨다", async ({ page }) => {
+  const states = specimen(page, "button.tsx", "loading · 기본 / 비활성 / 처음부터 처리 중");
+  const idle = states.locator("button:not([data-loading]):not([disabled])").first();
+  const disabled = states.locator("button[disabled]");
+  const loading = states.locator("button[data-loading]").first();
+
+  await expect(disabled).toBeDisabled();
+  await expect(disabled).not.toHaveAttribute("aria-busy", /.*/);
+
+  // 처음부터 처리 중 — 네이티브 disabled 가 아니라 aria-disabled + aria-busy.
+  await expect(loading).not.toHaveAttribute("disabled", /.*/);
+  await expect(loading).toHaveAttribute("aria-busy", "true");
+  await expect(loading).toHaveAttribute("aria-disabled", "true");
+  await expect(loading).toHaveAccessibleName("저장");
+  await expect(loading).toHaveAccessibleDescription("처리 중");
+  await expect(loading.locator('[data-slot="button-spinner"]')).toBeVisible();
+  await expect(loading.locator('[data-slot="button-label"]')).toHaveCSS("opacity", "0");
+
+  // 같은 라벨 · 같은 variant 라면 처리 중이어도 폭과 높이가 같다.
+  expect(await size(loading)).toEqual(await size(idle));
+  // 처리 중 버튼은 색을 바꾸지 않는다(비활성 토큰을 쓰지 않는다).
+  const idleBg = await idle.evaluate((node) => getComputedStyle(node).backgroundColor);
+  await expect(loading).toHaveCSS("background-color", idleBg);
+
+  // Tab 순서: 기본 → (비활성은 건너뜀) → 처리 중 버튼에 포커스가 들어간다.
+  await idle.focus();
+  await page.keyboard.press("Tab");
+  await expect(loading).toBeFocused();
+});
+
+test("움직임 줄이기에서는 스피너 대신 상태 문구가 보이고 크기는 같다", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const states = specimen(page, "button.tsx", "loading · 기본 / 비활성 / 처음부터 처리 중");
+  const idle = states.locator("button:not([data-loading]):not([disabled])").first();
+  const loading = states.locator("button[data-loading]").first();
+
+  await expect(loading.locator('[data-slot="button-spinner"]')).toBeHidden();
+  await expect(loading.locator('[data-slot="button-loading"]')).toHaveText("처리 중");
+  await expect(loading.locator('[data-slot="button-loading"]').getByText("처리 중", { exact: true })).toBeVisible();
+  expect(await size(loading)).toEqual(await size(idle));
+});
+
+test("비동기 실패 후 재시도 — 처리 중 클릭·Enter·Space 가 중복 실행되지 않는다", async ({ page }) => {
+  // 검증 속도에 따라 예제의 1.2초 처리가 끝나지 않도록 작업 시간만 직접 진행한다.
+  await page.clock.install({ time: new Date("2026-11-11T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-11-11T00:00:01Z"));
+  const retry = specimen(page, "button.tsx", "비동기 실패 후 재시도");
+  const button = retry.getByRole("button", { name: /동기화/ });
+  const runs = retry.getByText(/^실행 횟수 \d+$/);
+  const status = retry.locator("p[role=status]");
+  const before = await size(button);
+
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(button).toHaveAttribute("aria-busy", "true");
+  await expect(button).toBeFocused();
+  await expect(button).toHaveAccessibleName("동기화");
+  await expect(button).toHaveAccessibleDescription("처리 중");
+  await expect(status).toHaveText("동기화 중입니다.");
+  expect(await size(button)).toEqual(before);
+
+  // 처리 중 — 키보드 · 실제 마우스 클릭 · 더블 클릭이 모두 무시된다.
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Space");
+  await mouseClickCenter(page, button);
+  await mouseClickCenter(page, button, 2);
+  await expect(runs).toHaveText("실행 횟수 1");
+  await expect(button).toBeFocused();
+
+  // 실패 — 버튼이 돌아오고 포커스가 남아 있으며 안내가 status 로 나온다.
+  await page.clock.fastForward(1500);
+  await expect(button).not.toHaveAttribute("aria-busy", /.*/, { timeout: 5_000 });
+  await expect(status).toHaveText("동기화하지 못했습니다. 다시 시도하세요.");
+  await expect(button).toBeFocused();
+  await expect(button).toHaveAccessibleName("다시 동기화");
+  await expect(runs).toHaveText("실행 횟수 1");
+
+  // 재시도 — 더블 클릭해도 한 번만 실행되고 성공한다.
+  await mouseClickCenter(page, button, 2);
+  await expect(button).toHaveAttribute("aria-busy", "true");
+  await expect(runs).toHaveText("실행 횟수 2");
+  await page.clock.fastForward(1500);
+  await expect(button).not.toHaveAttribute("aria-busy", /.*/, { timeout: 5_000 });
+  await expect(status).toHaveText("동기화했습니다.");
+  await expect(runs).toHaveText("실행 횟수 2");
+});
+
+test("네이티브 폼 제출 — pending 중 암시적 제출과 클릭이 막힌다", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-11-11T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-11-11T00:00:01Z"));
+  const form = specimen(page, "button.tsx · form", "네이티브 폼 제출 · useFormStatus");
+  const input = form.getByRole("textbox", { name: /작업 제목/ });
+  const submit = form.getByRole("button", { name: /제출/ });
+  const count = form.getByText(/^제출 횟수 \d+$/);
+  const before = await size(submit);
+
+  await input.focus();
+  await page.keyboard.press("Enter");
+  await expect(submit).toHaveAttribute("aria-busy", "true");
+  await expect(submit).toHaveAccessibleName("제출");
+  await expect(submit).toHaveAccessibleDescription("제출 중");
+  await expect(form.locator("p[role=status]")).toHaveText("제출 중입니다.");
+  expect(await size(submit)).toEqual(before);
+
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await mouseClickCenter(page, submit);
+  await expect(input).toBeFocused();
+
+  // React 폼 Action의 일반 상태 갱신은 처리 완료와 함께 반영될 수 있다.
+  // 중복 입력의 최종 실행 횟수를 완료 뒤 검사한다.
+  await page.clock.fastForward(1500);
+  await expect(submit).not.toHaveAttribute("aria-busy", /.*/, { timeout: 5_000 });
+  await expect(form.locator("p[role=status]")).toHaveText('"릴리스 노트 정리" 을 제출했습니다.');
+  await expect(count).toHaveText("제출 횟수 1");
+
+  // 끝난 뒤에는 다시 제출된다 — 막힘이 남지 않는다.
+  await submit.click();
+  await expect(submit).toHaveAttribute("aria-busy", "true");
+  await page.clock.fastForward(1500);
+  await expect(count).toHaveText("제출 횟수 2");
+});
+
+test("FormField — 도움말·오류·기존 id·비활성 이유가 컨트롤 설명으로 이어진다", async ({ page }) => {
+  const fields = specimen(page, "form-field.tsx", "도움말 / 오류 / 기존 id / 비활성 이유");
+
+  const repo = fields.getByRole("textbox", { name: /저장소 이름/ });
+  await expect(repo).toHaveAccessibleDescription("소문자와 하이픈만 씁니다.");
+  expect(await describedTexts(repo)).toEqual(["소문자와 하이픈만 씁니다."]);
+  await expect(repo).not.toHaveAttribute("aria-invalid", /.*/);
+
+  const url = fields.getByRole("textbox", { name: /배포 주소/ });
+  await expect(url).toHaveAttribute("aria-invalid", "true");
+  expect(await describedTexts(url)).toEqual(["https:// 로 시작해야 합니다."]);
+  // 오류가 있으면 도움말은 없고 오류 문구는 alert 하나로만 알린다.
+  const alert = fields.getByRole("alert");
+  await expect(alert).toHaveText("https:// 로 시작해야 합니다.");
+  await expect(alert).not.toHaveAttribute("aria-live", /.*/);
+
+  const ref = fields.getByRole("textbox", { name: /참조 코드/ });
+  await expect(ref).toHaveAttribute("id", "interaction-ref-code");
+  await expect(ref).toHaveAttribute("aria-describedby", /^interaction-ref-note \S+$/);
+  expect(await describedTexts(ref)).toEqual([
+    "호출자가 붙인 설명 — 그대로 남는다.",
+    "세 글자 대문자입니다.",
+  ]);
+  await expect(fields.locator('label[for="interaction-ref-code"]')).toHaveCount(1);
+
+  const channel = fields.getByRole("combobox", { name: /배포 채널/ });
+  await expect(channel).toBeDisabled();
+  await expect(channel).toHaveAccessibleDescription("관리자만 배포 채널을 바꿀 수 있습니다.");
+  await expect(fields.getByText("관리자만 배포 채널을 바꿀 수 있습니다.")).toBeVisible();
+
+  const reviewer = fields.getByRole("textbox", { name: /검토자/ });
+  await expect(reviewer).toHaveAccessibleDescription("함수 children 으로 연결 속성을 직접 펼친다.");
+
+  // 비활성 컨트롤은 Tab 정지점이 되지 않는다.
+  await ref.focus();
+  await page.keyboard.press("Tab");
+  await expect(reviewer).toBeFocused();
+
+  // 자동 id 는 표본 안에서 겹치지 않고, 라벨이 실제 컨트롤을 가리킨다.
+  const ids = await fields
+    .locator("input, select, textarea")
+    .evaluateAll((nodes) => nodes.map((node) => node.id));
+  expect(ids.every(Boolean)).toBe(true);
+  expect(new Set(ids).size).toBe(ids.length);
+  for (const id of ids) {
+    await expect(page.locator(`[id="${id}"]`)).toHaveCount(1);
+    await expect(fields.locator(`label[for="${id}"]`)).toHaveCount(1);
+  }
+});
+
+test("FormField 오류 복구 — 오류가 생기고 고쳐지면 설명과 aria-invalid 가 따라온다", async ({ page }) => {
+  const recovery = specimen(page, "form-field.tsx", "오류 복구");
+  const email = recovery.getByRole("textbox", { name: /알림 이메일/ });
+  const check = recovery.getByRole("button", { name: "주소 확인" });
+
+  await expect(email).toHaveAccessibleDescription("결과를 받을 주소입니다.");
+  await expect(email).not.toHaveAttribute("aria-invalid", /.*/);
+
+  await email.fill("design-team");
+  await check.click();
+  await expect(recovery.getByRole("alert")).toHaveText("이메일 주소에 @ 가 없습니다.");
+  await expect(email).toHaveAttribute("aria-invalid", "true");
+  await expect(email).toHaveAccessibleDescription("이메일 주소에 @ 가 없습니다.");
+
+  await email.fill("design@example.com");
+  await check.click();
+  await expect(recovery.getByRole("alert")).toHaveCount(0);
+  await expect(email).not.toHaveAttribute("aria-invalid", /.*/);
+  await expect(email).toHaveAccessibleDescription("결과를 받을 주소입니다.");
+});

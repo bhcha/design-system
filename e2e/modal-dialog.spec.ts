@@ -21,14 +21,16 @@ async function expectUnclippedFocusRing(control: Locator) {
     }
     return {
       focusVisible: node.matches(":focus-visible"),
-      shadow: style.boxShadow,
+      outlineWidth: style.outlineWidth,
+      outlineOffset: style.outlineOffset,
       clearances,
     };
   });
   expect(geometry.focusVisible).toBe(true);
-  expect(geometry.shadow).toContain("0px 0px 0px 2px");
+  expect(geometry.outlineWidth).toBe("2px");
+  expect(geometry.outlineOffset).toBe("2px");
   expect(geometry.clearances.length).toBeGreaterThan(0);
-  for (const clearance of geometry.clearances) expect(clearance).toBeGreaterThanOrEqual(2);
+  for (const clearance of geometry.clearances) expect(clearance).toBeGreaterThanOrEqual(4);
 }
 
 for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
@@ -36,7 +38,11 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     test(`${viewport.width} — ${length} full-width 컨트롤의 포커스 링이 잘리지 않는다 (#6)`, async ({ page }) => {
       await page.setViewportSize(viewport);
       await page.goto("/design", { waitUntil: "networkidle" });
+      await page.evaluate(() => document.fonts.ready);
       const trigger = page.getByRole("button", { name: `${length} 폼 열기`, exact: true });
+      // 긴 카탈로그의 스크롤을 끝낸 뒤 보이는 트리거에 실제 포인터 입력을 보낸다.
+      await trigger.scrollIntoViewIfNeeded();
+      await expect(trigger).toBeInViewport();
       await trigger.click();
       const dialog = page.getByRole("dialog", { name: `${length} 폼`, exact: true });
       const select = dialog.getByRole("combobox", { name: "테이블" });

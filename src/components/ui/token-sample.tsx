@@ -42,6 +42,7 @@ const COLOR = {
   border: "bg-border",
   input: "bg-input",
   ring: "bg-ring",
+  overlay: "bg-overlay",
   sidebar: "bg-sidebar",
   "sidebar-foreground": "bg-sidebar-foreground",
   "sidebar-primary": "bg-sidebar-primary",
@@ -120,6 +121,9 @@ export function SpaceSample({ step }: { step: keyof typeof SPACE }) {
 }
 
 const RADIUS = {
+  inner: "rounded-inner",
+  control: "rounded-control",
+  container: "rounded-container",
   none: "rounded-none",
   sm: "rounded-sm",
   md: "rounded-md",

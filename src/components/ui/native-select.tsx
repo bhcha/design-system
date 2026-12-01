@@ -3,28 +3,23 @@ import { cn } from "@/lib/utils"
 import { ChevronDownIcon } from "lucide-react"
 
 /**
- * shadcn/ui native-select (base-nova, Base UI) — Ollama 테마. shadcn CLI 로 설치한 원본이다.
+ * NativeSelect — 네이티브 선택 컨트롤
  *
  * 해부도
- *   네이티브 select + ▾ 표시자
- *
+ *   select + aria-hidden인 ▾ 표시자. className은 바깥 상자에 적용한다.
  * 토큰
- *   {component.text-input} 과 같은 pill — h-10 rounded-full py-2 pl-4 pr-10 · size=sm h-8 py-1(줄 높이를 담는다 — 이슈 #11)
- *   포커스도 border-input 유지 + ring-2 ring-ring (design.md 적용 차이 7)
- *
+ *   Input과 같은 rounded-control · h-control / sm / lg · ui-focus
  * 상태
  *   기본 / focus / invalid / disabled
- *
  * 키보드·ARIA
- *   네이티브 select — 모바일·스크린 리더 동작을 그대로 쓴다. 표시자는 aria-hidden
- *
+ *   네이티브 select의 키보드·모바일·폼 제출 동작과 label/description을 보존한다.
  * 수용 기준
- *   - 표시자가 보여 TextInput 과 구별된다
- *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
+ *   기본 36px · sm 32px · lg 40px. 터치 최소 44px와 입력 글자 16px.
+ *   포커스에도 border-input을 유지하고 오류는 border-destructive로 표현한다.
  */
 
 type NativeSelectProps = Omit<React.ComponentProps<"select">, "size"> & {
-  size?: "sm" | "default"
+  size?: "sm" | "default" | "lg"
 }
 
 function NativeSelect({
@@ -44,10 +39,10 @@ function NativeSelect({
       <select
         data-slot="native-select"
         data-size={size}
-        className="h-10 w-full min-w-0 appearance-none rounded-full border border-input bg-background py-2 pr-10 pl-4 text-base transition-colors outline-none select-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-[size=sm]:h-8 data-[size=sm]:py-1 data-[size=sm]:pl-3 data-[size=sm]:text-sm dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40"
+        className={cn("ui-control ui-text-entry h-control w-full min-w-0 appearance-none rounded-control border border-input bg-background py-1 pr-10 pl-4 transition-colors duration-fast ui-focus select-none selection:bg-primary selection:text-primary-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed aria-invalid:border-destructive data-[size=lg]:h-control-lg data-[size=sm]:h-control-sm data-[size=sm]:py-1 data-[size=sm]:pl-3 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50", size === "sm" ? "text-sm" : "text-base")}
         {...props}
       />
-      <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground select-none" aria-hidden="true" data-slot="native-select-icon" />
+      <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-4 size-control-icon -translate-y-1/2 text-muted-foreground select-none" aria-hidden="true" data-slot="native-select-icon" />
     </div>
   )
 }

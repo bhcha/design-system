@@ -8,7 +8,7 @@
  *
  * 토큰
  *   트랙 h-1 rounded-full bg-border(hairline) · 채움 bg-primary
- *   썸 size-4 rounded-full bg-background border-primary · 포커스 ring-2 ring-ring · 그림자 없음
+ *   썸 size-4 rounded-full bg-background border-primary · 포커스 ui-group-focus · 그림자 없음
  *
  * 상태
  *   기본 / 드래그 / focus-visible / disabled(채움 bg-mute · 썸 테두리 mute — opacity 아님)
@@ -68,7 +68,7 @@ function Slider({
             key={index}
             index={index}
             getAriaLabel={getAriaLabel}
-            className="relative block size-4 shrink-0 rounded-full border border-primary bg-background transition-colors select-none after:absolute after:-inset-2 has-focus-visible:ring-2 has-focus-visible:ring-ring data-disabled:pointer-events-none data-disabled:border-mute"
+            className="relative block size-4 shrink-0 rounded-full border border-primary bg-background transition-colors select-none after:absolute after:-inset-2 ui-group-focus data-disabled:pointer-events-none data-disabled:border-mute"
           />
         ))}
       </SliderPrimitive.Control>

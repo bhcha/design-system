@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
  *   padding 12px 20px(py-3 px-5) · 최소 높이 48px(min-h-12) · 곡률 --radius-full
  *   프롬프트 기호 `$` --color-charcoal
  *   복사 버튼 32px 원형(Button ghost icon-sm) · 아이콘 --color-charcoal → hover --color-foreground +
- *   --color-accent 면 · 포커스 ring-3 --color-ring/50 (Button)
+ *   --color-accent 면 · 포커스 ui-focus(불투명 2px outline) (Button)
  *
  * 상태
  *   기본 / 복사 버튼 hover / focus-visible(ring) / 복사됨(라벨 "복사됨", 2초)

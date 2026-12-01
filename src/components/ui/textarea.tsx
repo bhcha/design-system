@@ -2,24 +2,19 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 /**
- * shadcn/ui textarea (base-nova, Base UI) — Ollama 테마. shadcn CLI 로 설치한 원본이다.
+ * Textarea — 여러 줄 입력
  *
  * 해부도
- *   여러 줄 입력
- *
+ *   네이티브 textarea
  * 토큰
- *   bg-background · 1px border-input · rounded-lg(적용 차이 6) · px-4 py-2 · text-base
- *   포커스도 border-input 유지 + ring-2 ring-ring (design.md 적용 차이 7)
- *
+ *   bg-background · border-input · rounded-control · px-4 py-2 · ui-focus
  * 상태
- *   기본 / focus / aria-invalid / disabled
- *
+ *   기본 / focus / aria-invalid / disabled / readOnly
  * 키보드·ARIA
- *   네이티브 textarea. 붙여넣기를 막지 않는다.
- *
+ *   네이티브 textarea의 label/description과 붙여넣기 동작을 보존한다.
  * 수용 기준
- *   - pill 이 아니라 12px 곡률
- *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
+ *   입력 계열 공통 8px 곡률. 오류 테두리와 2px 포커스를 함께 식별한다.
+ *   터치 입력 글자는 16px 이상이며 사용자가 크기를 조절할 수 있다.
  */
 
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
@@ -27,7 +22,7 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
     <textarea
       data-slot="textarea"
       className={cn(
-        "flex min-h-16 w-full rounded-lg border border-input bg-background px-4 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-muted disabled:text-mute aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
+        "ui-control ui-text-entry flex min-h-16 w-full rounded-control border border-input bg-background px-4 py-2 text-base transition-colors duration-fast ui-focus placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:bg-muted disabled:text-mute aria-invalid:border-destructive dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50",
         className
       )}
       {...props}

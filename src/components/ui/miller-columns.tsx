@@ -110,7 +110,7 @@ export function millerItemClass(selected: boolean): string {
   return cn(
     // Item(size="xs") 의 겉 — 곡률 · 전환 · focus-visible ring 을 같은 값으로 맞춘다.
     // border-0 이 Item 의 1px 투명 테두리를 지워 기본 렌더러(<Item>)와 링크가 같은 크기다.
-    "flex w-full items-start gap-2 rounded-lg border-0 border-l-2 px-2 py-2 transition-colors duration-100 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring",
+    "flex w-full items-start gap-2 rounded-lg border-0 border-l-2 px-2 py-2 transition-colors duration-fast outline-none select-none focus-visible:ring-2 focus-visible:ring-ring",
     selected
       ? "border-l-primary bg-selected"
       : "border-l-border hover:bg-accent",

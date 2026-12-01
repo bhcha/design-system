@@ -52,7 +52,7 @@ describe("토큰 정본", () => {
       expect(Number.parseFloat(size ?? "0")).toBeGreaterThanOrEqual(12);
     }
     // 모바일(768px 미만)에서는 적용하지 않는다.
-    expect(globals.lastIndexOf("@media (min-width: 768px)", start)).toBeGreaterThan(-1);
+    expect(globals.lastIndexOf("@media (min-width: 768px) and (pointer: fine)", start)).toBeGreaterThan(-1);
   });
 
   it("spacing 이 4px 그리드에 결박돼 있다", () => {
@@ -90,13 +90,19 @@ describe("토큰 정본", () => {
     }
   });
 
-  it("그림자 토큰이 하나도 없다", () => {
-    // design.md 가 허용하는 유일한 그림자(제품 이미지)마저 사용처가 0 이라 지웠다.
-    // 층위는 표면 색 + 1px 테두리로만 만든다. 선언만 남은 그림자는 카드·패널로
-    // 새는 경로가 된다.
-    const shadows = [...globals.matchAll(/^\s*(--shadow-[a-z-]+):/gm)].map(
-      ([, name]) => name,
-    );
-    expect(shadows).toEqual([]);
+  it("떠 있는 면만 전용 그림자 토큰을 갖는다", () => {
+    const shadows = [...globals.matchAll(/^\s*(--shadow-[a-z-]+):/gm)].map(([, name]) => name);
+    expect(shadows).toEqual(["--shadow-popover", "--shadow-dialog"]);
+    const card = readFileSync(join(process.cwd(), "src/components/ui/card.tsx"), "utf8");
+    expect(card).not.toMatch(/shadow-(popover|dialog)/);
+  });
+
+  it("컨트롤·컨테이너 곡률과 크기가 간격 배율에 의존하지 않는다", () => {
+    expect(tokenValue("--radius-control")).toBe("8px");
+    expect(tokenValue("--radius-container")).toBe("12px");
+    expect(tokenValue("--radius-inner")).toBe("4px");
+    for (const [name, value] of Object.entries({xs: 24, sm: 32, default: 36, lg: 40, touch: 44, icon: 16})) {
+      expect(tokenValue(`--control-${name}`)).toBe(`${value}px`);
+    }
   });
 });

@@ -7,7 +7,7 @@
  *   InputOTP(숨은 input) ─ Group(pill 묶음) ─ Slot × n · Separator(–)
  *
  * 토큰
- *   슬롯 size-10 · 1px border-input · bg-background · text-base · 묶음 양 끝 rounded-full
+ *   슬롯 size-control-lg · 1px border-input · bg-background · text-base · 묶음 양 끝 rounded-control
  *   활성 슬롯 border-foreground + ring-2 ring-ring
  *
  * 상태
@@ -53,7 +53,7 @@ function InputOTPGroup({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="input-otp-group"
       className={cn(
-        "flex items-center rounded-full has-aria-invalid:border-destructive has-aria-invalid:ring-3 has-aria-invalid:ring-destructive/20 dark:has-aria-invalid:ring-destructive/40",
+        "flex items-center rounded-control has-aria-invalid:border-destructive",
         className
       )}
       {...props}
@@ -76,7 +76,7 @@ function InputOTPSlot({
       data-slot="input-otp-slot"
       data-active={isActive}
       className={cn(
-        "relative flex size-10 items-center justify-center border-y border-r border-input bg-background text-base transition-all outline-none first:rounded-l-full first:border-l last:rounded-r-full aria-invalid:border-destructive data-[active=true]:z-10 data-[active=true]:border-foreground data-[active=true]:ring-2 data-[active=true]:ring-ring data-[active=true]:aria-invalid:border-destructive data-[active=true]:aria-invalid:ring-destructive/20 dark:bg-input/30 dark:data-[active=true]:aria-invalid:ring-destructive/40",
+        "ui-control ui-active-focus relative flex size-control-lg items-center justify-center border-y border-r border-input bg-background text-base transition-colors duration-fast first:rounded-l-control first:border-l last:rounded-r-control aria-invalid:border-destructive data-[active=true]:z-10 data-[active=true]:aria-invalid:border-destructive dark:bg-input/30",
         className
       )}
       {...props}

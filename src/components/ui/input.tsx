@@ -3,24 +3,19 @@ import { Input as InputPrimitive } from "@base-ui/react/input"
 import { cn } from "@/lib/utils"
 
 /**
- * shadcn/ui input (base-nova, Base UI) — Ollama 테마. shadcn CLI 로 설치한 원본이다.
+ * Input — 한 줄 입력 (design.md 적용 차이 11–15)
  *
  * 해부도
- *   한 줄 입력 pill
- *
+ *   Base UI Input이 네이티브 input을 렌더한다.
  * 토큰
- *   {component.text-input} — bg-background · 1px border-input · rounded-full · h-10 px-4 · text-base.
- *   포커스도 border-input 유지 + ring-2 ring-ring (design.md 적용 차이 7)
- *
+ *   bg-background · border-input · rounded-control · h-control · ui-focus
  * 상태
- *   기본 / focus / aria-invalid / disabled(bg-muted text-mute)
- *
+ *   기본 / focus / aria-invalid / disabled / readOnly
  * 키보드·ARIA
- *   Base UI Input. 접근 가능한 이름은 Label/FormField 가 만든다.
- *
+ *   네이티브 폼 제출·label·description 연결 보존. 붙여넣기를 막지 않는다.
  * 수용 기준
- *   - 높이 40px · 곡률 9999px · 16px
- *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
+ *   기본 36px, compact 범위 32px. 터치 최소 44px와 입력 글자 16px.
+ *   오류는 border-destructive, 포커스는 불투명 2px outline 한 겹.
  */
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
@@ -29,7 +24,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
       type={type}
       data-slot="input"
       className={cn(
-        "h-10 w-full min-w-0 rounded-full border border-input bg-background px-4 py-2 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-mute aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
+        "ui-control ui-text-entry h-control w-full min-w-0 rounded-control border border-input bg-background px-4 py-1 text-base transition-colors duration-fast ui-focus file:inline-flex file:h-control-xs file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-mute aria-invalid:border-destructive dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50",
         className
       )}
       {...props}

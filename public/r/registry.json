@@ -248,9 +248,6 @@
       "type": "registry:ui",
       "title": "button-link",
       "description": "ButtonLink — 버튼처럼 보이는 **이동** (shadcn Button + next/link)",
-      "dependencies": [
-        "class-variance-authority@^0.7.1"
-      ],
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
@@ -269,12 +266,17 @@
       "description": "shadcn/ui Button (base-nova) — Ollama 테마 적용본",
       "dependencies": [
         "@base-ui/react@^1.9.0",
-        "class-variance-authority@^0.7.1"
+        "class-variance-authority@^0.7.1",
+        "lucide-react@^1.57.0"
       ],
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
       "files": [
+        {
+          "path": "src/components/ui/button-variants.ts",
+          "type": "registry:ui"
+        },
         {
           "path": "src/components/ui/button.tsx",
           "type": "registry:ui"
@@ -912,7 +914,7 @@
       "name": "form-field",
       "type": "registry:ui",
       "title": "form-field",
-      "description": "FormField — 라벨·도움말·오류를 한 번에 받는 폼 행 (shadcn Field 조립)",
+      "description": "FormField — 라벨·도움말·오류·비활성 이유를 한 번에 받는 폼 행 (shadcn Field 조립)",
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/field.json"
       ],
@@ -1062,7 +1064,7 @@
       "name": "input-group",
       "type": "registry:ui",
       "title": "input-group",
-      "description": "shadcn/ui input-group (base-nova, Base UI) — Ollama 테마. shadcn CLI 로 설치한 원본이다.",
+      "description": "InputGroup — 입력과 보조 동작의 공통 외곽",
       "dependencies": [
         "class-variance-authority@^0.7.1"
       ],
@@ -1102,7 +1104,7 @@
       "name": "input",
       "type": "registry:ui",
       "title": "input",
-      "description": "shadcn/ui input (base-nova, Base UI) — Ollama 테마. shadcn CLI 로 설치한 원본이다.",
+      "description": "Input — 한 줄 입력 (design.md 적용 차이 11–15)",
       "dependencies": [
         "@base-ui/react@^1.9.0"
       ],
@@ -1277,7 +1279,7 @@
       "name": "native-select",
       "type": "registry:ui",
       "title": "native-select",
-      "description": "shadcn/ui native-select (base-nova, Base UI) — Ollama 테마. shadcn CLI 로 설치한 원본이다.",
+      "description": "NativeSelect — 네이티브 선택 컨트롤",
       "dependencies": [
         "lucide-react@^1.57.0"
       ],
@@ -1611,7 +1613,7 @@
       "name": "search-input",
       "type": "registry:ui",
       "title": "search-input",
-      "description": "{component.search-pill} — 스펙 시트",
+      "description": "{component.search-pill} — 검색 입력 (원문 키 보존, 적용 차이 11–13)",
       "dependencies": [
         "lucide-react@^1.57.0"
       ],
@@ -1990,7 +1992,7 @@
       "name": "textarea",
       "type": "registry:ui",
       "title": "textarea",
-      "description": "shadcn/ui textarea (base-nova, Base UI) — Ollama 테마. shadcn CLI 로 설치한 원본이다.",
+      "description": "Textarea — 여러 줄 입력",
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],

@@ -26,7 +26,9 @@ for (const width of [1280, 390]) {
 
       await expect(element).toBeFocused();
       await expect(element).toHaveCSS("border-color", initial[index].border);
-      await expect(element).toHaveCSS("box-shadow", /rgb\(59, 130, 246\) 0px 0px 0px 2px/);
+      await expect(element).toHaveCSS("outline-color", "rgb(59, 130, 246)");
+      await expect(element).toHaveCSS("outline-width", "2px");
+      await expect(element).toHaveCSS("outline-offset", "2px");
       await expect(element).toHaveCSS("width", initial[index].width);
       await expect(element).toHaveCSS("height", initial[index].height);
       await expect(element).toHaveCSS("border-radius", initial[index].radius);
@@ -38,14 +40,14 @@ for (const width of [1280, 390]) {
     await page.keyboard.press("Shift+Tab");
     await expect(controls[0].element).toBeFocused();
     await expect(controls[0].element).toHaveCSS("border-color", initial[0].border);
-    await expect(controls[0].element).toHaveCSS("box-shadow", /rgb\(59, 130, 246\) 0px 0px 0px 2px/);
+    await expect(controls[0].element).toHaveCSS("outline-color", "rgb(59, 130, 246)");
 
     const groupSpecimen = page.locator('[data-specimen="input-group.tsx"]');
     const group = groupSpecimen.locator('[data-slot="input-group"]');
     const groupBorder = await group.evaluate((node) => getComputedStyle(node).borderColor);
     await groupSpecimen.getByRole("textbox", { name: "검색", exact: true }).click();
     await expect(group).toHaveCSS("border-color", groupBorder);
-    await expect(group).toHaveCSS("box-shadow", /rgb\(59, 130, 246\) 0px 0px 0px 2px/);
+    await expect(group).toHaveCSS("outline-color", "rgb(59, 130, 246)");
     await expect(groupSpecimen).toHaveScreenshot(`form-${width}-input-group-focus.png`);
   });
 }

@@ -1,24 +1,20 @@
 "use client"
 
 /**
- * shadcn/ui input-group (base-nova, Base UI) — Ollama 테마. shadcn CLI 로 설치한 원본이다.
+ * InputGroup — 입력과 보조 동작의 공통 외곽
  *
  * 해부도
- *   [addon][input][addon] 한 덩어리 pill
- *
+ *   [addon][input/textarea][addon]
  * 토큰
- *   h-10 rounded-full border-input bg-background · 검색 pill 은 h-9 bg-muted(search-input)
- *   포커스도 border-input 유지 + ring-2 ring-ring (design.md 적용 차이 7)
- *
+ *   h-control · rounded-control · border-input · bg-background · ui-group-focus
  * 상태
- *   기본 / focus-within / invalid / disabled
- *
+ *   기본 / focus-visible / invalid / disabled
  * 키보드·ARIA
- *   role="group". addon 클릭 시 입력으로 포커스
- *
+ *   role=group. addon 클릭은 입력으로 포커스. 내부 버튼은 독립적인 키보드 동작.
  * 수용 기준
- *   - addon 이 입력과 한 테두리를 공유한다
- *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
+ *   입력 포커스는 외곽의 2px outline 한 겹으로 표시한다.
+ *   오류는 외곽 border-destructive로 표시하고 focus 색을 바꾸지 않는다.
+ *   터치에서는 실제 그룹과 버튼 영역을 넓혀 겹친 클릭 영역을 만들지 않는다.
  */
 
 import * as React from "react"
@@ -35,7 +31,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="input-group"
       role="group"
       className={cn(
-        "group/input-group relative flex h-10 w-full min-w-0 items-center rounded-full border border-input bg-background transition-colors outline-none in-data-[slot=combobox-content]:focus-within:border-inherit in-data-[slot=combobox-content]:focus-within:ring-0 has-disabled:bg-muted has-disabled:text-mute has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-ring has-[[data-slot][aria-invalid=true]]:border-destructive has-[[data-slot][aria-invalid=true]]:ring-3 has-[[data-slot][aria-invalid=true]]:ring-destructive/20 has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto dark:bg-input/30 dark:has-disabled:bg-input/80 dark:has-[[data-slot][aria-invalid=true]]:ring-destructive/40 has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pr-1.5 has-[>[data-align=inline-start]]:[&>input]:pl-1.5",
+        "group/input-group relative flex ui-control ui-group-focus h-control pointer-coarse:h-auto w-full min-w-0 items-center rounded-control border border-input bg-background transition-colors duration-fast has-disabled:bg-muted has-disabled:text-mute has-[[data-slot][aria-invalid=true]]:border-destructive has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto dark:bg-input/30 dark:has-disabled:bg-input/80 has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pr-1.5 has-[>[data-align=inline-start]]:[&>input]:pl-1.5",
         className
       )}
       {...props}
@@ -44,7 +40,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 const inputGroupAddonVariants = cva(
-  "flex h-auto cursor-text items-center justify-center gap-2 py-1.5 text-sm font-medium text-muted-foreground select-none group-data-[disabled=true]/input-group:opacity-50 [&>kbd]:rounded-[calc(var(--radius)-5px)] [&>svg:not([class*='size-'])]:size-4",
+  "flex h-auto cursor-text items-center justify-center gap-2 py-1.5 pointer-coarse:py-0 text-sm font-medium text-muted-foreground select-none group-data-[disabled=true]/input-group:opacity-50 [&>kbd]:rounded-inner [&>svg:not([class*='size-'])]:size-control-icon",
   {
     variants: {
       align: {
@@ -91,11 +87,11 @@ const inputGroupButtonVariants = cva(
   {
     variants: {
       size: {
-        xs: "h-6 gap-1 rounded-[calc(var(--radius)-3px)] px-1.5 [&>svg:not([class*='size-'])]:size-3.5",
+        xs: "h-control-xs gap-1 rounded-inner px-1.5 [&>svg:not([class*='size-'])]:size-control-icon-sm",
         sm: "",
         "icon-xs":
-          "size-6 rounded-[calc(var(--radius)-3px)] p-0 has-[>svg]:p-0",
-        "icon-sm": "size-8 p-0 has-[>svg]:p-0",
+          "size-control-xs rounded-inner p-0 has-[>svg]:p-0",
+        "icon-sm": "size-control-sm p-0 has-[>svg]:p-0",
       },
     },
     defaultVariants: {
@@ -129,7 +125,7 @@ function InputGroupText({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       className={cn(
-        "flex items-center gap-2 text-sm text-muted-foreground [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
+        "flex items-center gap-2 text-sm text-muted-foreground [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-control-icon",
         className
       )}
       {...props}
@@ -145,7 +141,7 @@ function InputGroupInput({
     <Input
       data-slot="input-group-control"
       className={cn(
-        "flex-1 rounded-none border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 disabled:bg-transparent aria-invalid:ring-0 dark:bg-transparent dark:disabled:bg-transparent",
+        "h-full flex-1 rounded-none border-0 bg-transparent shadow-none disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent",
         className
       )}
       {...props}
@@ -161,7 +157,7 @@ function InputGroupTextarea({
     <Textarea
       data-slot="input-group-control"
       className={cn(
-        "flex-1 resize-none rounded-none border-0 bg-transparent py-2 shadow-none ring-0 focus-visible:ring-0 disabled:bg-transparent aria-invalid:ring-0 dark:bg-transparent dark:disabled:bg-transparent",
+        "flex-1 resize-none rounded-none border-0 bg-transparent py-2 shadow-none disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent",
         className
       )}
       {...props}

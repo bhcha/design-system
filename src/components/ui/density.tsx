@@ -17,7 +17,8 @@ import * as React from "react"
  * 토큰
  *   compact — --spacing 3.2px(0.8배) · 글자는 타입 스케일 한 단계 아래, 최소 12px(text-xs)
  *   default — 4px · 기본 스케일. compact 범위 안에서 기본으로 되돌릴 때.
- *   768px 미만(모바일)에서는 compact 도 기본값이다.
+ *   768px 미만 또는 coarse pointer에서는 compact도 기본값이다.
+ *   간격 0.8배와 별도로 기본 컨트롤 높이만 36→32px, 명시적 크기와 아이콘은 고정한다.
  *
  * 상태
  *   default / compact. 범위 밖 포털은 값이 없어 부모(html·body)를 따른다.

@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
  *   행 배경 --color-muted · hover --color-accent · 곡률 --radius-full · 패딩 px-2 py-1.5
  *   선택 행 --color-selected
  *   체크박스 — primitive: 테두리 --color-input · 체크 시 --color-primary 면 + --color-primary-foreground ✓
- *   포커스 — primitive: ring-3 --color-ring/50
+ *   포커스 — primitive: ui-focus(불투명 2px outline)
  *   보조 --text-xs + --color-charcoal · 비활성 글자 --color-mute
  *
  * 상태

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
 
 /**
@@ -22,12 +23,12 @@ import { cn } from "@/lib/utils";
  *   배경      --color-hairline-strong 을 64% 알파로 (design.md 원문 지정) · hover 불투명
  *   곡률      --radius-full (Button)
  *   아이콘색  --color-foreground
- *   포커스    ring-3 --color-ring/50 (Button)
+ *   포커스    불투명 2px outline + 2px offset (Button)
  *   비활성    --color-muted 배경 + --color-mute 아이콘 (Button)
  *
  * design.md 와의 관계
  *   design.md 에 아이콘 전용 버튼은 없다(앱 확장). 상호작용 요소는 전부
- *   {rounded.full} 이라는 원문 규칙에 따라 원형이다.
+ *   적용 차이 11에 따라 원형을 유지한다.
  *
  * 상태
  *   기본 / hover / active(scale 0.95) / focus-visible / disabled
@@ -61,7 +62,7 @@ export type IconButtonProps = Omit<
 
 /** 아이콘 버튼의 겉 — 버튼과 링크가 같은 한 벌을 쓴다. */
 const ICON_SKIN =
-  "bg-hairline-strong/64 text-foreground hover:bg-hairline-strong transition-transform duration-100 active:scale-95";
+  "rounded-full bg-hairline-strong/64 text-foreground hover:bg-hairline-strong transition-transform duration-fast active:scale-95";
 
 export function IconButton({
   className,
@@ -75,7 +76,7 @@ export function IconButton({
       type={type}
       variant="secondary"
       size={size === "compact" ? "icon-sm" : "icon-lg"}
-      className={cn(ICON_SKIN, className)}
+      className={cn(ICON_SKIN, size === "default" && "size-control-touch", className)}
       {...props}
     >
       {children}
@@ -111,6 +112,7 @@ export function IconButtonLink({
           size: size === "compact" ? "icon-sm" : "icon-lg",
         }),
         ICON_SKIN,
+        size === "default" && "size-control-touch",
         className,
       )}
       {...props}

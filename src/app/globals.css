@@ -44,13 +44,28 @@
      - 이 파일이 색·크기·곡률의 유일한 출처다. 기본 팔레트(red-500 등)는 비운다.
      - 화면·기능 코드(app/·features/)는 임의값을 쓰지 않는다(lint 가드).
        components/ui 는 shadcn 원본 코드라 내부 임의값을 허용한다.
-     - 그림자 토큰은 없다(design.md: no drop shadows). shadow-* 는 아무것도 그리지 않는다.
+     - 기본 면은 평평하다. 오버레이에만 역할별 그림자를 쓴다(design.md 적용 차이 16).
    =========================================================================== */
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
   --radius: 12px; /* design.md {rounded.lg} */
+  /* 컨트롤은 레이아웃 spacing과 독립적이다 — 적용 차이 11–17. */
+  --control-xs: 24px;
+  --control-sm: 32px;
+  --control-default: 36px;
+  --control-lg: 40px;
+  --control-touch: 44px;
+  --control-icon: 16px;
+  --control-icon-sm: 12px;
+  --control-text-min: 16px;
+  --focus-width: 2px;
+  --focus-offset: 2px;
+  --duration-fast: 125ms;
+  --duration-medium: 300ms;
+  --duration-exit: 125ms;
+  --overlay: color-mix(in srgb, #000000 20%, transparent);
 
   --background: #ffffff; /* colors.canvas */
   --foreground: #000000; /* colors.ink */
@@ -99,6 +114,16 @@
 }
 
 @theme inline {
+  --spacing-control-xs: var(--control-xs);
+  --spacing-control-sm: var(--control-sm);
+  --spacing-control: var(--control-default);
+  --spacing-control-lg: var(--control-lg);
+  --spacing-control-touch: var(--control-touch);
+  --spacing-control-icon: var(--control-icon);
+  --spacing-control-icon-sm: var(--control-icon-sm);
+  --spacing-focus-clearance: calc(var(--focus-width) + var(--focus-offset));
+  --color-overlay: var(--overlay);
+  --default-transition-duration: var(--duration-fast);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -137,7 +162,7 @@
 }
 
 @theme {
-  --color-black: #000000; /* 오버레이(bg-black/10) 전용 */
+  --color-black: #000000; /* 기존 팔레트 호환 */
   --color-white: #ffffff;
 
   /* design.md 고유 색 (shadcn 시맨틱에 대응이 없는 것) */
@@ -211,11 +236,19 @@
   --radius-2xl: 12px;
   --radius-4xl: 9999px;
   --radius-full: 9999px;
+  --radius-control: 8px;
+  --radius-container: 12px;
+  --radius-inner: 4px;
 
-  /* 그림자 — design.md: 없음 */
+  /* 기본 Card는 평평하게 유지. 떠 있는 면만 명시적으로 사용한다. */
   --shadow-*: initial;
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;
+  --shadow-popover: 0 2px 4px rgb(0 0 0 / 5%), 0 4px 12px rgb(0 0 0 / 10%);
+  --shadow-dialog: 0 4px 8px rgb(0 0 0 / 8%), 0 12px 32px rgb(0 0 0 / 14%);
+  --ease-standard: cubic-bezier(0.24, 1, 0.4, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 0.6, 0.6);
+  --default-transition-timing-function: var(--ease-standard);
 
   --blur-*: initial;
   --blur-frosted: 20px;
@@ -292,13 +325,13 @@
    CSS zoom · transform: scale() 이 아니라 실제 CSS 크기가 바뀐다.
 
    compact (작업 화면 — 워크벤치)
-     간격  --spacing 4px → 3.2px (0.8배). 높이·폭·안쪽 여백·gap 이 모두 spacing 배수라
-           메뉴·탭·버튼·입력·카드·코드·표·대화상자가 같은 비율로 줄어든다.
+     간격  --spacing 4px → 3.2px (0.8배). 레이아웃·안쪽 여백·gap에 적용한다.
+     크기  기본 컨트롤 높이 36→32px. 명시적 sm/lg/xs와 아이콘은 배율에서 제외한다.
      글자  0.8배가 아니라 design.md 타입 스케일을 **한 단계씩 내린다**(새 크기를 만들지 않는다).
            base 16→14 · sm 14→12 · lg 18→16 · xl 20→18 · 2xl 24→20 · 3xl 30→24 · 4xl 36→30
            최소 글자는 caption-sm 12px — xs(12px)는 더 줄이지 않는다(가독성 예외).
      줄지 않는 것  곡률(px 토큰) · 1px 테두리 · 2px 포커스 링과 그 간격 · 아이콘 선 두께.
-     모바일  768px 미만에서는 적용하지 않는다(터치 크기 유지). 기본값과 같다.
+     포인터  768px 이상 fine pointer에만 적용한다. 터치는 실제 컨트롤 최소 44px.
 
    default 는 compact 범위 안에서 다시 기본 밀도로 되돌릴 때 쓴다.
    =========================================================================== */
@@ -310,6 +343,7 @@
 
   [data-ui-density="default"] {
     --spacing: 4px;
+    --control-default: 36px;
     --text-xs: 12px;
     --text-xs--line-height: 16px;
     --text-sm: 14px;
@@ -328,9 +362,10 @@
     --text-4xl--line-height: 40px;
   }
 
-  @media (min-width: 768px) {
+  @media (min-width: 768px) and (pointer: fine) {
     [data-ui-density="compact"] {
       --spacing: 3.2px;
+      --control-default: 32px;
       --text-xs: 12px; /* 최소 — 줄이지 않는다 */
       --text-xs--line-height: 16px;
       --text-sm: 12px; /* = caption-sm */
@@ -414,8 +449,8 @@
      outline 은 요소 자신의 border-radius 를 따라가므로 여기서 곡률을 지정하지 않는다.
      (지정하면 포커스를 받는 순간 요소의 실제 곡률이 바뀐다.) */
   :focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
+    outline: var(--focus-width) solid var(--ring);
+    outline-offset: var(--focus-offset);
   }
 
   /* 헤딩은 균형 잡힌 줄바꿈, 앵커 이동 시 상단 여백 확보 */
@@ -456,5 +491,96 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/* 공통 상호작용 계약. 실제 컨트롤에 사용하고 레이아웃 크기와 분리한다. */
+@utility ui-control {
+  min-height: var(--control-xs);
+  @media (pointer: coarse) {
+    min-height: var(--control-touch);
+    min-width: var(--control-touch);
+  }
+}
+
+@utility ui-text-entry {
+  @media (pointer: coarse) {
+    font-size: max(var(--control-text-min), var(--text-base));
+  }
+}
+
+@utility ui-focus {
+  outline: none;
+  &:focus-visible:not([data-slot="input-group-control"]) {
+    outline: var(--focus-width) solid var(--ring);
+    outline-offset: var(--focus-offset);
+  }
+  @media (forced-colors: active) {
+    &:focus-visible:not([data-slot="input-group-control"]) {
+      outline-color: Highlight;
+    }
+  }
+}
+
+@utility ui-group-focus {
+  outline: none;
+  &:has([data-slot="input-group-control"]:focus-visible),
+  &:has([data-slot="combobox-chip-input"]:focus-visible),
+  &[data-slot="slider-thumb"]:has(:focus-visible) {
+    outline: var(--focus-width) solid var(--ring);
+    outline-offset: var(--focus-offset);
+    @media (forced-colors: active) { outline-color: Highlight; }
+  }
+}
+
+/* 상태 표시도 강제 색상 환경의 CanvasText/Canvas 대비를 유지한다. */
+@utility ui-forced-dot {
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background-color: CanvasText !important;
+  }
+}
+
+@utility ui-forced-surface {
+  @media (forced-colors: active) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}
+
+/* OTP가 실제 input 위에 보여 주는 활성 슬롯에도 같은 포커스 규칙을 쓴다. */
+@utility ui-active-focus {
+  &[data-active="true"] {
+    outline: var(--focus-width) solid var(--ring);
+    outline-offset: var(--focus-offset);
+    @media (forced-colors: active) { outline-color: Highlight; }
+  }
+}
+
+@utility rounded-menu-item {
+  border-radius: max(0px, calc(var(--radius-container) - var(--spacing)));
+}
+
+@utility duration-fast {
+  --tw-duration: var(--duration-fast);
+  transition-duration: var(--duration-fast);
+  animation-duration: var(--duration-fast);
+}
+
+@utility duration-medium {
+  --tw-duration: var(--duration-medium);
+  transition-duration: var(--duration-medium);
+  animation-duration: var(--duration-medium);
+}
+
+@utility duration-exit {
+  --tw-duration: var(--duration-exit);
+  transition-duration: var(--duration-exit);
+  animation-duration: var(--duration-exit);
+}
+
+@layer base {
+  @media (forced-colors: active) {
+    :focus-visible { outline-color: Highlight; }
   }
 }

@@ -39,7 +39,7 @@ function ScrollArea({
         data-slot="scroll-area-viewport"
         // 키보드 사용자가 스크롤할 수 있도록 뷰포트를 탭 순서에 넣는다(axe scrollable-region-focusable).
         tabIndex={0}
-        className="size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-1"
+        className="size-full rounded-[inherit] transition-[color,box-shadow] ui-focus"
       >
         {children}
       </ScrollAreaPrimitive.Viewport>

@@ -36,6 +36,8 @@ async function unstickPageChrome(page: import("@playwright/test").Page) {
 
 test.describe("컴포넌트 스냅샷", () => {
   test("모든 전시 액자가 스냅샷과 일치한다", async ({ page }) => {
+    // 전수 표본의 폰트 안정화와 개별 캡처 시간을 확보한다.
+    test.setTimeout(120_000);
     await page.goto("/design");
     await page.evaluate(() => document.fonts.ready);
     await unstickPageChrome(page);
@@ -217,7 +219,7 @@ test.describe("토큰 실측", () => {
       });
 
     expect(box.height).toBe(36); // design.md {component.button-primary} height
-    expect(box.radius).toBe("9999px"); // design.md {rounded.full}
+    expect(box.radius).toBe("8px"); // design.md 적용 차이 11 — 일반 컨트롤 곡률
     expect(box.fontSize).toBe("14px");
     expect(box.fontWeight).toBe("500");
   });

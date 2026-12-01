@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils"
  *                └──────────────────────────────┘
  *
  * 토큰
- *   shadcn Dialog — bg-popover · ring-1 ring-foreground/10 · rounded-xl(12px) · 그림자 없음
+ *   shadcn Dialog — bg-popover · ring-1 ring-border · rounded-container(12px) · shadow-dialog
  *   폭 max-w-reading(720px) · 닫기 Button ghost icon-sm
  *   본문 p-1(4px)으로 포커스 공간 확보 · -m-1로 제목·하단 액션과 본문 정렬 유지
  *
@@ -69,7 +69,7 @@ export function ModalDialog({
       <DialogContent
         showCloseButton={false}
         className={cn(
-          "flex max-h-[90dvh] flex-col p-6 sm:max-w-reading",
+          "flex max-h-[90dvh] flex-col overflow-hidden p-6 sm:max-w-reading",
           className,
         )}
       >
@@ -90,7 +90,7 @@ export function ModalDialog({
         </DialogHeader>
         <div
           data-slot="modal-dialog-body"
-          className="-m-1 min-h-0 flex-1 scroll-p-1 overflow-y-auto overscroll-contain p-1"
+          className="-m-focus-clearance min-h-0 flex-1 scroll-p-focus-clearance overflow-y-auto overscroll-contain p-focus-clearance"
         >
           {children}
         </div>

@@ -59,7 +59,7 @@ export function LinkTabs({
         className={cn(
           tabsListVariants({ variant: "line" }),
           "min-w-max p-0",
-          variant === "docs" ? "mx-auto flex h-12 w-full max-w-app justify-start gap-5 px-4.5 sm:px-6" : "h-9",
+          variant === "docs" ? "mx-auto flex h-12 w-full max-w-app justify-start gap-5 px-4.5 sm:px-6" : "min-h-control",
         )}
       >
         {items.map((item) => {
@@ -71,8 +71,8 @@ export function LinkTabs({
               href={item.href}
               aria-current={selected ? "page" : undefined}
               className={cn(
-                "relative inline-flex items-center text-sm font-medium whitespace-nowrap",
-                variant === "docs" ? "h-12 px-0 focus-visible:-outline-offset-2" : "h-9 rounded-sm px-3",
+                "ui-control ui-focus relative inline-flex items-center text-sm font-medium whitespace-nowrap",
+                variant === "docs" ? "h-12 px-0 focus-visible:-outline-offset-2" : "min-h-control rounded-control px-3",
                 selected
                   ? "text-foreground after:absolute after:bottom-0 after:h-0.5 after:bg-primary"
                   : "text-muted-foreground hover:text-foreground",

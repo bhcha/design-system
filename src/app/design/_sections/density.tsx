@@ -1,4 +1,4 @@
-import { DatabaseIcon, FileCodeIcon, HistoryIcon, SettingsIcon } from "lucide-react";
+import { DatabaseIcon, FileCodeIcon, HistoryIcon, SettingsIcon, MoreHorizontalIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CodeViewer } from "@/components/ui/code-viewer";
@@ -17,6 +17,7 @@ import {
   SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
+  SidebarMenuAction,
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
@@ -58,12 +59,12 @@ type Measure = { id: string; item: string; base: string; compact: string; refere
 /** 토큰 계산값. 실제 렌더링 값은 e2e/density.spec.ts 가 이 표본에서 실측한다. */
 const MEASURES: Measure[] = [
   { id: "sidebar", item: "Sidebar 펼친 폭", base: "256px", compact: "204.8px", reference: "약 205px" },
-  { id: "menu", item: "Sidebar 메뉴 높이 · 글자", base: "32px · 14px", compact: "25.6px · 12px", reference: "약 26px · 11.2px" },
+  { id: "menu", item: "Sidebar 메뉴 높이 · 글자", base: "32px · 14px", compact: "32px · 12px", reference: "약 26px · 11.2px" },
   { id: "nav", item: "GlobalNav 높이 · 좌우 여백", base: "56px · 24px", compact: "44.8px · 19.2px", reference: "약 45px · 19px" },
-  { id: "button", item: "Button sm 높이 · 글자", base: "32px · 14px", compact: "25.6px · 12px", reference: "약 26px" },
-  { id: "tabs", item: "Tabs 목록 높이 · 글자", base: "32px · 14px", compact: "25.6px · 12px", reference: "11.2px" },
+  { id: "button", item: "Button sm 높이 · 글자", base: "32px · 14px", compact: "32px · 12px", reference: "약 26px" },
+  { id: "tabs", item: "Tabs 목록 높이 · 글자", base: "32px · 14px", compact: "32px · 12px", reference: "11.2px" },
   { id: "textarea", item: "Textarea 글자 · 가로 여백", base: "16px · 16px", compact: "14px · 12.8px", reference: "12.8px" },
-  { id: "select", item: "NativeSelect 높이 · 글자", base: "40px · 16px", compact: "32px · 14px", reference: "32px · 12.8px" },
+  { id: "select", item: "NativeSelect 높이 · 글자", base: "36px · 16px", compact: "32px · 14px", reference: "32px · 12.8px" },
   { id: "card", item: "Card 안쪽 간격 · 제목(sm)", base: "16px · 16px(14px)", compact: "12.8px · 14px(12px)", reference: "약 13px · 12.8px" },
   { id: "code", item: "CodeViewer 코드 · 행간", base: "14px / 20px", compact: "12px / 16px", reference: "11.2px / 16px" },
   { id: "graph", item: "GraphView 노드 폭 · 이름", base: "176px · 14px", compact: "140.8px · 12px", reference: "약 141px · 11.2px" },
@@ -109,6 +110,7 @@ function Workbench({ density }: { density: DensityValue }) {
                             <item.icon aria-hidden="true" />
                             <span>{item.label}</span>
                           </SidebarMenuButton>
+                          {item.active && <SidebarMenuAction aria-label={`${item.label} 옵션`}><MoreHorizontalIcon aria-hidden="true" /></SidebarMenuAction>}
                         </SidebarMenuItem>
                       ))}
                     </SidebarMenu>
@@ -212,13 +214,13 @@ export function DensitySection() {
     <Section
       id="density"
       title="밀도"
-      note="Density 로 감싼 범위는 간격 토큰이 0.8배, 글자는 타입 스케일 한 단계 아래(최소 12px)가 된다. 브라우저 100% 배율에서의 실제 CSS 크기다. 768px 미만에서는 기본과 같다."
+      note="Density 로 감싼 범위는 간격 토큰이 0.8배, 글자는 타입 스케일 한 단계 아래(최소 12px)가 된다. 브라우저 100% 배율에서의 실제 CSS 크기다. 768px 미만 또는 터치 환경에서는 기본 밀도를 사용한다. 컨트롤 크기는 간격 배율과 분리하며 터치 타깃은 최소 44px이다."
     >
       <Specimen
         name="density.tsx"
         state="크기 비교"
         span
-        note="이슈 #10 의 80% 값은 시각 비교 기준이다. 글자는 0.8배 대신 기존 스케일 값을 쓰고, 12px 아래로 줄이지 않는다."
+        note="80% 열은 이전 비교 기준이다. 컨트롤 높이는 32 / 36 / 40px를 유지하고 글자는 기존 스케일에서 선택하며, 12px 아래로 줄이지 않는다."
       >
         <DataTable
           caption="기본과 compact 의 크기"

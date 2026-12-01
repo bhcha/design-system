@@ -62,7 +62,7 @@ export function DisclosureTray({
       <summary className="flex cursor-pointer list-none items-center gap-2 p-3 select-none hover:bg-accent [&::-webkit-details-marker]:hidden">
         <span
           aria-hidden="true"
-          className="inline-block text-xs text-charcoal transition-transform duration-150 group-open:rotate-90"
+          className="inline-block text-xs text-charcoal transition-transform duration-fast group-open:rotate-90"
         >
           ▶
         </span>

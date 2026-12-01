@@ -257,6 +257,8 @@ components:
 원문을 고치지 않고 아래 차이만 둔다. 1–6번은 2026-10-15 사용자 확인 사항이며,
 7–8번은 2026-10-17 이슈 #8·#9, 9번은 2026-10-20 이슈 #10 처리 요청에 따른 조정이다.
 10번은 2026-10-27 사용자가 승인한 문서 목업과 공통 컴포넌트 반영 요청에 따른 확장이다.
+11–18번은 2026-11-11 사용자가 승인한 Astryx 비교 제안의 적용이다. 충돌하는 원문과
+이전 적용 차이보다 11–18번을 우선한다. 컬러·서체는 유지하고 형태·상호작용만 확장한다.
 
 1. **서체** — 원문은 SF Pro Rounded(제목) + ui-sans-serif(본문)이다. 원문 "Note on Font
    Substitutes"와 getdesign 미리보기 그대로 **Nunito(제목) + Inter(본문)** 를 self-host 한다.
@@ -310,6 +312,45 @@ components:
     - `DocsPager`는 기존 Card를 전체 클릭 가능한 이전·다음 링크로 쓴다. 라벨은 caption-sm,
       제목은 body-sm/medium, hover는 muted, focus는 ring이다. 없는 방향의 카드는 숨긴다.
 
+
+11. **역할별 곡률** — 일반 Button·Input·Textarea·Select·검색·InputGroup은 `control` 8px이다.
+    Card·Dialog·Popover·메뉴 등 컨테이너는 `container` 12px, 내부 소요소는 `inner` 4px이다.
+    아바타·원형 IconButton·값/선택 칩·코드 pill은 목적에 따라 full을 유지한다.
+    원문의 모든 상호작용 요소에 full을 쓰는 규칙과 적용 차이 6의 textarea 12px를 대체한다.
+    기본 메뉴는 바깥 12px − 여백 4px = 항목 8px 관계를 유지하고, compact에서도
+    항목 곡률을 현재 여백으로 계산한다. 독립적으로 놓인 모든 중첩 카드에 이 계산을 적용하지 않는다.
+12. **컨트롤 크기와 밀도** — 공통 컨트롤은 sm/compact 32px · default 36px · lg/roomy 40px,
+    보조 xs 24px, 일반 아이콘 16px이다. 크기 토큰은 레이아웃 `--spacing`과 분리한다.
+    opt-in compact는 정밀 포인터의 768px 이상에서만 레이아웃 간격 0.8배와 기존 타입 단계를
+    적용하고, 기본 컨트롤은 32px로 전환한다. 명시한 sm·lg·xs와 아이콘은 배율로 줄이지 않는다.
+    포털도 같은 밀도를 따른다. 터치(coarse pointer)에서는 버튼·입력·선택·탭과 체크/라디오/스위치의 실제 레이아웃을
+    최소 44px로 늘려 이웃의 클릭 영역을 가로채지 않는다. 터치 입력 글자는 16px 이상이다.
+13. **하나의 포커스 표시** — 기존 불투명 파랑 `--ring`을 유지하며 2px outline + 2px 간격을
+    공통 규칙으로 쓴다. 입력 그룹은 바깥 껍데기에만 표시한다. 오류는 기존 오류 테두리와
+    메시지로 표시하며 오류용 그림자를 겹쳐 두껍게 만들지 않는다. 강제 색상 모드에서는
+    시스템 Highlight로 포커스를 표시한다. 2번·7번의 색상/기본 테두리 보존 의도는 유지한다.
+    코드 스크롤 영역의 포커스는 잘리지 않도록 기존 2px 안쪽 표시를 유지한다.
+14. **버튼 로딩** — 명시적인 loading 상태에서 라벨의 공간과 접근 가능한 이름, 포커스를
+    유지한다. 스피너·진행 안내를 제공하고 중복 활성화를 막는다. 실제 disabled와 구분하며
+    폼 제출 및 링크/트리거 조합의 의미를 보존한다. 모션 감소 상태에서도 진행 문구를 읽을 수 있다.
+    버튼은 진행 설명을 제공하고, 실시간 진행·결과 알림은 작업을 소유한 화면의 버튼 밖 status가 맡는다.
+15. **폼 설명과 오류 연결** — FormField는 라벨뿐 아니라 도움말·오류·비활성 이유를 실제
+    컨트롤의 ID와 `aria-describedby`로 연결한다. 호출자 ID/설명과 native required·readOnly·
+    disabled를 보존한다. 오류는 `aria-invalid`로 전달하고 상충하는 live region을 만들지 않는다.
+    서버에서 조립하는 폼도 동일하게 동작해야 한다.
+16. **오버레이의 깊이와 스크롤** — 기본 Card는 그림자가 없다. 메뉴·Popover·Tooltip 등
+    떠 있는 안내에는 `shadow-popover`, Dialog·Sheet 등 모달에는 `shadow-dialog`를 사용한다.
+    그림자는 기존 검정의 투명도만 사용한다. 모달 배경은 검정 20%의 `overlay`이며 blur는 없다.
+    대화상자 최대 높이와 내부 스크롤로 작은 화면에서도 닫기/확인 동작에 도달할 수 있게 한다.
+17. **모션 역할** — 빠른 반응/퇴장 125ms, 패널 등장/전환 300ms를 공통 토큰으로 쓴다.
+    standard는 `cubic-bezier(0.24, 1, 0.4, 1)`, exit는 `cubic-bezier(0.3, 0, 0.6, 0.6)`이다.
+    prefers-reduced-motion에서는 이동·확대 애니메이션을 줄이고 진행 상태를 문구로도 알린다.
+18. **검증과 출처** — 상태: 사용자 승인·적용. Astryx 참고 버전은
+    `18af3dc36c8b809fd43842e674596ba40b4e9070`의 Core 토큰·Button·TextInput·Card·Dialog와
+    Neutral 모션이다. Astryx의 draft 설계 문서를 구현 완료 사실로 취급하지 않는다.
+    검증 근거는 토큰/카탈로그 단위 검사, `e2e/astryx-refinements.spec.ts`,
+    `e2e/interaction-states.spec.ts`, 기존 폼·모달·밀도·접근성·시각 회귀 검사다.
+    레지스트리와 HTML 목업은 원본에서 다시 생성한다.
 
 ## Overview
 

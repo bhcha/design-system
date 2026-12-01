@@ -51,6 +51,7 @@ async function measure(page: Page, state: "기본" | "compact") {
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/design", { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({
     content: 'nav[aria-label="전역"], nav[aria-label="섹션"] { position: static !important; }',
   });
@@ -71,7 +72,7 @@ test("compact 는 실제 CSS 크기·간격을 줄이고 기본은 그대로다"
     tabFont: "14px",
     textareaFont: "16px",
     textareaPadding: "16px",
-    selectHeight: 40,
+    selectHeight: 36,
     selectFont: "16px",
     cardPadding: "16px",
     cardTitle: "14px",
@@ -83,10 +84,10 @@ test("compact 는 실제 CSS 크기·간격을 줄이고 기본은 그대로다"
 
   const near = (actual: number, expected: number) => expect(actual).toBeCloseTo(expected, 0);
   near(compact.sidebar, 204.8);
-  near(compact.menuHeight, 25.6);
+  near(compact.menuHeight, 32);
   near(compact.navHeight, 44.8);
-  near(compact.button, 25.6);
-  near(compact.tabsHeight, 25.6);
+  near(compact.button, 32);
+  near(compact.tabsHeight, 32);
   near(compact.selectHeight, 32);
   expect(compact).toMatchObject({
     menuFont: "12px",
@@ -160,6 +161,8 @@ test("compact 관계도의 노드 실측 크기가 배치와 같고 클릭 위�
 test("compact 범위에서 연 대화상자는 포털이어도 compact 이고 포커스가 돌아온다", async ({ page }) => {
   const root = scope(page, "compact");
   const trigger = root.getByRole("button", { name: "명세 보기" });
+  await trigger.scrollIntoViewIfNeeded();
+  await expect(trigger).toBeInViewport();
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Olist 데이터 명세" });
   await expect(dialog).toBeVisible();
@@ -212,13 +215,13 @@ test("compact 상태 — 선택·비활성·포커스·키보드 이동·접힌 
   await expect(root.getByRole("button", { name: "설정", exact: true })).toBeDisabled();
   await expect(root.getByRole("button", { name: "실행 결과" })).toBeDisabled();
 
-  // 접힌 Sidebar — 아이콘 폭 spacing×12(38.4px)에 메뉴 칸 spacing×8, 툴팁도 compact.
+  // 접힌 Sidebar — 아이콘 폭 spacing×12(38.4px)에 메뉴 칸 고정 32px, 툴팁도 compact.
   const container = root.locator('[data-slot="sidebar-container"]');
   await root.getByRole("button", { name: /사이드바/ }).click();
   await expect(root.locator('[data-slot="sidebar"][data-state="collapsed"]')).toHaveCount(1);
   await expect.poll(async () => Math.round((await box(container)).width)).toBeLessThan(50);
   const menu = root.getByRole("button", { name: "질문", exact: true });
-  expect((await box(menu)).width).toBeCloseTo(25.6, 0);
+  expect((await box(menu)).width).toBeCloseTo(32, 0);
   await menu.hover();
   const tooltip = page.locator('[data-slot="tooltip-content"]', { hasText: "질문" });
   await expect(tooltip).toBeVisible();
@@ -238,7 +241,10 @@ test("768px 미만에서는 compact 범위도 기본 크기다", async ({ page }
 });
 
 test("기본 밀도에서도 sm 선택 상자의 글자가 잘리지 않는다 (#11)", async ({ page }) => {
-  await scope(page, "기본").getByRole("button", { name: "명세 보기" }).click();
+  const trigger = scope(page, "기본").getByRole("button", { name: "명세 보기" });
+  await trigger.scrollIntoViewIfNeeded();
+  await expect(trigger).toBeInViewport();
+  await trigger.click();
   const select = page.getByRole("dialog").getByRole("combobox");
   const fits = await select.evaluate((node) => {
     const style = getComputedStyle(node);

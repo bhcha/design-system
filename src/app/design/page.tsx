@@ -27,6 +27,8 @@ import { DensitySection } from "./_sections/density";
 import { FormsSection } from "./_sections/forms";
 import { NarrativeSection } from "./_sections/narrative";
 import { PanelsSection } from "./_sections/panels";
+import { RefinementsSection } from "./_sections/refinements";
+import { InteractionStatesSection } from "./_sections/interaction-states";
 
 export const metadata: Metadata = {
   title: "디자인 시스템",
@@ -39,7 +41,8 @@ const NAV_ITEMS = [
   { label: "개요", href: "/design", current: true },
   { label: "토큰", href: "/design#tokens" },
   { label: "버튼", href: "/design#buttons" },
-  { label: "타일", href: "/design#tiles" },
+  { label: "세부 규칙", href: "/design#astryx" },
+  { label: "상호작용", href: "/design#interaction-states" },
 ] as const;
 
 const FOOTER_COLUMNS = [
@@ -143,6 +146,7 @@ export default function DesignSystemPage() {
             <Swatch name="sidebar-border" />
             <Swatch name="sidebar-ring" />
             <Swatch name="ring" contrast="포커스 링 3.7:1" />
+            <Swatch name="overlay" contrast="모달 배경 · 검정 20%" />
             <Swatch name="black" contrast="오버레이 전용" />
             <Swatch name="white" />
             <Swatch name="charcoal" contrast="7.8:1" />
@@ -213,7 +217,7 @@ export default function DesignSystemPage() {
         <Section
           id="buttons"
           title="버튼"
-          note="design.md: 검정 pill · 흰 외곽 pill · 어두운 면 위 흰 pill · 비활성. 높이 36px, compact 32px(적용 차이 5)."
+          note="기존 색과 서체를 유지한다. 일반 버튼은 곡률 8px, 높이 32 / 36 / 40px이며 터치 영역은 최소 44px이다(적용 차이 11–18)."
         >
           <Grid>
             <Specimen name="{component.button-primary}" state="기본 / compact / 비활성">
@@ -304,8 +308,8 @@ export default function DesignSystemPage() {
 
         <Section
           id="pills"
-          title="입력 · 코드 pill"
-          note="design.md: 상호작용 요소와 코드 조각은 전부 rounded.full 이다."
+          title="입력 · 코드 조각"
+          note="입력·검색은 8px 곡률과 단일 2px 포커스를 공유한다. 코드 조각의 pill 모양은 유지한다."
         >
           <Grid>
             <Specimen name="{component.search-pill}" state="기본 / 비활성">
@@ -401,6 +405,8 @@ export default function DesignSystemPage() {
           </Specimen>
         </Section>
 
+        <RefinementsSection />
+        <InteractionStatesSection />
         <ShadcnSection />
         <ShadcnMoreSection />
         <AppFrameSection />

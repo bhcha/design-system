@@ -7,7 +7,7 @@
  *   Trigger(링크) → Content(미리보기 카드)
  *
  * 토큰
- *   bg-popover · rounded-lg(12px) · ring-1 ring-border(hairline) · p-2.5 · w-64 · 그림자 없음
+ *   bg-popover · rounded-lg(12px) · ring-1 ring-border shadow-popover(hairline) · p-2.5 · w-64 · 그림자 없음
  *
  * 상태
  *   닫힘 / 열림(hover·focus 지연 후)
@@ -59,7 +59,7 @@ function HoverCardContent({
         <PreviewCardPrimitive.Popup
           data-slot="hover-card-content"
           className={cn(
-            "z-50 w-64 origin-(--transform-origin) rounded-lg bg-popover p-2.5 text-sm text-popover-foreground ring-1 ring-border outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            "z-50 w-64 origin-(--transform-origin) rounded-container bg-popover p-2.5 text-sm text-popover-foreground ring-1 ring-border shadow-popover outline-hidden duration-fast data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:duration-exit data-closed:ease-exit data-closed:fade-out-0 data-closed:zoom-out-95",
             className
           )}
           {...props}

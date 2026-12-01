@@ -1,0 +1,237 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useFormStatus } from "react-dom";
+import { RefreshCwIcon, SaveIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
+import { Select, TextInput } from "@/components/ui/text-input";
+import { Grid, Section, Specimen } from "../_catalog";
+
+/**
+ * 상호작용 상태 — Button loading 과 FormField 연결의 실제 동작 표본
+ *
+ * 해부도
+ *   Section#interaction-states
+ *     Specimen 버튼 상태(기본 · 비활성 · 처리 중) / 비동기 실패 후 재시도 / 네이티브 폼 제출 /
+ *     FormField 연결(도움말 · 오류 · 기존 id · 비활성 이유 · 함수 children · 오류 복구)
+ *
+ * 토큰
+ *   새 시각 값이 없다. Button · FormField · TextInput · Select 와 카탈로그 액자만 조립한다.
+ *
+ * 상태
+ *   처리 중은 실제 지연(PENDING_MS)을 거친다. 첫 동기화는 일부러 실패하고 재시도는 성공한다.
+ *
+ * 키보드·ARIA
+ *   결과 안내는 처음부터 있는 role="status" 영역이 맡는다. 버튼은 처리 중에도 포커스를 지킨다.
+ *
+ * 수용 기준
+ *   - e2e/interaction-states.spec.ts 가 이 표본에서 크기 불변 · 중복 방지 · 포커스 유지 ·
+ *     오류 복구 · 네이티브 폼 제출 · 설명 연결을 실제 조작으로 검사한다.
+ */
+
+/** 표본의 처리 지연. e2e 가 처리 중에 조작할 시간을 준다. */
+const PENDING_MS = 1200;
+
+function wait(ms: number) {
+  return new Promise<void>((resolve) => setTimeout(resolve, ms));
+}
+
+function RetrySpecimen() {
+  const [busy, setBusy] = useState(false);
+  const [runs, setRuns] = useState(0);
+  const [result, setResult] = useState<"idle" | "failed" | "done">("idle");
+  const attempts = useRef(0);
+
+  async function sync() {
+    attempts.current += 1;
+    const attempt = attempts.current;
+    setRuns(attempt);
+    setResult("idle");
+    setBusy(true);
+    await wait(PENDING_MS);
+    setResult(attempt === 1 ? "failed" : "done");
+    setBusy(false);
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button loading={busy} onClick={() => void sync()}>
+          <RefreshCwIcon data-icon="inline-start" aria-hidden="true" />
+          {result === "failed" ? "다시 동기화" : "동기화"}
+        </Button>
+        <p className="text-sm text-charcoal">실행 횟수 {runs}</p>
+      </div>
+      <p role="status" className="text-sm text-charcoal">
+        {busy ? "동기화 중입니다." : result === "failed"
+          ? "동기화하지 못했습니다. 다시 시도하세요."
+          : result === "done"
+            ? "동기화했습니다."
+            : ""}
+      </p>
+    </div>
+  );
+}
+
+/** 실제 pending 을 가진 자리 — 폼 안쪽에서만 useFormStatus 를 읽는다. */
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" loading={pending} loadingLabel="제출 중">
+      <SaveIcon data-icon="inline-start" aria-hidden="true" />
+      제출
+    </Button>
+  );
+}
+
+function SubmissionStatus({ last }: { last: string }) {
+  const { pending } = useFormStatus();
+  return <p role="status" className="text-sm text-charcoal">{pending ? "제출 중입니다." : last ? `"${last}" 을 제출했습니다.` : ""}</p>;
+}
+
+function NativeFormSpecimen() {
+  const [submissions, setSubmissions] = useState(0);
+  const [last, setLast] = useState("");
+
+  async function submit(formData: FormData) {
+    setSubmissions((count) => count + 1);
+    await wait(PENDING_MS);
+    setLast(String(formData.get("title") ?? ""));
+  }
+
+  return (
+    <form action={submit} className="flex w-full flex-col gap-3">
+      <FormField label="작업 제목" required hint="Enter 로도 제출됩니다.">
+        <TextInput name="title" required defaultValue="릴리스 노트 정리" />
+      </FormField>
+      <div className="flex flex-wrap items-center gap-3">
+        <SubmitButton />
+        <p className="text-sm text-charcoal">제출 횟수 {submissions}</p>
+      </div>
+      <SubmissionStatus last={last} />
+    </form>
+  );
+}
+
+function RecoverySpecimen() {
+  const [value, setValue] = useState("design-team");
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <FormField
+        label="알림 이메일"
+        hint="결과를 받을 주소입니다."
+        error={error}
+      >
+        <TextInput
+          type="email"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+        />
+      </FormField>
+      <div>
+        <Button
+          variant="outline"
+          size="sm"
+          loading={false}
+          onClick={() =>
+            setError(value.includes("@") ? null : "이메일 주소에 @ 가 없습니다.")
+          }
+        >
+          주소 확인
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function InteractionStatesSection() {
+  return (
+    <Section
+      id="interaction-states"
+      title="상호작용 상태"
+      note="처리 중(loading)은 비활성이 아니다. 자리와 포커스를 지키고 중복 실행만 막는다. 폼 행의 도움말·오류·비활성 이유는 컨트롤 설명으로 이어진다."
+    >
+      <Grid>
+        <Specimen
+          name="button.tsx"
+          state="loading · 기본 / 비활성 / 처음부터 처리 중"
+          note="처리 중은 variant 색을 유지하고 aria-busy와 별도 진행 안내를 제공하며 접근 가능한 이름은 유지한다. 움직임 줄이기 환경에서는 스피너 대신 문구가 보인다."
+        >
+          <Button loading={false}>저장</Button>
+          <Button disabled>저장</Button>
+          <Button loading>저장</Button>
+          <Button variant="outline" size="sm" loading>
+            <SaveIcon data-icon="inline-start" aria-hidden="true" />
+            초안 저장
+          </Button>
+          <Button size="icon" aria-label="새로 고침" loading>
+            <RefreshCwIcon aria-hidden="true" />
+          </Button>
+        </Specimen>
+
+        <Specimen
+          name="button.tsx"
+          state="비동기 실패 후 재시도"
+          note="첫 시도는 실패하고 재시도는 성공한다. 처리 중 클릭·Enter·Space 는 실행 횟수를 늘리지 않는다."
+        >
+          <RetrySpecimen />
+        </Specimen>
+
+        <Specimen
+          name="button.tsx · form"
+          state="네이티브 폼 제출 · useFormStatus"
+          note="pending 은 폼 안쪽 SubmitButton 만 읽는다. 처리 중 입력칸의 Enter(암시적 제출)도 막힌다."
+        >
+          <NativeFormSpecimen />
+        </Specimen>
+
+        <Specimen name="form-field.tsx" state="오류 복구">
+          <RecoverySpecimen />
+        </Specimen>
+
+        <Specimen
+          name="form-field.tsx"
+          state="도움말 / 오류 / 기존 id / 비활성 이유"
+          span
+          note="도움말·오류·이유는 컨트롤의 aria-describedby 로 이어진다. 호출자가 준 id 와 설명은 보존된다. 비활성 컨트롤은 Tab 정지점이 아니며 이유는 보이는 글자로 읽힌다."
+        >
+          <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2">
+            <FormField label="저장소 이름" hint="소문자와 하이픈만 씁니다.">
+              <TextInput name="repo" placeholder="예: design-system" />
+            </FormField>
+            <FormField label="배포 주소" required error="https:// 로 시작해야 합니다.">
+              <TextInput name="url" defaultValue="design.example" />
+            </FormField>
+            <div className="flex flex-col gap-1">
+              <FormField label="참조 코드" hint="세 글자 대문자입니다.">
+                <TextInput
+                  id="interaction-ref-code"
+                  aria-describedby="interaction-ref-note"
+                  defaultValue="DSN"
+                />
+              </FormField>
+              <p id="interaction-ref-note" className="text-sm text-charcoal">
+                호출자가 붙인 설명 — 그대로 남는다.
+              </p>
+            </div>
+            <FormField
+              label="배포 채널"
+              disabledReason="관리자만 배포 채널을 바꿀 수 있습니다."
+            >
+              <Select disabled defaultValue="stable">
+                <option value="stable">안정</option>
+                <option value="beta">베타</option>
+              </Select>
+            </FormField>
+            <FormField label="검토자" hint="함수 children 으로 연결 속성을 직접 펼친다.">
+              {(control) => <TextInput {...control} name="reviewer" defaultValue="QA" />}
+            </FormField>
+          </div>
+        </Specimen>
+      </Grid>
+    </Section>
+  );
+}

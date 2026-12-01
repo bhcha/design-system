@@ -344,10 +344,10 @@ export function ShadcnMoreSection() {
     <Section
       id="shadcn-more"
       title="shadcn/ui 원본 — 메뉴 · 선택 · 피드백 · 내비게이션"
-      note="한 줄 상호작용 컨트롤(트리거·선택·콤보·스위치·페이지 링크·내비 트리거)은 pill, 메뉴·팝오버·패널은 rounded-lg + hairline 링. 그림자·blur 없음."
+      note="일반 컨트롤은 8px, 메뉴·팝오버·패널은 12px 곡률이다. 기존 색과 hairline을 유지하고, 떠 있는 면에는 전용 그림자를 쓴다. 스위치의 pill과 원형 표시는 유지한다."
     >
       <Grid>
-        <Specimen name="dropdown-menu.tsx" state="트리거 pill · 그룹 · 체크 · 라디오 · 하위 메뉴 · 비활성 · 위험">
+        <Specimen name="dropdown-menu.tsx" state="트리거 · 그룹 · 체크 · 라디오 · 하위 메뉴 · 비활성 · 위험">
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline" />}>
               작업 메뉴

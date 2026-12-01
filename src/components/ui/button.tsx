@@ -1,5 +1,7 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
-import { cva, type VariantProps } from "class-variance-authority"
+import { Loader2Icon } from "lucide-react"
+import { useId } from "react"
+import { buttonVariants, type ButtonVariantProps } from "@/components/ui/button-variants"
 import { cn } from "@/lib/utils"
 
 /**
@@ -7,75 +9,121 @@ import { cn } from "@/lib/utils"
  *
  * 해부도
  *   [ 아이콘(data-icon="inline-start") ][ 라벨 ][ 아이콘(inline-end) ]
+ *   loading API 를 쓰면(loading 이 undefined 가 아니면) 내용을 [data-slot=button-label] 로 감싸고,
+ *   처리 중에는 그 위에 [data-slot=button-loading] 덮개(스피너 · 상태 문구)를 absolute 로 얹는다.
+ *   라벨은 opacity 0 으로 자리를 지키므로 처리 전후 폭·높이가 같다.
  *
  * 토큰 — design.md
  *   {component.button-primary}        → variant="default"  bg-primary · text-primary-foreground
  *   {component.button-primary-active} → :active            bg-primary-active(#090909)
  *   {component.button-secondary}      → variant="outline"  bg-background · 1px hairline-strong
- *   {component.button-pill-on-dark}   → variant="on-dark"  어두운 면 위의 흰 pill
+ *   {component.button-pill-on-dark}   → variant="on-dark"  어두운 면 위의 흰 버튼(이름만 원문 키)
  *   {component.button-disabled}       → disabled           bg-muted · text-mute
- *   곡률 {rounded.full} · 라벨 {typography.button-md} 14px/500
- *   size default 36px(px-5) · sm 32px(px-4, 작업 화면 compact — 적용 차이 5) · lg 40px
+ *   곡률 rounded-control(8px) · 라벨 {typography.button-md} 14px/500
+ *   높이 h-control(기본 36px · compact 32px) · sm h-control-sm 32px · lg h-control-lg 40px · xs 24px
+ *   아이콘 size-control-icon(16px) · xs 계열 size-control-icon-sm(12px) · icon-lg size-control-touch(44px)
+ *   포커스 ui-focus — 불투명 파랑 2px outline + 2px offset, forced-colors 에서는 시스템 색
+ *   전환 duration-fast · ease-standard. 클래스 정의는 button-variants.ts(서버 호출 가능).
  *
  * 상태
- *   기본 / hover / active / focus-visible(ring 3px, ring/50 = design.md focus-ring) / disabled
+ *   기본 / hover / active / focus-visible(ui-focus) / disabled / loading(처리 중)
+ *   - disabled: 네이티브 disabled. 포커스가 빠지고 bg-muted · text-mute 로 바뀐다.
+ *   - loading : 진짜 비활성이 아니다. 색은 variant 그대로, 포커스가 남고, aria-busy="true" ·
+ *               aria-disabled="true" · data-loading 이 붙는다. 클릭 · Enter · Space · 폼 제출을 막는다.
+ *               disabled 와 함께 주면 disabled 가 이긴다.
+ *   - prefers-reduced-motion: 텍스트 버튼은 진행 문구, 아이콘 버튼은 정지된 진행 표시를 보인다.
  *
  * 키보드·ARIA
  *   Base UI Button. 링크로 렌더하려면 `render={<Link href />}` + `nativeButton={false}`
  *   (button-link.tsx 의 ButtonLink 가 감싼다). 아이콘만 있으면 aria-label 필수.
+ *   loading 은 Base UI 의 `focusableWhenDisabled` 경로를 쓴다 — Tab 으로 들어오고 나갈 수 있고,
+ *   Tab 외의 키 · pointerdown · click 은 막힌다(click 의 preventDefault 가 폼의 암시적 제출도 취소한다).
+ *   접근 가능한 이름은 원래 라벨을 유지하고 설명이 loadingLabel(기본 '처리 중')을 제공한다.
+ *   진행·결과의 실시간 안내는 실제 작업을 소유한 화면의 버튼 밖 status 영역이 맡는다.
+ *   button 자식의 status 역할에 의존하지 않는다. useFormStatus 는 여기서 쓰지 않는다 —
+ *   pending 을 가진 폼 안쪽 호출부가 `loading={pending}` 으로 넘긴다.
+ *   함수 prop 을 만들지 않으므로 서버 컴포넌트에서 `loading` 을 처음부터 켜서 렌더할 수 있다.
  *
  * 수용 기준
- *   - 기본 높이 36px · 곡률 9999px · 14px/500.
+ *   - 기본 높이 36px · 곡률 8px · 14px/500. 일반 Button 은 pill 이 아니다.
  *   - 비활성은 opacity 가 아니라 토큰(bg-muted · text-mute)이다.
+ *   - loading 전후 폭·높이가 같고, 처리 중에도 포커스가 유지되며 중복 실행되지 않는다.
  */
-const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-mute aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-  {
-    variants: {
-      variant: {
-        default: "bg-primary text-primary-foreground active:bg-primary-active data-pressed:bg-primary-active",
-        outline:
-          "border-hairline-strong bg-background text-foreground hover:bg-muted active:bg-accent aria-expanded:bg-muted",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-accent aria-expanded:bg-accent",
-        ghost: "text-foreground hover:bg-muted aria-expanded:bg-muted",
-        destructive:
-          "bg-status-danger-soft text-destructive hover:bg-status-danger-soft/80",
-        link: "text-foreground underline underline-offset-4",
-        "on-dark": "bg-background text-foreground hover:bg-muted active:bg-accent",
-      },
-      size: {
-        default:
-          "h-9 gap-2 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4",
-        xs: "h-6 gap-1 px-3 text-xs [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-8 gap-1.5 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
-        lg: "h-10 gap-2 px-6",
-        icon: "size-9",
-        "icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm": "size-8",
-        "icon-lg": "size-11",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
+type ButtonProps = ButtonPrimitive.Props &
+  ButtonVariantProps & {
+    /**
+     * 처리 중. 켜는 동안 중복 실행을 막고 스피너를 보인다.
+     * 한 번이라도 쓰는 버튼은 false 로라도 넘겨 두면 켜고 끌 때 내용 구조가 바뀌지 않는다.
+     */
+    loading?: boolean
+    /** 처리 중 접근 가능한 설명. 실시간 안내는 작업을 소유한 화면의 status에서 제공한다. */
+    loadingLabel?: string
   }
-)
 
 function Button({
   className,
   variant = "default",
   size = "default",
+  loading,
+  loadingLabel = "처리 중",
+  disabled,
+  focusableWhenDisabled,
+  children,
+  "aria-busy": ariaBusy,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonProps) {
+  const busy = Boolean(loading) && !disabled
+  const withLoadingSlot = loading !== undefined
+  const iconOnly = size?.startsWith("icon") ?? false
+  const labelId = useId()
+  const progressId = `${labelId}-progress`
+  const describedBy = [props["aria-describedby"], busy ? progressId : undefined].filter(Boolean).join(" ") || undefined
+
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
-    />
+      disabled={busy || disabled}
+      focusableWhenDisabled={busy || focusableWhenDisabled}
+      aria-busy={busy ? true : ariaBusy}
+      aria-labelledby={props["aria-labelledby"] ?? (!props["aria-label"] && withLoadingSlot ? labelId : undefined)}
+      aria-describedby={describedBy}
+      data-loading={busy ? "" : undefined}
+    >
+      {withLoadingSlot ? (
+        <>
+          {/* gap 은 버튼의 size 변형 값을 물려받는다(구조 상속이라 토큰 값이 아니다). */}
+          <span
+            id={labelId}
+            data-slot="button-label"
+            className="inline-flex items-center justify-center [gap:inherit] group-data-loading/button:opacity-0"
+          >
+            {children}
+          </span>
+          {busy ? (
+            <span
+              aria-hidden="true"
+              data-slot="button-loading"
+              className="absolute inset-0 flex items-center justify-center gap-1.5 overflow-hidden px-2"
+            >
+              <Loader2Icon
+                aria-hidden="true"
+                data-slot="button-spinner"
+                className={cn("motion-safe:animate-spin", !iconOnly && "motion-reduce:hidden")}
+              />
+              <span className={cn("sr-only", !iconOnly && "motion-reduce:not-sr-only motion-reduce:truncate")}>
+                {loadingLabel}
+              </span>
+            </span>
+          ) : null}
+          <span id={progressId} className="sr-only">{busy ? loadingLabel : ""}</span>
+        </>
+      ) : (
+        children
+      )}
+    </ButtonPrimitive>
   )
 }
 
-export { Button, buttonVariants }
+export { Button, buttonVariants, type ButtonProps }

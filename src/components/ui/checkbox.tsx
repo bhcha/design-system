@@ -4,10 +4,10 @@
  * shadcn/ui checkbox (base-nova, Base UI) — Ollama 테마. shadcn CLI 로 설치한 원본이다.
  *
  * 해부도
- *   체크 상자
+ *   24px 타깃 안의 16px 체크 상자. 터치는 실제 타깃이 44px로 넓어진다.
  *
  * 토큰
- *   size-4 rounded-sm(6px) · 1px border-input · 체크 시 bg-primary text-primary-foreground
+ *   시각 상자 size-control-icon rounded-inner(4px), 실제 타깃 size-control-xs / 터치 44px · 1px border-input · 체크 시 bg-primary text-primary-foreground
  *
  * 상태
  *   미선택 / 선택 / indeterminate / disabled / invalid
@@ -29,18 +29,16 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        "peer relative flex size-4 shrink-0 items-center justify-center rounded-sm border border-input transition-colors outline-none group-has-disabled/field:opacity-50 group-has-[:focus-visible]/field-label:ring-0 group-has-[:focus-visible]/field-label:not-data-checked:border-input after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed data-disabled:bg-muted data-disabled:text-mute aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground group-has-[:focus-visible]/field-label:data-checked:border-primary dark:data-checked:bg-primary",
+        "group/checkbox peer ui-control ui-focus relative flex size-control-xs shrink-0 items-center justify-center rounded-inner disabled:cursor-not-allowed data-disabled:cursor-not-allowed",
         className
       )}
       {...props}
     >
-      <CheckboxPrimitive.Indicator
-        data-slot="checkbox-indicator"
-        className="grid place-content-center text-current transition-none [&>svg]:size-3.5"
-      >
-        <CheckIcon
-        />
-      </CheckboxPrimitive.Indicator>
+      <span data-slot="checkbox-box" className="flex size-control-icon shrink-0 items-center justify-center rounded-inner border border-input transition-colors duration-fast group-data-checked/checkbox:border-primary group-data-checked/checkbox:bg-primary group-data-checked/checkbox:text-primary-foreground group-data-indeterminate/checkbox:border-primary group-data-indeterminate/checkbox:bg-primary group-data-indeterminate/checkbox:text-primary-foreground group-aria-invalid/checkbox:border-destructive group-data-disabled/checkbox:bg-muted group-data-disabled/checkbox:text-mute">
+        <CheckboxPrimitive.Indicator data-slot="checkbox-indicator" className="grid place-content-center text-current transition-none [&>svg]:size-control-icon-sm">
+          <CheckIcon aria-hidden="true" />
+        </CheckboxPrimitive.Indicator>
+      </span>
     </CheckboxPrimitive.Root>
   )
 }

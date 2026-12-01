@@ -35,7 +35,7 @@ import { cn } from "@/lib/utils";
  *   선택 테두리   2px --color-primary
  *   선택 배경     --color-selected  (hover 와 반드시 구분된다)
  *   hover 배경    --color-accent
- *   포커스        ring-3 --color-ring/50 (Toggle 과 같은 값)
+ *   포커스        ui-focus(불투명 2px outline) (Toggle 과 같은 값)
  *   비활성        --color-muted 배경 + --color-mute 글자 (Toggle 의 opacity-50 은 덮는다)
  *
  * design.md 와의 관계
@@ -88,10 +88,10 @@ function chipClass(
   return cn(
     "inline-flex select-none items-center gap-2 rounded-full border-2",
     "text-base text-foreground outline-none",
-    "focus-visible:ring-3 focus-visible:ring-ring/50",
-    "transition-transform duration-100 active:scale-95",
+    "ui-focus ui-control",
+    "transition-transform duration-fast active:scale-95",
     "disabled:pointer-events-none disabled:bg-muted disabled:text-mute disabled:opacity-100",
-    size === "compact" ? "h-8 min-w-0 px-3 text-sm" : "h-auto min-w-0 px-4 py-3",
+    size === "compact" ? "h-control-sm min-w-0 px-3 text-sm" : "h-auto min-w-0 px-4 py-3",
     selected
       ? "border-primary bg-selected font-medium hover:bg-selected aria-pressed:bg-selected focus-visible:border-primary"
       : "border-border bg-background font-normal hover:bg-accent",

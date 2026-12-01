@@ -209,7 +209,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
 작업 화면(워크벤치)처럼 한 화면에 더 많이 보여야 하면 앱 셸 전체를 `Density` 로 감싼다.
 브라우저 배율이나 `zoom`·`transform: scale()` 대신 간격 토큰이 0.8배, 글자가 타입 스케일
-한 단계 아래(최소 12px)가 된다. 768px 미만에서는 기본 크기 그대로다.
+한 단계 아래(최소 12px)가 된다. 768px 이상 정밀 포인터 환경에서만 적용한다.
+컨트롤 높이는 간격 배율과 분리했다. 기본 36px는 compact에서 32px가 되고, 명시적인
+sm(32px)·lg(40px)·아이콘(16px)은 줄어들지 않는다. 터치 환경에서는 실제 컨트롤 영역을
+최소 44px로 넓히며 입력 글자는 16px 이상을 유지한다.
 
 ```tsx
 // src/app/layout.tsx
@@ -223,7 +226,20 @@ import { Density } from "@/components/ui/density";
 - `SidebarProvider` 처럼 크기 변수를 정하는 컴포넌트보다 **바깥**에 둔다.
 - 포털로 열리는 대화상자·팝오버·툴팁·메뉴도 연 곳의 밀도를 따른다.
 - 컴포넌트마다 `size` 를 골라 맞추지 않는다. 기본 밀도로 되돌릴 곳은 `<Density value="default">`.
-- 값과 예외는 `design.md` 적용 차이 9, 표본은 `/design#density`.
+- 값과 예외는 `design.md` 적용 차이 9·11–18, 표본은 `/design#density`와 `/design#astryx`.
+
+### 상호작용과 폼
+
+일반 컨트롤은 8px, 컨테이너는 12px 곡률이다. 원형 아이콘 버튼과 칩·코드 pill은 유지한다.
+`Button loading={pending}`은 기존 자리를 유지하면서 중복 실행을 막고 키보드 포커스를 지킨다.
+`loadingLabel`로 처리 중 설명을 지정한다. 진행·결과의 실시간 안내는 버튼 밖 `role="status"`에서
+제공한다. 폼의 pending은 해당 폼 내부에서 `useFormStatus`로 연결한다.
+
+`FormField`는 단일 컨트롤에 id·aria-describedby·오류 상태를 자동 연결한다. 기존 id와 설명은
+보존하며 `disabledReason`은 비활성 이유를 보이는 문구로 제공한다. 감싸개 안에 입력이 있으면
+함수 children으로 연결 속성을 실제 입력에 펼친다. 네이티브 `required`는 컨트롤에 직접 지정한다.
+동작 표본은 `/design#interaction-states`에 있다. 스타일 함수를 서버에서 부르는 코드는
+`button-variants.ts`에서 `buttonVariants`를 가져온다.
 
 ### 4. lint 켜기 (선택)
 

@@ -2,7 +2,7 @@
   "$schema": "https://ui.shadcn.com/schema/registry-item.json",
   "name": "input",
   "title": "input",
-  "description": "shadcn/ui input (base-nova, Base UI) — Ollama 테마. shadcn CLI 로 설치한 원본이다.",
+  "description": "Input — 한 줄 입력 (design.md 적용 차이 11–15)",
   "dependencies": [
     "@base-ui/react@^1.9.0"
   ],
@@ -12,7 +12,7 @@
   "files": [
     {
       "path": "src/components/ui/input.tsx",
-      "content": "import * as React from \"react\"\nimport { Input as InputPrimitive } from \"@base-ui/react/input\"\nimport { cn } from \"@/lib/utils\"\n\n/**\n * shadcn/ui input (base-nova, Base UI) — Ollama 테마. shadcn CLI 로 설치한 원본이다.\n *\n * 해부도\n *   한 줄 입력 pill\n *\n * 토큰\n *   {component.text-input} — bg-background · 1px border-input · rounded-full · h-10 px-4 · text-base.\n *   포커스도 border-input 유지 + ring-2 ring-ring (design.md 적용 차이 7)\n *\n * 상태\n *   기본 / focus / aria-invalid / disabled(bg-muted text-mute)\n *\n * 키보드·ARIA\n *   Base UI Input. 접근 가능한 이름은 Label/FormField 가 만든다.\n *\n * 수용 기준\n *   - 높이 40px · 곡률 9999px · 16px\n *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.\n */\n\nfunction Input({ className, type, ...props }: React.ComponentProps<\"input\">) {\n  return (\n    <InputPrimitive\n      type={type}\n      data-slot=\"input\"\n      className={cn(\n        \"h-10 w-full min-w-0 rounded-full border border-input bg-background px-4 py-2 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-mute aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40\",\n        className\n      )}\n      {...props}\n    />\n  )\n}\n\nexport { Input }\n",
+      "content": "import * as React from \"react\"\nimport { Input as InputPrimitive } from \"@base-ui/react/input\"\nimport { cn } from \"@/lib/utils\"\n\n/**\n * Input — 한 줄 입력 (design.md 적용 차이 11–15)\n *\n * 해부도\n *   Base UI Input이 네이티브 input을 렌더한다.\n * 토큰\n *   bg-background · border-input · rounded-control · h-control · ui-focus\n * 상태\n *   기본 / focus / aria-invalid / disabled / readOnly\n * 키보드·ARIA\n *   네이티브 폼 제출·label·description 연결 보존. 붙여넣기를 막지 않는다.\n * 수용 기준\n *   기본 36px, compact 범위 32px. 터치 최소 44px와 입력 글자 16px.\n *   오류는 border-destructive, 포커스는 불투명 2px outline 한 겹.\n */\n\nfunction Input({ className, type, ...props }: React.ComponentProps<\"input\">) {\n  return (\n    <InputPrimitive\n      type={type}\n      data-slot=\"input\"\n      className={cn(\n        \"ui-control ui-text-entry h-control w-full min-w-0 rounded-control border border-input bg-background px-4 py-1 text-base transition-colors duration-fast ui-focus file:inline-flex file:h-control-xs file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-mute aria-invalid:border-destructive dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50\",\n        className\n      )}\n      {...props}\n    />\n  )\n}\n\nexport { Input }\n",
       "type": "registry:ui"
     }
   ],

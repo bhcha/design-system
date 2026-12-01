@@ -1,6 +1,6 @@
 import Link from "next/link"
-import type { VariantProps } from "class-variance-authority"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
+import { buttonVariants, type ButtonVariantProps } from "@/components/ui/button-variants"
 import { cn } from "@/lib/utils"
 
 /**
@@ -8,9 +8,10 @@ import { cn } from "@/lib/utils"
  *
  * 해부도
  *   shadcn `buttonVariants` 를 그대로 쓰는 <Link>. 시각이 Button 과 갈라질 수 없다.
+ *   buttonVariants 는 지시어 없는 button-variants.ts 에서 직접 가져온다 — 서버 컴포넌트에서도 호출된다.
  *
  * 토큰
- *   Button 과 같다(variant · size).
+ *   Button 과 같다(variant · size · rounded-control · ui-focus · ui-control).
  *
  * 상태
  *   링크 / 비활성 — 비활성 링크는 표준이 없어 **비활성 shadcn Button** 을 렌더한다.
@@ -23,7 +24,7 @@ import { cn } from "@/lib/utils"
  *   - disabled 이면 링크가 아니라 disabled <button> 이다.
  */
 export type ButtonLinkProps = React.ComponentProps<typeof Link> &
-  VariantProps<typeof buttonVariants> & {
+  ButtonVariantProps & {
     disabled?: boolean
   }
 

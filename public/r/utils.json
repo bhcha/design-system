@@ -10,7 +10,7 @@
   "files": [
     {
       "path": "src/lib/utils.ts",
-      "content": "import { clsx, type ClassValue } from \"clsx\";\nimport { twMerge } from \"tailwind-merge\";\n\n/**\n * shadcn/ui 표준 클래스 결합 함수.\n *\n * 토큰 이름이 shadcn 규약(text-sm · bg-primary …)과 Tailwind 기본 타입 스케일을 그대로\n * 따르므로 tailwind-merge 기본 설정이 크기와 색을 올바르게 구분한다.\n * design.md 고유 색(charcoal · mute · on-dark …)은 tailwind-merge 가 색으로 취급한다.\n */\nexport function cn(...inputs: ClassValue[]): string {\n  return twMerge(clsx(inputs));\n}\n",
+      "content": "import { clsx, type ClassValue } from \"clsx\";\nimport { extendTailwindMerge } from \"tailwind-merge\";\n\nconst twMerge = extendTailwindMerge({\n  extend: {\n    theme: {\n      spacing: [\"control\", \"control-xs\", \"control-sm\", \"control-lg\", \"control-touch\", \"control-icon\", \"control-icon-sm\", \"focus-clearance\"],\n      radius: [\"control\", \"container\", \"inner\", \"menu-item\"],\n      shadow: [\"popover\", \"dialog\"],\n    },\n    classGroups: {\n      duration: [{ duration: [\"fast\", \"medium\", \"exit\"] }],\n      ease: [{ ease: [\"standard\", \"exit\"] }],\n    },\n  },\n});\n\n/**\n * shadcn/ui 표준 클래스 결합 함수.\n *\n * 토큰 이름이 shadcn 규약(text-sm · bg-primary …)과 Tailwind 기본 타입 스케일을 그대로\n * 따른다. 역할별 크기·곡률·그림자·모션 이름도 등록해 뒤의 variant가 정확히 덮어쓴다.\n * design.md 고유 색(charcoal · mute · on-dark …)은 tailwind-merge 가 색으로 취급한다.\n */\nexport function cn(...inputs: ClassValue[]): string {\n  return twMerge(clsx(inputs));\n}\n",
       "type": "registry:lib"
     }
   ],

@@ -32,7 +32,7 @@ function PagerLink({ item, direction }: { item: DocsPagerLink; direction: "prev"
   return (
     <Card
       render={<Link href={item.href} rel={direction} aria-label={`${label}: ${item.label}`} />}
-      className={cn("gap-0 py-4 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", next && "text-right sm:col-start-2")}
+      className={cn("gap-0 py-4 hover:bg-muted ui-focus", next && "text-right sm:col-start-2")}
     >
       <CardContent className={cn("flex min-w-0 flex-col gap-2", next && "items-end")}>
         <span className="text-xs text-muted-foreground">{label}</span>

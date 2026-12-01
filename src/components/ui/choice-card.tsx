@@ -41,7 +41,7 @@ import { cn } from "@/lib/utils";
  *   곡률 --radius-lg (Item) · 패딩 p-3 · 간격 gap-3
  *   테두리 2px — 기본 --color-border, 선택 --color-primary (굵기 고정, 레이아웃 점프 없음)
  *   배경 기본 --color-background · 선택 --color-selected · hover --color-accent
- *   포커스 — Item: ring-3 --color-ring/50 (+ 미선택 테두리 --color-ring)
+ *   포커스 — Item: ui-focus(불투명 2px outline)
  *   제목 --text-base + font-semibold · 설명 --text-xs + --color-charcoal
  *
  * 상태
@@ -56,7 +56,7 @@ import { cn } from "@/lib/utils";
  *
  * 키보드·ARIA
  *   - `mode="toggle"` : `<button aria-pressed>` — 켜고 끄는 선택
- *   - `mode="radio"`  : `<button role="radio" aria-checked>` — 여럿 중 하나.
+ *   - `mode="radio"` : `<button role="radio" aria-checked>` — 여럿 중 하나.
  *     호출부가 `role="radiogroup"` + `aria-label` 로 감싼다.
  *   - `ChoiceCardLink`  : 고르는 순간 주소가 바뀌는 자리. 링크가 곧 카드다 —
  *     카드를 `<a>` 로 감싸면 링크 안의 버튼이 되어 마크업과 키보드 이동이 모두 깨진다.
@@ -87,7 +87,7 @@ export function choiceCardClass(
   return cn(
     // Item 기본값(flex-wrap · 1px · px-3 py-2.5 · text-sm)을 카드 규격으로 덮는다.
     "flex-nowrap gap-3 border-2 p-3 text-left select-none",
-    "transition-transform duration-100 active:scale-95 [a]:transition-transform",
+    "transition-transform duration-fast active:scale-95 [a]:transition-transform",
     "disabled:pointer-events-none disabled:border-border disabled:bg-muted disabled:text-mute",
     selected === "peer"
       ? [
