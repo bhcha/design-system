@@ -142,12 +142,17 @@ test.describe("DataGrid — 행 클릭형 목록의 계약", () => {
     // pointerdown 에서 확정된다. 길게 누른 뒤 미세 이동으로 click 이 취소돼도
     // 선택이 사라지면 안 된다 (data-grid.tsx 의 pointerdown 확정 규칙).
     await row.hover();
+    // 긴 카탈로그에서는 hover 뒤에도 스크롤 위치가 달라질 수 있다.
+    // 현재 보이는 행에서 좌표를 다시 구하고 그 위치에 포인터를 맞춘다.
+    await row.scrollIntoViewIfNeeded();
+    await expect(row).toBeInViewport({ ratio: 1 });
     const box = await row.boundingBox();
     if (!box) throw new Error("행의 위치를 찾지 못했다");
     const lastCell = await row.locator(":scope > div").last().boundingBox();
     if (!lastCell) throw new Error("마지막 열의 위치를 찾지 못했다");
     // 보이는 열이 행의 클릭 영역 밖으로 벗어나면 텍스트 위를 눌러도 선택되지 않는다.
     expect(lastCell.x + lastCell.width).toBeLessThanOrEqual(box.x + box.width);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 4, box.y + box.height / 2 + 3);
     await expect(row).toHaveAttribute("aria-selected", "true");
