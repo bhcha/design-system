@@ -24,8 +24,8 @@ npm run tauri build  # 앱 묶음을 만든다 (Rust 필요)
 실제 프로젝트는 이 스크립트 대신 `shadcn add` 로 받아 커밋한다 — 저장소 README 의 "Vite · Tauri 에서 쓰기".
 
 `tauri dev` · `tauri build` 에는 Rust(`cargo` · `rustc`)와 운영체제별 Tauri 준비물이 필요하다
-(https://tauri.app/start/prerequisites/). **이 저장소에서는 `tauri build` 를 검증하지 못했다** —
-검증 환경에 Rust 가 없어 `src-tauri/` 골격은 컴파일해 보지 않았다. 화면은 `vite build` 산출물로 검사한다.
+(https://tauri.app/start/prerequisites/). macOS(Apple Silicon)에서 `npx tauri build --bundles app` 으로 앱을 만들어 실행해 봤다.
+Windows · Linux 묶음과 서명 · 배포는 검증하지 않았다. 화면은 `vite build` 산출물로도 검사한다.
 
 ## 의존성
 

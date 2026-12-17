@@ -15,5 +15,5 @@
       "next/link": ["./src/lib/static-link.tsx"]
     }
   },
-  "include": ["src", "vite.config.ts", "playwright.config.ts", "e2e"]
+  "include": ["src", "vite.config.ts"]
 }
