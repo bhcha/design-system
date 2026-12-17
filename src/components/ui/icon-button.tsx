@@ -37,6 +37,9 @@ import { cn } from "@/lib/utils";
  *   아이콘만 있으므로 `aria-label` 을 **타입 수준에서 필수**로 강제한다.
  *   자식 아이콘은 호출부에서 `aria-hidden` 처리한다.
  *   type 기본값은 "button" 이다(폼 안에서 의도치 않게 제출하지 않는다).
+ *   PopoverTrigger 의 render 로 쓸 때 아이콘은 IconButton 의 자식으로 넣는다
+ *   (`render={<IconButton aria-label="…"><Icon /></IconButton>}` — children 이 필수다).
+ *   Next 가 없는 번들(Vite)에서는 next/link 를 src/lib/static-link.tsx 로 별칭한다 — README "Vite · Tauri 에서 쓰기".
  *
  * 수용 기준
  *   - aria-label 없이 컴파일되지 않는다.

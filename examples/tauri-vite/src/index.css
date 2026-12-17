@@ -1,0 +1,8 @@
+/* 순서가 중요하다 — 토큰(globals.css) 다음에 서체 변수(fonts-static.css). */
+@import "./app/globals.css";
+@import "./lib/fonts-static.css";
+
+/* 복사해 온 디자인 시스템 파일은 이 예제에서 git 무시 대상이다. Tailwind 는 git 이 무시하는
+   파일을 자동으로 훑지 않으므로 명시한다. shadcn CLI 로 받아 커밋하는 실제 프로젝트에는 필요 없다. */
+@source "./components/ui";
+@source "./lib";

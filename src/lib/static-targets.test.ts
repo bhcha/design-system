@@ -1,0 +1,129 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { buildRegistry } from "../../tools/registry/generate.mjs";
+import { STATIC_TARGETS } from "../../tools/registry/static-targets.mjs";
+
+/**
+ * Next 없이(React · Vite) 쓸 수 있다고 보증하는 항목(STATIC_TARGETS)의 계약.
+ * 예제(examples/tauri-vite)의 동기화 스크립트와 같은 의존 관계를 따라간다.
+ */
+
+const root = process.cwd();
+const read = (rel: string) => readFileSync(join(root, rel), "utf8");
+
+type RegistryFile = { path: string; target?: string };
+type RegistryItem = {
+  name: string;
+  dependencies?: string[];
+  registryDependencies?: string[];
+  files: RegistryFile[];
+};
+
+const registry = buildRegistry() as { items: RegistryItem[] };
+const byName = new Map(registry.items.map((item) => [item.name, item]));
+
+/** STATIC_TARGETS 에서 시작해 registryDependencies 를 끝까지 따라간 항목들. */
+function closure(): RegistryItem[] {
+  const seen = new Set<string>();
+  const queue = [...STATIC_TARGETS];
+  while (queue.length) {
+    const name = queue.shift()!;
+    if (seen.has(name)) continue;
+    const item = byName.get(name);
+    if (!item) throw new Error(`레지스트리에 없는 항목: ${name}`);
+    seen.add(name);
+    for (const dep of item.registryDependencies ?? []) {
+      queue.push(dep.split("/").pop()!.replace(/\.json$/, ""));
+    }
+  }
+  return [...seen].map((name) => byName.get(name)!);
+}
+
+const items = closure();
+const files = [...new Set(items.flatMap((item) => item.files.map((f) => f.path)))];
+
+/** "name@^1.2.3" · "@scope/name@^1" → 패키지 이름 */
+function packageOf(spec: string) {
+  const at = spec.lastIndexOf("@");
+  return at > 0 ? spec.slice(0, at) : spec;
+}
+
+function importsOf(source: string) {
+  return [
+    ...source.matchAll(/(?:import|export)[^"']*?from\s*["']([^"']+)["']|import\s*["']([^"']+)["']/g),
+  ].map((m) => m[1] ?? m[2]);
+}
+
+describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
+  it("전이 의존 파일 어디에도 next/link 외의 next import 가 없다", () => {
+    const offenders = files
+      .filter((f) => /\.(tsx?|mjs)$/.test(f))
+      .flatMap((f) =>
+        importsOf(read(f))
+          .filter((spec) => /^next(\/|$)/.test(spec) && spec !== "next/link")
+          .map((spec) => `${f}: ${spec}`),
+      );
+    expect(offenders).toEqual([]);
+  });
+
+  it("next/font 를 쓰는 src/lib/fonts.ts 를 설치하지 않는다", () => {
+    expect(files).not.toContain("src/lib/fonts.ts");
+    expect(files).toContain("src/lib/fonts-static.css");
+    expect(files).toContain("src/lib/static-link.tsx");
+  });
+
+  it("side-nav 가 count-badge 를 레지스트리 의존으로 적고, 대상 컴포넌트에 상대 import 가 없다", () => {
+    const sideNavDeps = (byName.get("side-nav")?.registryDependencies ?? []).map((d) =>
+      d.split("/").pop(),
+    );
+    expect(sideNavDeps).toContain("count-badge.json");
+
+    const relative = files
+      .filter((f) => f.startsWith("src/components/ui/"))
+      .flatMap((f) =>
+        importsOf(read(f))
+          .filter((spec) => spec.startsWith("."))
+          .map((spec) => `${f}: ${spec}`),
+      );
+    expect(relative).toEqual([]);
+  });
+
+  it("예제 package.json 이 필요한 npm 패키지를 모두 갖고 next 는 갖지 않는다", () => {
+    const pkg = JSON.parse(read("examples/tauri-vite/package.json")) as {
+      dependencies: Record<string, string>;
+      devDependencies: Record<string, string>;
+    };
+    const needed = [...new Set(items.flatMap((item) => item.dependencies ?? []).map(packageOf))];
+    expect(needed.length).toBeGreaterThan(0);
+    expect(needed.filter((name) => !(name in pkg.dependencies))).toEqual([]);
+    expect(pkg.dependencies).not.toHaveProperty("next");
+    expect(pkg.devDependencies).not.toHaveProperty("next");
+  });
+
+  it("fonts-static.css 가 서체 변수를 정의하고, 불러오는 파일이 실제로 있다", () => {
+    const css = read("src/lib/fonts-static.css");
+    expect(css).toMatch(/--font-inter:\s*"Inter Variable"/);
+    expect(css).toMatch(/--font-nunito:\s*"Nunito"/);
+
+    const imports = [...css.matchAll(/@import\s+"([^"]+)"/g)].map((m) => m[1]);
+    expect(imports).toHaveLength(3);
+    for (const spec of imports) {
+      expect(existsSync(join(root, "node_modules", spec)), spec).toBe(true);
+    }
+
+    const globals = read("src/app/globals.css");
+    expect(globals).toContain("var(--font-inter)");
+    expect(globals).toContain("var(--font-nunito)");
+  });
+
+  it("예제의 vite.config.ts 와 tsconfig.json 이 next/link 를 static-link 로 돌린다", () => {
+    const vite = read("examples/tauri-vite/vite.config.ts");
+    expect(vite).toMatch(/next\\\/link.*static-link\.tsx/);
+
+    const tsconfig = JSON.parse(read("examples/tauri-vite/tsconfig.json")) as {
+      compilerOptions: { paths: Record<string, string[]> };
+    };
+    expect(tsconfig.compilerOptions.paths["next/link"]).toEqual(["./src/lib/static-link.tsx"]);
+  });
+});

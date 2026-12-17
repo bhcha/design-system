@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils"
  *
  * 키보드·ARIA
  *   이동은 반드시 <a>(next/link). Cmd·중클릭·새 탭이 동작한다.
+ *   Next 가 없는 번들(Vite)에서는 next/link 를 src/lib/static-link.tsx 로 별칭한다 — README "Vite · Tauri 에서 쓰기".
  *
  * 수용 기준
  *   - disabled 이면 링크가 아니라 disabled <button> 이다.

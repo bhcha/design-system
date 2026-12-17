@@ -119,6 +119,9 @@ export function WritingGuide() {
 | `npm run e2e` | Playwright (카탈로그 · 토큰 · 접근성) |
 | `npm run registry:build` | `registry.json` 과 `public/r/*.json` 을 다시 만든다 (컴포넌트·토큰·lint 를 바꾼 뒤) |
 | `npm run check` | lint → check:guards → typecheck → test → build 를 한 번에 |
+| `npm run example:install` | `examples/tauri-vite` 의 의존성 설치 (`next` 없음) |
+| `npm run example:build` | 예제를 Next 없이 빌드 (`tsc --noEmit` + `vite build`) |
+| `npm run e2e:example` | 예제의 `dist` 를 정적 서버로 띄워 Playwright 로 검사 (`example:build` 뒤에) |
 
 ## 폴더
 
@@ -133,6 +136,7 @@ tools/eslint-rules/        자체 가드 규칙 (lint 묶음이 쓴다)
 tools/registry/            shadcn 레지스트리 생성기
 registry.json · public/r/  shadcn 레지스트리 (생성물 — 직접 고치지 않는다)
 e2e/                       Playwright 테스트
+examples/tauri-vite/       Next 없이 쓰는 Tauri 2 · React · Vite 예제
 ```
 
 ## 다른 프로젝트에서 쓰기
@@ -142,8 +146,9 @@ e2e/                       Playwright 테스트
 shadcn 레지스트리로 배포한다. 쓰는 프로젝트는 `shadcn` CLI 로 컴포넌트·토큰·lint 를 받는다.
 받은 파일은 쓰는 프로젝트의 코드가 되지만, 기준은 언제나 이 저장소의 `main` 이다.
 
-**전제** — Next.js(App Router) · React 19 · Tailwind CSS v4 · `src/` 폴더 · `@/*` → `./src/*` 경로 별칭.
+**전제** — 기본은 Next.js(App Router) · React 19 · Tailwind CSS v4 · `src/` 폴더 · `@/*` → `./src/*` 경로 별칭.
 컴포넌트가 `next/link` · `next/font` 를 쓴다.
+Next 가 없는 React · Vite(예: Tauri 2)는 아래 "Vite · Tauri 에서 쓰기"를 따른다.
 
 ### 1. 레지스트리 등록
 
@@ -183,6 +188,8 @@ npx shadcn@latest add https://raw.githubusercontent.com/bhcha/design-system/main
 |---|---|
 | `theme` | `src/app/globals.css`(토큰 — 쓰는 프로젝트의 파일을 **덮어쓴다**) · `src/lib/fonts.ts` · `src/lib/design-tokens.ts` · Pretendard(npm) |
 | `<컴포넌트 이름>` | `src/components/ui/<이름>.tsx` 하나와 그것이 쓰는 컴포넌트·패키지. 이름은 파일 이름과 같다 |
+| `theme-static` | Next 없이 쓰는 토큰과 서체 — `globals.css` · `src/lib/fonts-static.css`(Inter · Nunito self-host) · `src/lib/design-tokens.ts`. `theme` 대신 받는다 |
+| `static-link` | `src/lib/static-link.tsx` — Next 가 없는 번들에서 `next/link` 를 대신하는 `<a>` |
 | `all` | `theme` 과 모든 컴포넌트 |
 | `lint` | `tools/design-system-lint/` · `tools/eslint-rules/` 와 ESLint 의존성 |
 
@@ -204,6 +211,60 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   );
 }
 ```
+
+### Vite · Tauri 에서 쓰기
+
+Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
+받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
+
+- **지원 범위** — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav`
+  (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
+- **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
+
+  ```bash
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea --overwrite
+  ```
+
+- **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
+  번들러와 타입 검사기 두 곳에 모두 둔다(Vitest 같은 다른 도구도 같은 별칭이 필요하다).
+
+  ```ts
+  // vite.config.ts
+  import { fileURLToPath, URL } from "node:url";
+  import tailwindcss from "@tailwindcss/vite";
+  import react from "@vitejs/plugin-react";
+  import { defineConfig } from "vite";
+
+  const src = fileURLToPath(new URL("./src", import.meta.url));
+
+  export default defineConfig({
+    plugins: [react(), tailwindcss()],
+    resolve: {
+      alias: [
+        { find: /^next\/link$/, replacement: `${src}/lib/static-link.tsx` },
+        { find: "@", replacement: src },
+      ],
+    },
+  });
+  ```
+
+  ```json
+  // tsconfig.json 의 compilerOptions
+  "paths": { "@/*": ["./src/*"], "next/link": ["./src/lib/static-link.tsx"] }
+  ```
+
+- **CSS · 서체** — CSS 진입 파일에서 `globals.css` 다음에 `fonts-static.css` 를 불러온다.
+  `fonts-static.css` 가 `next/font` 대신 `--font-inter` · `--font-nunito` 를 정의한다(npm 패키지에서 self-host, 외부 주소 없음).
+
+  ```css
+  @import "./app/globals.css";
+  @import "./lib/fonts-static.css";
+  ```
+
+- **라우터가 없으면** — `SideNav` 는 `href` 없이 `id` 를 준 동작 항목 + `onItemSelect`, `SidePanel` 은 `onClose`,
+  `Popover` 는 `open` · `onOpenChange` 로 앱 상태에서 제어한다.
+  주소를 바꾸는 `closeHref` · `ButtonLink` · `IconButtonLink` 는 쓰지 않거나 `#` 주소만 쓴다.
+- **예제** — [`examples/tauri-vite/`](examples/tauri-vite/README.md). 설치 · 실행 · Tauri 골격과 검증 범위가 거기 있다.
 
 ### 밀도 — compact (선택)
 

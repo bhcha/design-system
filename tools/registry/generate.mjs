@@ -86,6 +86,7 @@ export function buildRegistry(registryUrl = DEFAULT_REGISTRY_URL) {
   for (const [name, file, type] of [
     ["utils", "src/lib/utils.ts", "registry:lib"],
     ["use-mobile", "src/hooks/use-mobile.ts", "registry:hook"],
+    ["static-link", "src/lib/static-link.tsx", "registry:lib"],
   ]) {
     items.push({
       name,
@@ -112,6 +113,28 @@ export function buildRegistry(registryUrl = DEFAULT_REGISTRY_URL) {
     dependencies: [npm("tw-animate-css"), npm("shadcn"), npm("pretendard")].sort(),
     devDependencies: [npm("tailwindcss"), npm("@tailwindcss/postcss")].sort(),
     files: themeFiles,
+  });
+
+  // Next 가 없는 React · Vite 프로젝트용 토큰과 서체 — theme 대신 받는다.
+  items.push({
+    name: "theme-static",
+    type: "registry:item",
+    title: "theme-static",
+    description:
+      "Next 없이(React·Vite) 쓰는 토큰과 서체. theme 대신 받는다 — fonts.ts(next/font) 대신 fonts-static.css.",
+    dependencies: [
+      npm("tw-animate-css"),
+      npm("shadcn"),
+      npm("pretendard"),
+      npm("@fontsource-variable/inter"),
+      npm("@fontsource/nunito"),
+    ].sort(),
+    devDependencies: [npm("tailwindcss"), "@tailwindcss/vite@^4"].sort(),
+    files: [
+      { path: "src/app/globals.css", type: "registry:file", target: "src/app/globals.css" },
+      { path: "src/lib/fonts-static.css", type: "registry:file", target: "src/lib/fonts-static.css" },
+      { path: "src/lib/design-tokens.ts", type: "registry:lib" },
+    ],
   });
 
   // 컴포넌트

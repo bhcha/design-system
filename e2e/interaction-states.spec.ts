@@ -24,7 +24,8 @@ async function size(locator: Locator) {
 
 async function mouseClickCenter(page: Page, locator: Locator, clickCount = 1) {
   // focus() 는 긴 카탈로그의 요소를 화면 안으로 스크롤한다고 보장하지 않는다.
-  await locator.scrollIntoViewIfNeeded();
+  // 화면 위쪽 끝에 걸치면 sticky 상단 내비가 요소를 덮어 클릭이 내비에 떨어지므로 가운데로 올린다.
+  await locator.evaluate((node) => node.scrollIntoView({ block: "center" }));
   await expect(locator).toBeInViewport();
   const box = await locator.boundingBox();
   if (!box) throw new Error("요소가 화면에 그려지지 않았다");
@@ -238,4 +239,94 @@ test("FormField 오류 복구 — 오류가 생기고 고쳐지면 설명과 ari
   await expect(recovery.getByRole("alert")).toHaveCount(0);
   await expect(email).not.toHaveAttribute("aria-invalid", /.*/);
   await expect(email).toHaveAccessibleDescription("결과를 받을 주소입니다.");
+});
+
+/** SideNav 항목 모양 비교에 쓰는 계산값. */
+async function itemLook(locator: Locator) {
+  return locator.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return {
+      height: node.getBoundingClientRect().height,
+      backgroundColor: style.backgroundColor,
+      color: style.color,
+      fontWeight: style.fontWeight,
+      fontSize: style.fontSize,
+    };
+  });
+}
+
+test("SideNav 동작 항목 — 누르거나 Enter 로 선택이 옮겨 가고 비활성 항목은 건너뛴다", async ({ page }) => {
+  const nav = specimen(page, "side-nav.tsx · 동작 항목", "앱 상태 선택 (button)");
+  const canvas = nav.getByRole("button", { name: "캔버스" });
+  const drafts = nav.getByRole("button", { name: "초안" });
+
+  await expect(canvas).toHaveAttribute("aria-current", "page");
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+
+  await drafts.click();
+  await expect(drafts).toHaveAttribute("aria-current", "page");
+  await expect(canvas).not.toHaveAttribute("aria-current", /.*/);
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+
+  await canvas.focus();
+  await page.keyboard.press("Enter");
+  await expect(canvas).toHaveAttribute("aria-current", "page");
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+
+  // 비활성 "보관함"은 버튼이 아니고 Tab 정지점도 아니다.
+  await expect(nav.getByRole("button", { name: "보관함" })).toHaveCount(0);
+  await expect(nav.locator('[aria-disabled="true"]')).toHaveText("보관함");
+  await drafts.focus();
+  await page.keyboard.press("Tab");
+  expect(await nav.evaluate((node) => node.contains(document.activeElement))).toBe(false);
+});
+
+test("SideNav 동작 항목의 모양이 같은 density 의 링크 항목과 같다", async ({ page }) => {
+  const action = specimen(page, "side-nav.tsx · 동작 항목", "앱 상태 선택 (button)");
+  const link = page.locator('[data-specimen="side-nav.tsx · density"]');
+
+  const actionCurrent = action.getByRole("button", { name: "캔버스" });
+  const actionIdle = action.getByRole("button", { name: "초안" });
+  const linkCurrent = link
+    .locator('nav[aria-labelledby="density-default-demo-doc-learn"]')
+    .getByRole("link", { name: "변환 단계" });
+  const linkIdle = link
+    .locator('nav[aria-labelledby="density-default-demo-doc-ref"]')
+    .getByRole("link", { name: "스키마" });
+
+  await expect(linkCurrent).toHaveAttribute("aria-current", "page");
+  await expect(actionCurrent).toHaveAttribute("aria-current", "page");
+  expect(await itemLook(actionCurrent)).toEqual(await itemLook(linkCurrent));
+  expect(await itemLook(actionIdle)).toEqual(await itemLook(linkIdle));
+});
+
+test("Popover — 키보드로 열고 Escape 로 닫으면 포커스가 트리거로 돌아온다", async ({ page }) => {
+  const trigger = page.getByRole("button", { name: "Popover", exact: true });
+  const content = page.locator('[data-slot="popover-content"]');
+
+  await trigger.scrollIntoViewIfNeeded();
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(content).toBeVisible();
+  await expect(content).toContainText("이 화면의 상태");
+
+  await page.keyboard.press("Escape");
+  await expect(content).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
+
+test("Next 앱의 링크는 그대로 next/link 다 — 눌러도 문서를 새로 불러오지 않는다", async ({ page }) => {
+  await page.evaluate(() => {
+    (window as unknown as { __softNav?: boolean }).__softNav = true;
+  });
+  const close = page
+    .locator('[data-specimen="side-panel.tsx"]')
+    .getByRole("link", { name: "패널 닫기" });
+  await expect(close).toHaveAttribute("href", "/design#panels");
+
+  await close.click();
+  await expect(page).toHaveURL(/\/design#panels$/);
+  expect(
+    await page.evaluate(() => (window as unknown as { __softNav?: boolean }).__softNav),
+  ).toBe(true);
 });

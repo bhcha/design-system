@@ -9,7 +9,7 @@ import {
   ItemMedia,
 } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
-import { CountBadge } from "./count-badge";
+import { CountBadge } from "@/components/ui/count-badge";
 
 /**
  * SideNav — 사이드바 내비게이션
@@ -17,6 +17,7 @@ import { CountBadge } from "./count-badge";
  * shadcn 기반
  *   항목 하나가 shadcn `Item`(size="xs") 이다. 이동 항목은 `render={<Link />}` 로
  *   <a> 를 렌더하고, 비활성 항목은 `render={<span />}` 로 포커스 대상에서 빠진다.
+ *   주소가 없는 동작 항목(라우터 없이 앱 상태로 선택하는 화면)은 `render={<button type="button" />}` 이다.
  *   아이콘은 `ItemMedia variant="icon"`, 라벨·부제는 `ItemContent`, 카운트는
  *   `ItemActions` 안의 CountBadge 다.
  *   Item 은 Base UI useRender(useRef 사용)라 서버 컴포넌트에서 렌더할 수 없다 —
@@ -58,9 +59,12 @@ import { CountBadge } from "./count-badge";
  *   선택 항목은 hover 에도 선택 배경을 유지한다.
  *   compact 는 배경 + 굵기 두 가지로 전달한다(색 강조 없음). 색만으로 전달하지 않는다.
  *   current(aria-current)와 키보드 포커스(focus-visible ring)는 별개로 보인다.
+ *   동작 항목도 기본 / hover / 선택 / 비활성 / focus-visible 이 링크 항목과 같다.
  *
  * 키보드·ARIA
- *   이동이므로 항목은 <Link>. 비활성 항목은 <span aria-disabled>(포커스 대상에서 제거).
+ *   주소(href)가 있으면 <Link>, 없으면 <button type="button">(Enter · Space 로 누른다).
+ *   둘 다 선택은 aria-current="page". 비활성 항목은 <span aria-disabled>(포커스 대상에서 제거).
+ *   동작 항목을 누르면 SideNav 의 onItemSelect 가 그 항목으로 불린다.
  *   그룹은 <nav aria-labelledby=그룹라벨id>. 아이콘은 aria-hidden.
  *
  * 수용 기준
@@ -68,6 +72,8 @@ import { CountBadge } from "./count-badge";
  *   - 긴 라벨이 카운트를 밀어내지 않는다(min-w-0 + truncate).
  *   - compact 의 한 줄 항목은 32px, 메뉴 글자는 14px, 그룹 라벨은 12px 이다.
  *   - 화면은 색·곡률을 덮어쓰지 않고 density 로만 고른다.
+ *   - 동작 항목의 높이 · 배경 · 글자 색 · 굵기가 같은 density 의 링크 항목과 같다.
+ *   - 링크 항목에서는 onItemSelect 가 불리지 않는다.
  *
  * 무엇으로 만드나 — 내비게이션 사용 기준(카탈로그 "내비게이션 사용 기준")
  *   전역 상단 GlobalNav · 앱 좌측 탐색 SideNav(접기가 필요하면 Sidebar)
@@ -75,9 +81,8 @@ import { CountBadge } from "./count-badge";
  *   문서 읽기 화면은 DocsShell + DocsSideNav + DocsToc + DocsMobileMenu를 쓴다.
  *   SideNav의 compact는 작업 도구의 촘촘한 목록이며 문서 읽기 메뉴의 대체가 아니다.
  */
-export type SideNavItem = {
+type SideNavItemBase = {
   label: string;
-  href: string;
   /** 두 줄 항목의 부제. */
   description?: string;
   icon?: React.ReactNode;
@@ -85,6 +90,14 @@ export type SideNavItem = {
   current?: boolean;
   disabled?: boolean;
 };
+
+/** 이동 항목 — <a>. 주소가 있는 화면(Next 등)의 기본형. */
+export type SideNavLinkItem = SideNavItemBase & { href: string; id?: string };
+
+/** 동작 항목 — <button>. 라우터 없이 앱 상태로 선택을 관리하는 화면용. */
+export type SideNavActionItem = SideNavItemBase & { id: string; href?: undefined };
+
+export type SideNavItem = SideNavLinkItem | SideNavActionItem;
 
 export type SideNavGroup = {
   /** aria-labelledby 대상이 되므로 고유해야 한다. */
@@ -129,14 +142,14 @@ const ITEM_STYLE = {
   default: {
     base: "flex-nowrap gap-2 border-0 px-2 py-1.5 text-left text-base font-medium",
     disabled: "text-mute",
-    current: "bg-selected font-semibold text-primary [a]:hover:bg-selected",
-    idle: "text-foreground [a]:hover:bg-accent",
+    current: "bg-selected font-semibold text-primary [a]:hover:bg-selected [button]:hover:bg-selected",
+    idle: "text-foreground [a]:hover:bg-accent [button]:hover:bg-accent",
   },
   compact: {
     base: "flex-nowrap gap-2 rounded-md border-0 px-2 py-1.5 text-left text-sm font-normal",
     disabled: "text-mute",
-    current: "bg-accent font-semibold text-foreground [a]:hover:bg-accent",
-    idle: "text-foreground [a]:hover:bg-accent/60",
+    current: "bg-accent font-semibold text-foreground [a]:hover:bg-accent [button]:hover:bg-accent",
+    idle: "text-foreground [a]:hover:bg-accent/60 [button]:hover:bg-accent/60",
   },
 } satisfies Record<SideNavDensity, Record<string, string>>;
 
@@ -151,6 +164,7 @@ export function SideNav({
   idPrefix = "",
   density = "default",
   showDescription = density === "default",
+  onItemSelect,
   className,
 }: {
   groups: readonly SideNavGroup[];
@@ -165,6 +179,8 @@ export function SideNav({
   density?: SideNavDensity;
   /** 부제를 그릴지. 기본값은 default 에서 true, compact 에서 false. */
   showDescription?: boolean;
+  /** 동작 항목(href 없음)을 눌렀을 때. 링크 항목에서는 불리지 않는다. */
+  onItemSelect?: (item: SideNavActionItem) => void;
   className?: string;
 }) {
   const style = ITEM_STYLE[density];
@@ -192,7 +208,7 @@ export function SideNav({
 
           <ul className="flex flex-col gap-0.5">
             {group.items.map((item) => (
-              <li key={`${item.href}-${item.label}`}>
+              <li key={`${item.href ?? item.id}-${item.label}`}>
                 {item.disabled ? (
                   <Item
                     size="xs"
@@ -202,10 +218,20 @@ export function SideNav({
                   >
                     <ItemBody item={item} showDescription={showDescription} />
                   </Item>
-                ) : (
+                ) : typeof item.href === "string" ? (
                   <Item
                     size="xs"
                     render={<Link href={item.href} />}
+                    aria-current={item.current ? "page" : undefined}
+                    className={cn(style.base, item.current ? style.current : style.idle)}
+                  >
+                    <ItemBody item={item} showDescription={showDescription} />
+                  </Item>
+                ) : (
+                  <Item
+                    size="xs"
+                    render={<button type="button" />}
+                    onClick={() => onItemSelect?.(item)}
                     aria-current={item.current ? "page" : undefined}
                     className={cn(style.base, item.current ? style.current : style.idle)}
                   >

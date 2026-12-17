@@ -1,0 +1,16 @@
+[package]
+name = "design-system-tauri-example"
+version = "0.1.0"
+description = "디자인 시스템을 Tauri 2 · React · Vite 에서 쓰는 최소 예제"
+edition = "2021"
+
+[lib]
+# 이름이 패키지 이름과 같으면 Windows 에서 bin 과 lib 산출물이 충돌한다.
+name = "design_system_tauri_example_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

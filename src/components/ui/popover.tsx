@@ -14,9 +14,11 @@
  *
  * 키보드·ARIA
  *   Base UI Popover — 모달 아님, Esc 로 닫힘
+ *   Esc 로 닫히면 포커스가 트리거로 돌아온다. open · onOpenChange 로 앱 상태에서 제어할 수 있다.
  *
  * 수용 기준
  *   - 배경을 가리지 않는다
+ *   - Esc 로 닫은 뒤 document.activeElement 가 트리거다.
  *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
  */
 

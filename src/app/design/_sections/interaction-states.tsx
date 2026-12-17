@@ -4,7 +4,9 @@ import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { RefreshCwIcon, SaveIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
+import { SideNav, type SideNavActionItem } from "@/components/ui/side-nav";
 import { Select, TextInput } from "@/components/ui/text-input";
 import { Grid, Section, Specimen } from "../_catalog";
 
@@ -14,7 +16,8 @@ import { Grid, Section, Specimen } from "../_catalog";
  * 해부도
  *   Section#interaction-states
  *     Specimen 버튼 상태(기본 · 비활성 · 처리 중) / 비동기 실패 후 재시도 / 네이티브 폼 제출 /
- *     FormField 연결(도움말 · 오류 · 기존 id · 비활성 이유 · 함수 children · 오류 복구)
+ *     FormField 연결(도움말 · 오류 · 기존 id · 비활성 이유 · 함수 children · 오류 복구) /
+ *     SideNav 동작 항목(주소 없이 앱 상태로 선택)
  *
  * 토큰
  *   새 시각 값이 없다. Button · FormField · TextInput · Select 와 카탈로그 액자만 조립한다.
@@ -147,6 +150,32 @@ function RecoverySpecimen() {
   );
 }
 
+/** 주소 없이 앱 상태로 선택하는 메뉴 — 라우터가 없는 앱(Tauri 등)의 SideNav. */
+const ACTION_NAV_ITEMS = [
+  { id: "canvas", label: "캔버스" },
+  { id: "drafts", label: "초안" },
+  { id: "archive", label: "보관함", disabled: true },
+] as const satisfies readonly SideNavActionItem[];
+
+function ActionSideNavSpecimen() {
+  const [selected, setSelected] = useState<string>("canvas");
+  return (
+    <Card className="w-64 gap-0 p-3">
+      <SideNav
+        idPrefix="action-"
+        groups={[
+          {
+            id: "projects",
+            label: "프로젝트",
+            items: ACTION_NAV_ITEMS.map((item) => ({ ...item, current: item.id === selected })),
+          },
+        ]}
+        onItemSelect={(item) => setSelected(item.id)}
+      />
+    </Card>
+  );
+}
+
 export function InteractionStatesSection() {
   return (
     <Section
@@ -230,6 +259,14 @@ export function InteractionStatesSection() {
               {(control) => <TextInput {...control} name="reviewer" defaultValue="QA" />}
             </FormField>
           </div>
+        </Specimen>
+
+        <Specimen
+          name="side-nav.tsx · 동작 항목"
+          state="앱 상태 선택 (button)"
+          note="주소(href)가 없는 항목은 button 이고, 누르면 onItemSelect 로 앱 상태가 바뀐다. 모양은 같은 density 의 링크 항목과 같다."
+        >
+          <ActionSideNavSpecimen />
         </Specimen>
       </Grid>
     </Section>

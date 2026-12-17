@@ -32,6 +32,18 @@
       ]
     },
     {
+      "name": "static-link",
+      "type": "registry:lib",
+      "title": "static-link",
+      "description": "StaticLink — `next/link` 대체 모듈 (Next 가 없는 React · Vite 용)",
+      "files": [
+        {
+          "path": "src/lib/static-link.tsx",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "theme",
       "type": "registry:item",
       "title": "theme",
@@ -54,6 +66,39 @@
         {
           "path": "src/lib/fonts.ts",
           "type": "registry:lib"
+        },
+        {
+          "path": "src/lib/design-tokens.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "theme-static",
+      "type": "registry:item",
+      "title": "theme-static",
+      "description": "Next 없이(React·Vite) 쓰는 토큰과 서체. theme 대신 받는다 — fonts.ts(next/font) 대신 fonts-static.css.",
+      "dependencies": [
+        "@fontsource-variable/inter@^5.3.2",
+        "@fontsource/nunito@^5.3.1",
+        "pretendard@^1.3.9",
+        "shadcn@^4.21.5",
+        "tw-animate-css@^1.4.0"
+      ],
+      "devDependencies": [
+        "@tailwindcss/vite@^4",
+        "tailwindcss@^4"
+      ],
+      "files": [
+        {
+          "path": "src/app/globals.css",
+          "type": "registry:file",
+          "target": "src/app/globals.css"
+        },
+        {
+          "path": "src/lib/fonts-static.css",
+          "type": "registry:file",
+          "target": "src/lib/fonts-static.css"
         },
         {
           "path": "src/lib/design-tokens.ts",
@@ -1709,6 +1754,7 @@
       "title": "side-nav",
       "description": "SideNav — 사이드바 내비게이션",
       "registryDependencies": [
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/count-badge.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/item.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
