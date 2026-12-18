@@ -1,8 +1,10 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import {
+  CircleHelp,
   Compass,
   Download,
   Eraser,
+  ListOrdered,
   Lock,
   Maximize2,
   MessageSquare,
@@ -33,6 +35,7 @@ import {
 } from "@/components/ui/context-menu";
 import { GlobalNav } from "@/components/ui/global-nav";
 import { GuidedTour, type GuidedTourStep } from "@/components/ui/guided-tour";
+import { HelpOverlay, type HelpOverlayItem } from "@/components/ui/help-overlay";
 import { IconButton } from "@/components/ui/icon-button";
 import {
   Popover,
@@ -64,6 +67,8 @@ import { VideoPlayer } from "@/components/ui/video-player";
  * 영상 면의 누름은 닿는다. 자르기 · 이어 붙이기 · 프레임 추출은 하지 않는다.
  * 투어(GuidedTour)는 상단의 `투어 시작` 으로만 연다. 첫 실행 여부 저장과 다시 띄울 시점,
  * 실제 조작 감지 규칙은 앱의 몫이다.
+ * 도움말(HelpOverlay)은 상단의 `도움말` · `전체 도움말` 로 연다. 투어가 떠 있으면 투어를 먼저 닫고 연다.
+ * `투어 다시 보기` 가 부르는 `startTour` 와 두 안내가 함께 뜨지 않게 하는 일은 앱의 몫이다.
  */
 
 const PROJECTS = [
@@ -179,6 +184,9 @@ const CUTS = [
 /** 작업대 왼쪽 아래의 영상 미리보기 자리 — 작업대 좌표(확대 1 기준). 폭은 확대와 무관하게 고정한다. */
 const CLIP_PREVIEW = { x: 40, y: 192, width: 288 };
 
+/** 도움말 대상 getter — 열린 동안 프레임마다 불린다. */
+const q = (selector: string) => () => document.querySelector(selector);
+
 const PAN_STEP = 40;
 const ZOOM_STEP = 0.25;
 const ZOOM_MIN = 0.5;
@@ -205,6 +213,10 @@ export function App() {
   const [tourStep, setTourStep] = useState<number | null>(null);
   const [tourMenuOpened, setTourMenuOpened] = useState(false);
   const [tourStatus, setTourStatus] = useState<"시작 전" | "완료" | "건너뜀">("시작 전");
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [helpScope, setHelpScope] = useState<"basic" | "all">("basic");
+  const helpButtonRef = useRef<HTMLButtonElement>(null);
+  const allHelpButtonRef = useRef<HTMLButtonElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const cutsRef = useRef<HTMLDivElement>(null);
@@ -268,6 +280,62 @@ export function App() {
   function startTour() {
     setTourStep(0);
     setTourMenuOpened(false);
+  }
+
+  const projectsHelp: HelpOverlayItem = {
+    id: "projects",
+    name: "프로젝트 목록",
+    description: "다른 프로젝트 열기",
+    target: q('nav[aria-labelledby="projects"]'),
+  };
+  const addHelp: HelpOverlayItem = {
+    id: "add",
+    name: "항목 추가",
+    description: "캔버스 빈 곳을 우클릭해 이미지나 메모 넣기",
+    target: canvasRef,
+  };
+  const chatHelp: HelpOverlayItem = {
+    id: "chat",
+    name: "대화 패널",
+    description: "선택한 장면의 수정 요청하기",
+    target: q('aside[aria-labelledby="chat-title"]'),
+  };
+  const basicHelp: readonly HelpOverlayItem[] = [projectsHelp, addHelp, chatHelp];
+  const allHelp: readonly HelpOverlayItem[] = [
+    projectsHelp,
+    { id: "tour", name: "투어", description: "세 단계를 직접 따라 하기", target: q('button[aria-label="투어 시작"]') },
+    { id: "zoom-out", name: "축소", description: "캔버스를 작게 보기", target: q('button[aria-label="축소"]') },
+    { id: "zoom-in", name: "확대", description: "캔버스를 크게 보기", target: q('button[aria-label="확대"]') },
+    {
+      id: "chat-toggle",
+      name: "대화 패널 여닫기",
+      description: "오른쪽 패널을 열거나 닫기",
+      target: q('button[aria-label="대화 패널"]'),
+    },
+    { id: "tool-select", name: "선택 도구", description: "항목을 골라 옮기기", target: q('button[aria-label="선택"]') },
+    { id: "tool-shape", name: "도형 도구", description: "사각형 · 타원 그리기", target: q('button[aria-label="도형"]') },
+    { id: "tool-erase", name: "지우기 도구", description: "지금은 쓸 수 없음", target: q('button[aria-label="지우기"]') },
+    addHelp,
+    { id: "cuts", name: "스토리보드 컷", description: "컷을 골라 도구 모음 열기", target: cutsRef },
+    { id: "image", name: "이미지 항목", description: "눌러서 선택하기", target: q('[data-canvas-item="image"]') },
+    {
+      id: "storyboard",
+      name: "스토리보드 항목",
+      description: "눌러서 선택하기",
+      target: q('[data-canvas-item="storyboard"]'),
+    },
+    { id: "clip", name: "영상 미리보기", description: "15초 클립 재생 · 탐색", target: q('[data-testid="clip-preview"]') },
+    chatHelp,
+  ];
+
+  function openHelp(scope: "basic" | "all") {
+    // 두 안내가 함께 뜨지 않게 — 투어가 떠 있으면 먼저 닫는다.
+    if (tourStep !== null) {
+      setTourStep(null);
+      setTourStatus("건너뜀");
+    }
+    setHelpScope(scope);
+    setHelpOpen(true);
   }
 
   const project = PROJECTS.find((p) => p.id === projectId) ?? PROJECTS[0];
@@ -342,6 +410,22 @@ export function App() {
           <>
             <IconButton size="compact" aria-label="투어 시작" onClick={startTour}>
               <Compass aria-hidden="true" />
+            </IconButton>
+            <IconButton
+              size="compact"
+              ref={helpButtonRef}
+              aria-label="도움말"
+              onClick={() => openHelp("basic")}
+            >
+              <CircleHelp aria-hidden="true" />
+            </IconButton>
+            <IconButton
+              size="compact"
+              ref={allHelpButtonRef}
+              aria-label="전체 도움말"
+              onClick={() => openHelp("all")}
+            >
+              <ListOrdered aria-hidden="true" />
             </IconButton>
             <IconButton
               size="compact"
@@ -492,6 +576,12 @@ export function App() {
                       {tourStep !== null ? `진행 중 · ${tourStep + 1} / ${tourSteps.length}` : tourStatus}
                     </span>
                   </p>
+                  <p className="text-sm text-charcoal">
+                    도움말:{" "}
+                    <span data-testid="help-status">
+                      {helpOpen ? (helpScope === "all" ? "열림 · 전체 14개" : "열림 · 기본 3개") : "닫힘"}
+                    </span>
+                  </p>
                   <Badge data-canvas-item="sample" className="mt-3">
                     기존 항목
                   </Badge>
@@ -626,6 +716,14 @@ export function App() {
                 setTourStep(null);
                 setTourStatus("건너뜀");
               }}
+            />
+
+            <HelpOverlay
+              open={helpOpen}
+              onOpenChange={setHelpOpen}
+              items={helpScope === "all" ? allHelp : basicHelp}
+              finalFocus={helpScope === "all" ? allHelpButtonRef : helpButtonRef}
+              onRestartTour={startTour}
             />
           </section>
 

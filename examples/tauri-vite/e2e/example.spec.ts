@@ -1327,3 +1327,391 @@ test("투어 — 끝까지 따라 하고 완료하면 고른 컷이 남고, 모�
   });
   expect(problems).toEqual([]);
 });
+
+// ── 도움말(HelpOverlay) ──────────────────────────────────────────────────
+
+function help(page: Page) {
+  return page.locator('[data-slot="help-overlay"]');
+}
+
+function helpParts(page: Page) {
+  const panel = help(page);
+  return {
+    panel,
+    list: panel.locator('[data-slot="help-overlay-list"]'),
+    rows: panel.locator('[data-slot="help-overlay-item"]'),
+    badges: page.locator('[data-slot="help-overlay-badge"]'),
+    leaders: page.locator('[data-slot="help-overlay-leader"]'),
+    outline: page.locator('[data-slot="help-overlay-outline"]'),
+    marks: page.locator('[data-slot="help-overlay-marks"]'),
+    close: panel.locator('[data-slot="help-overlay-close"]'),
+    restart: panel.locator('[data-slot="help-overlay-restart"]'),
+    backdrop: page.locator('[data-slot="help-overlay-backdrop"]'),
+  };
+}
+
+function helpButton(page: Page) {
+  return page.getByRole("button", { name: "도움말", exact: true });
+}
+
+function allHelpButton(page: Page) {
+  return page.getByRole("button", { name: "전체 도움말", exact: true });
+}
+
+/** 모달이 열린 동안 아래 화면은 접근성 트리에서 빠진다 — 속성으로 집는다. */
+function chatToggle(page: Page) {
+  return page.locator('button[aria-label="대화 패널"]');
+}
+
+async function badgeBoxes(page: Page) {
+  return helpParts(page).badges.evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const r = node.getBoundingClientRect();
+      return {
+        item: node.getAttribute("data-item"),
+        text: node.textContent,
+        rect: { x: r.x, y: r.y, width: r.width, height: r.height },
+      };
+    }),
+  );
+}
+
+type Rect = { x: number; y: number; width: number; height: number };
+
+function intersects(a: Rect, b: Rect) {
+  return (
+    Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 0 &&
+    Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 0
+  );
+}
+
+/** 표식끼리 · 표식과 패널이 겹치지 않고, 표식이 뷰포트 안이며, data-overlaps 가 0 이다. */
+async function expectNoBadgeOverlap(page: Page) {
+  const { panel } = helpParts(page);
+  await expect(panel).toHaveAttribute("data-overlaps", "0");
+  const boxes = await badgeBoxes(page);
+  const panelBox = await boxOf(panel);
+  const viewport = page.viewportSize()!;
+  for (let i = 0; i < boxes.length; i += 1) {
+    const { rect, item } = boxes[i];
+    expect(intersects(rect, panelBox), `${item} 과 패널`).toBe(false);
+    expect(rect.x).toBeGreaterThanOrEqual(0);
+    expect(rect.y).toBeGreaterThanOrEqual(0);
+    expect(rect.x + rect.width).toBeLessThanOrEqual(viewport.width);
+    expect(rect.y + rect.height).toBeLessThanOrEqual(viewport.height);
+    for (let j = i + 1; j < boxes.length; j += 1) {
+      expect(intersects(rect, boxes[j].rect), `${item} · ${boxes[j].item}`).toBe(false);
+    }
+  }
+}
+
+/** 붙은 표식(data-shift=0)의 중심에서 대상 사각형까지의 거리가 1px 이하가 될 때까지 기다린다. */
+async function expectBadgeAt(page: Page, item: string, target: Locator) {
+  const badge = page.locator(`[data-slot="help-overlay-badge"][data-item="${item}"]`);
+  await expect(badge).toHaveAttribute("data-shift", "0");
+  await expect
+    .poll(async () => {
+      const [b, t] = await Promise.all([badge.boundingBox(), target.boundingBox()]);
+      if (!b || !t) return Infinity;
+      const cx = b.x + b.width / 2;
+      const cy = b.y + b.height / 2;
+      const dx = Math.max(t.x - cx, 0, cx - (t.x + t.width));
+      const dy = Math.max(t.y - cy, 0, cy - (t.y + t.height));
+      return Math.hypot(dx, dy);
+    })
+    .toBeLessThanOrEqual(1);
+}
+
+/** 도움말과 투어가 같은 DOM 에 함께 있던 횟수를 기록하기 시작한다. */
+async function watchBoth(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as { helpBoth: number };
+    w.helpBoth = 0;
+    new MutationObserver(() => {
+      if (
+        document.querySelector('[data-slot="help-overlay"]') &&
+        document.querySelector('[data-slot="guided-tour"]')
+      ) {
+        w.helpBoth += 1;
+      }
+    }).observe(document.body, { subtree: true, childList: true });
+  });
+}
+
+async function bothSeen(page: Page) {
+  return page.evaluate(() => (window as unknown as { helpBoth: number }).helpBoth);
+}
+
+/** 줄의 글자 — 보조 기술이 읽는 것(번호 sr-only 포함, aria-hidden 번호 원 제외, 공백 정규화). */
+async function rowTexts(page: Page) {
+  return helpParts(page).rows.evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const copy = node.cloneNode(true) as Element;
+      copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+      return (copy.textContent ?? "").replace(/\s+/g, " ").trim();
+    }),
+  );
+}
+
+test("도움말 — 번호 · 이름 · 설명이 화면과 목록에서 대응하고, 번호는 글자와 모양으로 구분된다", async ({ page }) => {
+  const { panel, rows, badges, outline, marks } = helpParts(page);
+  await helpButton(page).click();
+  await expect(page.getByRole("dialog", { name: "도움말" })).toHaveCount(1);
+  await expect(page.getByTestId("help-status")).toHaveText("열림 · 기본 3개");
+
+  expect(await rowTexts(page)).toEqual([
+    "1. 프로젝트 목록 다른 프로젝트 열기",
+    "2. 항목 추가 캔버스 빈 곳을 우클릭해 이미지나 메모 넣기",
+    "3. 대화 패널 선택한 장면의 수정 요청하기",
+  ]);
+  await expect(badges).toHaveText(["1", "2", "3"]);
+  expect(await badges.evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-item")))).toEqual(
+    await rows.evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-item"))),
+  );
+  await expectBadgeAt(page, "projects", page.locator('nav[aria-labelledby="projects"]'));
+  await expectBadgeAt(page, "add", page.getByTestId("canvas-area"));
+  await expectBadgeAt(page, "chat", chatPanel(page));
+  const first = await boxOf(badges.first());
+  expect(parseFloat(await style(badges.first(), "border-top-left-radius"))).toBeGreaterThanOrEqual(first.width / 2);
+  await expect(marks).toHaveAttribute("aria-hidden", "true");
+
+  await rows.nth(2).hover();
+  await expect(rows.nth(2)).toHaveAttribute("aria-current", "true");
+  await expect(page.locator('[data-slot="help-overlay-badge"][data-active]')).toHaveCount(1);
+  await expect(badges.nth(2)).toHaveAttribute("data-active", "");
+  await expect(outline).toHaveCount(1);
+  const [line, chat] = await Promise.all([boxOf(outline), boxOf(chatPanel(page))]);
+  expect(Math.abs(line.x - chat.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(line.y - chat.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(line.width - chat.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(line.height - chat.height)).toBeLessThanOrEqual(1);
+  expect(await style(badges.nth(2), "background-color")).not.toBe(await style(badges.nth(0), "background-color"));
+
+  const title = await boxOf(panel.locator('[data-slot="help-overlay-title"]'));
+  await page.mouse.move(title.x + 4, title.y + title.height / 2);
+  await expect(outline).toHaveCount(0);
+  await expectNoBadgeOverlap(page);
+  expect(problems).toEqual([]);
+});
+
+test("도움말 — 열네 대상의 번호가 서로도 패널과도 겹치지 않고, 설명은 목록을 굴려 모두 닿는다", async ({ page }) => {
+  const { panel, list, rows, badges, close } = helpParts(page);
+  await allHelpButton(page).click();
+  await expect(page.getByTestId("help-status")).toHaveText("열림 · 전체 14개");
+  await expect(rows).toHaveCount(14);
+  await expect(badges).toHaveCount(14);
+  await expect(badges).toHaveText(Array.from({ length: 14 }, (_, i) => String(i + 1)));
+  await expectNoBadgeOverlap(page);
+
+  await rows.last().scrollIntoViewIfNeeded();
+  const [last, box] = await Promise.all([boxOf(rows.last()), boxOf(panel)]);
+  expect(last.y).toBeGreaterThanOrEqual(box.y);
+  expect(last.y + last.height).toBeLessThanOrEqual(box.y + box.height);
+
+  for (const size of [
+    { width: 1100, height: 900 },
+    { width: 900, height: 700 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect
+      .poll(async () => (await badges.count()) === (await panel.locator('[data-present="true"]').count()))
+      .toBe(true);
+    await expectNoBadgeOverlap(page);
+  }
+
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await expect.poll(async () => (await boxOf(panel)).height).toBeLessThanOrEqual(420);
+  await expectInsideViewport(page, close);
+  await expectInsideViewport(page, panel);
+  expect(await list.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+  expect(problems).toEqual([]);
+});
+
+test("도움말 — 창 크기와 패널 여닫기를 따라가고, 사라진 대상은 번호를 지킨 채 화면에 없다고 적힌다", async ({ page }) => {
+  const { rows, badges } = helpParts(page);
+  await helpButton(page).click();
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await expectBadgeAt(page, "projects", page.locator('nav[aria-labelledby="projects"]'));
+  await expectBadgeAt(page, "add", page.getByTestId("canvas-area"));
+  await expectBadgeAt(page, "chat", chatPanel(page));
+  const before = await rowTexts(page);
+
+  // 모달이라 포인터로는 누를 수 없다 — 앱 상태가 바뀌는 길은 같다.
+  await chatToggle(page).dispatchEvent("click");
+  await expect(chatPanel(page)).toHaveCount(0);
+  await expect(badges).toHaveCount(2);
+  expect(await badges.evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-item")))).toEqual([
+    "projects",
+    "add",
+  ]);
+  await expect(rows.nth(2)).toHaveAttribute("data-present", "false");
+  await expect(rows.nth(2).locator('[data-slot="help-overlay-absent"]')).toBeVisible();
+  await expect(rows.nth(2).locator('[data-slot="help-overlay-absent"]')).toHaveText("지금 화면에 없음");
+  await expect(rows.nth(2).locator('[data-slot="help-overlay-number"]')).toHaveText("3");
+  expect((await rowTexts(page)).slice(0, 2)).toEqual(before.slice(0, 2));
+  await expectBadgeAt(page, "add", page.getByTestId("canvas-area"));
+  await expectBadgeAt(page, "projects", page.locator('nav[aria-labelledby="projects"]'));
+
+  await chatToggle(page).dispatchEvent("click");
+  await expect(badges).toHaveCount(3);
+  await expectBadgeAt(page, "chat", chatPanel(page));
+
+  await page.keyboard.press("Escape");
+  await expect(help(page)).toHaveCount(0);
+  await page.getByTestId("canvas-area").focus();
+  for (let i = 0; i < 5; i += 1) await page.keyboard.press("ArrowUp");
+  await expect(page.getByTestId("pan")).toHaveText("0, -200");
+
+  await allHelpButton(page).click();
+  await expect(rows).toHaveCount(14);
+  for (const item of ["cuts", "image", "storyboard"]) {
+    await expect(rows.and(page.locator(`[data-item="${item}"]`))).toHaveAttribute("data-present", "false");
+    await expect(page.locator(`[data-slot="help-overlay-badge"][data-item="${item}"]`)).toHaveCount(0);
+  }
+  await expect(rows.and(page.locator('[data-item="clip"]'))).toHaveAttribute("data-present", "true");
+  const clipBadge = await boxOf(page.locator('[data-slot="help-overlay-badge"][data-item="clip"]'));
+  const stage = await boxOf(page.getByTestId("stage"));
+  const cx = clipBadge.x + clipBadge.width / 2;
+  const cy = clipBadge.y + clipBadge.height / 2;
+  expect(cx).toBeGreaterThanOrEqual(stage.x - 1);
+  expect(cx).toBeLessThanOrEqual(stage.x + stage.width + 1);
+  expect(cy).toBeGreaterThanOrEqual(stage.y - 1);
+  expect(cy).toBeLessThanOrEqual(stage.y + stage.height + 1);
+  await expect(rows.locator('[data-slot="help-overlay-number"]')).toHaveText(
+    Array.from({ length: 14 }, (_, i) => String(i + 1)),
+  );
+  expect(problems).toEqual([]);
+});
+
+test("도움말 — 키보드로 열어 번호별 설명을 짚고, 닫으면 연 버튼으로 돌아온다", async ({ page }) => {
+  const { panel, list, rows, badges, outline, close, restart, backdrop } = helpParts(page);
+  const open = helpButton(page);
+  await open.focus();
+  await page.keyboard.press("Enter");
+  await expect(list).toBeFocused();
+  await expect(page.getByRole("group", { name: "번호별 설명" })).toBeFocused();
+  const dialog = page.getByRole("dialog", { name: "도움말" });
+  await expect(dialog).toHaveCount(1);
+  await expect(dialog.getByRole("list").getByRole("listitem")).toHaveCount(3);
+
+  await page.keyboard.press("ArrowDown");
+  await expect(rows.nth(0)).toHaveAttribute("aria-current", "true");
+  await expect(badges.nth(0)).toHaveAttribute("data-active", "");
+  await page.keyboard.press("End");
+  await expect(rows.nth(2)).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("ArrowDown");
+  await expect(rows.nth(2)).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("Home");
+  await expect(rows.nth(0)).toHaveAttribute("aria-current", "true");
+
+  await page.keyboard.press("Tab");
+  await expect(restart).toBeFocused();
+  await expect(outline).toHaveCount(0);
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(list).toBeFocused();
+  await expect(panel.locator('[aria-current="true"]')).toHaveCount(0);
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(backdrop).toHaveCount(0);
+  await expect(badges).toHaveCount(0);
+  await expect(open).toBeFocused();
+
+  await open.click();
+  await expect(dialog).toHaveCount(1);
+  await close.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(open).toBeFocused();
+
+  // 배경의 빈 곳(패널 · 표식에서 떨어진 좌표)을 누르면 닫힌다.
+  await allHelpButton(page).click();
+  await expect(badges).toHaveCount(14);
+  const avoid = [await boxOf(panel), ...(await badgeBoxes(page)).map((b) => b.rect)].map((r) => ({
+    x: r.x - 16,
+    y: r.y - 16,
+    width: r.width + 32,
+    height: r.height + 32,
+  }));
+  const viewport = page.viewportSize()!;
+  let point: { x: number; y: number } | null = null;
+  for (let y = 40; y < viewport.height && !point; y += 40) {
+    for (let x = 40; x < viewport.width && !point; x += 40) {
+      if (!avoid.some((r) => x > r.x && x < r.x + r.width && y > r.y && y < r.y + r.height)) point = { x, y };
+    }
+  }
+  expect(point).not.toBeNull();
+  await page.mouse.click(point!.x, point!.y);
+  await expect(dialog).toHaveCount(0);
+  await expect(allHelpButton(page)).toBeFocused();
+  expect(problems).toEqual([]);
+});
+
+test("도움말 — 닫으면 작업이 그대로고, 투어 다시 보기는 도움말을 닫은 뒤 투어를 연다", async ({ page }) => {
+  const { restart, close } = helpParts(page);
+  const { card, progress } = tourParts(page);
+  await page.getByRole("button", { name: "화면 설계" }).click();
+  await page.getByRole("button", { name: "컷 02", exact: true }).click();
+  const ids = ["canvas-project", "selection", "pan", "zoom", "canvas-presses"];
+  const read = () => Promise.all(ids.map((id) => page.getByTestId(id).textContent()));
+  const before = await read();
+  expect(before[0]).toBe("화면 설계");
+  expect(before[1]).toBe("컷 02");
+
+  await helpButton(page).click();
+  await expect(help(page)).toHaveCount(1);
+  await close.click();
+  await expect(help(page)).toHaveCount(0);
+  expect(await read()).toEqual(before);
+  await expect(selectionToolbar(page)).toBeVisible();
+
+  await watchBoth(page);
+  await helpButton(page).click();
+  await expect(help(page)).toHaveCount(1);
+  await restart.click();
+  await expect(help(page)).toHaveCount(0);
+  await expect(page.locator('[data-slot="guided-tour"]')).toHaveCount(1);
+  await expect(progress).toHaveText("1 / 3");
+  await expect(card).toBeFocused();
+  await expect(page.getByTestId("tour-status")).toHaveText("진행 중 · 1 / 3");
+  await expect(page.getByTestId("help-status")).toHaveText("닫힘");
+  expect(await bothSeen(page)).toBe(0);
+  await expect(page.getByTestId("selection")).toHaveText("컷 02");
+
+  await helpButton(page).click();
+  await expect(page.locator('[data-slot="guided-tour"]')).toHaveCount(0);
+  await expect(page.locator('[data-slot="guided-tour-dim"]')).toHaveCount(0);
+  await expect(page.getByTestId("tour-status")).toHaveText("건너뜀");
+  await expect(help(page)).toHaveCount(1);
+  expect(await bothSeen(page)).toBe(0);
+  await page.keyboard.press("Escape");
+  await expect(help(page)).toHaveCount(0);
+  await expect(helpButton(page)).toBeFocused();
+  expect(problems).toEqual([]);
+});
+
+test("도움말 — 패널 · 번호 모양이 토큰에서 나온다", async ({ page }) => {
+  const { panel, list, rows, badges, close, backdrop } = helpParts(page);
+  await page.getByRole("button", { name: "대화 패널" }).click();
+  await expect(chatPanel(page)).toHaveCount(0);
+  await helpButton(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(list).toBeFocused();
+
+  expect(await style(panel, "background-color")).toBe(await tokenColor(page, "--popover"));
+  expect(await style(panel, "border-radius")).toBe("12px");
+  expect(await style(backdrop, "background-color")).toBe(await tokenColor(page, "--overlay"));
+  expect(await style(badges.first(), "background-color")).toBe(await tokenColor(page, "--primary"));
+  expect(await style(badges.first(), "color")).toBe(await tokenColor(page, "--primary-foreground"));
+  const absent = rows.nth(2).locator('[data-slot="help-overlay-number"]');
+  await expect(rows.nth(2)).toHaveAttribute("data-present", "false");
+  expect(await style(absent, "background-color")).toBe("rgba(0, 0, 0, 0)");
+  const box = await boxOf(close);
+  expect(box.height).toBe(32);
+  expect(await style(close, "border-radius")).toBe("8px");
+  expect(await style(list, "outline-width")).toBe("2px");
+  expect(await style(list, "outline-style")).toBe("solid");
+  await expect.poll(() => style(list, "outline-color")).toBe("rgb(59, 130, 246)");
+  expect(problems).toEqual([]);
+});
