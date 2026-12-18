@@ -176,9 +176,12 @@ test("키보드 — 도구 줄을 Tab 으로 지나고, 팝오버를 Esc 로 닫
   await page.keyboard.press("Tab");
   await expect(shape).toBeFocused();
   await page.keyboard.press("Tab");
-  // 비활성 "지우기"는 건너뛰고 다음 정지점(패널 닫기)으로 간다.
+  // 비활성 "지우기"는 건너뛰고 다음 정지점(캔버스 작업 영역 → 패널 닫기)으로 간다.
   await expect(page.getByRole("button", { name: "지우기" })).not.toBeFocused();
+  await expect(page.getByTestId("canvas-area")).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "패널 닫기" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
 
   await page.keyboard.press("Shift+Tab");
   await expect(shape).toBeFocused();
@@ -195,4 +198,191 @@ test("입력 — 메시지 칸에 쓸 수 있고 글자가 16px 이상이다", a
   await message.fill("캔버스 색을 바꿔 줘");
   await expect(message).toHaveValue("캔버스 색을 바꿔 줘");
   expect(Number.parseFloat(await style(message, "font-size"))).toBeGreaterThanOrEqual(16);
+});
+
+// ── 캔버스 메뉴(ContextMenu) ──────────────────────────────────────────────
+
+function canvasMenu(page: Page) {
+  return page.getByRole("menu", { name: "캔버스 메뉴" });
+}
+
+/** 열리는 애니메이션(zoom-in)이 끝난 뒤의 사각형. */
+async function settledBox(locator: Locator) {
+  await expect(locator).toBeVisible();
+  await locator.evaluate((node) =>
+    Promise.all(node.getAnimations({ subtree: true }).map((a) => a.finished)),
+  );
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("메뉴가 그려지지 않았다");
+  return box;
+}
+
+/** 캔버스 안 빈 곳의 좌표 — 안내 글자 · 기존 항목과 겹치지 않는 오른쪽 아래 쪽. */
+async function emptyCanvasPoint(page: Page, fx = 0.6, fy = 0.7) {
+  const box = await page.getByTestId("canvas").boundingBox();
+  if (!box) throw new Error("캔버스가 그려지지 않았다");
+  return { x: Math.round(box.x + box.width * fx), y: Math.round(box.y + box.height * fy) };
+}
+
+test("캔버스 메뉴 — 빈 곳을 우클릭한 지점에 열리고 항목 추가 목록이 보인다", async ({ page }) => {
+  const { x, y } = await emptyCanvasPoint(page);
+  await page.mouse.click(x, y, { button: "right" });
+
+  const menu = canvasMenu(page);
+  const box = await settledBox(menu);
+  expect(Math.abs(box.x - x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(box.y - y)).toBeLessThanOrEqual(1);
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "메모",
+    "이미지",
+    "영상",
+    "참고 자료 불러오기…",
+  ]);
+  expect(problems).toEqual([]);
+});
+
+test("캔버스 메뉴 — 기존 항목을 우클릭하면 다른 목록이 열린다", async ({ page }) => {
+  await page.getByText("기존 항목", { exact: true }).click({ button: "right" });
+  const menu = canvasMenu(page);
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("menuitem")).toHaveText(["편집", "복제", "붙여넣기", "삭제"]);
+  await expect(menu.getByRole("menuitem", { name: "메모" })).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test("캔버스 메뉴 — 오른쪽 아래 모서리에서는 안쪽으로 펼쳐지고, 명령은 처음 누른 좌표를 받는다", async ({ page }) => {
+  await page.getByRole("button", { name: "패널 닫기" }).click();
+  const canvas = await page.getByTestId("canvas").boundingBox();
+  if (!canvas) throw new Error("캔버스가 그려지지 않았다");
+  // 뷰포트 아래 끝이 캔버스 중간을 자르게 줄인다.
+  const height = Math.round(canvas.y + canvas.height / 2);
+  await page.setViewportSize({ width: 1280, height });
+  const x = Math.round(canvas.x + canvas.width - 6);
+  const y = height - 6;
+
+  await page.mouse.click(x, y, { button: "right" });
+  const menu = canvasMenu(page);
+  const box = await settledBox(menu);
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(1280);
+  expect(box.y + box.height).toBeLessThanOrEqual(height);
+  expect(box.x).toBeLessThan(x);
+  expect(box.y).toBeLessThan(y);
+
+  await menu.getByRole("menuitem", { name: "메모" }).click();
+  await expect(menu).toHaveCount(0);
+  await expect(page.getByTestId("last-command")).toHaveText("메모");
+  await expect(page.getByTestId("last-point")).toHaveText(`${x}, ${y}`);
+  expect(problems).toEqual([]);
+});
+
+test("캔버스 메뉴 — 그룹 · 구분선 · 비활성 항목, 비활성은 실행되지 않는다", async ({ page }) => {
+  const { x, y } = await emptyCanvasPoint(page);
+  await page.mouse.click(x, y, { button: "right" });
+  let menu = canvasMenu(page);
+  await expect(menu.getByRole("group")).toHaveCount(1);
+  await expect(menu.getByRole("group")).toContainText("항목 추가");
+  await expect(menu.getByRole("separator")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+
+  await page.getByText("기존 항목", { exact: true }).click({ button: "right" });
+  menu = canvasMenu(page);
+  const paste = menu.getByRole("menuitem", { name: "붙여넣기" });
+  await expect(paste).toHaveAttribute("aria-disabled", "true");
+  expect(await style(paste, "color")).toBe(await tokenColor(page, "--color-mute"));
+
+  await paste.click({ force: true });
+  await expect(menu).toBeVisible();
+  await expect(page.getByTestId("last-command")).toHaveText("없음");
+
+  // 편집 → 복제 → 붙여넣기 로 옮긴 뒤 Enter.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(paste).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(menu).toBeVisible();
+  await expect(page.getByTestId("last-command")).toHaveText("없음");
+  expect(problems).toEqual([]);
+});
+
+test("캔버스 메뉴 — 키보드로 열고 실행하며, Escape 는 작업 영역으로 포커스를 돌린다", async ({ page }) => {
+  const area = page.getByTestId("canvas-area");
+  const menu = canvasMenu(page);
+
+  await area.focus();
+  await page.keyboard.press("Shift+F10");
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expect(menu.getByRole("menuitem", { name: "메모" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(menu).toHaveCount(0);
+  await expect(page.getByTestId("last-command")).toHaveText("메모");
+  await expect(area).toBeFocused();
+
+  await page.keyboard.press("Shift+F10");
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(area).toBeFocused();
+  await expect(page.getByTestId("last-command")).toHaveText("메모");
+  expect(problems).toEqual([]);
+});
+
+test("캔버스 메뉴 — 바깥 클릭은 명령 없이 닫기만 한다", async ({ page }) => {
+  const shape = page.getByRole("button", { name: "도형" });
+  const shapeBox = await shape.boundingBox();
+  if (!shapeBox) throw new Error("도형 버튼이 그려지지 않았다");
+
+  const { x, y } = await emptyCanvasPoint(page);
+  await page.mouse.click(x, y, { button: "right" });
+  await expect(canvasMenu(page)).toBeVisible();
+
+  await page.mouse.click(shapeBox.x + shapeBox.width / 2, shapeBox.y + shapeBox.height / 2);
+  await expect(canvasMenu(page)).toHaveCount(0);
+  await expect(page.getByTestId("last-command")).toHaveText("없음");
+  await expect(page.locator('[data-slot="popover-content"]')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test("캔버스 메뉴 — 두 번 클릭에 한 번만 열리고, 다시 우클릭해도 하나다", async ({ page }) => {
+  const requests = page.getByTestId("menu-requests");
+  await expect(requests).toHaveText("0");
+
+  const { x, y } = await emptyCanvasPoint(page);
+  await page.mouse.dblclick(x, y);
+  await expect(page.getByRole("menu")).toHaveCount(1);
+  await expect(requests).toHaveText("1");
+  await page.waitForTimeout(700);
+  await expect(page.getByRole("menu")).toHaveCount(1);
+  await expect(requests).toHaveText("1");
+
+  // 열린 채 떨어진 빈 곳을 우클릭 — 메뉴는 하나 이하(Chromium 은 새 지점으로 옮겨 간다).
+  const other = await emptyCanvasPoint(page, 0.3, 0.85);
+  await page.mouse.click(other.x, other.y, { button: "right" });
+  await page.waitForTimeout(300);
+  expect(await page.getByRole("menu").count()).toBeLessThanOrEqual(1);
+  await expect(page.getByTestId("last-command")).toHaveText("없음");
+  expect(problems).toEqual([]);
+});
+
+test("캔버스 메뉴 — 패널 · 항목 모양이 토큰에서 나온다", async ({ page }) => {
+  const area = page.getByTestId("canvas-area");
+  await area.focus();
+  await page.keyboard.press("Shift+F10");
+  const menu = canvasMenu(page);
+  await settledBox(menu);
+
+  expect(await style(menu, "background-color")).toBe(await tokenColor(page, "--popover"));
+  expect(await style(menu, "border-radius")).toBe("12px");
+
+  await page.keyboard.press("ArrowDown");
+  const note = menu.getByRole("menuitem", { name: "메모" });
+  await expect(note).toBeFocused();
+  await expect.poll(() => style(note, "background-color")).toBe(await tokenColor(page, "--accent"));
+  expect(problems).toEqual([]);
 });

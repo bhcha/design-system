@@ -1,8 +1,18 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Eraser, MessageSquare, MousePointer2, Shapes } from "lucide-react";
 import { AppShell } from "@/components/ui/app-shell";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  ContextMenu,
+  ContextMenuArea,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  type ContextMenuPoint,
+} from "@/components/ui/context-menu";
 import { GlobalNav } from "@/components/ui/global-nav";
 import { IconButton } from "@/components/ui/icon-button";
 import {
@@ -22,6 +32,8 @@ import { Textarea } from "@/components/ui/textarea";
  * 화면은 디자인 시스템 컴포넌트를 조립만 한다 — 배치 · 간격 · 글자만 정하고,
  * 배경 · 테두리 · 곡률을 직접 입히지 않는다.
  * 캔버스 그리기와 대화 전송은 이 예제의 범위가 아니다. 실제 앱은 캔버스 자리에 자기 캔버스를 넣는다.
+ * 캔버스 메뉴(ContextMenu)는 고른 명령과 처음 누른 뷰포트 좌표를 글자로 보여 주기만 한다.
+ * 항목을 실제로 만들어 놓는 일과 뷰포트 좌표를 캔버스 좌표로 바꾸는 일은 앱의 몫이라 여기서 하지 않는다.
  */
 
 const PROJECTS = [
@@ -36,12 +48,28 @@ const SHAPES = { rect: "사각형", ellipse: "타원" } as const;
 type Tool = "select" | "shape";
 type Shape = keyof typeof SHAPES;
 
+const COMMANDS: Record<string, string> = {
+  note: "메모",
+  image: "이미지",
+  video: "영상",
+  "import-reference": "참고 자료 불러오기…",
+  edit: "편집",
+  duplicate: "복제",
+  delete: "삭제",
+};
+
 export function App() {
   const [projectId, setProjectId] = useState<string>(PROJECTS[0].id);
   const [panelOpen, setPanelOpen] = useState(true);
   const [tool, setTool] = useState<Tool>("select");
   const [shape, setShape] = useState<Shape>("rect");
   const [shapeMenuOpen, setShapeMenuOpen] = useState(false);
+  const [menu, setMenu] = useState<{ point: ContextMenuPoint; itemId: string | null } | null>(null);
+  const [lastCommand, setLastCommand] = useState<{ command: string; point: ContextMenuPoint } | null>(
+    null,
+  );
+  const [requests, setRequests] = useState(0);
+  const canvasRef = useRef<HTMLDivElement>(null);
 
   const project = PROJECTS.find((p) => p.id === projectId) ?? PROJECTS[0];
 
@@ -127,17 +155,84 @@ export function App() {
               </IconButton>
             </div>
 
-            <Card data-testid="canvas" className="min-h-96">
-              <CardContent className="flex flex-col gap-1">
-                <p>캔버스 자리</p>
-                <p className="text-sm text-charcoal">
-                  프로젝트: <span data-testid="canvas-project">{project.label}</span> · 도구:{" "}
-                  <span data-testid="canvas-tool">
-                    {tool === "select" ? "선택" : `도형(${SHAPES[shape]})`}
-                  </span>
-                </p>
-              </CardContent>
-            </Card>
+            <ContextMenuArea
+              ref={canvasRef}
+              aria-label="캔버스"
+              openOnDoubleClick
+              data-testid="canvas-area"
+              onMenuRequest={({ point, source, target }) => {
+                const itemId =
+                  target.closest("[data-canvas-item]")?.getAttribute("data-canvas-item") ?? null;
+                // 두 번 클릭은 빈 곳에 추가하는 몸짓이다. 기존 항목 위에서는 무시한다.
+                if (source === "double-click" && itemId) return;
+                setMenu({ point, itemId });
+                setRequests((n) => n + 1);
+              }}
+            >
+              <Card data-testid="canvas" className="min-h-96">
+                <CardContent className="flex flex-col items-start gap-1">
+                  <p>캔버스 자리</p>
+                  <p className="text-sm text-charcoal">
+                    프로젝트: <span data-testid="canvas-project">{project.label}</span> · 도구:{" "}
+                    <span data-testid="canvas-tool">
+                      {tool === "select" ? "선택" : `도형(${SHAPES[shape]})`}
+                    </span>
+                  </p>
+                  <p className="text-sm text-charcoal">
+                    마지막 명령:{" "}
+                    <span data-testid="last-command">
+                      {lastCommand ? (COMMANDS[lastCommand.command] ?? lastCommand.command) : "없음"}
+                    </span>
+                    {lastCommand ? (
+                      <>
+                        {" "}
+                        · 위치{" "}
+                        <span data-testid="last-point">
+                          {lastCommand.point.x}, {lastCommand.point.y}
+                        </span>
+                      </>
+                    ) : null}{" "}
+                    · 메뉴 요청 <span data-testid="menu-requests">{requests}</span>
+                  </p>
+                  <Badge data-canvas-item="sample" className="mt-3">
+                    기존 항목
+                  </Badge>
+                </CardContent>
+              </Card>
+            </ContextMenuArea>
+
+            <ContextMenu
+              label="캔버스 메뉴"
+              point={menu?.point ?? null}
+              finalFocus={canvasRef}
+              onClose={() => setMenu(null)}
+              onCommand={(command, point) => setLastCommand({ command, point })}
+            >
+              {menu?.itemId ? (
+                <>
+                  <ContextMenuItem command="edit">편집</ContextMenuItem>
+                  <ContextMenuItem command="duplicate">복제</ContextMenuItem>
+                  <ContextMenuItem command="paste" disabled>
+                    붙여넣기
+                  </ContextMenuItem>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem command="delete" variant="destructive">
+                    삭제
+                  </ContextMenuItem>
+                </>
+              ) : (
+                <>
+                  <ContextMenuGroup>
+                    <ContextMenuLabel>항목 추가</ContextMenuLabel>
+                    <ContextMenuItem command="note">메모</ContextMenuItem>
+                    <ContextMenuItem command="image">이미지</ContextMenuItem>
+                    <ContextMenuItem command="video">영상</ContextMenuItem>
+                  </ContextMenuGroup>
+                  <ContextMenuSeparator />
+                  <ContextMenuItem command="import-reference">참고 자료 불러오기…</ContextMenuItem>
+                </>
+              )}
+            </ContextMenu>
           </section>
 
           {panelOpen ? (
