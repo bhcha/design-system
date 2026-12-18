@@ -179,15 +179,22 @@ test("키보드 — 도구 줄을 Tab 으로 지나고, 팝오버를 Esc 로 닫
   await page.keyboard.press("Tab");
   await expect(shape).toBeFocused();
   await page.keyboard.press("Tab");
-  // 비활성 "지우기"는 건너뛰고 다음 정지점(캔버스 작업 영역 → 영상 플레이어 → 패널 닫기)으로 간다.
+  // 비활성 "지우기"는 건너뛰고 다음 정지점(캔버스 작업 영역 → 영상 플레이어 → 스토리보드 컷 → 패널 닫기)으로 간다.
   await expect(page.getByRole("button", { name: "지우기" })).not.toBeFocused();
   await expect(page.getByTestId("canvas-area")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(videoPlayer(page).getByRole("button", { name: "재생" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(videoPlayer(page).getByRole("slider", { name: "재생 위치" })).toBeFocused();
+  for (const name of ["컷 01", "컷 02", "컷 03"]) {
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name, exact: true })).toBeFocused();
+  }
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "패널 닫기" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
@@ -977,5 +984,346 @@ test("영상 — 면 · 컨트롤 줄 · 버튼 모양이 토큰에서 나온다
   expect(await style(toggle, "outline-width")).toBe("2px");
   expect(await style(toggle, "outline-style")).toBe("solid");
   await expect.poll(() => style(toggle, "outline-color")).toBe("rgb(59, 130, 246)");
+  expect(problems).toEqual([]);
+});
+
+// ── 투어(GuidedTour) ─────────────────────────────────────────────────────
+
+function tour(page: Page) {
+  return page.getByRole("dialog");
+}
+
+function tourParts(page: Page) {
+  const card = tour(page);
+  return {
+    card,
+    progress: card.locator('[data-slot="guided-tour-progress"] [aria-hidden="true"]'),
+    task: card.locator('[data-slot="guided-tour-task"]'),
+    skip: card.locator('[data-slot="guided-tour-skip"]'),
+    previous: card.locator('[data-slot="guided-tour-previous"]'),
+    next: card.locator('[data-slot="guided-tour-next"]'),
+    missing: card.locator('[data-slot="guided-tour-missing"]'),
+    dims: page.locator('[data-slot="guided-tour-dim"]'),
+    status: page.locator('[data-slot="guided-tour-status"]'),
+  };
+}
+
+/** 어두운 띠 넷에서 되짚은 밝은 구멍(위 띠 높이 · 왼쪽 띠 폭 · 오른쪽 띠 x · 아래 띠 y). */
+async function holeOf(page: Page) {
+  return page.evaluate(() => {
+    const edge = (name: string) =>
+      document.querySelector(`[data-slot="guided-tour-dim"][data-edge="${name}"]`)!.getBoundingClientRect();
+    const [top, right, bottom, left] = ["top", "right", "bottom", "left"].map(edge);
+    return { x: left.width, y: top.height, width: right.x - left.width, height: bottom.y - top.height };
+  });
+}
+
+/** 구멍이 대상 사각형 ± 8px 와 같아질 때까지(±1px) 기다린다. */
+async function expectHole(page: Page, locator: Locator) {
+  await expect
+    .poll(async () => {
+      const [hole, box] = await Promise.all([holeOf(page), boxOf(locator)]);
+      return (
+        Math.abs(hole.x - (box.x - 8)) <= 1 &&
+        Math.abs(hole.y - (box.y - 8)) <= 1 &&
+        Math.abs(hole.width - (box.width + 16)) <= 1 &&
+        Math.abs(hole.height - (box.height + 16)) <= 1
+      );
+    })
+    .toBe(true);
+}
+
+/** aria-disabled 버튼은 Playwright click 이 기다리기만 하므로 실제 마우스 좌표로 누른다. */
+async function mouseClick(page: Page, locator: Locator) {
+  const point = await center(locator);
+  await page.mouse.click(point.x, point.y);
+}
+
+async function expectInsideViewport(page: Page, locator: Locator) {
+  const box = await boxOf(locator);
+  const viewport = page.viewportSize()!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
+}
+
+test("투어 — 단계마다 대상 · 제목 · 설명 · 진행을 보이고 어두운 층 너머로 대상이 눌린다", async ({ page }) => {
+  const { card, progress, next, dims } = tourParts(page);
+  await expect(card).toHaveCount(0);
+
+  await page.getByRole("button", { name: "투어 시작" }).click();
+  await expect(card).toHaveAccessibleName("항목을 추가해 보세요");
+  await expect(card).toHaveAccessibleDescription("캔버스 빈 곳을 우클릭하면 항목 추가 메뉴가 열립니다.");
+  await expect(progress).toHaveText("1 / 3");
+  await expectHole(page, page.getByTestId("canvas-area"));
+  await expect(dims).toHaveCount(4);
+  for (const dim of await dims.all()) expect(await style(dim, "pointer-events")).toBe("none");
+
+  const { x, y } = await emptyCanvasPoint(page);
+  await page.mouse.click(x, y, { button: "right" });
+  const menu = canvasMenu(page);
+  await expect(menu.getByRole("menuitem")).toHaveText(["메모", "이미지", "영상", "참고 자료 불러오기…"]);
+  await expect(card).toBeVisible();
+  await menu.getByRole("menuitem", { name: "메모" }).click();
+  await expect(page.getByTestId("last-command")).toHaveText("메모");
+
+  await next.click();
+  await expect(progress).toHaveText("2 / 3");
+  await expect(card).toHaveAccessibleName("컷을 선택해 보세요");
+  await expectHole(page, page.getByTestId("storyboard-cuts"));
+  await page.getByRole("button", { name: "컷 02", exact: true }).click();
+  await expect(page.getByTestId("selection")).toHaveText("컷 02");
+
+  await next.click();
+  await expect(progress).toHaveText("3 / 3");
+  await expect(card).toHaveAccessibleName("도구를 확인하세요");
+  await expectHole(page, selectionToolbar(page));
+
+  // 어두운 곳(상단 띠)의 버튼도 그대로 눌린다.
+  await page.getByRole("button", { name: "대화 패널" }).click();
+  await expect(chatPanel(page)).toHaveCount(0);
+  await expect(card).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test("투어 — 직접 해보는 단계는 앱이 완료를 알릴 때까지 다음이 잠기고, 완료는 글자와 표식이 바뀐다", async ({ page }) => {
+  const { card, progress, task, next } = tourParts(page);
+  await page.getByRole("button", { name: "투어 시작" }).click();
+
+  await expect(task).toHaveAttribute("data-state", "todo");
+  await expect(task).toContainText("빈 곳을 우클릭해 메뉴 열기");
+  await expect(task.locator('[data-marker="todo"]')).toHaveCount(1);
+  await expect(next).toHaveAttribute("aria-disabled", "true");
+  await mouseClick(page, next);
+  await expect(progress).toHaveText("1 / 3");
+
+  // 기존 항목 위는 빈 곳이 아니다.
+  await page.getByText("기존 항목", { exact: true }).click({ button: "right" });
+  await expect(canvasMenu(page)).toBeVisible();
+  await expect(task).toHaveAttribute("data-state", "todo");
+  await page.keyboard.press("Escape");
+  await expect(canvasMenu(page)).toHaveCount(0);
+
+  const { x, y } = await emptyCanvasPoint(page);
+  await page.mouse.click(x, y, { button: "right" });
+  await expect(task).toHaveAttribute("data-state", "done");
+  await expect(task).toContainText("메뉴를 열었습니다");
+  await expect(task.locator('[data-marker="done"]')).toHaveCount(1);
+  await expect(task.locator('[data-marker="todo"]')).toHaveCount(0);
+  expect(await style(task, "color")).toBe(await tokenColor(page, "--color-status-ok"));
+  await expect(next).not.toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("Escape");
+  await expect(canvasMenu(page)).toHaveCount(0);
+
+  await next.click();
+  await expect(progress).toHaveText("2 / 3");
+  await expect(task).toHaveAttribute("data-state", "todo");
+  await expect(task).toContainText("원하는 컷 하나 선택");
+  await expect(next).toHaveAttribute("aria-disabled", "true");
+  await mouseClick(page, next);
+  await expect(progress).toHaveText("2 / 3");
+  await page.getByRole("button", { name: "컷 02", exact: true }).click();
+  await expect(task).toHaveAttribute("data-state", "done");
+  await expect(task).toContainText("컷을 선택했습니다");
+  await expect(task.locator('[data-marker="done"]')).toHaveCount(1);
+  await expect(next).not.toHaveAttribute("aria-disabled", "true");
+
+  await next.click();
+  await expect(progress).toHaveText("3 / 3");
+  await expect(task).toHaveCount(0);
+  await expect(next).toHaveAccessibleName("완료");
+  await expect(next).not.toHaveAttribute("aria-disabled", "true");
+  await expect(card).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test("투어 — 이전 · 다음으로 오가고, 창 크기와 대상 이동을 따라가며, 대상이 사라져도 건너뛸 수 있다", async ({ page }) => {
+  const { card, progress, task, previous, next, skip, missing, dims } = tourParts(page);
+  const cuts = page.getByTestId("storyboard-cuts");
+  await page.getByRole("button", { name: "투어 시작" }).click();
+  await expect(previous).toHaveAttribute("aria-disabled", "true");
+
+  const { x, y } = await emptyCanvasPoint(page);
+  await page.mouse.click(x, y, { button: "right" });
+  await page.keyboard.press("Escape");
+  await expect(canvasMenu(page)).toHaveCount(0);
+  await next.click();
+  await expect(progress).toHaveText("2 / 3");
+  await previous.click();
+  await expect(progress).toHaveText("1 / 3");
+  await expect(task).toHaveAttribute("data-state", "done");
+  await next.click();
+  await expect(progress).toHaveText("2 / 3");
+
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await expectHole(page, cuts);
+  await expectInsideViewport(page, card);
+  const [hole, box] = await Promise.all([holeOf(page), boxOf(card)]);
+  const overlaps =
+    box.x < hole.x + hole.width && hole.x < box.x + box.width && box.y < hole.y + hole.height && hole.y < box.y + box.height;
+  expect(overlaps).toBe(false);
+
+  await page.getByTestId("canvas-area").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByTestId("pan")).toHaveText("0, 40");
+  await expect.poll(async () => (await holeOf(page)).y).toBe(hole.y + 40);
+  await expectHole(page, cuts);
+
+  await page.getByRole("button", { name: "확대" }).click();
+  await expect(page.getByTestId("zoom")).toHaveText("125%");
+  await expectHole(page, cuts);
+
+  await page.getByRole("button", { name: "컷 02", exact: true }).click();
+  await next.click();
+  await expect(progress).toHaveText("3 / 3");
+  await expectHole(page, selectionToolbar(page));
+  await expect(card).toHaveAttribute("data-target", "found");
+
+  const empty = await emptyStagePoint(page);
+  await page.mouse.click(empty.x, empty.y);
+  await expect(selectionToolbar(page)).toHaveCount(0);
+  await expect(card).toHaveAttribute("data-target", "missing");
+  await expect(missing).toHaveText("안내할 대상이 지금 화면에 없습니다.");
+  const top = await boxOf(page.locator('[data-slot="guided-tour-dim"][data-edge="top"]'));
+  expect(top).toEqual({ x: 0, y: 0, width: 1100, height: 900 });
+  await expectInsideViewport(page, card);
+
+  await skip.click();
+  await expect(card).toHaveCount(0);
+  await expect(dims).toHaveCount(0);
+  await expect(page.getByTestId("tour-status")).toHaveText("건너뜀");
+  expect(problems).toEqual([]);
+});
+
+test("투어 — 키보드로 안내와 대상을 오가고, 단계 전환을 status 로 알리며, 안내에서 Escape 로 끝내면 캔버스로 돌아온다", async ({ page }) => {
+  const { card, progress, task, skip, previous, next, status } = tourParts(page);
+  const area = page.getByTestId("canvas-area");
+  const start = page.getByRole("button", { name: "투어 시작" });
+
+  await start.focus();
+  await page.keyboard.press("Enter");
+  await expect(card).toBeFocused();
+  await expect(card).toHaveAttribute("aria-keyshortcuts", "F6");
+  await expect(status).toHaveCount(1);
+  await expect(status).toHaveText("");
+
+  await page.keyboard.press("F6");
+  await expect(area).toBeFocused();
+  await page.keyboard.press("Shift+F10");
+  await expect(canvasMenu(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(canvasMenu(page)).toHaveCount(0);
+  await expect(card).toBeVisible();
+  await expect(area).toBeFocused();
+  await expect(task).toHaveAttribute("data-state", "done");
+  await expect(status).toHaveText("완료: 메뉴를 열었습니다");
+  await page.keyboard.press("Escape");
+  await expect(card).toBeVisible();
+
+  await page.keyboard.press("F6");
+  await expect(card).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(previous).toBeFocused();
+  await expect(previous).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("Tab");
+  await expect(next).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(progress).toHaveText("2 / 3");
+  await expect(next).toBeFocused();
+  await expect(next).toHaveAttribute("aria-disabled", "true");
+  await expect(status).toHaveText(
+    "3단계 중 2단계. 컷을 선택해 보세요. 강조된 스토리보드에서 02번 컷을 누릅니다. 할 일: 원하는 컷 하나 선택",
+  );
+
+  await page.keyboard.press("F6");
+  await expect(page.getByRole("button", { name: "컷 01", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "컷 02", exact: true })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("selection")).toHaveText("컷 02");
+  await expect(status).toHaveText("완료: 컷을 선택했습니다");
+
+  await page.keyboard.press("F6");
+  await expect(card).toBeFocused();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+  await expect(next).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(progress).toHaveText("3 / 3");
+
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+  await expect(area).toBeFocused();
+  await expect(page.getByTestId("tour-status")).toHaveText("건너뜀");
+  await expect(page.getByTestId("selection")).toHaveText("컷 02");
+  expect(problems).toEqual([]);
+});
+
+test("투어 — 끝까지 따라 하고 완료하면 고른 컷이 남고, 모양이 토큰에서 나온다", async ({ page }) => {
+  const { card, progress, skip, previous, next, dims } = tourParts(page);
+  await page.evaluate(() => {
+    const hits = { click: 0, pointerdown: 0 };
+    (window as unknown as { tourHits: typeof hits }).tourHits = hits;
+    for (const type of ["click", "pointerdown"] as const) {
+      document.addEventListener(type, (event) => {
+        if ((event.target as Element).closest?.('[data-slot="guided-tour"]')) hits[type] += 1;
+      });
+    }
+  });
+
+  await page.getByRole("button", { name: "투어 시작" }).click();
+  await expect(card).toBeFocused();
+
+  // 모양 — 카드 · 띠 · 버튼 · 비활성 · 키보드 포커스.
+  expect(await style(card, "background-color")).toBe(await tokenColor(page, "--popover"));
+  expect(await style(card, "border-radius")).toBe("12px");
+  expect(await style(dims.first(), "background-color")).toBe(await tokenColor(page, "--overlay"));
+  for (const button of [previous, next]) {
+    expect((await boxOf(button)).height).toBe(32);
+    expect(await style(button, "border-radius")).toBe("8px");
+  }
+  await expect(next).toHaveAttribute("aria-disabled", "true");
+  await expect.poll(() => style(next, "background-color")).toBe(await tokenColor(page, "--muted"));
+  await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
+  expect(await style(skip, "outline-width")).toBe("2px");
+  expect(await style(skip, "outline-style")).toBe("solid");
+  await expect.poll(() => style(skip, "outline-color")).toBe("rgb(59, 130, 246)");
+
+  const { x, y } = await emptyCanvasPoint(page);
+  await page.mouse.click(x, y, { button: "right" });
+  await page.keyboard.press("Escape");
+  await expect(canvasMenu(page)).toHaveCount(0);
+
+  async function pressCard(button: Locator) {
+    const before = await Promise.all([
+      page.getByTestId("canvas-presses").textContent(),
+      page.getByTestId("pan").textContent(),
+    ]);
+    await button.click();
+    expect(
+      await Promise.all([page.getByTestId("canvas-presses").textContent(), page.getByTestId("pan").textContent()]),
+    ).toEqual(before);
+  }
+
+  await pressCard(next);
+  await expect(progress).toHaveText("2 / 3");
+  await page.getByRole("button", { name: "컷 02", exact: true }).click();
+  await pressCard(next);
+  await expect(progress).toHaveText("3 / 3");
+  await pressCard(next);
+
+  await expect(card).toHaveCount(0);
+  await expect(dims).toHaveCount(0);
+  await expect(page.getByTestId("selection")).toHaveText("컷 02");
+  await expect(selectionToolbar(page)).toBeVisible();
+  await expect(page.getByTestId("tour-status")).toHaveText("완료");
+  await expect(page.getByTestId("canvas-area")).toBeFocused();
+  expect(await page.evaluate(() => (window as unknown as { tourHits: unknown }).tourHits)).toEqual({
+    click: 0,
+    pointerdown: 0,
+  });
   expect(problems).toEqual([]);
 });

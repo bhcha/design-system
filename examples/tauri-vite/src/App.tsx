@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import {
+  Compass,
   Download,
   Eraser,
   Lock,
@@ -31,6 +32,7 @@ import {
   type ContextMenuPoint,
 } from "@/components/ui/context-menu";
 import { GlobalNav } from "@/components/ui/global-nav";
+import { GuidedTour, type GuidedTourStep } from "@/components/ui/guided-tour";
 import { IconButton } from "@/components/ui/icon-button";
 import {
   Popover,
@@ -60,6 +62,8 @@ import { VideoPlayer } from "@/components/ui/video-player";
  * 컷 분리 · 프레임 추출 · 삭제의 실제 처리는 앱의 몫이다.
  * 영상 플레이어(VideoPlayer)는 15초 시험 영상을 실제로 재생한다. 컨트롤 줄의 누름은 캔버스에 닿지 않고
  * 영상 면의 누름은 닿는다. 자르기 · 이어 붙이기 · 프레임 추출은 하지 않는다.
+ * 투어(GuidedTour)는 상단의 `투어 시작` 으로만 연다. 첫 실행 여부 저장과 다시 띄울 시점,
+ * 실제 조작 감지 규칙은 앱의 몫이다.
  */
 
 const PROJECTS = [
@@ -157,6 +161,21 @@ const STAGE_ITEMS: readonly {
   },
 ];
 
+/** 작업대 왼쪽 위의 스토리보드 컷 줄 — 작업대 좌표(확대 1 기준). 컷 크기는 확대와 무관하게 고정한다. */
+const CUT_STRIP = { x: 24, y: 64, width: 56, height: 32, gap: 8 };
+
+const CUT_COMMANDS: readonly SelectionToolbarCommand[] = [
+  VIEW_COMMAND,
+  { id: "generate", label: "생성", icon: <Sparkles aria-hidden="true" /> },
+  DELETE_COMMAND,
+];
+
+const CUTS = [
+  { id: "cut-01", label: "컷 01", short: "01" },
+  { id: "cut-02", label: "컷 02", short: "02" },
+  { id: "cut-03", label: "컷 03", short: "03" },
+] as const;
+
 /** 작업대 왼쪽 아래의 영상 미리보기 자리 — 작업대 좌표(확대 1 기준). 폭은 확대와 무관하게 고정한다. */
 const CLIP_PREVIEW = { x: 40, y: 192, width: 288 };
 
@@ -183,21 +202,73 @@ export function App() {
     null,
   );
   const [canvasPresses, setCanvasPresses] = useState(0);
+  const [tourStep, setTourStep] = useState<number | null>(null);
+  const [tourMenuOpened, setTourMenuOpened] = useState(false);
+  const [tourStatus, setTourStatus] = useState<"시작 전" | "완료" | "건너뜀">("시작 전");
   const canvasRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const cutsRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ pointerId: number; startX: number; startY: number; pan: { x: number; y: number } } | null>(
     null,
   );
 
-  const selected = STAGE_ITEMS.find((item) => item.id === selectedId) ?? null;
-  const anchor = selected
+  const stageItem = STAGE_ITEMS.find((item) => item.id === selectedId) ?? null;
+  const cutIndex = CUTS.findIndex((cut) => cut.id === selectedId);
+  const cut = cutIndex >= 0 ? CUTS[cutIndex] : null;
+  const selected = stageItem
+    ? { label: stageItem.label, commands: stageItem.commands, display: stageItem.display }
+    : cut
+      ? { label: cut.label, commands: CUT_COMMANDS, display: "label" as const }
+      : null;
+  const anchor = stageItem
     ? {
-        x: selected.x * zoom + pan.x,
-        y: selected.y * zoom + pan.y,
-        width: selected.width * zoom,
-        height: selected.height * zoom,
+        x: stageItem.x * zoom + pan.x,
+        y: stageItem.y * zoom + pan.y,
+        width: stageItem.width * zoom,
+        height: stageItem.height * zoom,
       }
-    : null;
+    : cut
+      ? {
+          x: CUT_STRIP.x * zoom + pan.x + cutIndex * (CUT_STRIP.width + CUT_STRIP.gap),
+          y: CUT_STRIP.y * zoom + pan.y,
+          width: CUT_STRIP.width,
+          height: CUT_STRIP.height,
+        }
+      : null;
+
+  const tourSteps: readonly GuidedTourStep[] = [
+    {
+      id: "add",
+      kind: "action",
+      target: canvasRef,
+      title: "항목을 추가해 보세요",
+      description: "캔버스 빈 곳을 우클릭하면 항목 추가 메뉴가 열립니다.",
+      task: "빈 곳을 우클릭해 메뉴 열기",
+      completed: tourMenuOpened,
+      completedText: "메뉴를 열었습니다",
+    },
+    {
+      id: "select",
+      kind: "action",
+      target: cutsRef,
+      title: "컷을 선택해 보세요",
+      description: "강조된 스토리보드에서 02번 컷을 누릅니다.",
+      task: "원하는 컷 하나 선택",
+      completed: cut !== null,
+      completedText: "컷을 선택했습니다",
+    },
+    {
+      id: "tools",
+      target: () => document.querySelector('[data-slot="selection-toolbar"]'),
+      title: "도구를 확인하세요",
+      description: "선택한 컷 위에 도구 모음이 떠 있습니다. 완료를 누르면 선택을 유지한 채 작업을 이어갑니다.",
+    },
+  ];
+
+  function startTour() {
+    setTourStep(0);
+    setTourMenuOpened(false);
+  }
 
   const project = PROJECTS.find((p) => p.id === projectId) ?? PROJECTS[0];
 
@@ -269,6 +340,9 @@ export function App() {
         brand="Canvas 예제"
         actions={
           <>
+            <IconButton size="compact" aria-label="투어 시작" onClick={startTour}>
+              <Compass aria-hidden="true" />
+            </IconButton>
             <IconButton
               size="compact"
               aria-label="축소"
@@ -366,6 +440,7 @@ export function App() {
                   target.closest("[data-canvas-item]")?.getAttribute("data-canvas-item") ?? null;
                 // 두 번 클릭은 빈 곳에 추가하는 몸짓이다. 기존 항목 위에서는 무시한다.
                 if (source === "double-click" && itemId) return;
+                if (tourStep === 0 && itemId === null) setTourMenuOpened(true);
                 setMenu({ point, itemId });
                 setRequests((n) => n + 1);
               }}
@@ -411,6 +486,12 @@ export function App() {
                         : "없음"}
                     </span>
                   </p>
+                  <p className="text-sm text-charcoal">
+                    투어:{" "}
+                    <span data-testid="tour-status">
+                      {tourStep !== null ? `진행 중 · ${tourStep + 1} / ${tourSteps.length}` : tourStatus}
+                    </span>
+                  </p>
                   <Badge data-canvas-item="sample" className="mt-3">
                     기존 항목
                   </Badge>
@@ -454,6 +535,34 @@ export function App() {
                     >
                       <p className="text-sm text-charcoal">영상 클립 · 15초</p>
                       <VideoPlayer label="영상 클립 미리보기" src="/sample-clip.webm" />
+                    </div>
+                    {/* 컷 줄은 Tab 순서에서 영상 플레이어 뒤에 온다(DOM 순서). 자리는 작업대 왼쪽 위다. */}
+                    <div
+                      ref={cutsRef}
+                      role="group"
+                      aria-label="스토리보드 컷"
+                      data-testid="storyboard-cuts"
+                      className="absolute flex"
+                      style={{
+                        left: CUT_STRIP.x * zoom + pan.x,
+                        top: CUT_STRIP.y * zoom + pan.y,
+                        gap: CUT_STRIP.gap,
+                      }}
+                    >
+                      {CUTS.map((item) => (
+                        <Button
+                          key={item.id}
+                          variant="outline"
+                          size="sm"
+                          data-canvas-item={item.id}
+                          aria-label={item.label}
+                          aria-pressed={item.id === selectedId}
+                          style={{ width: CUT_STRIP.width, height: CUT_STRIP.height }}
+                          onClick={() => setSelectedId(item.id)}
+                        >
+                          {item.short}
+                        </Button>
+                      ))}
                     </div>
                   </div>
                 </CardContent>
@@ -502,6 +611,22 @@ export function App() {
                 </>
               )}
             </ContextMenu>
+
+            <GuidedTour
+              open={tourStep !== null}
+              step={tourStep ?? 0}
+              steps={tourSteps}
+              finalFocus={canvasRef}
+              onStepChange={setTourStep}
+              onFinish={() => {
+                setTourStep(null);
+                setTourStatus("완료");
+              }}
+              onSkip={() => {
+                setTourStep(null);
+                setTourStatus("건너뜀");
+              }}
+            />
           </section>
 
           {panelOpen ? (
