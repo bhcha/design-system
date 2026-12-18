@@ -377,7 +377,7 @@ test("캔버스 메뉴 — 두 번 클릭에 한 번만 열리고, 다시 우클
   await expect(requests).toHaveText("1");
 
   // 열린 채 떨어진 빈 곳을 우클릭 — 메뉴는 하나 이하(Chromium 은 새 지점으로 옮겨 간다).
-  const other = await emptyCanvasPoint(page, 0.8, 0.85);
+  const other = await emptyCanvasPoint(page, 0.9, 0.6);
   await page.mouse.click(other.x, other.y, { button: "right" });
   await page.waitForTimeout(300);
   expect(await page.getByRole("menu").count()).toBeLessThanOrEqual(1);
