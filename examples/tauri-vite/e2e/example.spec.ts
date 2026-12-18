@@ -324,6 +324,12 @@ test("캔버스 메뉴 — 키보드로 열고 실행하며, Escape 는 작업 �
 
   await page.keyboard.press("Shift+F10");
   await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(area).toBeFocused();
+
+  await page.keyboard.press("Shift+F10");
+  await expect(menu).toBeVisible();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Escape");
