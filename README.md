@@ -217,12 +217,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour`
+- **지원 범위** — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
   (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour --overwrite
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay --overwrite
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -463,6 +463,66 @@ const steps: GuidedTourStep[] = [
 - **확인 범위** — Playwright Chromium 에서 단계 이동 · 잠김 · 어두운 층 너머 조작 · 창 크기와 대상 이동 따라가기 · 대상 없음 · `F6` · Escape 를 검사했다.
   macOS 27 의 Tauri WKWebView 에서 같은 흐름(우클릭 메뉴 · 컷 선택 · 창 크기 · 확대 · 대상 없음 · 완료 · `F6` · Tab · Escape)을 손으로 확인했다.
   스크린 리더가 대화상자 이름과 status 문구를 실제로 읽는지는 확인하지 않았다(status 의 글자만 검사한다).
+
+### 번호로 한눈에 보는 도움말 — HelpOverlay
+
+`HelpOverlay` 는 화면에 보이는 여러 대상 옆에 번호 표식을 붙이고, 같은 번호의 이름 · 설명 목록을 모달 패널(`role="dialog"`)로 보여 주는 도움말이다.
+넘기는 것은 `open` · `onOpenChange` · `items`(이름 · 설명 · 대상)이고, `onRestartTour` 를 주면 `투어 다시 보기` 버튼이 생긴다.
+`finalFocus` 는 닫힐 때 포커스를 돌려줄 요소(연 버튼)다.
+
+```tsx
+const [helpOpen, setHelpOpen] = useState(false);
+const helpButtonRef = useRef<HTMLButtonElement>(null);
+
+const items: HelpOverlayItem[] = [
+  { id: "projects", name: "프로젝트 목록", description: "다른 프로젝트 열기",
+    target: () => document.querySelector('nav[aria-labelledby="projects"]') },
+  { id: "add", name: "항목 추가", description: "캔버스 빈 곳을 우클릭해 이미지나 메모 넣기", target: canvasRef },
+  { id: "chat", name: "대화 패널", description: "선택한 장면의 수정 요청하기", target: chatRef },
+];
+
+<IconButton ref={helpButtonRef} aria-label="도움말" onClick={() => { setTourStep(null); setHelpOpen(true); }}>…</IconButton>
+<HelpOverlay open={helpOpen} onOpenChange={setHelpOpen} items={items} finalFocus={helpButtonRef}
+  onRestartTour={() => setTourStep(0)} /> // 도움말이 완전히 닫힌 뒤 불린다
+```
+
+- **번호** — 배열 순서다(`items[i]` 는 늘 `i + 1`). 대상이 지금 화면에 없으면 표식만 빠지고, 목록 줄은 번호를 지킨 채
+  빈 원과 "지금 화면에 없음" 으로 적힌다. 다른 항목의 번호는 바뀌지 않는다.
+- **대상이 "있다"** — 연결되어 있고, `checkVisibility` 가 참이고, `display: none` 조상이 없고, `visibility` 가 `visible` 이고,
+  폭 · 높이가 0 보다 크고, 자신과 조상 어디에도 `opacity: 0` 이 없고, 뷰포트와 자르는 조상(`overflow` 가 `visible` 이 아닌 것)에
+  잘리고 남은 부분이 1px 이상일 때다. 일부만 보이면 표식은 **보이는 부분**의 사각형에 붙는다.
+- **표식 자리** — 항목 순서대로, 대상의 모서리 · 변 여덟 자리(왼쪽 위 → 오른쪽 위 → 왼쪽 아래 → 오른쪽 아래 → 위 → 아래 → 왼쪽 → 오른쪽)를
+  시도해 다른 표식 · 패널과 겹치지 않는 첫 자리에 놓는다. 다 막히면 바깥으로 한 칸씩 밀고 대상까지 곧은 이음선을 긋는다.
+  그래도 없으면 첫 자리에 강제로 놓고 패널의 `data-overlaps` 를 올린다.
+- **패널 자리** — 화면 가장자리 여섯 자리(아래 가운데 · 오른쪽 아래 · 왼쪽 아래 · 오른쪽 위 · 왼쪽 위 · 위 가운데) 중 대상을 가장 덜 가리는 곳이다.
+  패널은 높이 상한이 있고 목록만 안쪽에서 굴러가 낮은 창에서도 `닫기` 가 화면 안에 남는다.
+- **모달** — 열린 동안 포커스가 패널 안에 갇히고, 아래 화면은 누를 수 없다. Escape · 바깥 누름 · `닫기` 로 닫는다.
+  표식은 누름을 받지 않는다(표식 자리를 누르면 바깥 누름으로 닫힌다).
+
+누가 무엇을 하나
+
+| 바뀌는 것 | 누가 | 어떻게 |
+|---|---|---|
+| 열림, 항목(이름 · 설명 · 대상), 투어를 다시 여는 일, 투어와 함께 뜨지 않게 하는 일 | 앱 | `open` · `items` 를 넘기고 `onRestartTour` 에서 투어를 연다. 투어가 떠 있을 때 도움말을 열려면 투어를 먼저 닫는다 |
+| 창 크기, 대상의 이동 · 크기, 대상의 등장 · 사라짐, 패널 크기 | 컴포넌트 | 열린 동안 프레임마다 대상을 다시 읽고 바뀌면 다시 놓는다(한 프레임 늦을 수 있다) |
+
+- **키** — 열리면 목록으로 포커스가 간다. `↑` `↓` `Home` `End` 로 줄을 짚으면(`aria-current`) 같은 번호의 표식이 뒤집힌 색이 되고 대상 둘레에 윤곽이 생긴다.
+  포인터를 줄에 올려도 같다. Tab 으로 `투어 다시 보기` · `닫기` 에 닿는다. Escape · 바깥 누름 · `닫기` 로 끝내면 `finalFocus` 로 돌아간다.
+  보조 기술에는 목록이 전부다 — 줄마다 "1. 이름 설명" 순서로 읽히고, 표식 층은 `aria-hidden` 이다.
+- **앱이 지킬 것**
+  - 닫을 때 컴포넌트를 언마운트하지 않는다(`open` 으로 제어한다). 언마운트하면 `onRestartTour` 가 불리지 않는다.
+  - `finalFocus` 를 준다. WebKit 은 누른 버튼에 포커스를 주지 않아 "직전 포커스 요소" 로는 엉뚱한 곳으로 돌아간다.
+  - `onRestartTour` 뒤의 포커스는 앱이 맡는다(도움말은 포커스를 돌려놓지 않는다. 투어는 열리면서 카드로 포커스를 가져간다).
+  - getter 는 열린 동안 프레임마다 불리므로 가볍게 쓴다. 판정에 항목마다 조상 깊이만큼 계산 스타일을 읽는다.
+- **하지 않는 것 · 한계** — 투어를 직접 열지 않는다(`GuidedTour` 를 import 하지 않는다). 열린 동안 포인터로 아래 화면을 조작할 수 없다.
+  다른 요소에 덮인 대상은 "있음" 으로 본다. `transform` · `contain` · `clip-path` 로 생긴 포함 블록은 잘림 판정에서 따지지 않는다.
+  표식이 이웃 대상 일부를 덮을 수 있다(번호끼리만 겹치지 않게 한다). 동작 표본은 `/design#interaction-states` 에 있다.
+- **확인 범위** — Playwright Chromium 에서 번호 대응 · 열넷 겹침 없음 · 창 크기와 패널 여닫기 따라가기 · 숨김 · 크기 0 · 잘림 · 화면 밖 ·
+  키보드 · 포커스 복귀 · 투어 다시 보기(도움말이 사라진 뒤 투어가 뜨고 둘이 함께 있는 순간이 없다) · 토큰을 검사했다.
+  macOS 27 의 Tauri WKWebView 에서 번호 표시 · 줄 짚기 · 창 크기 · 낮은 창의 목록 스크롤 · 닫기 · 대화 패널을 닫은 뒤의 "지금 화면에 없음" ·
+  전체 열넷 · 방향키 · Tab · Escape 복귀 · 투어 다시 보기 · 투어 중 열기를 손으로 확인했다.
+  열린 채 대상이 사라지는 경우는 WKWebView 에서 손으로 확인하지 못했다(모달이라 아래 화면을 누를 수 없다 — e2e 에서만 본다).
+  스크린 리더가 대화상자 이름과 목록 번호를 실제로 읽는지는 확인하지 않았다(역할 · 이름 · 목록 글자만 검사한다).
 
 ### 4. lint 켜기 (선택)
 

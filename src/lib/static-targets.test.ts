@@ -124,6 +124,15 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     expect(files).toContain("src/components/ui/guided-tour.tsx");
   });
 
+  it("help-overlay 가 button 을 레지스트리 의존으로 적고 guided-tour 는 적지 않으며, 함께 설치된다", () => {
+    const deps = (byName.get("help-overlay")?.registryDependencies ?? []).map((d) =>
+      d.split("/").pop(),
+    );
+    expect(deps).toContain("button.json");
+    expect(deps).not.toContain("guided-tour.json");
+    expect(files).toContain("src/components/ui/help-overlay.tsx");
+  });
+
   it("시험 영상이 카탈로그 · 예제 두 자리에 같은 바이트로 있고 100KB 미만이다", () => {
     const catalog = readFileSync(join(root, "public/design-samples/sample-clip.webm"));
     const example = readFileSync(join(root, "examples/tauri-vite/public/sample-clip.webm"));

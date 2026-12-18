@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/context-menu";
 import { FormField } from "@/components/ui/form-field";
 import { GuidedTour, type GuidedTourStep } from "@/components/ui/guided-tour";
+import { HelpOverlay, type HelpOverlayItem } from "@/components/ui/help-overlay";
 import {
   SelectionToolbar,
   type SelectionToolbarCommand,
@@ -48,7 +49,8 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     Specimen 버튼 상태(기본 · 비활성 · 처리 중) / 비동기 실패 후 재시도 / 네이티브 폼 제출 /
  *     FormField 연결(도움말 · 오류 · 기존 id · 비활성 이유 · 함수 children · 오류 복구) /
  *     SideNav 동작 항목(주소 없이 앱 상태로 선택) / ContextMenu(누른 지점에서 열기 · 빈 곳과 기존 항목) /
- *     SelectionToolbar(선택을 따라가는 도구 모음) / VideoPlayer(재생 · 탐색) / GuidedTour(단계별 투어)
+ *     SelectionToolbar(선택을 따라가는 도구 모음) / VideoPlayer(재생 · 탐색) / GuidedTour(단계별 투어) /
+ *     HelpOverlay(번호 도움말)
  *
  * 토큰
  *   새 시각 값이 없다. Button · FormField · TextInput · Select 와 카탈로그 액자만 조립한다.
@@ -509,6 +511,106 @@ function GuidedTourSpecimen() {
   );
 }
 
+const DENSE_TOOLS = "ABCDEFGHIJKLMN".split("");
+
+function HelpOverlaySpecimen() {
+  const basicRef = useRef<HTMLButtonElement>(null);
+  const denseRef = useRef<HTMLButtonElement>(null);
+  const projectsRef = useRef<HTMLButtonElement>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
+  const chatRef = useRef<HTMLDivElement>(null);
+  const toolRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [open, setOpen] = useState(false);
+  const [scope, setScope] = useState<"basic" | "dense">("basic");
+  const [panelShown, setPanelShown] = useState(true);
+  const [restarts, setRestarts] = useState(0);
+
+  const basicItems: readonly HelpOverlayItem[] = [
+    { id: "projects", name: "프로젝트 목록", description: "다른 프로젝트 열기", target: projectsRef },
+    { id: "add", name: "항목 추가", description: "캔버스에 이미지나 메모 넣기", target: addRef },
+    { id: "chat", name: "대화 패널", description: "선택한 장면의 수정 요청하기", target: chatRef },
+  ];
+  const denseItems: readonly HelpOverlayItem[] = DENSE_TOOLS.map((letter, i) => ({
+    id: `tool-${letter.toLowerCase()}`,
+    name: `도구 ${letter}`,
+    description: `${letter} 도구 설명`,
+    target: () => toolRefs.current[i] ?? null,
+  }));
+
+  function show(next: "basic" | "dense") {
+    setScope(next);
+    setOpen(true);
+  }
+
+  return (
+    <div className="flex w-full flex-col items-start gap-3">
+      <div className="flex flex-wrap gap-2">
+        <Button ref={basicRef} variant="outline" size="sm" onClick={() => show("basic")}>
+          도움말 열기
+        </Button>
+        <Button ref={denseRef} variant="outline" size="sm" onClick={() => show("dense")}>
+          밀집 도움말 열기
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-pressed={panelShown}
+          onClick={() => setPanelShown((shown) => !shown)}
+        >
+          대화 패널 표본
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-start gap-3">
+        <Button ref={projectsRef} variant="outline" size="sm" data-testid="help-target-projects">
+          프로젝트 목록
+        </Button>
+        {/* 숨은 대상 검사가 이 감싸개에 display:none 을 건다 — 다른 대상은 그대로 남는다. */}
+        <div data-testid="help-target-add-wrap" className="flex">
+          <Button ref={addRef} variant="outline" size="sm" data-testid="help-target-add">
+            항목 추가
+          </Button>
+        </div>
+        {panelShown ? (
+          <Card size="sm" ref={chatRef} data-testid="help-target-chat">
+            <CardContent>대화 패널</CardContent>
+          </Card>
+        ) : null}
+      </div>
+      <div
+        role="group"
+        aria-label="밀집 도구"
+        data-testid="help-dense"
+        className="mt-10 grid grid-cols-7 gap-0.5 self-start"
+      >
+        {DENSE_TOOLS.map((letter, i) => (
+          <Button
+            key={letter}
+            ref={(node) => {
+              toolRefs.current[i] = node;
+            }}
+            variant="outline"
+            size="icon-xs"
+            aria-label={`도구 ${letter}`}
+          >
+            {letter}
+          </Button>
+        ))}
+      </div>
+      <p data-testid="help-overlay-result" className="text-sm text-charcoal">
+        {open ? (scope === "basic" ? "열림 · 기본 3개" : "열림 · 밀집 14개") : "닫힘"} · 투어 재시작 요청{" "}
+        <span data-testid="help-overlay-restarts">{restarts}</span>회
+      </p>
+      <HelpOverlay
+        open={open}
+        onOpenChange={setOpen}
+        items={scope === "basic" ? basicItems : denseItems}
+        finalFocus={scope === "basic" ? basicRef : denseRef}
+        onRestartTour={scope === "basic" ? () => setRestarts((n) => n + 1) : undefined}
+      />
+    </div>
+  );
+}
+
 export function InteractionStatesSection() {
   return (
     <Section
@@ -635,6 +737,15 @@ export function InteractionStatesSection() {
           note="시작을 누르면 대상 둘레가 어두워지고 옆에 안내가 뜬다. 어두운 곳도 그대로 눌린다. 2단계는 컷을 골라야 다음이 켜진다. F6 으로 안내와 대상을 오가고, 안내 안에서 Escape 로 끝낸다."
         >
           <GuidedTourSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="help-overlay.tsx"
+          state="기본 3개 · 밀집 14개 · 대상 없음"
+          span
+          note="열면 대상 옆에 번호가 붙고 같은 번호의 설명이 목록에 나온다. 목록에서 줄을 가리키거나 방향키로 고르면 그 번호와 대상이 강조된다. 화면에 없는 대상은 번호를 지키고 '지금 화면에 없음' 으로 적힌다. Escape · 닫기로 끝내면 연 버튼으로 돌아온다."
+        >
+          <HelpOverlaySpecimen />
         </Specimen>
       </Grid>
     </Section>

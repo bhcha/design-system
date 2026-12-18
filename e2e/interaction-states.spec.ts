@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 /**
  * /design#interaction-states — Button loading · FormField 연결을 실제 조작으로 검사한다.
@@ -596,4 +597,249 @@ test("GuidedTour — 키보드: 열면 안내로, F6 으로 대상과 안내를 
   await expect(card).toHaveCount(0);
   await expect(start).toBeFocused();
   await expect(sample.getByTestId("guided-tour-result")).toHaveText("건너뜀(Escape)");
+});
+
+function helpSample(page: Page) {
+  return specimen(page, "help-overlay.tsx", "기본 3개 · 밀집 14개 · 대상 없음");
+}
+
+function helpParts(page: Page) {
+  const panel = page.locator('[data-slot="help-overlay"]');
+  return {
+    panel,
+    dialog: page.getByRole("dialog", { name: "도움말" }),
+    list: panel.locator('[data-slot="help-overlay-list"]'),
+    rows: panel.locator('[data-slot="help-overlay-item"]'),
+    badges: page.locator('[data-slot="help-overlay-badge"]'),
+    leaders: page.locator('[data-slot="help-overlay-leader"]'),
+    outline: page.locator('[data-slot="help-overlay-outline"]'),
+    backdrop: page.locator('[data-slot="help-overlay-backdrop"]'),
+    restart: panel.locator('[data-slot="help-overlay-restart"]'),
+    close: panel.locator('[data-slot="help-overlay-close"]'),
+  };
+}
+
+type Box = { x: number; y: number; width: number; height: number };
+
+function intersects(a: Box, b: Box) {
+  return (
+    Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 0 &&
+    Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 0
+  );
+}
+
+/** 표식끼리 · 표식과 패널이 겹치지 않고, 표식이 뷰포트 안이며, data-overlaps 가 0 이다. */
+async function expectNoHelpBadgeOverlap(page: Page) {
+  const { panel, badges } = helpParts(page);
+  await expect(panel).toHaveAttribute("data-overlaps", "0");
+  const boxes = await badges.evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const r = node.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    }),
+  );
+  const panelBox = (await panel.boundingBox())!;
+  const viewport = page.viewportSize()!;
+  for (let i = 0; i < boxes.length; i += 1) {
+    const b = boxes[i];
+    expect(intersects(b, panelBox), `표식 ${i + 1} 과 패널`).toBe(false);
+    expect(b.x).toBeGreaterThanOrEqual(0);
+    expect(b.y).toBeGreaterThanOrEqual(0);
+    expect(b.x + b.width).toBeLessThanOrEqual(viewport.width);
+    expect(b.y + b.height).toBeLessThanOrEqual(viewport.height);
+    for (let j = i + 1; j < boxes.length; j += 1) {
+      expect(intersects(b, boxes[j]), `표식 ${i + 1} · ${j + 1}`).toBe(false);
+    }
+  }
+}
+
+/** 붙은 표식(data-shift=0)의 중심이 대상 사각형에 1px 안으로 닿을 때까지 기다린다. */
+async function expectHelpBadgeAt(page: Page, item: string, target: Locator) {
+  const badge = page.locator(`[data-slot="help-overlay-badge"][data-item="${item}"]`);
+  await expect(badge).toHaveAttribute("data-shift", "0");
+  await expect
+    .poll(async () => {
+      const [b, t] = await Promise.all([badge.boundingBox(), target.boundingBox()]);
+      if (!b || !t) return Infinity;
+      const cx = b.x + b.width / 2;
+      const cy = b.y + b.height / 2;
+      const dx = Math.max(t.x - cx, 0, cx - (t.x + t.width));
+      const dy = Math.max(t.y - cy, 0, cy - (t.y + t.height));
+      return Math.hypot(dx, dy);
+    })
+    .toBeLessThanOrEqual(1);
+}
+
+test("HelpOverlay — 표본: 열고, 짚고, 닫으면 연 버튼으로 돌아온다", async ({ page }) => {
+  const sample = helpSample(page);
+  const { dialog, list, rows, badges, outline, backdrop, restart, close } = helpParts(page);
+  const basic = sample.getByRole("button", { name: "도움말 열기", exact: true });
+  const dense = sample.getByRole("button", { name: "밀집 도움말 열기" });
+  const result = sample.getByTestId("help-overlay-result");
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await expect(result).toContainText("닫힘");
+
+  await basic.focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toHaveCount(1);
+  await expect(result).toContainText("열림 · 기본 3개");
+  await expect(list).toBeFocused();
+  await expect(dialog.getByRole("list").getByRole("listitem")).toHaveCount(3);
+  await expect(badges).toHaveText(["1", "2", "3"]);
+  await expectHelpBadgeAt(page, "projects", sample.getByTestId("help-target-projects"));
+  await expectHelpBadgeAt(page, "add", sample.getByTestId("help-target-add"));
+  await expectHelpBadgeAt(page, "chat", sample.getByTestId("help-target-chat"));
+  await expectNoHelpBadgeOverlap(page);
+
+  await page.keyboard.press("ArrowDown");
+  await expect(rows.nth(0)).toHaveAttribute("aria-current", "true");
+  await expect(badges.nth(0)).toHaveAttribute("data-active", "");
+  await expect(outline).toHaveCount(1);
+  await page.keyboard.press("End");
+  await expect(rows.nth(2)).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("Home");
+  await expect(rows.nth(0)).toHaveAttribute("aria-current", "true");
+
+  await page.keyboard.press("Tab");
+  await expect(restart).toBeFocused();
+  await expect(outline).toHaveCount(0);
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(list).toBeFocused();
+  await expect(rows.locator('[aria-current="true"]')).toHaveCount(0);
+
+  const axe = await new AxeBuilder({ page }).include('[data-slot="help-overlay"]').analyze();
+  expect(axe.violations).toEqual([]);
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(backdrop).toHaveCount(0);
+  await expect(badges).toHaveCount(0);
+  await expect(basic).toBeFocused();
+  await expect(result).toContainText("닫힘");
+
+  await dense.click();
+  await expect(dialog).toHaveCount(1);
+  await expect(restart).toHaveCount(0);
+  await close.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(dense).toBeFocused();
+});
+
+test("HelpOverlay — 밀집 표본: 촘촘한 열넷의 번호가 겹치지 않고, 밀려난 번호는 이음선으로 이어진다", async ({ page }) => {
+  const sample = helpSample(page);
+  const { dialog, rows, badges, leaders, restart } = helpParts(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await sample.getByRole("button", { name: "밀집 도움말 열기" }).click();
+  await expect(rows).toHaveCount(14);
+  await expect(badges).toHaveCount(14);
+  await expect(badges).toHaveText(Array.from({ length: 14 }, (_, i) => String(i + 1)));
+  await expect(restart).toHaveCount(0);
+  await expectNoHelpBadgeOverlap(page);
+
+  const shifted = await badges.evaluateAll((nodes) =>
+    nodes.filter((node) => Number(node.getAttribute("data-shift")) >= 1).map((node) => node.getAttribute("data-item")),
+  );
+  expect(shifted.length).toBeGreaterThan(0);
+  await expect(leaders).toHaveCount(shifted.length);
+  for (const item of shifted) {
+    const letter = item!.replace("tool-", "").toUpperCase();
+    // 모달 아래 화면은 접근성 트리에서 빠지므로 역할이 아닌 속성으로 집는다.
+    const target = (await sample.locator(`button[aria-label="도구 ${letter}"]`).boundingBox())!;
+    const line = (await page.locator(`[data-slot="help-overlay-leader"][data-item="${item}"]`).boundingBox())!;
+    // 이음선의 한쪽 끝이 제 대상 사각형에 닿는다(±1px).
+    const ends = [
+      { x: line.x, y: line.y },
+      { x: line.x + line.width, y: line.y + line.height },
+    ];
+    const touches = ends.some(
+      (p) =>
+        p.x >= target.x - 1 &&
+        p.x <= target.x + target.width + 1 &&
+        p.y >= target.y - 1 &&
+        p.y <= target.y + target.height + 1,
+    );
+    expect(touches, `${item} 의 이음선`).toBe(true);
+  }
+
+  // 표식은 누름을 받지 않는다 — 표식 자리를 누르면 배경을 누른 것이라 닫힌다.
+  const first = (await badges.first().boundingBox())!;
+  await page.mouse.click(first.x + first.width / 2, first.y + first.height / 2);
+  await expect(dialog).toHaveCount(0);
+});
+
+test("HelpOverlay — 숨은 대상: 숨김 · 크기 0 · 화면 밖은 번호를 붙이지 않는다", async ({ page }) => {
+  const sample = helpSample(page);
+  const { dialog, rows, badges } = helpParts(page);
+  const add = sample.getByTestId("help-target-add");
+  const wrap = sample.getByTestId("help-target-add-wrap");
+  const projects = sample.getByTestId("help-target-projects");
+  const addBadge = page.locator('[data-slot="help-overlay-badge"][data-item="add"]');
+  const addRow = rows.nth(1);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await sample.getByRole("button", { name: "도움말 열기", exact: true }).click();
+  await expect(dialog).toHaveCount(1);
+  await expect(addBadge).toHaveCount(1);
+
+  const cases: { on: Locator; css: string }[] = [
+    { on: add, css: "visibility:hidden" },
+    { on: wrap, css: "display:none" },
+    { on: add, css: "opacity:0" },
+    { on: add, css: "width:0;min-width:0;padding:0;border:0;overflow:hidden" },
+    { on: add, css: "position:fixed;left:-9999px" },
+  ];
+  for (const { on, css } of cases) {
+    await on.evaluate((node, value) => node.setAttribute("style", value), css);
+    await expect(addBadge, css).toHaveCount(0);
+    await expect(addRow).toHaveAttribute("data-present", "false");
+    await expect(addRow.locator('[data-slot="help-overlay-absent"]')).toHaveText("지금 화면에 없음");
+    await expect(badges).toHaveText(["1", "3"]);
+    await expectHelpBadgeAt(page, "projects", projects);
+    await on.evaluate((node) => node.removeAttribute("style"));
+    await expect(addBadge, `${css} 되돌림`).toHaveCount(1);
+    await expect(addRow).toHaveAttribute("data-present", "true");
+  }
+
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await sample.getByRole("button", { name: "대화 패널 표본" }).click();
+  await sample.getByRole("button", { name: "도움말 열기", exact: true }).click();
+  await expect(rows.nth(2)).toHaveAttribute("data-present", "false");
+  await expect(rows.nth(2).locator('[data-slot="help-overlay-number"]')).toHaveText("3");
+  await expect(badges).toHaveText(["1", "2"]);
+});
+
+test("HelpOverlay — 투어 다시 보기는 도움말이 닫힌 뒤에 재시작을 요청한다", async ({ page }) => {
+  const sample = helpSample(page);
+  const { dialog, restart, close } = helpParts(page);
+  const restarts = sample.getByTestId("help-overlay-restarts");
+  const basic = sample.getByRole("button", { name: "도움말 열기", exact: true });
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+
+  // 대화상자가 아직 있는데 횟수가 1 인 순간을 기록한다.
+  await page.evaluate(() => {
+    const w = window as unknown as { __helpEarly: number };
+    w.__helpEarly = 0;
+    const check = () => {
+      const count = document.querySelector('[data-testid="help-overlay-restarts"]')?.textContent;
+      if (count === "1" && document.querySelector('[data-slot="help-overlay"]')) w.__helpEarly += 1;
+    };
+    new MutationObserver(check).observe(document.body, { subtree: true, childList: true, characterData: true });
+  });
+
+  await basic.click();
+  await expect(dialog).toHaveCount(1);
+  await restart.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(restarts).toHaveText("1");
+  expect(await page.evaluate(() => (window as unknown as { __helpEarly: number }).__helpEarly)).toBe(0);
+
+  await basic.click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await basic.click();
+  await close.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(restarts).toHaveText("1");
 });
