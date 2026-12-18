@@ -1729,6 +1729,28 @@
       ]
     },
     {
+      "name": "selection-toolbar",
+      "type": "registry:ui",
+      "title": "selection-toolbar",
+      "description": "SelectionToolbar — 선택 영역 옆에 떠서 따라가는 명령 줄.",
+      "dependencies": [
+        "@base-ui/react@^1.9.0",
+        "lucide-react@^1.57.0"
+      ],
+      "registryDependencies": [
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/density.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/dropdown-menu.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
+      ],
+      "files": [
+        {
+          "path": "src/components/ui/selection-toolbar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "separator",
       "type": "registry:ui",
       "title": "separator",
@@ -2278,6 +2300,7 @@
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/search-input.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/section-panel.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/select.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/selection-toolbar.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/separator.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/sheet.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/side-nav.json",

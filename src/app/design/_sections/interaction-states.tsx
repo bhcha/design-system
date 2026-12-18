@@ -2,7 +2,20 @@
 
 import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { RefreshCwIcon, SaveIcon } from "lucide-react";
+import {
+  DownloadIcon,
+  LockIcon,
+  Maximize2Icon,
+  PencilIcon,
+  PlayIcon,
+  RefreshCwIcon,
+  SaveIcon,
+  ScissorsIcon,
+  SkipBackIcon,
+  SkipForwardIcon,
+  SparklesIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,6 +29,11 @@ import {
   type ContextMenuPoint,
 } from "@/components/ui/context-menu";
 import { FormField } from "@/components/ui/form-field";
+import {
+  SelectionToolbar,
+  type SelectionToolbarCommand,
+  type SelectionToolbarRect,
+} from "@/components/ui/selection-toolbar";
 import { SideNav, type SideNavActionItem } from "@/components/ui/side-nav";
 import { Select, TextInput } from "@/components/ui/text-input";
 import { Grid, Section, Specimen } from "../_catalog";
@@ -27,7 +45,8 @@ import { Grid, Section, Specimen } from "../_catalog";
  *   Section#interaction-states
  *     Specimen 버튼 상태(기본 · 비활성 · 처리 중) / 비동기 실패 후 재시도 / 네이티브 폼 제출 /
  *     FormField 연결(도움말 · 오류 · 기존 id · 비활성 이유 · 함수 children · 오류 복구) /
- *     SideNav 동작 항목(주소 없이 앱 상태로 선택) / ContextMenu(누른 지점에서 열기 · 빈 곳과 기존 항목)
+ *     SideNav 동작 항목(주소 없이 앱 상태로 선택) / ContextMenu(누른 지점에서 열기 · 빈 곳과 기존 항목) /
+ *     SelectionToolbar(선택을 따라가는 도구 모음)
  *
  * 토큰
  *   새 시각 값이 없다. Button · FormField · TextInput · Select 와 카탈로그 액자만 조립한다.
@@ -260,6 +279,158 @@ function ContextMenuSpecimen() {
   );
 }
 
+const DELETE_COMMAND: SelectionToolbarCommand = {
+  id: "delete",
+  label: "삭제",
+  icon: <Trash2Icon aria-hidden="true" />,
+  placement: "pinned",
+  variant: "destructive",
+};
+
+const VIEW_COMMAND: SelectionToolbarCommand = {
+  id: "view",
+  label: "크게 보기",
+  icon: <Maximize2Icon aria-hidden="true" />,
+};
+
+/** 선택 표본의 항목 — 종류마다 명령이 다르다. */
+const SELECTION_ITEMS: readonly {
+  id: string;
+  label: string;
+  display: "label" | "icon";
+  commands: readonly SelectionToolbarCommand[];
+}[] = [
+  {
+    id: "image",
+    label: "이미지",
+    display: "label",
+    commands: [
+      VIEW_COMMAND,
+      { id: "generate", label: "생성", icon: <SparklesIcon aria-hidden="true" /> },
+      DELETE_COMMAND,
+    ],
+  },
+  {
+    id: "storyboard",
+    label: "스토리보드",
+    display: "label",
+    commands: [
+      VIEW_COMMAND,
+      { id: "split", label: "컷 분리", icon: <ScissorsIcon aria-hidden="true" /> },
+      { id: "export", label: "내보내기", icon: <DownloadIcon aria-hidden="true" />, placement: "menu" },
+      { id: "lock", label: "잠금", icon: <LockIcon aria-hidden="true" />, placement: "menu", disabled: true },
+      DELETE_COMMAND,
+    ],
+  },
+  {
+    id: "video",
+    label: "영상 클립",
+    display: "icon",
+    commands: [
+      { id: "play", label: "재생", icon: <PlayIcon aria-hidden="true" /> },
+      { id: "first-frame", label: "첫 프레임", icon: <SkipBackIcon aria-hidden="true" /> },
+      { id: "last-frame", label: "마지막 프레임", icon: <SkipForwardIcon aria-hidden="true" /> },
+      { id: "edit", label: "편집", icon: <PencilIcon aria-hidden="true" />, disabled: true },
+      DELETE_COMMAND,
+    ],
+  },
+];
+
+function SelectionToolbarSpecimen() {
+  const ownerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const buttonRefs = useRef(new Map<string, HTMLButtonElement>());
+  const [selected, setSelected] = useState<{ id: string; anchor: SelectionToolbarRect } | null>(null);
+  const [last, setLast] = useState<{ command: string; target: string; count: number } | null>(null);
+
+  const item = SELECTION_ITEMS.find((candidate) => candidate.id === selected?.id);
+
+  /** 항목 버튼의 사각형을 스크롤 영역 기준으로 잰다(이벤트 처리기 안에서만 부른다). */
+  function measure(id: string): SelectionToolbarRect | null {
+    const button = buttonRefs.current.get(id);
+    const stage = stageRef.current;
+    if (!button || !stage) return null;
+    const rect = button.getBoundingClientRect();
+    const area = stage.getBoundingClientRect();
+    return { x: rect.left - area.left, y: rect.top - area.top, width: rect.width, height: rect.height };
+  }
+
+  function toggle(id: string) {
+    if (selected?.id === id) {
+      setSelected(null);
+      return;
+    }
+    const anchor = measure(id);
+    setSelected(anchor ? { id, anchor } : null);
+  }
+
+  function remeasure() {
+    if (!selected) return;
+    const anchor = measure(selected.id);
+    if (anchor) setSelected({ id: selected.id, anchor });
+  }
+
+  function run(id: string) {
+    if (!item) return;
+    const label = item.commands.find((command) => command.id === id)?.label ?? id;
+    setLast((prev) =>
+      prev && prev.command === label && prev.target === item.label
+        ? { ...prev, count: prev.count + 1 }
+        : { command: label, target: item.label, count: 1 },
+    );
+    if (id === "delete") setSelected(null);
+  }
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <ContextMenuArea ref={ownerRef} disabled onMenuRequest={() => {}} aria-label="선택 표본">
+        <Card size="sm">
+          <CardContent>
+            <div
+              ref={stageRef}
+              data-testid="selection-stage"
+              className="relative max-h-48 overflow-y-auto"
+              onScroll={remeasure}
+            >
+              <div className="flex flex-col items-start gap-16 py-16">
+                {SELECTION_ITEMS.map((candidate) => (
+                  <Button
+                    key={candidate.id}
+                    ref={(node) => {
+                      if (node) buttonRefs.current.set(candidate.id, node);
+                      else buttonRefs.current.delete(candidate.id);
+                    }}
+                    variant="outline"
+                    size="sm"
+                    aria-pressed={selected?.id === candidate.id}
+                    onClick={() => toggle(candidate.id)}
+                  >
+                    {candidate.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </ContextMenuArea>
+      <p data-testid="selection-toolbar-result" className="text-sm text-charcoal">
+        {last
+          ? `마지막 명령: ${last.command} · 대상 ${last.target} · ${last.count}회`
+          : "아직 실행한 명령이 없다"}
+      </p>
+      <SelectionToolbar
+        label="선택 도구"
+        owner={ownerRef}
+        boundary={stageRef}
+        anchor={item && selected ? selected.anchor : null}
+        commands={item?.commands ?? []}
+        display={item?.display}
+        onCommand={run}
+      />
+    </div>
+  );
+}
+
 export function InteractionStatesSection() {
   return (
     <Section
@@ -359,6 +530,14 @@ export function InteractionStatesSection() {
           note="우클릭 · 두 번 클릭 · Shift+F10 으로 연다. 가장자리에서는 안쪽으로 펼쳐지고, 선택한 명령과 처음 누른 좌표가 함께 전달된다."
         >
           <ContextMenuSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="selection-toolbar.tsx"
+          state="선택 따라가기 · 뒤집기 · 넘침"
+          note="항목을 고르면 그 위에 뜬다. 영역을 스크롤해 위 자리가 없어지면 아래로 가고, 종류마다 명령이 바뀐다. Alt+F10 으로 들어가 방향키로 옮기고 Escape 로 돌아온다."
+        >
+          <SelectionToolbarSpecimen />
         </Specimen>
       </Grid>
     </Section>

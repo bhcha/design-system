@@ -217,12 +217,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu`
+- **지원 범위** — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar`
   (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu --overwrite
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar --overwrite
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -330,6 +330,51 @@ const [menu, setMenu] = useState<{ point: ContextMenuPoint; onItem: boolean } | 
 좌표는 뷰포트 기준(`clientX` · `clientY`)이다. 캔버스 좌표로 바꾸는 일(확대 · 이동 · 스크롤 보정)과 항목을 만드는 일은
 앱이 맡는다. 자기 이벤트 체계가 있는 캔버스는 `ContextMenuArea` 없이 `point` 만 넘겨도 되며, 이때는
 `finalFocus` 로 작업 영역을 주어 Escape 뒤 포커스가 돌아갈 곳을 정한다. 동작 표본은 `/design#interaction-states` 에 있다.
+
+### 선택을 따라가는 도구 모음 — SelectionToolbar
+
+`SelectionToolbar` 는 선택한 객체 옆에 떠서 따라가는 명령 줄(`role="toolbar"`)이다. 넘기는 것은 데이터 둘이다.
+`anchor` 는 선택 영역 사각형(`null` 이면 숨김)이고, `commands` 는 명령 배열이다. 명령을 고르면 `onCommand(id)` 가 한 번 불린다.
+대상은 앱이 가진 현재 선택이다. `anchor` 는 `boundary`(작업 영역) 요소의 보이는 사각형 왼쪽 위에서 잰 CSS px 다.
+`boundary` 를 주지 않으면 뷰포트 기준이다. `owner` 는 선택을 가진 작업 영역(포커스 가능)이다.
+
+```tsx
+const item = items.find((i) => i.id === selectedId);
+// 캔버스 좌표 → 작업 영역 좌표: 월드 좌표 × 확대 + 이동
+const anchor = item
+  ? { x: item.x * zoom + pan.x, y: item.y * zoom + pan.y, width: item.w * zoom, height: item.h * zoom }
+  : null;
+
+<ContextMenuArea ref={canvasRef} aria-label="캔버스" onMenuRequest={openMenu}>
+  <div ref={stageRef}>{/* 캔버스 */}</div>
+</ContextMenuArea>
+<SelectionToolbar label="선택 도구" owner={canvasRef} boundary={stageRef} anchor={anchor}
+  commands={commandsFor(item)} onCommand={(id) => run(id, selectedId)} />
+```
+
+누가 위치를 다시 계산하게 하나
+
+| 바뀌는 것 | 누가 | 어떻게 |
+|---|---|---|
+| 캔버스 이동 · 확대 · 축소, 선택 변경 | 앱 | 새 `anchor` · `commands` 를 넘긴다(앱 상태) |
+| 창 크기, 페이지 스크롤, 작업 영역이 화면에서 옮겨짐 · 크기 바뀜 | 컴포넌트 | `resize` · `scroll` · `ResizeObserver(boundary)` 에서 `boundary` 사각형을 다시 읽는다 |
+| 도구 모음 자신의 크기(명령 · 서체 · 밀도) | 컴포넌트 | `ResizeObserver` 로 다시 잰다 |
+
+- **배치** — 기본은 대상 위 가운데(`side="top"`)다. 위에 자리가 없으면 아래로 뒤집히고(`data-side="bottom"`),
+  가로는 작업 영역 안으로 밀린다. 대상이 작업 영역 밖으로 완전히 나가면 숨는다.
+- **좁을 때** — 한 줄을 유지하고 들어가지 않는 명령을 뒤에서부터 `더 보기` 메뉴로 옮긴다. 명령의 `placement` 로 정한다.
+  `bar`(기본)는 줄에 놓고 좁으면 접힌다. `pinned` 는 `더 보기` 뒤에 남는다(삭제 같은 명령). `menu` 는 넓어도 항상 메뉴에 둔다.
+  `더 보기 + pinned` 도 들어가지 않으면 `더 보기` 만 남는다.
+- **`display`** — `label`(기본)은 아이콘(있으면) + 글자, `icon` 은 아이콘만 그리고 글자를 `aria-label` · `title` 로 준다.
+- **키** — `owner` 안에서 `Alt+F10`(macOS 는 `Option+F10`)으로 들어간다. ← → 로 옮기고(끝에서 돈다) `Home` · `End` 는 양 끝,
+  Enter · Space 로 실행한다. `Escape` 는 들어오기 전 자리(없으면 `owner`)로 돌아간다. 비활성 명령은 포커스는 받고 실행되지 않는다.
+- **앱이 지킬 것**
+  - JSX 는 캔버스 요소 밖(형제)에 둔다. 도구 모음은 `document.body` 로 포털되고 누름 · 클릭 · 두 번 클릭 · 우클릭은
+    루트에서 전파를 멈춘다. 도구를 눌러도 선택이 풀리거나 캔버스가 끌리지 않고, 포커스도 작업 영역에 남는다.
+  - `owner` 는 포커스를 받을 수 있어야 한다(`ContextMenuArea` 처럼 `tabIndex=0`).
+  - 문서 전체에서 캡처 단계로 바깥 누름을 듣는 앱은 `event.target.closest('[data-slot^="selection-toolbar"]')` 인 누름을 건너뛴다.
+  - DOM 요소를 고르는 앱은 `요소 사각형 − boundary 사각형` 으로 `anchor` 를 만들고, 자기 레이아웃이 바뀔 때(스크롤 등) 다시 잰다.
+- 명령의 실제 처리(컷 분리 · 프레임 추출 · 삭제 등)는 앱의 몫이다. 동작 표본은 `/design#interaction-states` 에 있다.
 
 ### 4. lint 켜기 (선택)
 

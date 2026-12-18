@@ -357,3 +357,59 @@ test("ContextMenu — 표본에서 우클릭해 고른 명령이 결과 줄에 �
   await expect(area).toBeFocused();
   await expect(result).toHaveText(`마지막 명령: 메모 · 위치 ${x}, ${y}`);
 });
+
+test("SelectionToolbar — 표본에서 고른 항목 위에 뜨고, 스크롤로 위 자리가 없어지면 아래로 가며, 다시 누르면 사라진다", async ({ page }) => {
+  const sample = specimen(page, "selection-toolbar.tsx", "선택 따라가기 · 뒤집기 · 넘침");
+  const stage = sample.getByTestId("selection-stage");
+  const result = sample.getByTestId("selection-toolbar-result");
+  const bar = page.getByRole("toolbar", { name: "선택 도구" });
+  const storyboard = sample.getByRole("button", { name: "스토리보드" });
+
+  await stage.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await expect(result).toHaveText("아직 실행한 명령이 없다");
+  await expect(bar).toHaveCount(0);
+
+  await storyboard.click();
+  await expect(storyboard).toHaveAttribute("aria-pressed", "true");
+  await expect(bar).toHaveAttribute("data-side", "top");
+  await expect(bar.getByRole("button")).toHaveText(["크게 보기", "컷 분리", "더 보기", "삭제"]);
+  const [above, target] = await Promise.all([bar.boundingBox(), storyboard.boundingBox()]);
+  expect(above!.y + above!.height).toBeLessThanOrEqual(target!.y);
+
+  await bar.getByRole("button", { name: "컷 분리" }).click();
+  await expect(result).toHaveText("마지막 명령: 컷 분리 · 대상 스토리보드 · 1회");
+  await expect(storyboard).toHaveAttribute("aria-pressed", "true");
+
+  // 항목이 영역 위 끝 가까이 오도록 스크롤 — 위 자리가 없어 아래로 뒤집힌다.
+  await stage.evaluate((node) => {
+    const button = [...node.querySelectorAll("button")].find((b) => b.textContent === "스토리보드")!;
+    node.scrollTop += button.getBoundingClientRect().top - node.getBoundingClientRect().top - 8;
+  });
+  await expect(bar).toHaveAttribute("data-side", "bottom");
+  const [below, moved] = await Promise.all([bar.boundingBox(), storyboard.boundingBox()]);
+  expect(below!.y).toBeGreaterThanOrEqual(moved!.y + moved!.height);
+
+  await storyboard.click();
+  await expect(storyboard).toHaveAttribute("aria-pressed", "false");
+  await expect(bar).toHaveCount(0);
+});
+
+test("SelectionToolbar — Alt+F10 으로 들어가고 Escape 로 들어오기 전 항목 버튼에 포커스가 돌아온다", async ({ page }) => {
+  const sample = specimen(page, "selection-toolbar.tsx", "선택 따라가기 · 뒤집기 · 넘침");
+  const bar = page.getByRole("toolbar", { name: "선택 도구" });
+  const image = sample.getByRole("button", { name: "이미지" });
+
+  await sample.getByTestId("selection-stage").evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await image.click();
+  await expect(bar).toBeVisible();
+  await image.focus();
+  await expect(image).toBeFocused();
+
+  await page.keyboard.press("Alt+F10");
+  await expect(bar.getByRole("button", { name: "크게 보기" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(bar.getByRole("button", { name: "생성" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(image).toBeFocused();
+  await expect(bar).toBeVisible();
+});
