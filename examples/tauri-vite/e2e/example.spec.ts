@@ -172,15 +172,24 @@ test("키보드 — 도구 줄을 Tab 으로 지나고, 팝오버를 Esc 로 닫
   const shape = page.getByRole("button", { name: "도형" });
   const popover = page.locator('[data-slot="popover-content"]');
 
+  // 영상 길이를 알아야 탐색 막대가 활성(Tab 정지점)이 된다.
+  await expect(videoPlayer(page).locator('[data-slot="video-player-time"]')).toHaveText("00:00 / 00:15");
+
   await select.focus();
   await page.keyboard.press("Tab");
   await expect(shape).toBeFocused();
   await page.keyboard.press("Tab");
-  // 비활성 "지우기"는 건너뛰고 다음 정지점(캔버스 작업 영역 → 패널 닫기)으로 간다.
+  // 비활성 "지우기"는 건너뛰고 다음 정지점(캔버스 작업 영역 → 영상 플레이어 → 패널 닫기)으로 간다.
   await expect(page.getByRole("button", { name: "지우기" })).not.toBeFocused();
   await expect(page.getByTestId("canvas-area")).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(videoPlayer(page).getByRole("button", { name: "재생" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(videoPlayer(page).getByRole("slider", { name: "재생 위치" })).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "패널 닫기" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
 
   await page.keyboard.press("Shift+Tab");
@@ -368,7 +377,7 @@ test("캔버스 메뉴 — 두 번 클릭에 한 번만 열리고, 다시 우클
   await expect(requests).toHaveText("1");
 
   // 열린 채 떨어진 빈 곳을 우클릭 — 메뉴는 하나 이하(Chromium 은 새 지점으로 옮겨 간다).
-  const other = await emptyCanvasPoint(page, 0.3, 0.85);
+  const other = await emptyCanvasPoint(page, 0.8, 0.85);
   await page.mouse.click(other.x, other.y, { button: "right" });
   await page.waitForTimeout(300);
   expect(await page.getByRole("menu").count()).toBeLessThanOrEqual(1);
@@ -715,5 +724,258 @@ test("선택 도구 — 패널 · 버튼 모양이 토큰에서 나온다", asyn
   expect(await style(first, "outline-style")).toBe("solid");
   // transition-colors 가 outline 색도 옮기므로 끝난 값을 기다린다.
   await expect.poll(() => style(first, "outline-color")).toBe("rgb(59, 130, 246)");
+  expect(problems).toEqual([]);
+});
+
+// ── 영상 플레이어(VideoPlayer) ───────────────────────────────────────────
+
+/** 작업대 왼쪽 아래의 플레이어. 도구 모음의 "재생" 버튼과 이름이 같으므로 이 안에서 찾는다. */
+function videoPlayer(page: Page) {
+  return page.getByRole("group", { name: "영상 클립 미리보기" });
+}
+
+function playerParts(page: Page) {
+  const root = videoPlayer(page);
+  return {
+    root,
+    video: root.locator("video"),
+    controls: root.locator('[data-slot="video-player-controls"]'),
+    toggle: root.locator('[data-slot="video-player-toggle"]'),
+    seek: root.getByRole("slider", { name: "재생 위치" }),
+    track: root.locator('[data-slot="slider-track"]'),
+    thumb: root.locator('[data-slot="slider-thumb"]'),
+    time: root.locator('[data-slot="video-player-time"]'),
+  };
+}
+
+/** 실제 영상 요소의 상태. */
+async function mediaState(page: Page) {
+  return playerParts(page).video.evaluate((node) => {
+    const video = node as HTMLVideoElement;
+    return { paused: video.paused, ended: video.ended, currentTime: video.currentTime, duration: video.duration };
+  });
+}
+
+/** floor(초) → mm:ss — 컴포넌트와 따로 계산해 화면 글자와 맞춰 본다. */
+function mmss(seconds: number) {
+  const total = Math.floor(seconds);
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
+/** 캔버스가 받은 것 — 누름 수 · 이동 · 메뉴 요청 · 선택. */
+async function canvasState(page: Page) {
+  return Promise.all(
+    ["canvas-presses", "pan", "menu-requests", "selection"].map((id) => page.getByTestId(id).textContent()),
+  );
+}
+
+/** 탐색 막대 트랙의 비율 지점(세로 가운데). */
+async function trackPoint(page: Page, fraction: number) {
+  const box = await boxOf(playerParts(page).track);
+  return { x: box.x + box.width * fraction, y: box.y + box.height / 2 };
+}
+
+async function center(locator: Locator) {
+  const box = await boxOf(locator);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** 플레이어 밖이면서 다른 처리기가 없는 곳 — 제목 글자 위. */
+async function outsidePlayer(page: Page) {
+  return center(page.getByRole("heading", { level: 1 }));
+}
+
+test("영상 — 15초 클립을 3초에서 멈추고 10초로 옮겨 이어 재생한다", async ({ page }) => {
+  const { root, toggle, time } = playerParts(page);
+  await expect(time).toHaveText("00:00 / 00:15");
+
+  await root.getByRole("button", { name: "재생" }).click();
+  await expect(toggle).toHaveAccessibleName("일시정지");
+  expect((await mediaState(page)).paused).toBe(false);
+
+  await expect(time).toHaveText("00:03 / 00:15", { timeout: 6000 });
+  await root.getByRole("button", { name: "일시정지" }).click();
+  await expect(toggle).toHaveAccessibleName("재생");
+  const paused = await mediaState(page);
+  expect(paused.paused).toBe(true);
+  await expect(time).toHaveText(`${mmss(paused.currentTime)} / 00:15`);
+  await expect(time).toHaveText("00:03 / 00:15");
+
+  const ten = await trackPoint(page, 10 / 15);
+  await page.mouse.click(ten.x, ten.y);
+  await expect(time).toHaveText("00:10 / 00:15");
+  const sought = await mediaState(page);
+  expect(sought.currentTime).toBe(10);
+  expect(sought.paused).toBe(true);
+
+  await toggle.click();
+  await expect(toggle).toHaveAccessibleName("일시정지");
+  await expect.poll(async () => (await mediaState(page)).currentTime, { timeout: 5000 }).toBeGreaterThan(10.5);
+  await expect(time).toHaveText(/^00:1[01] \/ 00:15$/);
+  expect(problems).toEqual([]);
+});
+
+test("영상 — 끝나면 다시 재생으로 바뀌고 누르면 처음부터 재생된다", async ({ page }) => {
+  const { root, toggle, seek, time } = playerParts(page);
+  await expect(time).toHaveText("00:00 / 00:15");
+
+  await seek.focus();
+  await page.keyboard.press("Home");
+  for (let i = 0; i < 13; i += 1) await page.keyboard.press("ArrowRight");
+  await expect(time).toHaveText("00:13 / 00:15");
+
+  await toggle.click();
+  await expect.poll(async () => (await mediaState(page)).ended, { timeout: 6000 }).toBe(true);
+  await expect(time).toHaveText("00:15 / 00:15");
+  await expect(toggle).toHaveAccessibleName("다시 재생");
+  await expect(root).toHaveAttribute("data-playback", "ended");
+
+  await toggle.click();
+  await expect
+    .poll(async () => {
+      const state = await mediaState(page);
+      return !state.paused && state.currentTime < 3;
+    })
+    .toBe(true);
+  await expect(toggle).toHaveAccessibleName("일시정지");
+
+  // 멈춘 채 End 로 끝에 두어도(ended 가 false 여도) 끝남이다.
+  await toggle.click();
+  await expect(toggle).toHaveAccessibleName("재생");
+  await seek.focus();
+  await page.keyboard.press("End");
+  await expect(time).toHaveText("00:15 / 00:15");
+  await expect(toggle).toHaveAccessibleName("다시 재생");
+  expect(problems).toEqual([]);
+});
+
+test("영상 — 이름 · 키보드로 조작하고, 컨트롤 줄을 다뤄도 캔버스는 그대로다", async ({ page }) => {
+  const { root, video, controls, toggle, seek, thumb, time } = playerParts(page);
+  await expect(time).toHaveText("00:00 / 00:15");
+  const play = root.getByRole("button", { name: "재생" });
+  await expect(play).toBeVisible();
+  await expect(seek).toBeEnabled();
+  const before = await canvasState(page);
+
+  // 버튼 — Space 로 재생, Enter 로 멈춤.
+  await play.focus();
+  await page.keyboard.press(" ");
+  await expect.poll(async () => (await mediaState(page)).paused).toBe(false);
+  await expect(toggle).toHaveAccessibleName("일시정지");
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => (await mediaState(page)).paused).toBe(true);
+  await expect(toggle).toHaveAccessibleName("재생");
+
+  // 탐색 막대 — Home · → 1초 · PageUp 5초 · Shift+← 5초 · End.
+  await seek.focus();
+  await page.keyboard.press("Home");
+  await expect(time).toHaveText("00:00 / 00:15");
+  for (let i = 0; i < 3; i += 1) await page.keyboard.press("ArrowRight");
+  await expect(time).toHaveText("00:03 / 00:15");
+  await expect(seek).toHaveAttribute("aria-valuetext", "00:03 / 00:15");
+  await page.keyboard.press("PageUp");
+  await expect(time).toHaveText("00:08 / 00:15");
+  await page.keyboard.press("Shift+ArrowLeft");
+  await expect(time).toHaveText("00:03 / 00:15");
+  await page.keyboard.press("End");
+  await expect(time).toHaveText("00:15 / 00:15");
+  await page.keyboard.press("Home");
+  expect(await canvasState(page)).toEqual(before);
+
+  // 포인터 — 버튼 클릭, 트랙 클릭, 썸 끌기, 버튼 두 번 클릭, 우클릭.
+  await toggle.click();
+  await toggle.click();
+  const third = await trackPoint(page, 1 / 3);
+  await page.mouse.click(third.x, third.y);
+  await expect(time).toHaveText("00:05 / 00:15");
+  const from = await center(thumb);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 60, from.y, { steps: 6 });
+  await page.mouse.up();
+  await toggle.dblclick();
+  await controls.click({ button: "right", position: { x: 4, y: 4 } });
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await seek.focus();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowRight");
+  expect(await canvasState(page)).toEqual(before);
+
+  // 영상 면의 누름은 캔버스가 받는다.
+  const face = await boxOf(video);
+  await page.mouse.click(face.x + face.width / 2, face.y + 24);
+  await expect(page.getByTestId("canvas-presses")).toHaveText(String(Number(before[0]) + 1));
+  expect(problems).toEqual([]);
+});
+
+test("영상 — 컨트롤은 멈춤 · 포커스 · 포인터 · 누름 동안 보이고, 재생 중 밖에 있으면 숨는다", async ({ page }) => {
+  const { root, controls, toggle, seek, thumb, time } = playerParts(page);
+  const area = page.getByTestId("canvas-area");
+  await expect(time).toHaveText("00:00 / 00:15");
+  await expect(root).toHaveAttribute("data-controls", "visible");
+  await expect(toggle).toBeVisible();
+  await expect(seek).toBeVisible();
+
+  // 재생 — 마우스로 누른 버튼에 포커스가 남아 포인터가 나가도 보인다.
+  await toggle.click();
+  await expect(toggle).toHaveAccessibleName("일시정지");
+  const outside = await outsidePlayer(page);
+  await page.mouse.move(outside.x, outside.y);
+  await expect(root).toHaveAttribute("data-controls", "visible");
+
+  // 작업대 빈 곳을 누르면 포커스가 캔버스로 가고 숨는다.
+  const empty = await emptyStagePoint(page);
+  await page.mouse.click(empty.x, empty.y);
+  await expect(area).toBeFocused();
+  await expect(root).toHaveAttribute("data-controls", "hidden");
+  await expect.poll(() => style(controls, "opacity")).toBe("0");
+
+  // 포인터를 올리면 보이고, 나가면 숨는다.
+  const face = await center(root);
+  await page.mouse.move(face.x, face.y - 24);
+  await expect(root).toHaveAttribute("data-controls", "visible");
+  await expect.poll(() => style(controls, "opacity")).toBe("1");
+  await page.mouse.move(outside.x, outside.y);
+  await expect(root).toHaveAttribute("data-controls", "hidden");
+
+  // 캔버스에서 Tab — 숨은 버튼에 닿고 닿으면 보인다.
+  await area.focus();
+  await page.keyboard.press("Tab");
+  await expect(root.getByRole("button", { name: "일시정지" })).toBeFocused();
+  await expect(root).toHaveAttribute("data-controls", "visible");
+
+  // 썸을 누른 채 플레이어 밖으로 끌어도 보인다. 놓은 뒤에는 포커스가 탐색 막대라 보인다.
+  await area.focus();
+  await expect(root).toHaveAttribute("data-controls", "hidden");
+  const grip = await center(thumb);
+  await page.mouse.move(grip.x, grip.y);
+  await page.mouse.down();
+  await page.mouse.move(grip.x, grip.y + 150, { steps: 5 });
+  await expect(root).toHaveAttribute("data-controls", "visible");
+  await page.mouse.up();
+  await expect(seek).toBeFocused();
+  await expect(root).toHaveAttribute("data-controls", "visible");
+  expect((await mediaState(page)).ended).toBe(false);
+  expect(problems).toEqual([]);
+});
+
+test("영상 — 면 · 컨트롤 줄 · 버튼 모양이 토큰에서 나온다", async ({ page }) => {
+  const { root, controls, toggle, time } = playerParts(page);
+  await expect(time).toHaveText("00:00 / 00:15");
+
+  expect(await style(root, "border-radius")).toBe("12px");
+  expect(await style(controls, "background-color")).toBe(await tokenColor(page, "--popover"));
+  expect(await style(controls, "border-radius")).toBe("12px");
+  const box = await boxOf(toggle);
+  expect(box.width).toBe(32);
+  expect(box.height).toBe(32);
+  expect(await style(toggle, "border-radius")).toBe("8px");
+
+  await page.getByTestId("canvas-area").focus();
+  await page.keyboard.press("Tab");
+  await expect(toggle).toBeFocused();
+  expect(await style(toggle, "outline-width")).toBe("2px");
+  expect(await style(toggle, "outline-style")).toBe("solid");
+  await expect.poll(() => style(toggle, "outline-color")).toBe("rgb(59, 130, 246)");
   expect(problems).toEqual([]);
 });

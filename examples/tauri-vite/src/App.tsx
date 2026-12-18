@@ -45,6 +45,7 @@ import {
 import { SideNav, type SideNavActionItem } from "@/components/ui/side-nav";
 import { SidePanel } from "@/components/ui/side-panel";
 import { Textarea } from "@/components/ui/textarea";
+import { VideoPlayer } from "@/components/ui/video-player";
 
 /**
  * Tauri 데스크톱 앱 화면의 최소 예제.
@@ -57,6 +58,8 @@ import { Textarea } from "@/components/ui/textarea";
  * 항목을 실제로 만들어 놓는 일과 뷰포트 좌표를 캔버스 좌표로 바꾸는 일은 앱의 몫이라 여기서 하지 않는다.
  * 선택 도구 모음(SelectionToolbar)은 고른 명령과 대상을 글자로 보여 주기만 한다.
  * 컷 분리 · 프레임 추출 · 삭제의 실제 처리는 앱의 몫이다.
+ * 영상 플레이어(VideoPlayer)는 15초 시험 영상을 실제로 재생한다. 컨트롤 줄의 누름은 캔버스에 닿지 않고
+ * 영상 면의 누름은 닿는다. 자르기 · 이어 붙이기 · 프레임 추출은 하지 않는다.
  */
 
 const PROJECTS = [
@@ -153,6 +156,9 @@ const STAGE_ITEMS: readonly {
     ],
   },
 ];
+
+/** 작업대 왼쪽 아래의 영상 미리보기 자리 — 작업대 좌표(확대 1 기준). 폭은 확대와 무관하게 고정한다. */
+const CLIP_PREVIEW = { x: 40, y: 192, width: 288 };
 
 const PAN_STEP = 40;
 const ZOOM_STEP = 0.25;
@@ -411,7 +417,7 @@ export function App() {
                   <div
                     ref={stageRef}
                     data-testid="stage"
-                    className="relative h-80 w-full touch-none overflow-hidden"
+                    className="relative h-96 w-full touch-none overflow-hidden"
                     onPointerDown={onStagePointerDown}
                     onPointerMove={onStagePointerMove}
                     onPointerUp={onStagePointerUp}
@@ -437,6 +443,18 @@ export function App() {
                         </CardContent>
                       </Card>
                     ))}
+                    <div
+                      data-testid="clip-preview"
+                      className="absolute flex flex-col gap-1"
+                      style={{
+                        left: CLIP_PREVIEW.x * zoom + pan.x,
+                        top: CLIP_PREVIEW.y * zoom + pan.y,
+                        width: CLIP_PREVIEW.width,
+                      }}
+                    >
+                      <p className="text-sm text-charcoal">영상 클립 · 15초</p>
+                      <VideoPlayer label="영상 클립 미리보기" src="/sample-clip.webm" />
+                    </div>
                   </div>
                 </CardContent>
               </Card>
