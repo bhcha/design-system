@@ -1,5 +1,22 @@
-import { useRef, useState } from "react";
-import { Eraser, MessageSquare, MousePointer2, Shapes } from "lucide-react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import {
+  Download,
+  Eraser,
+  Lock,
+  Maximize2,
+  MessageSquare,
+  MousePointer2,
+  Pencil,
+  Play,
+  Scissors,
+  Shapes,
+  SkipBack,
+  SkipForward,
+  Sparkles,
+  Trash2,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
 import { AppShell } from "@/components/ui/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,6 +38,10 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  SelectionToolbar,
+  type SelectionToolbarCommand,
+} from "@/components/ui/selection-toolbar";
 import { SideNav, type SideNavActionItem } from "@/components/ui/side-nav";
 import { SidePanel } from "@/components/ui/side-panel";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,6 +55,8 @@ import { Textarea } from "@/components/ui/textarea";
  * 캔버스 그리기와 대화 전송은 이 예제의 범위가 아니다. 실제 앱은 캔버스 자리에 자기 캔버스를 넣는다.
  * 캔버스 메뉴(ContextMenu)는 고른 명령과 처음 누른 뷰포트 좌표를 글자로 보여 주기만 한다.
  * 항목을 실제로 만들어 놓는 일과 뷰포트 좌표를 캔버스 좌표로 바꾸는 일은 앱의 몫이라 여기서 하지 않는다.
+ * 선택 도구 모음(SelectionToolbar)은 고른 명령과 대상을 글자로 보여 주기만 한다.
+ * 컷 분리 · 프레임 추출 · 삭제의 실제 처리는 앱의 몫이다.
  */
 
 const PROJECTS = [
@@ -58,6 +81,84 @@ const COMMANDS: Record<string, string> = {
   delete: "삭제",
 };
 
+const DELETE_COMMAND: SelectionToolbarCommand = {
+  id: "delete",
+  label: "삭제",
+  icon: <Trash2 aria-hidden="true" />,
+  placement: "pinned",
+  variant: "destructive",
+};
+
+const VIEW_COMMAND: SelectionToolbarCommand = {
+  id: "view",
+  label: "크게 보기",
+  icon: <Maximize2 aria-hidden="true" />,
+};
+
+/** 작업대 위 항목 — 작업대 좌표(확대 1 기준). 종류마다 도구 모음의 명령이 다르다. */
+const STAGE_ITEMS: readonly {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  display: "label" | "icon";
+  commands: readonly SelectionToolbarCommand[];
+}[] = [
+  {
+    id: "image",
+    label: "이미지",
+    x: 24,
+    y: 112,
+    width: 112,
+    height: 72,
+    display: "label",
+    commands: [
+      VIEW_COMMAND,
+      { id: "generate", label: "생성", icon: <Sparkles aria-hidden="true" /> },
+      DELETE_COMMAND,
+    ],
+  },
+  {
+    id: "storyboard",
+    label: "스토리보드 3×3",
+    x: 168,
+    y: 112,
+    width: 144,
+    height: 72,
+    display: "label",
+    commands: [
+      VIEW_COMMAND,
+      { id: "split", label: "컷 분리", icon: <Scissors aria-hidden="true" /> },
+      { id: "export", label: "내보내기", icon: <Download aria-hidden="true" />, placement: "menu" },
+      { id: "lock", label: "잠금", icon: <Lock aria-hidden="true" />, placement: "menu", disabled: true },
+      DELETE_COMMAND,
+    ],
+  },
+  {
+    id: "video",
+    label: "영상 클립",
+    x: 344,
+    y: 112,
+    width: 128,
+    height: 72,
+    display: "icon",
+    commands: [
+      { id: "play", label: "재생", icon: <Play aria-hidden="true" /> },
+      { id: "first-frame", label: "첫 프레임", icon: <SkipBack aria-hidden="true" /> },
+      { id: "last-frame", label: "마지막 프레임", icon: <SkipForward aria-hidden="true" /> },
+      { id: "edit", label: "편집", icon: <Pencil aria-hidden="true" />, disabled: true },
+      DELETE_COMMAND,
+    ],
+  },
+];
+
+const PAN_STEP = 40;
+const ZOOM_STEP = 0.25;
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 2;
+
 export function App() {
   const [projectId, setProjectId] = useState<string>(PROJECTS[0].id);
   const [panelOpen, setPanelOpen] = useState(true);
@@ -69,9 +170,86 @@ export function App() {
     null,
   );
   const [requests, setRequests] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [toolCommand, setToolCommand] = useState<{ command: string; target: string; count: number } | null>(
+    null,
+  );
+  const [canvasPresses, setCanvasPresses] = useState(0);
   const canvasRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ pointerId: number; startX: number; startY: number; pan: { x: number; y: number } } | null>(
+    null,
+  );
+
+  const selected = STAGE_ITEMS.find((item) => item.id === selectedId) ?? null;
+  const anchor = selected
+    ? {
+        x: selected.x * zoom + pan.x,
+        y: selected.y * zoom + pan.y,
+        width: selected.width * zoom,
+        height: selected.height * zoom,
+      }
+    : null;
 
   const project = PROJECTS.find((p) => p.id === projectId) ?? PROJECTS[0];
+
+  function onStagePointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0) return;
+    setCanvasPresses((n) => n + 1);
+    const itemId =
+      (event.target as Element).closest("[data-canvas-item]")?.getAttribute("data-canvas-item") ?? null;
+    if (itemId) {
+      setSelectedId(itemId);
+      return;
+    }
+    // 빈 곳 — 선택을 풀고 끌어서 이동을 시작한다.
+    setSelectedId(null);
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragRef.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, pan };
+  }
+
+  function onStagePointerMove(event: PointerEvent<HTMLDivElement>) {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    setPan({
+      x: drag.pan.x + event.clientX - drag.startX,
+      y: drag.pan.y + event.clientY - drag.startY,
+    });
+  }
+
+  function onStagePointerUp(event: PointerEvent<HTMLDivElement>) {
+    if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
+  }
+
+  function onCanvasKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.target !== event.currentTarget) return;
+    const step = {
+      ArrowUp: { x: 0, y: -PAN_STEP },
+      ArrowDown: { x: 0, y: PAN_STEP },
+      ArrowLeft: { x: -PAN_STEP, y: 0 },
+      ArrowRight: { x: PAN_STEP, y: 0 },
+    }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    setPan((prev) => ({ x: prev.x + step.x, y: prev.y + step.y }));
+  }
+
+  function changeZoom(delta: number) {
+    setZoom((prev) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, prev + delta)));
+  }
+
+  function runTool(id: string) {
+    if (!selected) return;
+    const label = selected.commands.find((command) => command.id === id)?.label ?? id;
+    setToolCommand((prev) =>
+      prev && prev.command === label && prev.target === selected.label
+        ? { ...prev, count: prev.count + 1 }
+        : { command: label, target: selected.label, count: 1 },
+    );
+    if (id === "delete") setSelectedId(null);
+  }
 
   function pickShape(next: Shape) {
     setShape(next);
@@ -84,14 +262,30 @@ export function App() {
       <GlobalNav
         brand="Canvas 예제"
         actions={
-          <IconButton
-            size="compact"
-            aria-label="대화 패널"
-            aria-pressed={panelOpen}
-            onClick={() => setPanelOpen((open) => !open)}
-          >
-            <MessageSquare aria-hidden="true" />
-          </IconButton>
+          <>
+            <IconButton
+              size="compact"
+              aria-label="축소"
+              onClick={() => changeZoom(-ZOOM_STEP)}
+            >
+              <ZoomOut aria-hidden="true" />
+            </IconButton>
+            <IconButton
+              size="compact"
+              aria-label="확대"
+              onClick={() => changeZoom(ZOOM_STEP)}
+            >
+              <ZoomIn aria-hidden="true" />
+            </IconButton>
+            <IconButton
+              size="compact"
+              aria-label="대화 패널"
+              aria-pressed={panelOpen}
+              onClick={() => setPanelOpen((open) => !open)}
+            >
+              <MessageSquare aria-hidden="true" />
+            </IconButton>
+          </>
         }
       />
 
@@ -160,6 +354,7 @@ export function App() {
               aria-label="캔버스"
               openOnDoubleClick
               data-testid="canvas-area"
+              onKeyDown={onCanvasKeyDown}
               onMenuRequest={({ point, source, target }) => {
                 const itemId =
                   target.closest("[data-canvas-item]")?.getAttribute("data-canvas-item") ?? null;
@@ -194,12 +389,68 @@ export function App() {
                     ) : null}{" "}
                     · 메뉴 요청 <span data-testid="menu-requests">{requests}</span>
                   </p>
+                  <p className="text-sm text-charcoal">
+                    선택: <span data-testid="selection">{selected?.label ?? "없음"}</span> · 이동{" "}
+                    <span data-testid="pan">
+                      {pan.x}, {pan.y}
+                    </span>{" "}
+                    · 확대 <span data-testid="zoom">{Math.round(zoom * 100)}%</span> · 캔버스 누름{" "}
+                    <span data-testid="canvas-presses">{canvasPresses}</span>
+                  </p>
+                  <p className="text-sm text-charcoal">
+                    도구 명령:{" "}
+                    <span data-testid="tool-command">
+                      {toolCommand
+                        ? `${toolCommand.command} → ${toolCommand.target} · ${toolCommand.count}회`
+                        : "없음"}
+                    </span>
+                  </p>
                   <Badge data-canvas-item="sample" className="mt-3">
                     기존 항목
                   </Badge>
+                  <div
+                    ref={stageRef}
+                    data-testid="stage"
+                    className="relative h-80 w-full touch-none overflow-hidden"
+                    onPointerDown={onStagePointerDown}
+                    onPointerMove={onStagePointerMove}
+                    onPointerUp={onStagePointerUp}
+                    onPointerCancel={onStagePointerUp}
+                  >
+                    {STAGE_ITEMS.map((item) => (
+                      <Card
+                        key={item.id}
+                        size="sm"
+                        data-canvas-item={item.id}
+                        data-selected={item.id === selectedId ? "" : undefined}
+                        className="absolute"
+                        style={{
+                          left: item.x * zoom + pan.x,
+                          top: item.y * zoom + pan.y,
+                          width: item.width * zoom,
+                          height: item.height * zoom,
+                        }}
+                      >
+                        <CardContent className="flex flex-col items-start gap-1">
+                          <span>{item.label}</span>
+                          {item.id === selectedId ? <Badge>선택됨</Badge> : null}
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
                 </CardContent>
               </Card>
             </ContextMenuArea>
+
+            <SelectionToolbar
+              label="선택 도구"
+              owner={canvasRef}
+              boundary={stageRef}
+              anchor={anchor}
+              commands={selected?.commands ?? []}
+              display={selected?.display}
+              onCommand={runTool}
+            />
 
             <ContextMenu
               label="캔버스 메뉴"
