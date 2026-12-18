@@ -2164,6 +2164,27 @@
       ]
     },
     {
+      "name": "video-player",
+      "type": "registry:ui",
+      "title": "video-player",
+      "description": "VideoPlayer — 작업 화면 안에서 짧은 클립을 재생하고 원하는 장면으로 옮기는 플레이어.",
+      "dependencies": [
+        "lucide-react@^1.57.0"
+      ],
+      "registryDependencies": [
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/slider.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/spinner.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
+      ],
+      "files": [
+        {
+          "path": "src/components/ui/video-player.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "lint",
       "type": "registry:item",
       "title": "lint",
@@ -2323,7 +2344,8 @@
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/toggle-group.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/toggle.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/token-sample.json",
-        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/tooltip.json"
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/tooltip.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/video-player.json"
       ],
       "files": []
     }

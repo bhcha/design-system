@@ -116,7 +116,8 @@ test("단일 포커스는 고대비 환경에서도 보이고 오류 테두리�
     return { actual: getComputedStyle(node).outlineColor, highlight };
   });
   expect(colors.actual).toBe(colors.highlight);
-  const slider = page.getByRole("slider").first();
+  // 카탈로그 앞쪽의 영상 플레이어 탐색 막대는 길이를 알기 전이라 비활성이다. 포커스를 받는 첫 슬라이더를 쓴다.
+  const slider = page.getByRole("slider", { disabled: false }).first();
   await slider.focus();
   await page.keyboard.press("ArrowRight");
   const thumb = page.locator('[data-slot="slider-thumb"]').filter({ has: page.locator(":focus-visible") });

@@ -217,12 +217,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar`
+- **지원 범위** — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player`
   (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar --overwrite
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player --overwrite
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -375,6 +375,39 @@ const anchor = item
   - 문서 전체에서 캡처 단계로 바깥 누름을 듣는 앱은 `event.target.closest('[data-slot^="selection-toolbar"]')` 인 누름을 건너뛴다.
   - DOM 요소를 고르는 앱은 `요소 사각형 − boundary 사각형` 으로 `anchor` 를 만들고, 자기 레이아웃이 바뀔 때(스크롤 등) 다시 잰다.
 - 명령의 실제 처리(컷 분리 · 프레임 추출 · 삭제 등)는 앱의 몫이다. 동작 표본은 `/design#interaction-states` 에 있다.
+
+### 캔버스 안 영상 플레이어 — VideoPlayer
+
+`VideoPlayer` 는 작업 화면 안에서 짧은 클립을 재생하고 원하는 장면으로 옮기는 플레이어다. 넘기는 것은 `src`(영상 주소)와
+`label`(플레이어 `role="group"` 의 이름)이다. 상태의 정본은 `<video>` 요소다. 버튼 · 탐색 막대 · 시간은 요소의
+`paused` · `ended` · `currentTime` · `duration` 을 읽어 그린다. 바깥에서 조작할 때는 `ref`(`HTMLVideoElement`)를 쓰고,
+알림은 `<video>` 이벤트 prop(`onPlay` · `onPause` · `onTimeUpdate` · `onEnded` · `onError` …)으로 받는다.
+
+```tsx
+const videoRef = useRef<HTMLVideoElement>(null);
+
+<p>영상 클립 · 15초</p>
+<VideoPlayer label="영상 클립 미리보기" src={clip.url} ref={videoRef}
+  onEnded={() => markWatched(clip.id)} />
+```
+
+- **버튼** — 이름은 누르면 일어날 일이다. 멈춤 `재생`, 재생 중 `일시정지`, 끝남 `다시 재생`(처음부터), 열 수 없음 `다시 시도`.
+- **키** — 버튼은 Space · Enter 로 전환한다. 탐색 막대(`재생 위치`)는 ← → 1초, Shift+방향키 · PageUp · PageDown 5초,
+  Home · End 는 양 끝이다(`seekStep` · `seekLargeStep` 으로 바꾼다).
+- **시간** — `mm:ss / mm:ss`(1시간 이상이면 `h:mm:ss`)이고 탐색 막대의 `aria-valuetext` 와 같다.
+  길이를 알기 전에는 `--:-- / --:--` 이고 탐색 막대가 비활성이다.
+- **컨트롤 줄** — 재생 중이고 포인터가 플레이어 밖이며 포커스가 컨트롤 밖이고 컨트롤을 누르고 있지 않을 때만 숨는다.
+  포커스가 컨트롤 안에 있으면 숨지 않는다. 숨은 컨트롤도 Tab 으로 닿고, 닿으면 보인다.
+- **앱이 지킬 것**
+  - 컨트롤 줄의 누름 · 클릭 · 두 번 클릭 · 우클릭과 컨트롤이 쓰는 키는 React 조상으로 올라가지 않는다.
+    영상 면의 누름은 올라간다(앱이 영상 면으로 항목을 고르거나 옮길 수 있다).
+  - 캔버스 요소에 네이티브 리스너를 직접 건 앱은 `event.target.closest('[data-slot="video-player-controls"]')` 인 누름을 건너뛴다.
+  - 플레이어의 최소 폭은 240px 이다.
+- **영상 파일** — 재생할 수 있는 코덱은 WebView 가 정한다. 예제 클립은 VP9/WebM 이고 Playwright Chromium 과
+  macOS 27 의 Tauri WKWebView 에서 재생 · 탐색을 확인했다. 그 밖의 OS · WebView 는 확인하지 않았다.
+  서버가 Range 요청에 답하지 않으면 Chromium 에서 탐색이 처음으로 돌아간다(실험으로 확인했다).
+  WKWebView 는 `preload="metadata"` 에서 재생 전 첫 장면을 그리지 않았다. 필요하면 `poster` 를 준다.
+- 자르기 · 이어 붙이기 · 프레임 추출 · 음량 · 전체 화면은 없다. 동작 표본은 `/design#interaction-states` 에 있다.
 
 ### 4. lint 켜기 (선택)
 

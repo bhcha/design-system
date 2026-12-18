@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/selection-toolbar";
 import { SideNav, type SideNavActionItem } from "@/components/ui/side-nav";
 import { Select, TextInput } from "@/components/ui/text-input";
+import { VideoPlayer } from "@/components/ui/video-player";
 import { Grid, Section, Specimen } from "../_catalog";
 
 /**
@@ -46,7 +47,7 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     Specimen 버튼 상태(기본 · 비활성 · 처리 중) / 비동기 실패 후 재시도 / 네이티브 폼 제출 /
  *     FormField 연결(도움말 · 오류 · 기존 id · 비활성 이유 · 함수 children · 오류 복구) /
  *     SideNav 동작 항목(주소 없이 앱 상태로 선택) / ContextMenu(누른 지점에서 열기 · 빈 곳과 기존 항목) /
- *     SelectionToolbar(선택을 따라가는 도구 모음)
+ *     SelectionToolbar(선택을 따라가는 도구 모음) / VideoPlayer(재생 · 탐색)
  *
  * 토큰
  *   새 시각 값이 없다. Button · FormField · TextInput · Select 와 카탈로그 액자만 조립한다.
@@ -538,6 +539,17 @@ export function InteractionStatesSection() {
           note="항목을 고르면 그 위에 뜬다. 영역을 스크롤해 위 자리가 없어지면 아래로 가고, 종류마다 명령이 바뀐다. Alt+F10 으로 들어가 방향키로 옮기고 Escape 로 돌아온다."
         >
           <SelectionToolbarSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="video-player.tsx"
+          state="재생 · 탐색 · 열 수 없음"
+          note="재생 버튼의 이름이 상태에 따라 바뀌고, 탐색 막대는 방향키 1초 · PageUp/PageDown 5초로 옮긴다. 길이를 알기 전에는 --:-- 로 보인다. 오른쪽은 열 수 없는 주소다."
+        >
+          <div className="grid w-full gap-4 sm:grid-cols-2">
+            <VideoPlayer label="표본 영상" src="/design-samples/sample-clip.webm" preload="none" />
+            <VideoPlayer label="열 수 없는 영상" src="data:video/webm;base64,AAAA" preload="none" />
+          </div>
         </Specimen>
       </Grid>
     </Section>

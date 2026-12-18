@@ -16,6 +16,7 @@
  * 키보드·ARIA
  *   Base UI Slider — 썸마다 input[type=range]. 화살표 ±step, PageUp/Down, Home/End.
  *   접근 가능한 이름은 `getAriaLabel={(i) => "…"}` 로 썸마다 준다(범위 슬라이더는 시작·끝을 구분).
+ *   값을 숫자가 아닌 글자로 읽히게 하려면 `getAriaValueText` 를 준다(예: "00:10 / 00:15").
  *
  * 수용 기준
  *   - 썸 하나하나에 이름이 있다.
@@ -32,9 +33,10 @@ function Slider({
   min = 0,
   max = 100,
   getAriaLabel,
+  getAriaValueText,
   ...props
 }: SliderPrimitive.Root.Props &
-  Pick<SliderPrimitive.Thumb.Props, "getAriaLabel">) {
+  Pick<SliderPrimitive.Thumb.Props, "getAriaLabel" | "getAriaValueText">) {
   const _values = Array.isArray(value)
     ? value
     : Array.isArray(defaultValue)
@@ -68,6 +70,7 @@ function Slider({
             key={index}
             index={index}
             getAriaLabel={getAriaLabel}
+            getAriaValueText={getAriaValueText}
             className="relative block size-4 shrink-0 rounded-full border border-primary bg-background transition-colors select-none after:absolute after:-inset-2 ui-group-focus data-disabled:pointer-events-none data-disabled:border-mute"
           />
         ))}

@@ -413,3 +413,71 @@ test("SelectionToolbar — Alt+F10 으로 들어가고 Escape 로 들어오기 �
   await expect(image).toBeFocused();
   await expect(bar).toBeVisible();
 });
+
+function videoSample(page: Page, name: string) {
+  return specimen(page, "video-player.tsx", "재생 · 탐색 · 열 수 없음").getByRole("group", { name });
+}
+
+function videoParts(player: Locator) {
+  return {
+    toggle: player.locator('[data-slot="video-player-toggle"]'),
+    seek: player.getByRole("slider", { name: "재생 위치" }),
+    time: player.locator('[data-slot="video-player-time"]'),
+    shownTime: player.locator('[data-slot="video-player-time"] [aria-hidden="true"]'),
+    status: player.getByRole("status"),
+  };
+}
+
+test("VideoPlayer — 길이를 알기 전에는 --:-- 이고 탐색 막대가 비활성이며, 재생하면 길이가 채워진다", async ({ page }) => {
+  const player = videoSample(page, "표본 영상");
+  const { toggle, seek, time, shownTime } = videoParts(player);
+  await player.evaluate((node) => node.scrollIntoView({ block: "center" }));
+
+  await expect(shownTime).toHaveText("--:-- / --:--");
+  await expect(time).toContainText("길이 확인 전");
+  await expect(seek).toBeDisabled();
+  await expect(seek).toHaveAttribute("aria-valuetext", "길이 확인 전");
+  const text = await specimen(page, "video-player.tsx", "재생 · 탐색 · 열 수 없음").textContent();
+  expect(text).not.toMatch(/NaN|Infinity/);
+
+  await expect(toggle).toHaveAccessibleName("재생");
+  await expect(toggle).toBeEnabled();
+  await toggle.click();
+  await expect(time).toHaveText(/^00:0[0-2] \/ 00:15$/);
+  await expect(seek).toBeEnabled();
+  await player.getByRole("button", { name: "일시정지" }).click();
+  await expect(toggle).toHaveAccessibleName("재생");
+});
+
+test("VideoPlayer — 응답이 늦으면 300ms 뒤 불러오는 중 안내가 보이고, 받으면 사라진다", async ({ page }) => {
+  await page.route("**/sample-clip.webm", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  const player = videoSample(page, "표본 영상");
+  const { toggle, shownTime, status } = videoParts(player);
+  await player.evaluate((node) => node.scrollIntoView({ block: "center" }));
+
+  await toggle.click();
+  await expect(status).toHaveText("영상을 불러오는 중");
+  await expect(player).toHaveAttribute("data-status", "loading");
+  await expect(shownTime).toHaveText("--:-- / --:--");
+  await expect(player).toHaveAttribute("data-controls", "visible");
+
+  await expect(player).toHaveAttribute("data-status", "ready", { timeout: 10_000 });
+  await expect(status).toHaveText("");
+  await player.getByRole("button", { name: "일시정지" }).click();
+});
+
+test("VideoPlayer — 열 수 없는 주소는 안내와 다시 시도 버튼을 보이고 탐색 막대는 비활성이다", async ({ page }) => {
+  const player = videoSample(page, "열 수 없는 영상");
+  const { toggle, seek, shownTime, status } = videoParts(player);
+  await player.evaluate((node) => node.scrollIntoView({ block: "center" }));
+
+  await toggle.click();
+  await expect(status).toHaveText("영상을 열 수 없습니다");
+  await expect(player).toHaveAttribute("data-status", "error");
+  await expect(toggle).toHaveAccessibleName("다시 시도");
+  await expect(seek).toBeDisabled();
+  await expect(shownTime).toHaveText("--:-- / --:--");
+});

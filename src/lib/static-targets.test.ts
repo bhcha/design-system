@@ -107,6 +107,22 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     expect(files).toContain("src/components/ui/selection-toolbar.tsx");
   });
 
+  it("video-player 가 slider · button 을 레지스트리 의존으로 적고, 함께 설치된다", () => {
+    const deps = (byName.get("video-player")?.registryDependencies ?? []).map((d) =>
+      d.split("/").pop(),
+    );
+    expect(deps).toContain("slider.json");
+    expect(deps).toContain("button.json");
+    expect(files).toContain("src/components/ui/video-player.tsx");
+  });
+
+  it("시험 영상이 카탈로그 · 예제 두 자리에 같은 바이트로 있고 100KB 미만이다", () => {
+    const catalog = readFileSync(join(root, "public/design-samples/sample-clip.webm"));
+    const example = readFileSync(join(root, "examples/tauri-vite/public/sample-clip.webm"));
+    expect(catalog.equals(example)).toBe(true);
+    expect(catalog.byteLength).toBeLessThan(100 * 1024);
+  });
+
   it("예제 package.json 이 필요한 npm 패키지를 모두 갖고 next 는 갖지 않는다", () => {
     const pkg = JSON.parse(read("examples/tauri-vite/package.json")) as {
       dependencies: Record<string, string>;
