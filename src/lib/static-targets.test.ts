@@ -89,6 +89,15 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     expect(relative).toEqual([]);
   });
 
+  it("context-menu 가 dropdown-menu 를 레지스트리 의존으로 적고, 두 파일이 함께 설치된다", () => {
+    const deps = (byName.get("context-menu")?.registryDependencies ?? []).map((d) =>
+      d.split("/").pop(),
+    );
+    expect(deps).toContain("dropdown-menu.json");
+    expect(files).toContain("src/components/ui/context-menu.tsx");
+    expect(files).toContain("src/components/ui/dropdown-menu.tsx");
+  });
+
   it("예제 package.json 이 필요한 npm 패키지를 모두 갖고 next 는 갖지 않는다", () => {
     const pkg = JSON.parse(read("examples/tauri-vite/package.json")) as {
       dependencies: Record<string, string>;

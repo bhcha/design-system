@@ -16,6 +16,7 @@
  * 키보드·ARIA
  *   Base UI Menu — role=menu·menuitem. 화살표로 이동, Enter·Space 실행, Esc 닫고 트리거로 포커스 복귀,
  *   하위 메뉴는 →/← 로 열고 닫는다. 트리거는 Button(pill) 을 render 로 넘긴다. 아이콘만 있으면 aria-label 필수.
+ *   `anchor` · `positionMethod` 는 트리거 없이 좌표에 여는 `ContextMenu` 가 쓴다.
  *
  * 수용 기준
  *   - 패널에 그림자·blur 가 없다(hairline 링만).
@@ -46,12 +47,14 @@ function DropdownMenuContent({
   alignOffset = 0,
   side = "bottom",
   sideOffset = 4,
+  anchor,
+  positionMethod,
   className,
   ...props
 }: MenuPrimitive.Popup.Props &
   Pick<
     MenuPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
+    "align" | "alignOffset" | "side" | "sideOffset" | "anchor" | "positionMethod"
   >) {
   const density = useDensity()
   return (
@@ -62,6 +65,8 @@ function DropdownMenuContent({
         alignOffset={alignOffset}
         side={side}
         sideOffset={sideOffset}
+        anchor={anchor}
+        positionMethod={positionMethod}
       >
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"

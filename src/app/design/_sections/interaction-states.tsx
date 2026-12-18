@@ -3,8 +3,18 @@
 import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { RefreshCwIcon, SaveIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  ContextMenu,
+  ContextMenuArea,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  type ContextMenuPoint,
+} from "@/components/ui/context-menu";
 import { FormField } from "@/components/ui/form-field";
 import { SideNav, type SideNavActionItem } from "@/components/ui/side-nav";
 import { Select, TextInput } from "@/components/ui/text-input";
@@ -17,7 +27,7 @@ import { Grid, Section, Specimen } from "../_catalog";
  *   Section#interaction-states
  *     Specimen 버튼 상태(기본 · 비활성 · 처리 중) / 비동기 실패 후 재시도 / 네이티브 폼 제출 /
  *     FormField 연결(도움말 · 오류 · 기존 id · 비활성 이유 · 함수 children · 오류 복구) /
- *     SideNav 동작 항목(주소 없이 앱 상태로 선택)
+ *     SideNav 동작 항목(주소 없이 앱 상태로 선택) / ContextMenu(누른 지점에서 열기 · 빈 곳과 기존 항목)
  *
  * 토큰
  *   새 시각 값이 없다. Button · FormField · TextInput · Select 와 카탈로그 액자만 조립한다.
@@ -176,6 +186,80 @@ function ActionSideNavSpecimen() {
   );
 }
 
+const CONTEXT_COMMANDS: Record<string, string> = {
+  note: "메모",
+  image: "이미지",
+  video: "영상",
+  "import-reference": "참고 자료 불러오기…",
+  edit: "편집",
+  duplicate: "복제",
+  delete: "삭제",
+};
+
+function ContextMenuSpecimen() {
+  const [menu, setMenu] = useState<{ point: ContextMenuPoint; onItem: boolean } | null>(null);
+  const [last, setLast] = useState<{ command: string; point: ContextMenuPoint } | null>(null);
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <ContextMenuArea
+        aria-label="캔버스 표본"
+        openOnDoubleClick
+        onMenuRequest={({ point, source, target }) => {
+          const onItem = target.closest("[data-canvas-item]") !== null;
+          // 두 번 클릭은 빈 곳에 추가하는 몸짓이다. 기존 항목 위에서는 무시한다.
+          if (source === "double-click" && onItem) return;
+          setMenu({ point, onItem });
+        }}
+      >
+        <Card size="sm">
+          <CardContent className="flex min-h-24 flex-col items-start gap-3">
+            <p className="text-sm text-charcoal">빈 곳을 우클릭하거나 두 번 클릭한다.</p>
+            <Badge data-canvas-item="sample">기존 항목</Badge>
+          </CardContent>
+        </Card>
+      </ContextMenuArea>
+      <p data-testid="context-menu-result" className="text-sm text-charcoal">
+        {last
+          ? `마지막 명령: ${CONTEXT_COMMANDS[last.command] ?? last.command} · 위치 ${Math.round(last.point.x)}, ${Math.round(last.point.y)}`
+          : "아직 실행한 명령이 없다"}
+      </p>
+
+      <ContextMenu
+        label="캔버스 표본 메뉴"
+        point={menu?.point ?? null}
+        onClose={() => setMenu(null)}
+        onCommand={(command, point) => setLast({ command, point })}
+      >
+        {menu?.onItem ? (
+          <>
+            <ContextMenuItem command="edit">편집</ContextMenuItem>
+            <ContextMenuItem command="duplicate">복제</ContextMenuItem>
+            <ContextMenuItem command="paste" disabled>
+              붙여넣기
+            </ContextMenuItem>
+            <ContextMenuSeparator />
+            <ContextMenuItem command="delete" variant="destructive">
+              삭제
+            </ContextMenuItem>
+          </>
+        ) : (
+          <>
+            <ContextMenuGroup>
+              <ContextMenuLabel>항목 추가</ContextMenuLabel>
+              <ContextMenuItem command="note">메모</ContextMenuItem>
+              <ContextMenuItem command="image">이미지</ContextMenuItem>
+              <ContextMenuItem command="video">영상</ContextMenuItem>
+            </ContextMenuGroup>
+            <ContextMenuSeparator />
+            <ContextMenuItem command="import-reference">참고 자료 불러오기…</ContextMenuItem>
+          </>
+        )}
+      </ContextMenu>
+    </div>
+  );
+}
+
 export function InteractionStatesSection() {
   return (
     <Section
@@ -267,6 +351,14 @@ export function InteractionStatesSection() {
           note="주소(href)가 없는 항목은 button 이고, 누르면 onItemSelect 로 앱 상태가 바뀐다. 모양은 같은 density 의 링크 항목과 같다."
         >
           <ActionSideNavSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="context-menu.tsx"
+          state="지점에서 열기 · 빈 곳 / 기존 항목"
+          note="우클릭 · 두 번 클릭 · Shift+F10 으로 연다. 가장자리에서는 안쪽으로 펼쳐지고, 선택한 명령과 처음 누른 좌표가 함께 전달된다."
+        >
+          <ContextMenuSpecimen />
         </Specimen>
       </Grid>
     </Section>

@@ -330,3 +330,30 @@ test("Next 앱의 링크는 그대로 next/link 다 — 눌러도 문서를 새�
     await page.evaluate(() => (window as unknown as { __softNav?: boolean }).__softNav),
   ).toBe(true);
 });
+
+test("ContextMenu — 표본에서 우클릭해 고른 명령이 결과 줄에 남고, Escape 는 작업 영역으로 포커스를 돌린다", async ({ page }) => {
+  const sample = specimen(page, "context-menu.tsx", "지점에서 열기 · 빈 곳 / 기존 항목");
+  const area = sample.getByRole("group", { name: "캔버스 표본" });
+  const result = sample.getByTestId("context-menu-result");
+  const menu = page.getByRole("menu", { name: "캔버스 표본 메뉴" });
+
+  await area.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await expect(result).toHaveText("아직 실행한 명령이 없다");
+  const box = await area.boundingBox();
+  if (!box) throw new Error("작업 영역이 그려지지 않았다");
+  const x = Math.round(box.x + box.width * 0.8);
+  const y = Math.round(box.y + box.height * 0.8);
+
+  await page.mouse.click(x, y, { button: "right" });
+  await expect(menu).toBeVisible();
+  await menu.getByRole("menuitem", { name: "메모" }).click();
+  await expect(menu).toHaveCount(0);
+  await expect(result).toHaveText(`마지막 명령: 메모 · 위치 ${x}, ${y}`);
+
+  await page.mouse.click(x, y, { button: "right" });
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(area).toBeFocused();
+  await expect(result).toHaveText(`마지막 명령: 메모 · 위치 ${x}, ${y}`);
+});

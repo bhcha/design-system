@@ -217,12 +217,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav`
+- **지원 범위** — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu`
   (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav --overwrite
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu --overwrite
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -301,6 +301,35 @@ import { Density } from "@/components/ui/density";
 함수 children으로 연결 속성을 실제 입력에 펼친다. 네이티브 `required`는 컨트롤에 직접 지정한다.
 동작 표본은 `/design#interaction-states`에 있다. 스타일 함수를 서버에서 부르는 코드는
 `button-variants.ts`에서 `buttonVariants`를 가져온다.
+
+### 누른 위치에 여는 메뉴 — ContextMenu
+
+`ContextMenu` 는 트리거 없이 `point`(뷰포트 좌표, `null` 이면 닫힘)로 여닫는 메뉴다. 패널과 항목은
+`DropdownMenu` 와 같은 모양이고, 가장자리에서는 화면 안쪽으로 뒤집히거나 밀린다. 항목은 `command` 이름을 갖고,
+고르면 `onCommand(command, point)` 가 불린다. `point` 는 패널이 안쪽으로 옮겨져도 처음 받은 좌표 그대로다.
+`ContextMenuArea` 는 포커스 가능한 작업 영역으로, 우클릭 · (`openOnDoubleClick` 일 때) 두 번 클릭 ·
+`Shift+F10` · `ContextMenu` 키를 `onMenuRequest({ point, source, target })` 하나로 모은다.
+빈 곳과 기존 항목의 목록은 호출부가 `target` 을 보고 다른 자식을 그려서 나눈다.
+
+```tsx
+const [menu, setMenu] = useState<{ point: ContextMenuPoint; onItem: boolean } | null>(null);
+
+<ContextMenuArea aria-label="캔버스" openOnDoubleClick
+  onMenuRequest={({ point, target }) =>
+    setMenu({ point, onItem: target.closest("[data-canvas-item]") !== null })}>
+  {/* 캔버스 */}
+</ContextMenuArea>
+<ContextMenu label="캔버스 메뉴" point={menu?.point ?? null} onClose={() => setMenu(null)}
+  onCommand={(command, point) => addItem(command, toCanvas(point))}>
+  {menu?.onItem
+    ? <ContextMenuItem command="delete" variant="destructive">삭제</ContextMenuItem>
+    : <ContextMenuItem command="note">메모</ContextMenuItem>}
+</ContextMenu>
+```
+
+좌표는 뷰포트 기준(`clientX` · `clientY`)이다. 캔버스 좌표로 바꾸는 일(확대 · 이동 · 스크롤 보정)과 항목을 만드는 일은
+앱이 맡는다. 자기 이벤트 체계가 있는 캔버스는 `ContextMenuArea` 없이 `point` 만 넘겨도 되며, 이때는
+`finalFocus` 로 작업 영역을 주어 Escape 뒤 포커스가 돌아갈 곳을 정한다. 동작 표본은 `/design#interaction-states` 에 있다.
 
 ### 4. lint 켜기 (선택)
 
