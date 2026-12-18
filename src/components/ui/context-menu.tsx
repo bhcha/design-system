@@ -110,17 +110,34 @@ function ContextMenu({
 
   // 열린 동안 다른 곳의 우클릭 — 브라우저 기본 메뉴를 막고 닫기를 요청한다.
   // 이벤트 전파는 막지 않는다. 작업 영역에 닿으면 호출부가 새 좌표로 다시 열어 같은 메뉴가 옮겨 간다.
+  // 우클릭 누름이 먼저 메뉴를 닫으면, 그 몸짓의 contextmenu 까지 막고 뗀다(다음 누름이 오면 그냥 뗀다).
   const closeFromOutside = React.useEffectEvent(() => onClose())
   React.useEffect(() => {
     if (!open) return
+    let rightPress = false
+    let closed = false
+    const detach = () => {
+      window.removeEventListener("pointerdown", onPointerDown, true)
+      document.removeEventListener("contextmenu", onContextMenu, true)
+    }
+    const onPointerDown = (event: PointerEvent) => {
+      if (closed) return detach()
+      rightPress = event.button === 2
+    }
     const onContextMenu = (event: MouseEvent) => {
       event.preventDefault()
+      rightPress = false
+      if (closed) return detach()
       const target = event.target
       if (target instanceof Element && target.closest(CONTENT_SELECTOR)) return
       closeFromOutside()
     }
+    window.addEventListener("pointerdown", onPointerDown, true)
     document.addEventListener("contextmenu", onContextMenu, true)
-    return () => document.removeEventListener("contextmenu", onContextMenu, true)
+    return () => {
+      closed = true
+      if (!rightPress) detach()
+    }
   }, [open])
 
   return (

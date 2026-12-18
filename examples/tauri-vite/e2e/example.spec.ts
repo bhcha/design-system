@@ -376,6 +376,20 @@ test("캔버스 메뉴 — 두 번 클릭에 한 번만 열리고, 다시 우클
   expect(problems).toEqual([]);
 });
 
+test("캔버스 메뉴 — 열린 채 캔버스 바깥을 우클릭하면 기본 메뉴 없이 닫힌다", async ({ page }) => {
+  const { x, y } = await emptyCanvasPoint(page);
+  await page.mouse.click(x, y, { button: "right" });
+  await expect(canvasMenu(page)).toBeVisible();
+  const prevented = page.evaluate(() => new Promise<boolean>((resolve) => {
+    window.addEventListener("contextmenu", (event) => resolve(event.defaultPrevented), { once: true });
+  }));
+  await page.mouse.click(5, 5, { button: "right" });
+  expect(await prevented).toBe(true);
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(page.getByTestId("last-command")).toHaveText("없음");
+  expect(problems).toEqual([]);
+});
+
 test("캔버스 메뉴 — 패널 · 항목 모양이 토큰에서 나온다", async ({ page }) => {
   const area = page.getByTestId("canvas-area");
   await area.focus();
