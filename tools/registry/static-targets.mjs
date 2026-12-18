@@ -2,5 +2,5 @@
 export const STATIC_TARGETS = [
   "theme-static", "static-link",
   "app-shell", "side-nav", "side-panel", "icon-button", "button-link", "popover", "textarea",
-  "global-nav", "context-menu", "selection-toolbar", "video-player",
+  "global-nav", "context-menu", "selection-toolbar", "video-player", "guided-tour",
 ];

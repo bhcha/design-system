@@ -29,6 +29,7 @@ import {
   type ContextMenuPoint,
 } from "@/components/ui/context-menu";
 import { FormField } from "@/components/ui/form-field";
+import { GuidedTour, type GuidedTourStep } from "@/components/ui/guided-tour";
 import {
   SelectionToolbar,
   type SelectionToolbarCommand,
@@ -47,7 +48,7 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     Specimen 버튼 상태(기본 · 비활성 · 처리 중) / 비동기 실패 후 재시도 / 네이티브 폼 제출 /
  *     FormField 연결(도움말 · 오류 · 기존 id · 비활성 이유 · 함수 children · 오류 복구) /
  *     SideNav 동작 항목(주소 없이 앱 상태로 선택) / ContextMenu(누른 지점에서 열기 · 빈 곳과 기존 항목) /
- *     SelectionToolbar(선택을 따라가는 도구 모음) / VideoPlayer(재생 · 탐색)
+ *     SelectionToolbar(선택을 따라가는 도구 모음) / VideoPlayer(재생 · 탐색) / GuidedTour(단계별 투어)
  *
  * 토큰
  *   새 시각 값이 없다. Button · FormField · TextInput · Select 와 카탈로그 액자만 조립한다.
@@ -432,6 +433,82 @@ function SelectionToolbarSpecimen() {
   );
 }
 
+const GUIDED_CUTS = ["01", "02", "03"] as const;
+
+function GuidedTourSpecimen() {
+  const startRef = useRef<HTMLButtonElement>(null);
+  const boardRef = useRef<HTMLDivElement>(null);
+  const cutsRef = useRef<HTMLDivElement>(null);
+  const pickedRef = useRef<HTMLParagraphElement>(null);
+  const [step, setStep] = useState<number | null>(null);
+  const [cut, setCut] = useState<string | null>(null);
+  const [result, setResult] = useState("아직 투어를 시작하지 않았다");
+
+  const steps: readonly GuidedTourStep[] = [
+    { id: "board", target: boardRef, title: "스토리보드", description: "컷이 순서대로 놓여 있습니다." },
+    {
+      id: "pick",
+      kind: "action",
+      target: cutsRef,
+      title: "컷을 선택해 보세요",
+      description: "컷 하나를 누릅니다.",
+      task: "원하는 컷 하나 선택",
+      completed: cut !== null,
+      completedText: "컷을 선택했습니다",
+    },
+    { id: "check", target: pickedRef, title: "선택을 확인하세요", description: "선택한 컷이 아래에 적힙니다." },
+  ];
+
+  return (
+    <div className="flex w-full flex-col items-start gap-3">
+      <Button ref={startRef} variant="outline" size="sm" onClick={() => setStep(0)}>
+        투어 시작
+      </Button>
+      <Card size="sm" ref={boardRef}>
+        <CardContent>
+          <div ref={cutsRef} role="group" aria-label="스토리보드 컷" className="flex gap-2">
+            {GUIDED_CUTS.map((id) => (
+              <Button
+                key={id}
+                variant="outline"
+                size="sm"
+                aria-label={`컷 ${id}`}
+                aria-pressed={cut === id}
+                onClick={() => setCut((prev) => (prev === id ? null : id))}
+              >
+                {id}
+              </Button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+      {cut ? (
+        <p ref={pickedRef} data-testid="guided-tour-picked" className="text-sm text-charcoal">
+          선택한 컷: {cut}
+        </p>
+      ) : null}
+      <p data-testid="guided-tour-result" className="text-sm text-charcoal">
+        {step !== null ? `진행 중 · ${step + 1} / ${steps.length}` : result}
+      </p>
+      <GuidedTour
+        open={step !== null}
+        step={step ?? 0}
+        steps={steps}
+        finalFocus={startRef}
+        onStepChange={setStep}
+        onFinish={() => {
+          setStep(null);
+          setResult(`완료 · 선택한 컷 ${cut ?? "없음"}`);
+        }}
+        onSkip={(reason) => {
+          setStep(null);
+          setResult(reason === "button" ? "건너뜀(버튼)" : "건너뜀(Escape)");
+        }}
+      />
+    </div>
+  );
+}
+
 export function InteractionStatesSection() {
   return (
     <Section
@@ -550,6 +627,14 @@ export function InteractionStatesSection() {
             <VideoPlayer label="표본 영상" src="/design-samples/sample-clip.webm" preload="none" />
             <VideoPlayer label="열 수 없는 영상" src="data:video/webm;base64,AAAA" preload="none" />
           </div>
+        </Specimen>
+
+        <Specimen
+          name="guided-tour.tsx"
+          state="단계 · 직접 해보기 · 대상 없음"
+          note="시작을 누르면 대상 둘레가 어두워지고 옆에 안내가 뜬다. 어두운 곳도 그대로 눌린다. 2단계는 컷을 골라야 다음이 켜진다. F6 으로 안내와 대상을 오가고, 안내 안에서 Escape 로 끝낸다."
+        >
+          <GuidedTourSpecimen />
         </Specimen>
       </Grid>
     </Section>

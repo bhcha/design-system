@@ -217,12 +217,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player`
+- **지원 범위** — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour`
   (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player --overwrite
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour --overwrite
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -408,6 +408,61 @@ const videoRef = useRef<HTMLVideoElement>(null);
   서버가 Range 요청에 답하지 않으면 Chromium 에서 탐색이 처음으로 돌아간다(실험으로 확인했다).
   WKWebView 는 `preload="metadata"` 에서 재생 전 첫 장면을 그리지 않았다. 필요하면 `poster` 를 준다.
 - 자르기 · 이어 붙이기 · 프레임 추출 · 음량 · 전체 화면은 없다. 동작 표본은 `/design#interaction-states` 에 있다.
+
+### 직접 해보는 단계별 투어 — GuidedTour
+
+`GuidedTour` 는 실제 화면 위에서 단계마다 대상을 강조하고 옆에 안내 카드(`role="dialog"`, 모달 아님)를 띄우는 투어다.
+넘기는 것은 `open` · `step`(현재 단계 번호, 0부터) · `steps`(단계 배열)이고, 컴포넌트는 `onStepChange(index)` · `onFinish()` ·
+`onSkip("button" | "escape")` 로 알리기만 한다. `finalFocus` 는 닫힐 때 포커스를 돌려줄 작업 영역이다.
+
+```tsx
+const [tourStep, setTourStep] = useState<number | null>(null);
+
+const steps: GuidedTourStep[] = [
+  { id: "add", kind: "action", target: canvasRef, title: "항목을 추가해 보세요",
+    description: "캔버스 빈 곳을 우클릭하면 항목 추가 메뉴가 열립니다.",
+    task: "빈 곳을 우클릭해 메뉴 열기", completedText: "메뉴를 열었습니다",
+    completed: menuOpened }, // 앱 상태에서 넘긴다
+  { id: "select", kind: "action", target: cutsRef, title: "컷을 선택해 보세요",
+    description: "02번 컷을 누릅니다.", task: "원하는 컷 하나 선택",
+    completedText: "컷을 선택했습니다", completed: selectedCut !== null },
+  { id: "tools", target: () => document.querySelector('[data-slot="selection-toolbar"]'),
+    title: "도구를 확인하세요", description: "선택한 컷 위에 도구 모음이 떠 있습니다." },
+];
+
+<GuidedTour open={tourStep !== null} step={tourStep ?? 0} steps={steps} finalFocus={canvasRef}
+  onStepChange={setTourStep} onFinish={() => setTourStep(null)} onSkip={() => setTourStep(null)} />
+```
+
+- **단계 두 종류** — `kind: "info"`(기본)는 설명만 있고 `다음` 이 늘 켜져 있다. `kind: "action"` 은 할 일(`task`)을 보이고,
+  앱이 `completed` 를 참으로 넘길 때까지 `다음`(마지막 단계는 `완료`)이 비활성이다. 완료되면 표식(네모 → 체크)과 글자
+  (`task` → `completedText`)가 함께 바뀐다. `건너뛰기` 와 카드 안의 Escape 는 늘 된다. 비활성 버튼은 포커스는 받고 실행되지 않는다.
+- **대상** — `target` 은 ref 또는 요소를 돌려주는 함수다. 없거나 지금 화면에 없으면 화면 전체가 어두워지고
+  카드가 가운데로 가며 "안내할 대상이 지금 화면에 없습니다." 가 보인다. 버튼은 그대로라 끝낼 수 있다.
+- **배치** — 카드는 강조 사각형의 오른쪽(`side`)에 먼저 놓고, 자리가 없으면 반대쪽 → 아래 · 위 순서로 옮긴다.
+  네 쪽 다 자리가 없는 큰 대상이면 가장 덜 모자란 쪽에 두므로 카드가 대상 일부를 덮을 수 있다. 카드는 늘 뷰포트 안이다.
+
+누가 위치를 다시 계산하게 하나
+
+| 바뀌는 것 | 누가 | 어떻게 |
+|---|---|---|
+| 열림, 현재 단계, 수행 여부, 다시 띄울 시점 | 앱 | `open` · `step` · `completed` 를 넘긴다 |
+| 창 크기, 스크롤, 대상의 이동 · 크기, 대상의 등장 · 사라짐, 카드 크기 | 컴포넌트 | 열린 동안 프레임마다 대상 사각형을 다시 읽고 바뀌면 다시 놓는다(한 프레임 늦을 수 있다) |
+
+- **어두운 층** — 대상 둘레의 띠 넷(`bg-overlay`)이고 누름을 받지 않는다. 어두운 곳도 밝은 곳도 클릭 · 우클릭이 원래 요소에 닿는다.
+  띠는 `z-30` 이라 그보다 높은 층(선택 도구 모음 · 메뉴 · 팝오버)은 어두워지지 않는다.
+- **키** — 열리면 카드로 포커스가 간다. `F6` 은 카드 밖에서는 카드로, 카드 안에서는 대상(대상이 Tab 정지점이 아니면 대상 안의 첫 Tab 정지점)으로 옮긴다.
+  카드 안에서 Escape 를 누르면 끝나고 `finalFocus` 로 돌아간다. 대상 안에 포커스가 있을 때의 Escape(메뉴 닫기 등)는 투어를 끝내지 않는다.
+  단계 전환과 완료는 `role="status"` 한 곳이 알린다. 포커스를 가두지 않는다.
+- **앱이 지킬 것**
+  - JSX 는 캔버스 요소 밖(형제)에 둔다. 카드는 `document.body` 로 포털되고 누름 · 클릭 · 두 번 클릭 · 우클릭은 카드에서 전파를 멈춘다.
+  - 대상은 키보드로 조작할 수 있는 요소여야 한다(투어가 만들어 주지 않는다). getter 는 프레임마다 불리므로 가볍게 쓴다.
+  - `finalFocus` 는 포커스를 받을 수 있어야 한다.
+- **하지 않는 것** — 실제 조작 감지, 다시 띄울 시점 관리 · 첫 실행 저장, 대상 밖 조작 차단, 대상으로 자동 스크롤.
+  동작 표본은 `/design#interaction-states` 에 있다.
+- **확인 범위** — Playwright Chromium 에서 단계 이동 · 잠김 · 어두운 층 너머 조작 · 창 크기와 대상 이동 따라가기 · 대상 없음 · `F6` · Escape 를 검사했다.
+  macOS 27 의 Tauri WKWebView 에서 같은 흐름(우클릭 메뉴 · 컷 선택 · 창 크기 · 확대 · 대상 없음 · 완료 · `F6` · Tab · Escape)을 손으로 확인했다.
+  스크린 리더가 대화상자 이름과 status 문구를 실제로 읽는지는 확인하지 않았다(status 의 글자만 검사한다).
 
 ### 4. lint 켜기 (선택)
 

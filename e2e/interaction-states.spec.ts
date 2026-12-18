@@ -481,3 +481,119 @@ test("VideoPlayer — 열 수 없는 주소는 안내와 다시 시도 버튼을
   await expect(seek).toBeDisabled();
   await expect(shownTime).toHaveText("--:-- / --:--");
 });
+
+function tourSample(page: Page) {
+  return specimen(page, "guided-tour.tsx", "단계 · 직접 해보기 · 대상 없음");
+}
+
+function tourParts(page: Page) {
+  const card = page.getByRole("dialog");
+  return {
+    card,
+    progress: card.locator('[data-slot="guided-tour-progress"] [aria-hidden="true"]'),
+    task: card.locator('[data-slot="guided-tour-task"]'),
+    previous: card.locator('[data-slot="guided-tour-previous"]'),
+    next: card.locator('[data-slot="guided-tour-next"]'),
+  };
+}
+
+/** 어두운 띠 넷에서 되짚은 밝은 구멍(위 띠 높이 · 왼쪽 띠 폭 · 오른쪽 띠 x · 아래 띠 y). */
+async function tourHole(page: Page) {
+  return page.evaluate(() => {
+    const edge = (name: string) =>
+      document.querySelector(`[data-slot="guided-tour-dim"][data-edge="${name}"]`)!.getBoundingClientRect();
+    const [top, right, bottom, left] = ["top", "right", "bottom", "left"].map(edge);
+    return { x: left.width, y: top.height, width: right.x - left.width, height: bottom.y - top.height };
+  });
+}
+
+/** 구멍이 대상 사각형 ± 8px 와 같아질 때까지(±1px) 기다린다. */
+async function expectTourHole(page: Page, locator: Locator) {
+  await expect
+    .poll(async () => {
+      const [hole, box] = await Promise.all([tourHole(page), locator.boundingBox()]);
+      if (!box) return false;
+      return (
+        Math.abs(hole.x - (box.x - 8)) <= 1 &&
+        Math.abs(hole.y - (box.y - 8)) <= 1 &&
+        Math.abs(hole.width - (box.width + 16)) <= 1 &&
+        Math.abs(hole.height - (box.height + 16)) <= 1
+      );
+    })
+    .toBe(true);
+}
+
+test("GuidedTour — 표본: 단계를 오가고, 컷을 골라야 다음이 켜지며, 대상이 사라져도 끝낼 수 있다", async ({ page }) => {
+  const sample = tourSample(page);
+  const { card, progress, task, previous, next } = tourParts(page);
+  const result = sample.getByTestId("guided-tour-result");
+  const cut = sample.getByRole("button", { name: "컷 02" });
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await expect(result).toHaveText("아직 투어를 시작하지 않았다");
+
+  await sample.getByRole("button", { name: "투어 시작" }).click();
+  await expect(progress).toHaveText("1 / 3");
+  await expect(result).toHaveText("진행 중 · 1 / 3");
+  await next.click();
+  await expect(progress).toHaveText("2 / 3");
+  await expect(task).toHaveAttribute("data-state", "todo");
+  await expect(next).toHaveAttribute("aria-disabled", "true");
+  await mouseClickCenter(page, next);
+  await expect(progress).toHaveText("2 / 3");
+
+  await cut.click();
+  await expect(task).toHaveAttribute("data-state", "done");
+  await expect(task).toContainText("컷을 선택했습니다");
+  await next.click();
+  await expect(progress).toHaveText("3 / 3");
+  await expectTourHole(page, sample.getByTestId("guided-tour-picked"));
+
+  // 다시 눌러 해제 — 대상이 사라져도 카드와 버튼이 남는다.
+  await cut.click();
+  await expect(card).toHaveAttribute("data-target", "missing");
+  await expect(card.locator('[data-slot="guided-tour-missing"]')).toBeVisible();
+  await previous.click();
+  await expect(progress).toHaveText("2 / 3");
+  await cut.click();
+  await next.click();
+  await expect(progress).toHaveText("3 / 3");
+  await next.click();
+  await expect(card).toHaveCount(0);
+  await expect(result).toHaveText("완료 · 선택한 컷 02");
+});
+
+test("GuidedTour — 페이지를 스크롤하면 강조와 안내가 대상을 따라간다", async ({ page }) => {
+  const sample = tourSample(page);
+  const { card, progress, next } = tourParts(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await sample.getByRole("button", { name: "투어 시작" }).click();
+  await next.click();
+  await expect(progress).toHaveText("2 / 3");
+  const cuts = sample.getByRole("group", { name: "스토리보드 컷" });
+  await expectTourHole(page, cuts);
+
+  const before = { hole: await tourHole(page), card: await card.boundingBox() };
+  await page.evaluate(() => window.scrollBy(0, 40));
+  await expect.poll(async () => (await tourHole(page)).y).toBe(before.hole.y - 40);
+  await expect.poll(async () => (await card.boundingBox())?.y).toBe(before.card!.y - 40);
+  await expectTourHole(page, cuts);
+});
+
+test("GuidedTour — 키보드: 열면 안내로, F6 으로 대상과 안내를 오가고, Escape 로 끝내면 시작 버튼으로 돌아온다", async ({ page }) => {
+  const sample = tourSample(page);
+  const { card } = tourParts(page);
+  const start = sample.getByRole("button", { name: "투어 시작" });
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+
+  await start.focus();
+  await page.keyboard.press("Enter");
+  await expect(card).toBeFocused();
+  await page.keyboard.press("F6");
+  await expect(sample.getByRole("button", { name: "컷 01" })).toBeFocused();
+  await page.keyboard.press("F6");
+  await expect(card).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+  await expect(start).toBeFocused();
+  await expect(sample.getByTestId("guided-tour-result")).toHaveText("건너뜀(Escape)");
+});

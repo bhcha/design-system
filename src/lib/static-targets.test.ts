@@ -116,6 +116,14 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     expect(files).toContain("src/components/ui/video-player.tsx");
   });
 
+  it("guided-tour 가 button 을 레지스트리 의존으로 적고, 함께 설치된다", () => {
+    const deps = (byName.get("guided-tour")?.registryDependencies ?? []).map((d) =>
+      d.split("/").pop(),
+    );
+    expect(deps).toContain("button.json");
+    expect(files).toContain("src/components/ui/guided-tour.tsx");
+  });
+
   it("시험 영상이 카탈로그 · 예제 두 자리에 같은 바이트로 있고 100KB 미만이다", () => {
     const catalog = readFileSync(join(root, "public/design-samples/sample-clip.webm"));
     const example = readFileSync(join(root, "examples/tauri-vite/public/sample-clip.webm"));
