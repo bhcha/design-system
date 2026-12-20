@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { PaperclipIcon } from "lucide-react";
+import { HistoryIcon, PaperclipIcon, SquarePenIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -99,6 +99,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { SidePanel } from "@/components/ui/side-panel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
 import { Spinner } from "@/components/ui/spinner";
@@ -116,7 +117,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 
 /**
  * 보증 목록 화면 — STATIC_TARGETS 중 #23 의 스물일곱과 #19 의 chat-message, #20 의 chat-composer, #22 의 secret-input, #21 의 google-sign-in-button,
- * #26 의 열(bullet-list · empty · input-group · density · sheet · sidebar · choice-card · count-badge · field · result-callout)을 한 번씩 그린다.
+ * #26 의 열(bullet-list · empty · input-group · density · sheet · sidebar · choice-card · count-badge · field · result-callout),
+ * #25 의 side-panel(떠 있는 변형 — 상단 띠가 없는 셸)을 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
  * 화면은 조립만 한다 — 배치 · 간격 · 글자 클래스 외의 모양은 컴포넌트가 정한다.
  */
@@ -619,6 +621,96 @@ function ResultCalloutTarget() {
   );
 }
 
+/** 처음 기록 서른 줄 — 기록 영역이 넘쳐 안에서 스크롤한다. */
+const PANEL_SEED = Array.from({ length: 30 }, (_, index) => ({
+  id: `seed-${index + 1}`,
+  text: `기록 ${index + 1}`,
+}));
+
+/**
+ * 떠 있는 패널 — 처음에는 닫혀 있다(렌더하지 않는다). 열면 fixed 로 화면 오른쪽을 덮으므로
+ * 닫힌 채여야 다른 구역의 검사가 영향을 받지 않는다. e2e/side-panel.spec.ts 가 본다.
+ */
+function SidePanelTarget() {
+  const [open, setOpen] = useState(false);
+  const [nav, setNav] = useState(false);
+  const [rail, setRail] = useState(false);
+  const [entries, setEntries] = useState(PANEL_SEED);
+  const [value, setValue] = useState("");
+  const [fresh, setFresh] = useState(0);
+  const [sent, setSent] = useState(0);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" aria-pressed={open} onClick={() => setOpen((current) => !current)}>
+          떠 있는 패널
+        </Button>
+        <Button variant="outline" size="sm" aria-pressed={nav} onClick={() => setNav((current) => !current)}>
+          상단 띠 자리 비우기
+        </Button>
+        <Button variant="outline" size="sm" aria-pressed={rail} onClick={() => setRail((current) => !current)}>
+          레일
+        </Button>
+      </div>
+      <p className="text-sm text-charcoal">
+        새 대화 <span data-testid="side-panel-new">{fresh}</span>회 · 보냄{" "}
+        <span data-testid="side-panel-sent">{sent}</span>회
+      </p>
+      {open ? (
+        <SidePanel
+          id="float-chat"
+          variant={rail ? "rail" : "floating"}
+          topOffset={nav ? "nav" : "none"}
+          bodyLayout="fill"
+          overline="대화"
+          title="떠 있는 패널"
+          onClose={() => setOpen(false)}
+          headerActions={
+            <>
+              <Button variant="ghost" size="icon-sm" aria-label="대화 기록">
+                <HistoryIcon aria-hidden="true" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="새 대화"
+                onClick={() => {
+                  setEntries([]);
+                  setFresh((count) => count + 1);
+                }}
+              >
+                <SquarePenIcon aria-hidden="true" />
+              </Button>
+            </>
+          }
+        >
+          <ScrollArea data-testid="side-panel-history" className="min-h-0 flex-1">
+            <ChatMessageList label="떠 있는 패널 대화">
+              {entries.map((entry) => (
+                <ChatMessage key={entry.id} sender="notice" speaker="알림">
+                  {entry.text}
+                </ChatMessage>
+              ))}
+            </ChatMessageList>
+          </ScrollArea>
+          <ChatComposer
+            label="패널 메시지 입력"
+            value={value}
+            onValueChange={setValue}
+            onSubmit={(text) => {
+              const number = sent + 1;
+              setEntries((list) => [...list, { id: `sent-${number}`, text }]);
+              setValue("");
+              setSent(number);
+            }}
+          />
+        </SidePanel>
+      ) : null}
+    </div>
+  );
+}
+
 export function GuaranteeScreen() {
   const [menuCommand, setMenuCommand] = useState("없음");
   const [presses, setPresses] = useState(0);
@@ -985,6 +1077,10 @@ export function GuaranteeScreen() {
 
         <Target name="result-callout">
           <ResultCalloutTarget />
+        </Target>
+
+        <Target name="side-panel">
+          <SidePanelTarget />
         </Target>
       </main>
       <Toaster />

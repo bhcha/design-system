@@ -168,9 +168,11 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
 ## 보증 목록 화면
 
 `guarantee.html` 은 두 번째 진입점이다. 저장소 README 의 지원 범위 중 온보딩 · 연결 · 대화 스물일곱과 대화 `chat-message` · `chat-composer` 둘, 비밀 입력 `secret-input`, Google 로그인 `google-sign-in-button`, 셸 · 연결 · 대화 열(`bullet-list` · `empty` · `input-group` · `density` · `sheet` · `sidebar` · `choice-card` · `count-badge` · `field` · `result-callout`)을 한 번씩 그린다(`src/GuaranteeScreen.tsx`).
+맨 끝에는 떠 있는 대화 패널 `side-panel` 구역이 하나 더 있다 — 이 화면에는 상단 띠가 없어 `topOffset="none"` 을 그대로 본다.
 `npm run build` 뒤 `npm run preview` 로 띄워 `/guarantee.html` 로 연다. 캔버스 예제에서 가는 링크는 없다.
 
-- 구역이 마흔하나이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 열셋은 캔버스 예제(`index.html`)가 쓴다.
+- 구역이 마흔둘이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 열셋은 캔버스 예제(`index.html`)가 쓴다.
+  그중 `side-panel` 만 이 화면에도 구역이 있다(캔버스 예제의 대화 패널은 레일, 이 화면의 구역은 떠 있는 변형).
 - Label 로 감싼 체크박스 · 스위치 — `<Label><Checkbox />…</Label>` · `<Label><Switch />…</Label>` 처럼 감싸면 라벨 글자 전체가 컨트롤의 이름이 된다
   (컨트롤에 `aria-label` · `id` 를 주지 않는다). 라벨 글자를 누르면 한 번 바뀌고, 컨트롤에 포커스를 두고 Space 를 눌러도 바뀐다. Tab 으로 닿는다.
 - `e2e/guarantee.spec.ts` 가 빌드 산출물을 Playwright Chromium 으로 검사한다 — 구역 · 외부 주소 없음 · Label 로 감싼 체크박스 · 스위치(이름 · 라벨 누름 · Space · 켜진 색) ·
@@ -246,4 +248,15 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
     입력 칸 이름 · `aria-describedby` 의 두 문장 · 라벨 누름으로 포커스 · 오류가 `alert` 임. 모든 검사에서 콘솔 오류 · 실패한 요청이 없다.
   - 터치 기기(`pointer: coarse`)의 밀도, 모바일 사이드바 `Sheet` 의 폭은 검사하지 않았다.
   - **Tauri WKWebView 는 아직 확인하지 않았다.** 앱은 빌드만 했고 손으로 확인하지 않았다.
+- 떠 있는 대화 패널 구역(`side-panel`, 맨 끝) — 조작 줄 · 기록 줄 아래에 패널이 열린다. 패널은 **처음에 닫혀 있다**(열면 `fixed` 로 화면 오른쪽을 덮는다).
+  - 조작 줄(`aria-pressed`): `떠 있는 패널` 은 패널을 열고 닫는다. `상단 띠 자리 비우기` 는 `topOffset` 을 `nav` 로(켜짐) · `none` 으로(꺼짐, 처음) 바꾼다.
+    `레일` 은 `variant` 를 `rail` 로(켜짐) · `floating` 으로(꺼짐, 처음) 바꾼다.
+  - 패널 `떠 있는 패널` 은 `bodyLayout="fill"` 이다. 머리 동작은 `대화 기록`(동작 없음) · `새 대화`(기록을 비운다) 순이고 그 오른쪽에 닫기가 있다.
+    본문은 `ScrollArea` 안의 기록(처음 알림 서른 줄)과 입력기 `패널 메시지 입력` 이다. 보내면 기록에 한 줄이 더해진다.
+  - 기록 줄이 새 대화 · 보냄 횟수를 보인다.
+  - `e2e/side-panel.spec.ts` 가 Playwright Chromium(1600×900 · 1000×700 · 800×900)에서 검사한다 — 처음 닫힘 · 띠 없는 화면의 위치(위 · 오른쪽 · 바닥 여백 12px, 폭) ·
+    네 변 1px 테두리와 색 · 곡률 · 그림자 없음 · 둥근 모서리 바깥 점이 패널이 아님(안쪽 점은 패널) · 띠 자리 전환의 위치 · 레일 전환(가장자리 · 왼쪽 선만 · 곡률 0 · 띠 자리) ·
+    스페이서 폭 · 머리 버튼의 순서 · 간격 · 높이 · 제목과 겹치지 않음 · Tab 순서 · `새 대화` 와 닫기 · 기록만 스크롤하고 본문은 스크롤하지 않음 ·
+    입력기가 바닥 패딩 위에 있고 기록을 비우거나 보내도 자리가 같음 · 800px 폭에서 흐름 안 전폭 배치와 테두리 · 곡률. 모든 검사에서 콘솔 오류 · 실패한 요청이 없다.
+  - **Tauri WKWebView 는 아직 확인하지 않았다**(둥근 모서리 잘라 내기 · 채움 본문의 높이 포함). 앱은 빌드만 했고 손으로 확인하지 않았다.
 - 스크린 리더가 실제로 읽는 소리, Windows · Linux WebView 는 확인하지 않았다.

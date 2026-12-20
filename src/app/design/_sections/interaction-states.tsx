@@ -14,6 +14,7 @@ import {
   SkipBackIcon,
   SkipForwardIcon,
   SparklesIcon,
+  SquarePenIcon,
   Trash2Icon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -44,8 +45,10 @@ import {
   type SelectionToolbarCommand,
   type SelectionToolbarRect,
 } from "@/components/ui/selection-toolbar";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { SecretInput, type SecretInputHandle } from "@/components/ui/secret-input";
 import { SideNav, type SideNavActionItem } from "@/components/ui/side-nav";
+import { SidePanel } from "@/components/ui/side-panel";
 import { Select, TextInput } from "@/components/ui/text-input";
 import { VideoPlayer } from "@/components/ui/video-player";
 import { Grid, Section, Specimen } from "../_catalog";
@@ -61,6 +64,7 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     SelectionToolbar(선택을 따라가는 도구 모음) / VideoPlayer(재생 · 탐색) / GuidedTour(단계별 투어) /
  *     HelpOverlay(번호 도움말) / ChatMessage(대화 메시지 · 도구 승인) /
  *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부) /
+ *     SidePanel(떠 있는 변형 · 머리 동작 · 채움 본문 — 기록만 스크롤하고 입력기는 바닥에) /
  *     SecretInput(붙여넣기 전용 비밀 입력 · 읽고 비우기) /
  *     GoogleSignInButton(Google 로그인 — 브랜드 색 · 로고 · 처리 중)
  *
@@ -753,6 +757,79 @@ function ChatComposerSpecimen() {
   );
 }
 
+const SIDE_PANEL_SPECIMEN_SEED = Array.from({ length: 12 }, (_, index) => ({
+  id: `seed-${index + 1}`,
+  text: `점검 기록 ${index + 1}`,
+}));
+
+function SidePanelChatSpecimen() {
+  const [open, setOpen] = useState(true);
+  const [entries, setEntries] = useState(SIDE_PANEL_SPECIMEN_SEED);
+  const [value, setValue] = useState("");
+  const [fresh, setFresh] = useState(0);
+  const [sent, setSent] = useState(0);
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      {open ? null : (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+            패널 열기
+          </Button>
+        </div>
+      )}
+      {open ? (
+        <SidePanel
+          id="design-side-panel-chat"
+          variant="floating"
+          bodyLayout="fill"
+          overline="대화"
+          title="릴리스 점검 대화"
+          onClose={() => setOpen(false)}
+          className="h-120 lg:static lg:z-auto lg:w-full 2xl:w-full"
+          headerActions={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="새 대화"
+              onClick={() => {
+                setEntries([]);
+                setFresh((count) => count + 1);
+              }}
+            >
+              <SquarePenIcon aria-hidden="true" />
+            </Button>
+          }
+        >
+          <ScrollArea className="min-h-0 flex-1">
+            <ChatMessageList label="패널 표본 대화">
+              {entries.map((entry) => (
+                <ChatMessage key={entry.id} sender="notice" speaker="알림">
+                  {entry.text}
+                </ChatMessage>
+              ))}
+            </ChatMessageList>
+          </ScrollArea>
+          <ChatComposer
+            label="패널 메시지 입력"
+            value={value}
+            onValueChange={setValue}
+            onSubmit={(text) => {
+              const number = sent + 1;
+              setEntries((list) => [...list, { id: `sent-${number}`, text }]);
+              setValue("");
+              setSent(number);
+            }}
+          />
+        </SidePanel>
+      ) : null}
+      <p className="text-sm text-charcoal">
+        새 대화 <span data-testid="side-panel-specimen-new">{fresh}</span>회
+      </p>
+    </div>
+  );
+}
+
 function SecretInputSpecimen() {
   const ref = useRef<SecretInputHandle>(null);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -945,6 +1022,15 @@ export function InteractionStatesSection() {
           note="Enter 로 보내고 Shift+Enter 로 줄을 바꾼다. 응답을 기다리는 동안 같은 버튼이 중지가 되고 보내기는 막힌다. 중지하면 응답이 중단됨으로 적힌다. 첨부를 지우면 포커스가 다음 삭제 버튼으로, 마지막이면 입력 칸으로 간다."
         >
           <ChatComposerSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="side-panel.tsx"
+          state="떠 있는 변형 · 머리 동작 · 채움 본문 (고정 해제)"
+          span
+          note="여백 · 고정 위치는 표본에서 풀었다. 머리 동작은 닫기 왼쪽에 있고 Tab 이 먼저 닿는다. 기록만 스크롤하고 입력기는 바닥에 붙는다."
+        >
+          <SidePanelChatSpecimen />
         </Specimen>
 
         <Specimen

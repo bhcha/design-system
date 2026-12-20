@@ -929,6 +929,88 @@ test("ChatComposer — 표본: 첨부를 지우면 포커스가 다음 삭제 �
   await expect(sample.getByRole("textbox", { name: "메시지 입력" })).toBeFocused();
 });
 
+function floatingPanelSample(page: Page) {
+  return specimen(page, "side-panel.tsx", "떠 있는 변형 · 머리 동작 · 채움 본문 (고정 해제)");
+}
+
+async function rect(locator: Locator) {
+  return locator.evaluate((node) => {
+    const r = node.getBoundingClientRect();
+    return { y: r.y, bottom: r.bottom };
+  });
+}
+
+test("SidePanel — 떠 있는 표본: 머리 동작이 닫기 앞에 있고, 기록을 비워도 입력기가 바닥에 남는다", async ({ page }) => {
+  const sample = floatingPanelSample(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const panel = sample.locator('aside[aria-labelledby="design-side-panel-chat-title"]');
+  const header = panel.locator('[data-slot="card-header"]');
+  const viewport = panel.locator('[data-slot="scroll-area-viewport"]');
+  const composer = panel.locator('[data-slot="input-group"]');
+  const items = panel.getByRole("list", { name: "패널 표본 대화" }).getByRole("listitem");
+  const newChat = header.getByRole("button", { name: "새 대화", exact: true });
+  const close = header.getByRole("button", { name: "패널 닫기", exact: true });
+
+  await expect(panel).toHaveCount(1);
+  const axe = await new AxeBuilder({ page })
+    .include('[data-specimen-state="떠 있는 변형 · 머리 동작 · 채움 본문 (고정 해제)"]')
+    .analyze();
+  expect(axe.violations).toEqual([]);
+
+  const look = await panel.evaluate((node) => {
+    const style = getComputedStyle(node);
+    const probe = document.createElement("div");
+    probe.style.borderRadius = "var(--radius-container)";
+    document.body.append(probe);
+    const radius = getComputedStyle(probe).borderTopLeftRadius;
+    probe.remove();
+    return {
+      position: style.position,
+      borders: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
+      radii: [
+        style.borderTopLeftRadius,
+        style.borderTopRightRadius,
+        style.borderBottomRightRadius,
+        style.borderBottomLeftRadius,
+      ],
+      radius,
+    };
+  });
+  expect(look.position).toBe("static");
+  expect(look.borders).toEqual(["1px", "1px", "1px", "1px"]);
+  expect(look.radius).not.toBe("0px");
+  expect(look.radii).toEqual([look.radius, look.radius, look.radius, look.radius]);
+
+  expect(
+    await header.getByRole("button").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("aria-label"))),
+  ).toEqual(["새 대화", "패널 닫기"]);
+  await newChat.focus();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+
+  const scroll = await viewport.evaluate((node) => ({ height: node.scrollHeight, client: node.clientHeight }));
+  expect(scroll.height).toBeGreaterThan(scroll.client);
+  // 기대값은 토큰에서 만든다 — 바닥 테두리 1px + 본문 패딩 p-4(--spacing × 4).
+  const unit = await page.evaluate(() => {
+    const probe = document.createElement("div");
+    probe.style.width = "var(--spacing)";
+    document.body.append(probe);
+    const width = probe.getBoundingClientRect().width;
+    probe.remove();
+    return width;
+  });
+  expect(unit).toBeGreaterThan(0);
+  const panelBox = await rect(panel);
+  const before = await rect(composer);
+  expect(Math.abs(before.bottom - (panelBox.bottom - 1 - 4 * unit))).toBeLessThanOrEqual(0.5);
+
+  await newChat.click();
+  await expect(sample.getByTestId("side-panel-specimen-new")).toHaveText("1");
+  await expect(items).toHaveCount(0);
+  const after = await rect(composer);
+  expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(0.5);
+});
+
 function secretSample(page: Page) {
   return section(page).locator('[data-specimen="secret-input.tsx"]');
 }

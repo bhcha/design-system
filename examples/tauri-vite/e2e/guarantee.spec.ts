@@ -7,7 +7,7 @@ import { STATIC_TARGETS } from "../../../tools/registry/static-targets.mjs";
  * 캔버스 예제(index.html)는 example.spec.ts 가 본다.
  */
 
-/** 캔버스 예제가 보는 것 — #23 이전의 STATIC_TARGETS 열다섯. 보증 목록 화면에는 구역이 없다. */
+/** 캔버스 예제가 보는 것 — #23 이전의 STATIC_TARGETS 열다섯. `side-panel` 만 떠 있는 변형을 보이는 구역이 따로 있다(#25). */
 const CANVAS_TARGETS = [
   "theme-static", "static-link",
   "app-shell", "side-nav", "side-panel", "icon-button", "button-link", "popover", "textarea",

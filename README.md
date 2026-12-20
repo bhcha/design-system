@@ -704,6 +704,55 @@ const [responding, setResponding] = useState(false);
   조합 중 Enter 는 합성 이벤트(`isComposing` · `keyCode` 229)와 CDP 로 만든 조합으로 규칙의 연결을 확인했을 뿐이다.
   macOS Tauri WKWebView 에서는 손으로 확인하지 않았다(한글 입력기 · `field-sizing` 포함). 스크린 리더가 낭독 영역과 버튼 이름 변화를 실제로 읽는지도 확인하지 않았다.
 
+### 떠 있는 대화 패널 — SidePanel 의 floating · headerActions · bodyLayout
+
+`side-panel` 의 `SidePanel` 에 선택 prop 넷이 있다. 넷 다 주지 않으면 이전과 같은 레일이다(DOM 이 같다).
+
+| prop | 값 | 뜻 |
+|---|---|---|
+| `variant` | `"rail"`(기본) · `"floating"` | 레일은 화면 가장자리에 붙는 전고 면이다. 떠 있는 변형은 오른쪽 · 바닥 · 위에서 12px(`--spacing` × 3) 물러나고, 네 변 1px 테두리(`--border`)와 컨테이너 곡률 12px(`--radius-container`)을 갖는다. 그림자는 없다 |
+| `topOffset` | `"nav"`(기본) · `"none"` | `nav` 는 상단 띠(global-nav 56px) 아래부터, `none` 은 상단 띠가 없는 셸 — 화면 위에서부터. 두 변형 모두에 듣는다 |
+| `headerActions` | ReactNode | 닫기 왼쪽에 놓는 아이콘 버튼 한두 개. DOM 순서도 동작 → 닫기라 Tab 이 동작에 먼저 닿는다 |
+| `bodyLayout` | `"scroll"`(기본) · `"fill"` | `scroll` 은 본문 전체가 스크롤한다. `fill` 은 본문이 헤더 아래 남은 높이를 채우는 flex 열(간격 16px · 패딩 16px)이 되고, 스크롤은 자식이 맡는다 |
+
+폭은 두 변형이 같다(320px, 2xl 이상 384px). 흐름에서 빠진 자리를 지키는 스페이서는 떠 있는 변형에서 여백 12px 만큼 넓다.
+
+```tsx
+<SidePanel
+  id="chat"
+  variant="floating"
+  topOffset="none"
+  bodyLayout="fill"
+  overline="대화"
+  title="대화"
+  onClose={() => setOpen(false)}
+  headerActions={
+    <Button variant="ghost" size="icon-sm" aria-label="새 대화" onClick={startOver}>
+      <SquarePenIcon aria-hidden="true" />
+    </Button>
+  }
+>
+  <ScrollArea className="min-h-0 flex-1">
+    <ChatMessageList label="대화">
+      {messages.map((m) => (
+        <ChatMessage key={m.id} sender={m.sender} speaker={m.speaker}>{m.text}</ChatMessage>
+      ))}
+    </ChatMessageList>
+  </ScrollArea>
+  <ChatComposer label="메시지 입력" value={text} onValueChange={setText} onSubmit={send} />
+</SidePanel>
+```
+
+- **머리 동작의 이름** — 아이콘만 있는 버튼이므로 버튼마다 `aria-label` 을 준다. ReactNode 자리라 컴포넌트가 강제하지 않는다. 닫기의 이름은 그대로 `closeLabel` 이다.
+- **채움 본문** — 스크롤할 자식에 `min-h-0 flex-1` 을 준다(위 예의 `ScrollArea`). 나머지 자식은 자기 높이로 바닥 패딩 위에 붙는다.
+  높이가 정해진 패널(lg 이상의 고정 배치)에서만 채운다. lg(850px) 미만에서는 두 변형 모두 흐름 안에 전폭으로 내려오고 높이가 내용만큼이다 — 그때 높이가 필요하면 `className` 으로 준다.
+- **다루지 않는 것** — 60px 상단 띠(`GlobalNav layout="docs"`) 아래 위치, 그림자 · 여백 · 폭을 고르는 prop, 본문을 덮는 패널. 닫은 뒤 포커스 되돌리기와 기록을 맨 아래로 따라가는 스크롤은 앱이 맡는다.
+- 동작 표본은 `/design#interaction-states` 에 있다.
+- **확인 범위** — Playwright Chromium 에서 떠 있는 변형의 위치(띠 없음 · 띠 자리 · 레일 전환) · 네 변 테두리 · 곡률 · 그림자 없음 · 둥근 모서리 밖이 패널이 아님 ·
+  스페이서 폭 · 머리 동작의 순서 · 간격 · Tab 순서 · 채움 본문에서 기록만 스크롤하고 입력기가 바닥에 남음 · 800px 폭의 흐름 배치 · axe 를 검사했다
+  (예제 `e2e/side-panel.spec.ts`, 카탈로그 `e2e/interaction-states.spec.ts`).
+  macOS Tauri WKWebView 에서는 손으로 확인하지 않았다(둥근 모서리 잘라 내기 · 채움 본문의 높이 포함). compact 밀도 안의 위치, 스크린 리더가 머리 동작의 이름과 순서를 실제로 읽는지도 확인하지 않았다.
+
 ### 붙여넣기 전용 비밀 입력 — SecretInput
 
 `secret-input` 은 붙여넣기로만 값을 받는 가려진 한 줄 입력 `SecretInput` 을 낸다. 라벨 · 입력 · 안내 · 상태 줄 · 오류 · 낭독 영역이 한 묶음이다.
