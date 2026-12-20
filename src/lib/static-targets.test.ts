@@ -219,6 +219,27 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     expect(css).toContain("--color-brand-google-stroke");
   });
 
+  it("theme-scope 가 STATIC_TARGETS 에 있고 레지스트리 의존 없이 혼자 설치되며, 포털 대상이 모두 theme-scope 를 레지스트리 의존으로 적는다 (이슈 #24)", () => {
+    expect(STATIC_TARGETS).toContain("theme-scope");
+    expect(byName.get("theme-scope")?.registryDependencies ?? []).toEqual([]);
+    expect(filesOf("theme-scope")).toEqual(["src/components/ui/theme-scope.tsx"]);
+    // 포털을 여는 대상 — 연 곳의 범위를 포털 요소에 단다.
+    const portals = [
+      "alert-dialog", "dialog", "dropdown-menu", "guided-tour", "help-overlay", "popover",
+      "select", "selection-toolbar", "sheet", "tooltip",
+    ];
+    for (const name of portals) {
+      expect(STATIC_TARGETS, name).toContain(name);
+      const deps = (byName.get(name)?.registryDependencies ?? []).map((d) => d.split("/").pop());
+      expect(deps, name).toContain("theme-scope.json");
+    }
+    const themeStatic = JSON.parse(read("public/r/theme-static.json")) as {
+      files: { path: string; content: string }[];
+    };
+    const css = themeStatic.files.find((f) => f.path === "src/app/globals.css")?.content ?? "";
+    expect(css).toContain(`[data-ui-theme="dark"] {`);
+  });
+
   it("시험 영상이 카탈로그 · 예제 두 자리에 같은 바이트로 있고 100KB 미만이다", () => {
     const catalog = readFileSync(join(root, "public/design-samples/sample-clip.webm"));
     const example = readFileSync(join(root, "examples/tauri-vite/public/sample-clip.webm"));
@@ -334,11 +355,15 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
       ],
       sidebar: [
         ui("button-variants.ts"), ui("button.tsx"), ui("density.tsx"), ui("input.tsx"),
-        ui("separator.tsx"), ui("sheet.tsx"), ui("sidebar.tsx"), ui("skeleton.tsx"), ui("tooltip.tsx"),
+        ui("separator.tsx"), ui("sheet.tsx"), ui("sidebar.tsx"), ui("skeleton.tsx"), ui("theme-scope.tsx"),
+        ui("tooltip.tsx"),
         "src/hooks/use-mobile.ts", "src/lib/utils.ts",
       ],
       density: [ui("density.tsx")],
-      sheet: [ui("button-variants.ts"), ui("button.tsx"), ui("density.tsx"), ui("sheet.tsx"), "src/lib/utils.ts"],
+      sheet: [
+        ui("button-variants.ts"), ui("button.tsx"), ui("density.tsx"), ui("sheet.tsx"), ui("theme-scope.tsx"),
+        "src/lib/utils.ts",
+      ],
       "choice-card": [ui("choice-card.tsx"), ui("item.tsx"), ui("separator.tsx"), "src/lib/utils.ts"],
       "count-badge": [ui("badge-variants.ts"), ui("badge.tsx"), ui("count-badge.tsx"), "src/lib/utils.ts"],
       field: [ui("field.tsx"), ui("label.tsx"), ui("separator.tsx"), "src/lib/utils.ts"],

@@ -168,7 +168,8 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
 ## 보증 목록 화면
 
 `guarantee.html` 은 두 번째 진입점이다. 저장소 README 의 지원 범위 중 온보딩 · 연결 · 대화 스물일곱과 대화 `chat-message` · `chat-composer` 둘, 비밀 입력 `secret-input`, Google 로그인 `google-sign-in-button`, 셸 · 연결 · 대화 열(`bullet-list` · `empty` · `input-group` · `density` · `sheet` · `sidebar` · `choice-card` · `count-badge` · `field` · `result-callout`)을 한 번씩 그린다(`src/GuaranteeScreen.tsx`).
-맨 끝에는 떠 있는 대화 패널 `side-panel` 구역이 하나 더 있다 — 이 화면에는 상단 띠가 없어 `topOffset="none"` 을 그대로 본다.
+그 뒤에 떠 있는 대화 패널 `side-panel` 구역이 하나 더 있다 — 이 화면에는 상단 띠가 없어 `topOffset="none"` 을 그대로 본다.
+맨 끝은 어두운 테마 범위 `theme-scope` 구역이다.
 `npm run build` 뒤 `npm run preview` 로 띄워 `/guarantee.html` 로 연다. 캔버스 예제에서 가는 링크는 없다.
 
 - 구역이 마흔둘이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 열셋은 캔버스 예제(`index.html`)가 쓴다.
@@ -259,4 +260,13 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
     스페이서 폭 · 머리 버튼의 순서 · 간격 · 높이 · 제목과 겹치지 않음 · Tab 순서 · `새 대화` 와 닫기 · 기록만 스크롤하고 본문은 스크롤하지 않음 ·
     입력기가 바닥 패딩 위에 있고 기록을 비우거나 보내도 자리가 같음 · 800px 폭에서 흐름 안 전폭 배치와 테두리 · 곡률. 모든 검사에서 콘솔 오류 · 실패한 요청이 없다.
   - **Tauri WKWebView 는 아직 확인하지 않았다**(둥근 모서리 잘라 내기 · 채움 본문의 높이 포함). 앱은 빌드만 했고 손으로 확인하지 않았다.
+- 어두운 테마 범위 구역(`theme-scope`, 맨 끝) — 위에 `화면 전체 어둡게` 토글(`aria-pressed`) 하나, 아래에 `ThemeScope value="dark"` 로 감싼 카드가 있다.
+  - 카드 안: 색을 정하지 않은 글자 · charcoal 글자, 상태 Badge 넷(승인 · 검토 중 · 확인 필요 · 반려), 오류 `FormField`,
+    포털 넷(`어두운 대화상자` · `어두운 팝오버` · `실행 위치 (어두운 범위)` 선택 · `어두운 메뉴`), Google 버튼(기본 · 비활성).
+    상태 표시는 `Lozenge` 가 보증 목록에 없어 Badge 상태 variant 로 보인다.
+  - 토글은 `<html>` 에 `data-ui-theme="dark"` 를 달고 뗀다(예제 화면이라 DOM API 로 다룬다. 구역이 사라지면 뗀다). 처음에는 밝다 — `index.html` · `guarantee.html` 은 고치지 않았다.
+  - `e2e/theme-scope.spec.ts` 가 Playwright Chromium 에서 빌드 산출물(theme-static 의 `globals.css`)을 검사한다 — 범위 안 카드 면 · 글자가 범위 토큰 값이고 범위 밖과 다름 ·
+    색을 정하지 않은 글자 · 상태 Badge 넷과 오류 글자의 대비 4.5:1 이상 · 범위 안에서 연 Dialog · Popover · Select · DropdownMenu 의 면이 범위의 popover 이고 포털이 `data-ui-theme` 을 닮 ·
+    Google 버튼(기본 · 비활성)이 Google 구역의 같은 상태와 같음 · 토글로 body 바탕과 `color-scheme` 이 바뀌고 되돌아옴. 모든 검사에서 콘솔 오류가 없다.
+  - **Tauri WKWebView 는 아직 확인하지 않았다**(스크롤 막대 · 네이티브 목록 · 창 가장자리 · Sonner 토스트 포함). 앱은 빌드만 했고 손으로 확인하지 않았다.
 - 스크린 리더가 실제로 읽는 소리, Windows · Linux WebView 는 확인하지 않았다.

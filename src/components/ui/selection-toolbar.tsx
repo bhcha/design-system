@@ -45,6 +45,7 @@ import { ChevronDownIcon, MoreHorizontalIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button-variants"
 import { useDensity } from "@/components/ui/density"
+import { useThemeScope } from "@/components/ui/theme-scope"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -232,6 +233,7 @@ function SelectionToolbarPanel({
   className,
 }: SelectionToolbarProps & { anchor: SelectionToolbarRect }) {
   const density = useDensity()
+  const theme = useThemeScope()
   const rootRef = React.useRef<HTMLDivElement>(null)
   const measureRef = React.useRef<HTMLDivElement>(null)
   /** Alt+F10 으로 들어오기 전에 포커스가 있던 요소. */
@@ -411,7 +413,7 @@ function SelectionToolbarPanel({
   )
 
   return createPortal(
-    <div data-slot="selection-toolbar-portal" data-ui-density={density} className="contents">
+    <div data-slot="selection-toolbar-portal" data-ui-density={density} data-ui-theme={theme} className="contents">
       <div
         ref={measureRef}
         aria-hidden="true"

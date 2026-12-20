@@ -190,6 +190,7 @@ npx shadcn@latest add https://raw.githubusercontent.com/bhcha/design-system/main
 | `<컴포넌트 이름>` | `src/components/ui/<이름>.tsx` 하나와 그것이 쓰는 컴포넌트·패키지. 이름은 파일 이름과 같다 |
 | `theme-static` | Next 없이 쓰는 토큰과 서체 — `globals.css` · `src/lib/fonts-static.css`(Inter · Nunito self-host) · `src/lib/design-tokens.ts`. `theme` 대신 받는다 |
 | `static-link` | `src/lib/static-link.tsx` — Next 가 없는 번들에서 `next/link` 를 대신하는 `<a>` |
+| `theme-scope` | `src/components/ui/theme-scope.tsx` — 화면 일부를 어두운 테마로 켜는 범위. 값은 `theme` · `theme-static` 의 `globals.css` 에 있다 |
 | `all` | `theme` 과 모든 컴포넌트 |
 | `lint` | `tools/design-system-lint/` · `tools/eslint-rules/` 와 ESLint 의존성 |
 
@@ -217,13 +218,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — 컴포넌트 쉰넷 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
+- **지원 범위** — 컴포넌트 쉰다섯 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
   - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
   - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
   - 대화(둘) — `chat-message` · `chat-composer`
   - 비밀 입력(하나) — `secret-input`
   - Google 로그인(하나) — `google-sign-in-button`
   - 셸 · 연결 · 대화(열) — `bullet-list` · `empty` · `input-group` · `sidebar` · `density` · `sheet` · `choice-card` · `count-badge` · `field` · `result-callout`
+  - 어두운 테마(하나) — `theme-scope`. 포털 컴포넌트가 이것을 함께 끌어온다. 쓰는 법은 아래 "어두운 테마 — data-ui-theme".
   - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `slider` · `use-mobile`. 이들은 목록의 항목을 거쳐서만 검사된다.
     `use-mobile` 은 `sidebar` 가 끌어오는 훅이고 `src/hooks/use-mobile.ts` 로 설치된다.
   - `badge-variants.ts` · `button-variants.ts` 는 따로 받는 이름이 없다. `badge` · `button` 에 담겨 함께 온다.
@@ -237,7 +239,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout --overwrite
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope --overwrite
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -303,6 +305,49 @@ import { Density } from "@/components/ui/density";
 - 포털로 열리는 대화상자·팝오버·툴팁·메뉴도 연 곳의 밀도를 따른다.
 - 컴포넌트마다 `size` 를 골라 맞추지 않는다. 기본 밀도로 되돌릴 곳은 `<Density value="default">`.
 - 값과 예외는 `design.md` 적용 차이 9·11–18, 표본은 `/design#density`와 `/design#astryx`.
+
+### 어두운 테마 — data-ui-theme (선택)
+
+데스크톱 작업 도구처럼 어두운 화면을 기본으로 쓰면 `data-ui-theme="dark"` 범위를 켠다.
+범위 안에서는 색 토큰만 바뀐다(곡률 · 간격 · 서체 · 그림자 · 포커스 링은 그대로). 값은 `design.md` 적용 차이 20 이다.
+기본은 밝은 테마이며, 범위를 켜지 않은 화면은 바뀌지 않는다.
+
+- **화면 전체** — `<html>` 에 속성을 단다. 첫 그림부터 어둡고, body 바탕 · 문서 스크롤 막대 · body 아래 포털이 모두 따라온다.
+
+  ```tsx
+  // Next — src/app/layout.tsx  (Vite · Tauri 는 index.html 의 <html>)
+  <html lang="ko" data-ui-theme="dark">
+  ```
+
+  Tauri 창 자체의 배경색은 앱 설정(`tauri.conf.json`)이 맡는다.
+- **화면 일부** — `ThemeScope` 로 감싼다. 상자를 만들지 않고 면을 칠하지 않는다 — 면은 안쪽 컴포넌트(Card 등)가 칠한다.
+  안에서 연 Dialog · Popover · Select · DropdownMenu · Tooltip 같은 포털도 같은 범위를 따른다.
+
+  ```tsx
+  import { ThemeScope } from "@/components/ui/theme-scope";
+
+  <ThemeScope value="dark">
+    <Card>…</Card>
+  </ThemeScope>
+  ```
+
+  앱 전체를 `ThemeScope` 로 감싸지 않는다 — body 바탕과 문서 스크롤 막대가 밝은 채로 남는다. 화면 전체는 `<html>` 로 켠다.
+- **규칙**
+  - `:root` 변수를 hex 로 덮어쓰지 않는다. 이미 덮어쓴 프로젝트는 **범위를 켜기 전에 자기 덮어쓰기를 지운다** —
+    남겨 두면 그 값이 계속 이기고, 반전 면(`surface-dark` 묶음)을 바탕으로 읽는 덮어쓰기는 바탕을 흰색으로 만든다.
+  - `.dark` 클래스는 쓰지 않는다. shadcn 컴포넌트의 `dark:` 변형도 `data-ui-theme="dark"` 범위를 따른다.
+  - 어두운 범위 안에 밝은 범위를 다시 두지 않는다(`"light"` 값이 없다).
+  - 시스템 설정(`prefers-color-scheme`)을 따라 자동으로 바꾸지 않는다. 원하면 앱이 `matchMedia` 로 `<html>` 속성을 단다.
+  - 반전 면(`surface-dark` · `nav` · `on-dark` · `on-dark-mute` · `on-dark-border`)은 범위 안에서 함께 뒤집혀 흰 면 + 어두운 글자가 된다.
+  - Google 로그인 버튼은 어두운 범위에서도 Light 테마 그대로다(적용 차이 19).
+  - `GraphView`(React Flow)는 어두운 범위에서 보증하지 않는다. `THEME_COLOR`(`<meta name="theme-color">`)는 밝은 값 하나다.
+  - `createPortal` 을 직접 쓰는 앱 코드는 `ThemeScope` 안쪽 범위를 잇지 못한다(`<html>` 에 켜면 문제없다).
+- **갱신** — 값이 `globals.css` 에 있으므로 `theme`(또는 `theme-static`)과 포털 컴포넌트를 함께 갱신한다.
+- **확인 범위** — Playwright Chromium 에서 범위 안 카드 · 주 버튼 · 보조 글자의 계산 값, 색을 정하지 않은 글자, 상태 색 · 오류 글자의 대비,
+  범위 안에서 연 Dialog · Popover · Select · DropdownMenu · Tooltip 의 면과 포털 속성, 범위 밖 포털이 밝은 것, `<html>` 에 켠 경우의 body 바탕 ·
+  `color-scheme`, Google 버튼, 반전 면을 검사했다(`e2e/theme-scope.spec.ts`, 예제 `e2e/theme-scope.spec.ts`). 값 블록의 완전성과 대비는 단위 테스트가 본다.
+  표본은 `/design#theme`.
+  **macOS Tauri WKWebView 는 손으로 확인하지 않았다** — 스크롤 막대 · 네이티브 목록 · 창 가장자리의 모양은 Chromium 에서도 재지 않았다.
 
 ### 상호작용과 폼
 

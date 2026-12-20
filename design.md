@@ -260,6 +260,7 @@ components:
 11–18번은 2026-11-11 사용자가 승인한 Astryx 비교 제안의 적용이다. 충돌하는 원문과
 이전 적용 차이보다 11–18번을 우선한다. 컬러·서체는 유지하고 형태·상호작용만 확장한다.
 19번은 2026-12-20 이슈 #21 처리 요청에 따른 추가이며, 그 버튼 하나에만 적용한다.
+20번은 2026-12-21 이슈 #24 처리 요청에 따른 추가이며, 켠 범위에만 적용한다.
 
 1. **서체** — 원문은 SF Pro Rounded(제목) + ui-sans-serif(본문)이다. 원문 "Note on Font
    Substitutes"와 getdesign 미리보기 그대로 **Nunito(제목) + Inter(본문)** 를 self-host 한다.
@@ -368,6 +369,24 @@ components:
       `button-disabled` 의 muted 면 대신 Neutral 면 · 테두리 없음 · mute 글자이며, 로고는 흐리게 하거나
       단색으로 바꾸지 않는다. 강제 색상 모드에서는 브랜드 색을 유지하고 포커스만 시스템 Highlight 로 그린다.
     - Dark·Neutral 테마, pill, 아이콘 전용 버튼은 두지 않는다.
+20. **어두운 테마 범위(작업 화면)** — 원문은 흰 canvas 하나뿐이고 어두운 면은 반전 카드 한 장이다.
+    데스크톱 작업 도구가 어두운 화면을 기본으로 쓰도록 `data-ui-theme="dark"` 범위를 둔다(이슈 #24).
+    기본은 밝은 테마 그대로이며, 범위를 켜지 않은 화면은 아무것도 바뀌지 않는다.
+    - 켜는 법: 화면 전체는 `<html data-ui-theme="dark">`, 일부는 `ThemeScope value="dark"`. 포털도 연 곳의 범위를 따른다.
+      시스템 설정을 따라 자동으로 바꾸지 않는다. 어두운 범위 안에 밝은 범위를 다시 두지 않는다.
+    - 바탕과 글자: 원문의 `surface-dark` #171717 과 `on-dark` #ffffff 를 범위의 canvas · ink 로 쓴다.
+      주 버튼은 원문 `button-pill-on-dark` 와 같은 흰 면 + 어두운 글자다.
+    - 면 사다리(밝아지는 순): muted · secondary · popover #202020 → hover #262626 → hairline #2c2c2c →
+      선택 #333333 → 입력 테두리 · hairline-strong #404040. 밝은 테마의 바탕 대비 순서를 그대로 옮긴 것이다.
+    - 글자 사다리: charcoal #d4d4d4 · 보조(body) #a3a3a3 · 비활성(mute) #737373. 4번의 "mute 는 비활성 전용" 은 그대로다.
+    - 상태 색과 오류 색: 3번의 네 색상을 지키고 밝기만 옮긴다. 글자 ok #7dcaad · info #86beea · warn #ddaf69 ·
+      danger #ff9995, 옅은 면 #0e3025 · #132b3d · #35260d · #3c201e. destructive 는 danger 와 같다.
+      글자는 자기 옅은 면과 바탕 위에서 4.5:1 이상이다. 구문 색도 같은 방식으로 옮긴다.
+    - 반전 면: `surface-dark` · `nav` · `on-dark` · `on-dark-mute` · `on-dark-border` 는 범위 안에서 함께 뒤집혀
+      흰 면 + 어두운 글자가 된다. "페이지에 한 번, 바탕과 반대인 면" 이라는 원문의 뜻을 지킨다.
+    - 그대로인 것: 포커스 링 #3b82f6, 그림자(16번), 곡률 · 간격 · 서체 · 모션, terminal 신호등 색,
+      Google 로그인 버튼(19번 — 어두운 범위에서도 Light 테마 그대로).
+    - 떠 있는 면은 그림자 대신 한 단 밝은 면(popover)과 1px hairline 으로 구분한다. 모달 배경은 검정 55% 다.
 
 ## Overview
 

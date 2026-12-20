@@ -26,6 +26,7 @@ import * as React from "react"
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "@/lib/utils"
 import { useDensity } from "@/components/ui/density"
+import { useThemeScope } from "@/components/ui/theme-scope"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
 
 const Select = SelectPrimitive.Root
@@ -93,8 +94,9 @@ function SelectContent({
     "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
   >) {
   const density = useDensity()
+  const theme = useThemeScope()
   return (
-    <SelectPrimitive.Portal data-ui-density={density}>
+    <SelectPrimitive.Portal data-ui-density={density} data-ui-theme={theme}>
       <SelectPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}

@@ -26,6 +26,7 @@ import * as React from "react"
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import { cn } from "@/lib/utils"
 import { useDensity } from "@/components/ui/density"
+import { useThemeScope } from "@/components/ui/theme-scope"
 
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {
   return <PopoverPrimitive.Root data-slot="popover" {...props} />
@@ -48,8 +49,9 @@ function PopoverContent({
     "align" | "alignOffset" | "side" | "sideOffset"
   >) {
   const density = useDensity()
+  const theme = useThemeScope()
   return (
-    <PopoverPrimitive.Portal data-ui-density={density}>
+    <PopoverPrimitive.Portal data-ui-density={density} data-ui-theme={theme}>
       <PopoverPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}

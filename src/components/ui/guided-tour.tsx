@@ -41,6 +41,7 @@ import { CheckIcon, SquareIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { useDensity } from "@/components/ui/density"
+import { useThemeScope } from "@/components/ui/theme-scope"
 
 /** 뷰포트 기준 CSS px(getBoundingClientRect 와 같은 좌표계). */
 type GuidedTourRect = { x: number; y: number; width: number; height: number }
@@ -338,6 +339,7 @@ function GuidedTourPanel({
   className,
 }: GuidedTourProps) {
   const density = useDensity()
+  const theme = useThemeScope()
   const cardRef = React.useRef<HTMLDivElement>(null)
   const focusedOnce = React.useRef(false)
   const titleId = React.useId()
@@ -481,7 +483,7 @@ function GuidedTourPanel({
   const targetState = layout?.target ?? (step.target ? "found" : "none")
 
   return createPortal(
-    <div data-slot="guided-tour-portal" data-ui-density={density} className="contents">
+    <div data-slot="guided-tour-portal" data-ui-density={density} data-ui-theme={theme} className="contents">
       {EDGES.map((edge) => {
         const rect = layout?.panels[edge] ?? EMPTY_RECT
         return (

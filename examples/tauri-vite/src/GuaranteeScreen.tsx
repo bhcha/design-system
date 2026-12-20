@@ -67,6 +67,14 @@ import {
 import { InstallSnippet } from "@/components/ui/install-snippet";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { RadioCard } from "@/components/ui/radio-card";
 import { ResultCallout } from "@/components/ui/result-callout";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -113,12 +121,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { ThemeScope } from "@/components/ui/theme-scope";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 /**
  * 보증 목록 화면 — STATIC_TARGETS 중 #23 의 스물일곱과 #19 의 chat-message, #20 의 chat-composer, #22 의 secret-input, #21 의 google-sign-in-button,
  * #26 의 열(bullet-list · empty · input-group · density · sheet · sidebar · choice-card · count-badge · field · result-callout),
- * #25 의 side-panel(떠 있는 변형 — 상단 띠가 없는 셸)을 한 번씩 그린다.
+ * #25 의 side-panel(떠 있는 변형 — 상단 띠가 없는 셸), #24 의 theme-scope(어두운 테마 범위)를 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
  * 화면은 조립만 한다 — 배치 · 간격 · 글자 클래스 외의 모양은 컴포넌트가 정한다.
  */
@@ -711,6 +720,99 @@ function SidePanelTarget() {
   );
 }
 
+/**
+ * #24 — 어두운 테마 범위. 범위 안 카드 · 상태 표시 · 오류 글자 · 포털 넷 · Google 버튼과,
+ * 범위 밖에 화면 전체(<html>)를 켜고 끄는 토글 하나. 예제 화면이라 <html> 속성은 DOM API 로 다룬다.
+ */
+/** 어두운 범위의 Select 항목 — 다른 구역의 "모델" 선택과 이름이 겹치지 않게 따로 둔다. */
+const THEME_ENGINES = [
+  { value: "local", label: "이 기기" },
+  { value: "remote", label: "원격 서버" },
+];
+
+function ThemeScopeTarget() {
+  const [wholeDark, setWholeDark] = useState(false);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (wholeDark) root.setAttribute("data-ui-theme", "dark");
+    else root.removeAttribute("data-ui-theme");
+    return () => root.removeAttribute("data-ui-theme");
+  }, [wholeDark]);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div>
+        <Button variant="outline" aria-pressed={wholeDark} onClick={() => setWholeDark((on) => !on)}>
+          화면 전체 어둡게
+        </Button>
+      </div>
+      <ThemeScope value="dark">
+        <Card data-theme-sample="surface">
+          <CardContent className="flex flex-col gap-4">
+            <p>어두운 범위의 카드 — 색을 정하지 않은 글자는 범위의 foreground 를 따른다.</p>
+            <p className="text-sm text-charcoal">charcoal — 보조 글자</p>
+            <div className="flex flex-wrap items-center gap-2" data-theme-sample="status">
+              <Badge variant="success">승인</Badge>
+              <Badge variant="info">검토 중</Badge>
+              <Badge variant="warning">확인 필요</Badge>
+              <Badge variant="danger">반려</Badge>
+            </div>
+            <div data-theme-sample="field-error">
+              <FormField label="완료 기준 (어두운 범위)" required error="입력되지 않았습니다.">
+                <Input defaultValue="" aria-invalid />
+              </FormField>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Dialog>
+                <DialogTrigger render={<Button variant="outline" />}>어두운 대화상자</DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>어두운 범위의 대화상자</DialogTitle>
+                    <DialogDescription>연 곳의 범위를 따릅니다. Esc 로 닫습니다.</DialogDescription>
+                  </DialogHeader>
+                </DialogContent>
+              </Dialog>
+              <Popover>
+                <PopoverTrigger render={<Button variant="outline" />}>어두운 팝오버</PopoverTrigger>
+                <PopoverContent>
+                  <PopoverHeader>
+                    <PopoverTitle>이 화면의 상태</PopoverTitle>
+                    <PopoverDescription>한 단 밝은 면과 1px 테두리로 구분합니다.</PopoverDescription>
+                  </PopoverHeader>
+                </PopoverContent>
+              </Popover>
+              <Select items={THEME_ENGINES} defaultValue="local">
+                <SelectTrigger aria-label="실행 위치 (어두운 범위)" className="w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {THEME_ENGINES.map((engine) => (
+                    <SelectItem key={engine.value} value={engine.value}>
+                      {engine.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <DropdownMenu>
+                <DropdownMenuTrigger render={<Button variant="outline" />}>어두운 메뉴</DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem>편집</DropdownMenuItem>
+                  <DropdownMenuItem>복제</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+            <div className="flex flex-wrap items-center gap-2" data-theme-sample="google">
+              <GoogleSignInButton />
+              <GoogleSignInButton disabled />
+            </div>
+          </CardContent>
+        </Card>
+      </ThemeScope>
+    </div>
+  );
+}
+
 export function GuaranteeScreen() {
   const [menuCommand, setMenuCommand] = useState("없음");
   const [presses, setPresses] = useState(0);
@@ -1081,6 +1183,10 @@ export function GuaranteeScreen() {
 
         <Target name="side-panel">
           <SidePanelTarget />
+        </Target>
+
+        <Target name="theme-scope">
+          <ThemeScopeTarget />
         </Target>
       </main>
       <Toaster />

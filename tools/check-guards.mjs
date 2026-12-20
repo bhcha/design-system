@@ -78,6 +78,12 @@ const DS_EXPECTED = [
   "guards/no-surface-styling",
   "guards/ui-only-elements",
   "guards/density-via-component",
+  "guards/theme-via-component",
+];
+/** design-system.tsx 에서 이 표현이 든 줄은 해당 규칙으로 보고되면 안 된다. */
+const DS_ALLOWED = [
+  ['<html lang="ko" data-ui-theme="dark">', "guards/theme-via-component"],
+  ['<ThemeScope value="dark">', "guards/theme-via-component"],
 ];
 const [dsResult] = await eslint.lintFiles([DS_FIXTURE]);
 const dsCounts = new Map();
@@ -88,6 +94,20 @@ for (const message of dsResult?.messages ?? []) {
 for (const ruleId of DS_EXPECTED) {
   if (!dsCounts.get(ruleId)) {
     failures.push(`${DS_FIXTURE}: ${ruleId} 가 보고되지 않았다. 디자인 시스템 lint 가 꺼졌는지 확인한다.`);
+  }
+}
+const dsSource = dsResult?.source ?? "";
+for (const [snippet, ruleId] of DS_ALLOWED) {
+  const line = dsSource.split("\n").findIndex((text) => text.includes(snippet)) + 1;
+  if (line === 0) {
+    failures.push(`${DS_FIXTURE}: 허용 표현 \`${snippet}\` 이 고정 샘플에서 사라졌다.`);
+    continue;
+  }
+  const wrong = (dsResult?.messages ?? []).filter(
+    (message) => message.line === line && message.ruleId === ruleId,
+  );
+  if (wrong.length > 0) {
+    failures.push(`${DS_FIXTURE}: 허용 표현 \`${snippet}\` (${line}행)이 ${ruleId} 로 잘못 보고됐다.`);
   }
 }
 for (const message of dsResult?.messages ?? []) {

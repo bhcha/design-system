@@ -23,6 +23,7 @@
 import { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card"
 import { cn } from "@/lib/utils"
 import { useDensity } from "@/components/ui/density"
+import { useThemeScope } from "@/components/ui/theme-scope"
 
 function HoverCard({ ...props }: PreviewCardPrimitive.Root.Props) {
   return <PreviewCardPrimitive.Root data-slot="hover-card" {...props} />
@@ -47,8 +48,9 @@ function HoverCardContent({
     "align" | "alignOffset" | "side" | "sideOffset"
   >) {
   const density = useDensity()
+  const theme = useThemeScope()
   return (
-    <PreviewCardPrimitive.Portal data-slot="hover-card-portal" data-ui-density={density}>
+    <PreviewCardPrimitive.Portal data-slot="hover-card-portal" data-ui-density={density} data-ui-theme={theme}>
       <PreviewCardPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}

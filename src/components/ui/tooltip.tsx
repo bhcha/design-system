@@ -23,6 +23,7 @@
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
 import { cn } from "@/lib/utils"
 import { useDensity } from "@/components/ui/density"
+import { useThemeScope } from "@/components/ui/theme-scope"
 
 function TooltipProvider({
   delay = 0,
@@ -59,8 +60,9 @@ function TooltipContent({
     "align" | "alignOffset" | "side" | "sideOffset"
   >) {
   const density = useDensity()
+  const theme = useThemeScope()
   return (
-    <TooltipPrimitive.Portal data-ui-density={density}>
+    <TooltipPrimitive.Portal data-ui-density={density} data-ui-theme={theme}>
       <TooltipPrimitive.Positioner
         align={align}
         alignOffset={alignOffset}

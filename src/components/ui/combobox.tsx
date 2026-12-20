@@ -29,6 +29,7 @@ import * as React from "react"
 import { Combobox as ComboboxPrimitive } from "@base-ui/react"
 import { cn } from "@/lib/utils"
 import { useDensity } from "@/components/ui/density"
+import { useThemeScope } from "@/components/ui/theme-scope"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -126,8 +127,9 @@ function ComboboxContent({
     "side" | "align" | "sideOffset" | "alignOffset" | "anchor"
   >) {
   const density = useDensity()
+  const theme = useThemeScope()
   return (
-    <ComboboxPrimitive.Portal data-ui-density={density}>
+    <ComboboxPrimitive.Portal data-ui-density={density} data-ui-theme={theme}>
       <ComboboxPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}

@@ -24,6 +24,7 @@ import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "@/lib/utils"
 import { useDensity } from "@/components/ui/density"
+import { useThemeScope } from "@/components/ui/theme-scope"
 
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
@@ -38,7 +39,8 @@ function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
 
 function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
   const density = useDensity()
-  return <DialogPrimitive.Portal data-slot="dialog-portal" data-ui-density={density} {...props} />
+  const theme = useThemeScope()
+  return <DialogPrimitive.Portal data-slot="dialog-portal" data-ui-density={density} data-ui-theme={theme} {...props} />
 }
 
 function DialogClose({ ...props }: DialogPrimitive.Close.Props) {

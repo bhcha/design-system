@@ -25,6 +25,8 @@
  *     guards/no-arbitrary-class   화면에서 Tailwind 임의값
  *   밀도
  *     guards/density-via-component 화면에서 data-ui-density 직접 지정 · scale·zoom 으로 축소 (Density 를 쓴다)
+ *   어두운 테마
+ *     guards/theme-via-component  화면에서 data-ui-theme 직접 지정 (ThemeScope 를 쓴다. <html> 은 예외)
  *
  * 디자인 시스템 안쪽(uiDir)은 shadcn 원본 코드라 임의 변형자·재스타일이 허용되고,
  * 토큰 밖 색·클래스·리터럴만 막는다.
@@ -98,6 +100,7 @@ export function designSystemLint({
         "guards/ui-only-elements": "error",
         "guards/no-surface-styling": "error",
         "guards/density-via-component": "error",
+        "guards/theme-via-component": "error",
       },
     },
     // 3) 디자인 시스템 안쪽 — 모양을 정의하는 곳이라 재스타일 규칙은 끈다

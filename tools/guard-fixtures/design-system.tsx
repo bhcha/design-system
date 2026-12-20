@@ -14,9 +14,14 @@
  *   guards/ui-only-elements      raw <a> · <label>
  * 밀도
  *   guards/density-via-component data-ui-density 직접 지정 · scale 로 화면 축소
+ * 어두운 테마
+ *   guards/theme-via-component   data-ui-theme 직접 지정. <html data-ui-theme> 과 ThemeScope 는 통과해야 한다
+ *                                (check:guards 가 그 두 줄에 이 규칙이 보고되지 않는지도 본다).
  */
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { ThemeScope } from "@/components/ui/theme-scope";
 
 export function DesignSystemViolations({ tone }: { tone: string }) {
   return (
@@ -33,6 +38,19 @@ export function DesignSystemViolations({ tone }: { tone: string }) {
       <label>raw 라벨</label>
       <div data-ui-density="compact">Density 없이 단 밀도</div>
       <div className="origin-top-left scale-80">축소로 흉내 낸 밀도</div>
+      <div data-ui-theme="dark">ThemeScope 없이 단 어두운 범위</div>
+      <ThemeScope value="dark">
+        <p>ThemeScope 로 켠 어두운 범위</p>
+      </ThemeScope>
     </div>
+  );
+}
+
+/** 화면 전체를 켜는 자리 — 루트 레이아웃의 <html> 만 data-ui-theme 을 직접 단다. */
+export function DesignSystemRootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="ko" data-ui-theme="dark">
+      <body>{children}</body>
+    </html>
   );
 }

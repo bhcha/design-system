@@ -19,4 +19,6 @@ export const STATIC_TARGETS = [
   // #26 — 셸 · 연결 · 대화
   "bullet-list", "empty", "input-group", "sidebar", "density", "sheet", "choice-card", "count-badge",
   "field", "result-callout",
+  // #24 — 어두운 테마 범위
+  "theme-scope",
 ];

@@ -39,6 +39,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { useDensity } from "@/components/ui/density"
+import { useThemeScope } from "@/components/ui/theme-scope"
 
 /** 뷰포트 기준 CSS px(getBoundingClientRect 와 같은 좌표계). */
 type HelpOverlayRect = { x: number; y: number; width: number; height: number }
@@ -418,6 +419,7 @@ function HelpOverlay({
   className,
 }: HelpOverlayProps) {
   const density = useDensity()
+  const theme = useThemeScope()
   // 투어 다시 보기로 닫는 중이라는 표시. 닫힘 완료(onOpenChangeComplete)가 포커스 복귀(finalFocus 함수)보다
   // 먼저 불리므로 완료 때 지우지 않는다 — 다음에 열릴 때나 다른 길로 닫힐 때 지운다.
   const restartRef = React.useRef(false)
@@ -439,7 +441,7 @@ function HelpOverlay({
         if (!next && restartRef.current) onRestartTour?.()
       }}
     >
-      <DialogPrimitive.Portal data-slot="help-overlay-portal" data-ui-density={density}>
+      <DialogPrimitive.Portal data-slot="help-overlay-portal" data-ui-density={density} data-ui-theme={theme}>
         <HelpOverlayContent
           items={items}
           labels={labels}

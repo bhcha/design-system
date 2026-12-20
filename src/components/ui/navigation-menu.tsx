@@ -25,6 +25,7 @@ import { NavigationMenu as NavigationMenuPrimitive } from "@base-ui/react/naviga
 import { navigationMenuTriggerStyle } from "@/components/ui/navigation-menu-variants"
 import { cn } from "@/lib/utils"
 import { useDensity } from "@/components/ui/density"
+import { useThemeScope } from "@/components/ui/theme-scope"
 import { ChevronDownIcon } from "lucide-react"
 
 function NavigationMenu({
@@ -121,8 +122,9 @@ function NavigationMenuPositioner({
   ...props
 }: NavigationMenuPrimitive.Positioner.Props) {
   const density = useDensity()
+  const theme = useThemeScope()
   return (
-    <NavigationMenuPrimitive.Portal data-ui-density={density}>
+    <NavigationMenuPrimitive.Portal data-ui-density={density} data-ui-theme={theme}>
       <NavigationMenuPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}

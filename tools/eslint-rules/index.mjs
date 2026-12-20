@@ -12,6 +12,8 @@
  *                        직접 입혀 "컴포넌트를 따로 만드는" 것을 금지. 레이아웃·간격·글자는 허용.
  *   density-via-component : app/·features/ 에서 밀도를 바꿀 때 data-ui-density 를 직접 달거나
  *                        scale·zoom 으로 화면을 줄이지 않는다. components/ui 의 Density 를 쓴다.
+ *   theme-via-component : app/·features/ 에서 data-ui-theme 을 JSX 에 직접 달지 않는다. 화면 일부는
+ *                        components/ui 의 ThemeScope 를 쓴다. 화면 전체를 켜는 <html> 요소만 예외다.
  */
 
 /** `bg-[#fff]` `text-[13px]` `w-[calc(100%-2px)]` 같은 임의값. `[var(--x)]` 는 허용. */
@@ -322,6 +324,32 @@ const densityViaComponent = {
   },
 };
 
+/** 어두운 테마 범위는 ThemeScope(일부) 또는 <html data-ui-theme>(전체)로만 켠다 — 포털이 연 곳의 범위를 잇게 한다. */
+const themeViaComponent = {
+  meta: {
+    type: "problem",
+    docs: {
+      description:
+        "어두운 테마 범위는 components/ui 의 ThemeScope 로만 켠다. 화면에서 data-ui-theme 직접 지정을 금지한다(<html> 제외).",
+    },
+    schema: [],
+    messages: {
+      attribute:
+        "`data-ui-theme` 을 화면에서 직접 달지 않는다. `<ThemeScope value=\"dark\">` 로 감싼다 — 포털로 열린 대화상자·팝오버도 같은 범위를 따른다. 화면 전체는 `<html data-ui-theme=\"dark\">` 로 켠다.",
+    },
+  },
+  create(context) {
+    return {
+      JSXAttribute(node) {
+        if (node.name?.type !== "JSXIdentifier" || node.name.name !== "data-ui-theme") return;
+        const element = node.parent?.name;
+        if (element?.type === "JSXIdentifier" && element.name === "html") return;
+        context.report({ node, messageId: "attribute" });
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: { name: "discovery-guards", version: "2.0.0" },
   rules: {
@@ -330,6 +358,7 @@ const plugin = {
     "ui-only-elements": uiOnlyElements,
     "no-surface-styling": noSurfaceStyling,
     "density-via-component": densityViaComponent,
+    "theme-via-component": themeViaComponent,
   },
 };
 

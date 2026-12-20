@@ -151,6 +151,7 @@
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/density.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/theme-scope.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
       "files": [
@@ -529,6 +530,7 @@
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/density.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/input-group.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/theme-scope.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
       "files": [
@@ -746,6 +748,7 @@
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/density.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/theme-scope.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
       "files": [
@@ -852,6 +855,7 @@
       ],
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/density.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/theme-scope.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
       "files": [
@@ -872,6 +876,7 @@
       ],
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/density.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/theme-scope.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
       "files": [
@@ -1114,6 +1119,7 @@
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/density.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/theme-scope.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
       "files": [
@@ -1134,6 +1140,7 @@
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/density.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/theme-scope.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
       "files": [
@@ -1180,6 +1187,7 @@
       ],
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/density.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/theme-scope.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
       "files": [
@@ -1466,6 +1474,7 @@
       ],
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/density.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/theme-scope.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
       "files": [
@@ -1590,6 +1599,7 @@
       ],
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/density.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/theme-scope.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
       "files": [
@@ -1832,6 +1842,7 @@
       ],
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/density.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/theme-scope.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
       "files": [
@@ -1854,6 +1865,7 @@
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/density.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/dropdown-menu.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/theme-scope.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
       "files": [
@@ -1893,6 +1905,7 @@
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/density.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/theme-scope.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
       "files": [
@@ -2204,6 +2217,18 @@
       ]
     },
     {
+      "name": "theme-scope",
+      "type": "registry:ui",
+      "title": "theme-scope",
+      "description": "ThemeScope — 어두운 테마 범위. 안쪽 컴포넌트의 색 토큰을 어두운 값으로 바꾼다 (이슈 #24).",
+      "files": [
+        {
+          "path": "src/components/ui/theme-scope.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "toggle-group",
       "type": "registry:ui",
       "title": "toggle-group",
@@ -2267,6 +2292,7 @@
       ],
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/density.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/theme-scope.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
       "files": [
@@ -2460,6 +2486,7 @@
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/text-input.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/text-link.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/textarea.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/theme-scope.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/toggle-group.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/toggle.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/token-sample.json",

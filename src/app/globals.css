@@ -20,6 +20,7 @@
      :root            — 시맨틱 CSS 변수. 값은 전부 design.md 원문.
      @theme inline    — 시맨틱 변수를 Tailwind 색 유틸리티(bg-primary 등)로 노출.
      @theme           — 타입·곡률·간격·브레이크포인트 + design.md 고유 색.
+     [data-ui-theme="dark"] — 마지막 @theme 뒤 레이어 밖. 어두운 범위의 색 값(design.md 적용 차이 20).
 
    design.md → shadcn 이름 대응
      colors.primary(#000)        → --primary        · on-primary → --primary-foreground
@@ -49,7 +50,7 @@
      - 기본 면은 평평하다. 오버레이에만 역할별 그림자를 쓴다(design.md 적용 차이 16).
    =========================================================================== */
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is([data-ui-theme="dark"] *));
 
 :root {
   --radius: 12px; /* design.md {rounded.lg} */
@@ -282,6 +283,87 @@
 }
 
 /* ===========================================================================
+   어두운 테마 범위 — 이슈 #24 · design.md 적용 차이 20
+   `data-ui-theme="dark"` 를 단 범위 안에서 색 토큰만 다시 정한다.
+   화면 전체는 <html data-ui-theme="dark">, 일부는 components/ui 의 ThemeScope 가 단다
+   (포털로 열린 대화상자·팝오버·선택 목록 포함).
+
+   자리 — :root 와 마지막 @theme 뒤, 레이어 밖. 레이어 안(@layer base)에 두면 레이어 밖
+   :root 의 시맨틱 변수를 이기지 못한다. 요소 스타일(color-scheme · color)만 @layer base 에 둔다.
+
+   출처 — "참고" 는 ch-regulated-harness-studio/studio-mockup/src/studio.css 16–47행의 값
+   (color-mix 식은 계산한 hex). 그 밖은 design.md 의 색이거나 같은 색상각에서 밝기만 옮긴 값.
+   여기 없는 색은 범위 안에서도 같다: black · white · terminal-* · brand-google-*(적용 차이 19).
+   그림자는 바꾸지 않는다(적용 차이 16) — 떠 있는 면은 한 단 밝은 popover 면과 1px ring 으로 구분한다.
+   =========================================================================== */
+[data-ui-theme="dark"] {
+  --overlay: color-mix(in srgb, #000000 55%, transparent); /* 참고 — 검정 55% */
+
+  --background: #171717; /* design.md colors.surface-dark · 참고 */
+  --foreground: #ffffff; /* design.md colors.on-dark · 참고 */
+  --card: #171717; /* 참고(= background) */
+  --card-foreground: #ffffff;
+  --popover: #202020; /* 참고(= secondary, 흰 4%) */
+  --popover-foreground: #ffffff;
+
+  --primary: #ffffff; /* design.md button-pill-on-dark · 참고 */
+  --primary-foreground: #171717; /* 참고(= background) */
+  --primary-active: #e5e5e5; /* 팔레트 hairline(참고는 #d5d5d5) */
+
+  --secondary: #202020; /* 참고 — 흰 4% */
+  --secondary-foreground: #ffffff;
+  --muted: #202020; /* 밝은 쪽과 같은 관계(= secondary) */
+  --muted-foreground: #a3a3a3; /* 참고 — design.md colors.mute 값 */
+
+  --accent: #262626; /* 흰 8%(oklab) = 밝은 쪽 on-dark-border 값 — hover 면 */
+  --accent-foreground: #ffffff;
+  --selected: #333333; /* 흰 12%(srgb) — hover 보다 한 단 위 */
+
+  --destructive: #ff9995; /* 참고 */
+
+  --border: #2c2c2c; /* 참고 — 흰 9% */
+  --input: #404040; /* 참고 흰 19%(#434343)에 가장 가까운 팔레트 값 */
+  --ring: #3b82f6; /* 그대로 */
+
+  --sidebar: #171717; /* 참고(= background) */
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #171717;
+  --sidebar-accent: #262626; /* = accent */
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #2c2c2c; /* = border */
+  --sidebar-ring: #3b82f6; /* 그대로 */
+
+  --color-charcoal: #d4d4d4; /* 참고 — 흰 82% */
+  --color-mute: #737373; /* 글자 사다리 뒤집기 — 비활성 전용 */
+  --color-hairline-strong: #404040; /* = input */
+
+  /* 상태 색 — 밝은 쪽의 OKLCH 색상각을 지키고 밝기만 옮겼다(글자 L 0.78 · 옅은 면 L 0.28). */
+  --color-status-ok: #7dcaad;
+  --color-status-ok-soft: #0e3025;
+  --color-status-info: #86beea;
+  --color-status-info-soft: #132b3d;
+  --color-status-warn: #ddaf69;
+  --color-status-warn-soft: #35260d;
+  --color-status-danger: #ff9995; /* 참고 */
+  --color-status-danger-soft: #3c201e;
+
+  --color-syntax-keyword: #86beea; /* = status-info */
+  --color-syntax-string: #7dcaad; /* = status-ok */
+  --color-syntax-constant: #ddaf69; /* = status-warn */
+  --color-syntax-function: #c5a6f5; /* 같은 색상각 */
+  --color-syntax-comment: #a3a3a3;
+  --color-syntax-punctuation: #d4d4d4; /* = charcoal */
+
+  /* 반전 면 — 범위 안에서 함께 뒤집혀 흰 면 + 어두운 글자가 된다(적용 차이 20). */
+  --color-surface-dark: #ffffff;
+  --color-nav: #ffffff;
+  --color-on-dark: #171717;
+  --color-on-dark-mute: rgba(23, 23, 23, 0.7);
+  --color-on-dark-border: #e5e5e5;
+}
+
+/* ===========================================================================
    층위(z-index) 사다리 — 이 파일이 유일한 정본이다.
    Tailwind 의 z 유틸리티는 토큰이 아니라 숫자라 값 자체를 여기 결박할 수 없다.
    대신 **어떤 역할이 몇 층인지**를 여기 한 곳에 적고, 컴포넌트는 자기 층을
@@ -502,6 +584,15 @@
   }
 }
 
+/* 어두운 테마 범위의 요소 스타일 — 위 :root { color-scheme: light } 를 같은 명시도·뒤 순서로 이긴다.
+   color 는 안쪽 범위에서 body 의 검은 글자가 상속되는 것을 끊는다. */
+@layer base {
+  [data-ui-theme="dark"] {
+    color-scheme: dark;
+    color: var(--foreground);
+  }
+}
+
 /* 공통 상호작용 계약. 실제 컨트롤에 사용하고 레이아웃 크기와 분리한다. */
 @utility ui-control {
   min-height: var(--control-xs);
@@ -570,6 +661,7 @@
   background-position: left 12px center;
   padding-left: 41px; /* 12(로고 왼쪽) + 20(로고) + 10(로고와 글자 사이) − 1(테두리) */
   padding-right: 11px; /* 12 − 1(테두리) */
+  --color-mute: #a3a3a3; /* 비활성 글자를 어두운 범위에서도 Light 값(@theme --color-mute)에 고정한다 — 적용 차이 19 · 20 */
   @media (forced-colors: active) {
     forced-color-adjust: none;
   }

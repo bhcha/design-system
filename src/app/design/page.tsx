@@ -24,6 +24,7 @@ import { DiagramsSection } from "./_sections/diagrams";
 import { CodeSection } from "./_sections/code";
 import { GraphSection } from "./_sections/graph";
 import { DensitySection } from "./_sections/density";
+import { ThemeScopeSection } from "./_sections/theme-scope";
 import { FormsSection } from "./_sections/forms";
 import { NarrativeSection } from "./_sections/narrative";
 import { PanelsSection } from "./_sections/panels";
@@ -421,6 +422,7 @@ export default function DesignSystemPage() {
         <CodeSection />
         <GraphSection />
         <DensitySection />
+        <ThemeScopeSection />
         <NarrativeSection />
 
         <Section

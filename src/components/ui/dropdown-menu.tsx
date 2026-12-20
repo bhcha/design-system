@@ -27,6 +27,7 @@ import * as React from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 import { cn } from "@/lib/utils"
 import { useDensity } from "@/components/ui/density"
+import { useThemeScope } from "@/components/ui/theme-scope"
 import { ChevronRightIcon, CheckIcon } from "lucide-react"
 
 function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
@@ -35,7 +36,8 @@ function DropdownMenu({ ...props }: MenuPrimitive.Root.Props) {
 
 function DropdownMenuPortal({ ...props }: MenuPrimitive.Portal.Props) {
   const density = useDensity()
-  return <MenuPrimitive.Portal data-slot="dropdown-menu-portal" data-ui-density={density} {...props} />
+  const theme = useThemeScope()
+  return <MenuPrimitive.Portal data-slot="dropdown-menu-portal" data-ui-density={density} data-ui-theme={theme} {...props} />
 }
 
 function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
@@ -57,8 +59,9 @@ function DropdownMenuContent({
     "align" | "alignOffset" | "side" | "sideOffset" | "anchor" | "positionMethod"
   >) {
   const density = useDensity()
+  const theme = useThemeScope()
   return (
-    <MenuPrimitive.Portal data-ui-density={density}>
+    <MenuPrimitive.Portal data-ui-density={density} data-ui-theme={theme}>
       <MenuPrimitive.Positioner
         className="isolate z-50 outline-none"
         align={align}

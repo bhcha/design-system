@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { THEME_COLOR } from "./design-tokens";
@@ -104,5 +104,201 @@ describe("토큰 정본", () => {
     for (const [name, value] of Object.entries({xs: 24, sm: 32, default: 36, lg: 40, touch: 44, icon: 16})) {
       expect(tokenValue(`--control-${name}`)).toBe(`${value}px`);
     }
+  });
+});
+
+/* 어두운 테마 범위 — 이슈 #24 · design.md 적용 차이 20 ------------------------------------- */
+
+/** 주석을 같은 길이의 공백으로 지운 글자 — 주석 속 `{rounded.lg}` 같은 중괄호가 깊이 계산을 흐리지 않게 한다. */
+const code = globals.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "));
+
+const DARK_OPEN = `[data-ui-theme="dark"] {`;
+const darkStart = code.indexOf(DARK_OPEN);
+const darkBlock = darkStart < 0 ? "" : code.slice(darkStart, code.indexOf("}", darkStart));
+
+/** 블록 글자에서 `--name: value;` 선언을 모은다. */
+function declarations(block: string): Map<string, string> {
+  return new Map(
+    [...block.matchAll(/^\s*(--[a-z0-9-]+):\s*([^;]+);/gm)].map(([, name, value]) => [name, value.trim()]),
+  );
+}
+
+/** `open` 으로 시작하는 블록마다 짝이 맞는 닫는 중괄호까지 자른다. */
+function blocks(open: string): string[] {
+  const found: string[] = [];
+  let from = 0;
+  for (;;) {
+    const start = code.indexOf(open, from);
+    if (start < 0) return found;
+    let depth = 0;
+    let end = start;
+    for (let i = code.indexOf("{", start); i < code.length; i += 1) {
+      if (code[i] === "{") depth += 1;
+      if (code[i] === "}") depth -= 1;
+      if (depth === 0) {
+        end = i;
+        break;
+      }
+    }
+    found.push(code.slice(start, end));
+    from = end;
+  }
+}
+
+/** 밝은 쪽(:root 와 @theme 블록)에서 색 값을 가진 변수 이름. */
+function lightColorNames(): Set<string> {
+  const sources = [...blocks("\n:root {"), ...blocks("@theme {")];
+  const names = new Set<string>();
+  for (const block of sources) {
+    for (const [name, value] of declarations(block)) {
+      if (/^(#|rgba?\(|color-mix\()/.test(value)) names.add(name);
+    }
+  }
+  return names;
+}
+
+/** 어두운 범위에서 다시 정하지 않는 색 토큰 — 설계의 명시 목록(적용 차이 19 · 20). */
+const UNCHANGED_COLORS = [
+  "--color-black",
+  "--color-white",
+  "--color-terminal-red",
+  "--color-terminal-yellow",
+  "--color-terminal-green",
+  "--color-brand-google-fill",
+  "--color-brand-google-stroke",
+  "--color-brand-google-ink",
+  "--color-brand-google-neutral",
+];
+
+function luminance(hex: string): number {
+  const match = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!match) throw new Error(`불투명 6자리 hex 가 아니다: ${hex}`);
+  const channel = (offset: number) => {
+    const c = Number.parseInt(match[1].slice(offset, offset + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
+}
+
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe("어두운 테마 범위 (이슈 #24)", () => {
+  const dark = declarations(darkBlock);
+  const value = (name: string) => {
+    const v = dark.get(name);
+    if (!v) throw new Error(`어두운 블록에 ${name} 이 없다`);
+    return v;
+  };
+
+  it("밝은 쪽의 색 토큰 가운데 명시 예외를 뺀 전부가 어두운 블록에 있다", () => {
+    const light = lightColorNames();
+    // 목록이 비어 있거나 크게 줄면 수집이 깨진 것이다(밝은 쪽 색 토큰은 쉰 개가 넘는다).
+    expect(light.size).toBeGreaterThan(50);
+    for (const name of UNCHANGED_COLORS) expect(light.has(name), name).toBe(true);
+    const expected = [...light].filter((name) => !UNCHANGED_COLORS.includes(name)).sort();
+    expect([...dark.keys()].sort()).toEqual(expected);
+  });
+
+  it("어두운 블록은 색 토큰만 다시 정한다(간격 · 곡률 · 글자 · 컨트롤 크기 없음)", () => {
+    const light = lightColorNames();
+    const extra = [...dark.keys()].filter((name) => !light.has(name));
+    expect(extra).toEqual([]);
+  });
+
+  it("값 블록이 :root · 마지막 @theme 뒤에 있고 어떤 @layer 에도 들어 있지 않다", () => {
+    expect(darkStart).toBeGreaterThan(code.indexOf("\n:root {"));
+    expect(darkStart).toBeGreaterThan(code.lastIndexOf("@theme {"));
+    let depth = 0;
+    for (let i = 0; i < darkStart; i += 1) {
+      if (code[i] === "{") depth += 1;
+      if (code[i] === "}") depth -= 1;
+    }
+    expect(depth).toBe(0);
+  });
+
+  it("범위 요소의 color-scheme · color 는 @layer base 안에서 밝은 color-scheme 뒤에 정한다", () => {
+    const rule = /@layer base \{\s*\[data-ui-theme="dark"\] \{([^}]*)\}/.exec(code);
+    expect(rule).not.toBeNull();
+    expect(rule![1]).toMatch(/color-scheme:\s*dark;/);
+    expect(rule![1]).toMatch(/color:\s*var\(--foreground\);/);
+    expect(rule!.index).toBeGreaterThan(code.indexOf("color-scheme: light;"));
+  });
+
+  it("참고 파일 · design.md 에서 온 값이다", () => {
+    expect(value("--background")).toBe("#171717"); // design.md surface-dark
+    expect(value("--foreground")).toBe("#ffffff"); // design.md on-dark
+    expect(value("--primary")).toBe("#ffffff"); // button-pill-on-dark
+    expect(value("--destructive")).toBe("#ff9995"); // 참고
+    expect(value("--border")).toBe("#2c2c2c"); // 참고
+  });
+
+  it("글자 대비가 4.5:1 이상이다", () => {
+    const surfaces = ["--background", "--muted", "--accent", "--selected"];
+    for (const text of ["--foreground", "--color-charcoal", "--muted-foreground"]) {
+      for (const surface of surfaces) {
+        expect(contrast(value(text), value(surface)), `${text} / ${surface}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    expect(contrast(value("--primary-foreground"), value("--primary"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(value("--primary-foreground"), value("--primary-active"))).toBeGreaterThanOrEqual(4.5);
+    for (const surface of ["--background", "--popover", "--color-status-danger-soft"]) {
+      expect(contrast(value("--destructive"), value(surface)), `--destructive / ${surface}`).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const tone of ["ok", "info", "warn", "danger"]) {
+      const text = value(`--color-status-${tone}`);
+      for (const surface of [`--color-status-${tone}-soft`, "--background", "--muted"]) {
+        expect(contrast(text, value(surface)), `status-${tone} / ${surface}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+    for (const syntax of ["keyword", "string", "constant", "function", "comment", "punctuation"]) {
+      for (const surface of ["--muted", "--color-status-info-soft"]) {
+        expect(contrast(value(`--color-syntax-${syntax}`), value(surface)), `syntax-${syntax} / ${surface}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("포커스 링이 어두운 면에서 3:1 이상이다", () => {
+    for (const surface of ["--background", "--popover", "--selected"]) {
+      expect(contrast(value("--ring"), value(surface)), surface).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("hover · 선택 · muted · hairline 면이 서로 다른 색이다", () => {
+    const ladder = ["--muted", "--accent", "--border", "--selected"].map(value);
+    expect(new Set(ladder).size).toBe(ladder.length);
+  });
+
+  it("Google 버튼의 비활성 글자 고정 값이 밝은 쪽 --color-mute 와 같다", () => {
+    const start = code.indexOf("@utility ui-google-mark");
+    expect(start).toBeGreaterThan(-1);
+    const block = code.slice(start, code.indexOf("@utility", start + 1));
+    const pinned = /^\s*--color-mute:\s*([^;]+);/m.exec(block)?.[1].trim();
+    expect(pinned).toBeDefined();
+    expect(pinned).toBe(tokenValue("--color-mute"));
+  });
+
+  it("dark: 변형이 data-ui-theme 범위를 보고 .dark 클래스는 보지 않는다", () => {
+    const line = /^@custom-variant dark .*$/m.exec(code)?.[0] ?? "";
+    expect(line).toContain(`[data-ui-theme="dark"]`);
+    expect(line).not.toContain(".dark");
+  });
+
+  it("포털 파일마다 data-ui-density 를 단 자리에 data-ui-theme 도 단다", () => {
+    const dir = join(process.cwd(), "src/components/ui");
+    const portalFiles = readdirSync(dir).filter(
+      (file) => file.endsWith(".tsx") && file !== "density.tsx" && file !== "theme-scope.tsx",
+    );
+    let withDensity = 0;
+    for (const file of portalFiles) {
+      const source = readFileSync(join(dir, file), "utf8");
+      const density = source.split("data-ui-density={").length - 1;
+      const theme = source.split("data-ui-theme={").length - 1;
+      expect(theme, file).toBe(density);
+      if (density > 0) withDensity += 1;
+    }
+    expect(withDensity).toBe(14);
   });
 });
