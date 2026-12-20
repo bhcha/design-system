@@ -43,6 +43,7 @@ import {
   type SelectionToolbarCommand,
   type SelectionToolbarRect,
 } from "@/components/ui/selection-toolbar";
+import { SecretInput, type SecretInputHandle } from "@/components/ui/secret-input";
 import { SideNav, type SideNavActionItem } from "@/components/ui/side-nav";
 import { Select, TextInput } from "@/components/ui/text-input";
 import { VideoPlayer } from "@/components/ui/video-player";
@@ -58,7 +59,8 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     SideNav 동작 항목(주소 없이 앱 상태로 선택) / ContextMenu(누른 지점에서 열기 · 빈 곳과 기존 항목) /
  *     SelectionToolbar(선택을 따라가는 도구 모음) / VideoPlayer(재생 · 탐색) / GuidedTour(단계별 투어) /
  *     HelpOverlay(번호 도움말) / ChatMessage(대화 메시지 · 도구 승인) /
- *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부)
+ *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부) /
+ *     SecretInput(붙여넣기 전용 비밀 입력 · 읽고 비우기)
  *
  * 토큰
  *   새 시각 값이 없다. Button · FormField · TextInput · Select 와 카탈로그 액자만 조립한다.
@@ -749,6 +751,45 @@ function ChatComposerSpecimen() {
   );
 }
 
+function SecretInputSpecimen() {
+  const ref = useRef<SecretInputHandle>(null);
+  const [error, setError] = useState<string | undefined>(undefined);
+  const [filled, setFilled] = useState(false);
+  // 읽은 값 자체는 상태에 넣지 않는다 — 길이만 기록한다.
+  const [lastLength, setLastLength] = useState<number | null>(null);
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <SecretInput ref={ref} label="접속 토큰" error={error} onFilledChange={setFilled} />
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setLastLength(ref.current?.take().length ?? 0)}
+        >
+          읽고 비우기
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-pressed={error !== undefined}
+          onClick={() =>
+            setError((current) =>
+              current === undefined ? "토큰이 맞지 않습니다. 다시 붙여넣어 주세요." : undefined,
+            )
+          }
+        >
+          오류 보이기
+        </Button>
+      </div>
+      <p className="text-sm text-charcoal">
+        읽은 길이 <span data-testid="secret-specimen-length">{lastLength === null ? "없음" : lastLength}</span> · 채움{" "}
+        <span data-testid="secret-specimen-filled">{filled ? "예" : "아니오"}</span>
+      </p>
+    </div>
+  );
+}
+
 export function InteractionStatesSection() {
   return (
     <Section
@@ -902,6 +943,15 @@ export function InteractionStatesSection() {
           note="Enter 로 보내고 Shift+Enter 로 줄을 바꾼다. 응답을 기다리는 동안 같은 버튼이 중지가 되고 보내기는 막힌다. 중지하면 응답이 중단됨으로 적힌다. 첨부를 지우면 포커스가 다음 삭제 버튼으로, 마지막이면 입력 칸으로 간다."
         >
           <ChatComposerSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="secret-input.tsx"
+          state="붙여넣기 전용 · 읽고 비우기"
+          span
+          note="붙여넣기만 값을 넣고, 다시 붙여넣으면 통째로 바뀐다. 글자 키는 막히고 안내가 한 번 낭독된다. 읽으면 칸이 비고, 값은 화면 상태에 두지 않는다."
+        >
+          <SecretInputSpecimen />
         </Specimen>
       </Grid>
     </Section>

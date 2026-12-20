@@ -1775,6 +1775,22 @@
       ]
     },
     {
+      "name": "secret-input",
+      "type": "registry:ui",
+      "title": "secret-input",
+      "description": "SecretInput — 붙여넣기 전용 마스킹 비밀 입력. 기계가 낸 키 · 토큰을 한 번 받아 앱에 넘기고 칸을 비운다.",
+      "registryDependencies": [
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/field.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
+      ],
+      "files": [
+        {
+          "path": "src/components/ui/secret-input.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "section-panel",
       "type": "registry:ui",
       "title": "section-panel",
@@ -2405,6 +2421,7 @@
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/roving-focus.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/scroll-area.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/search-input.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/secret-input.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/section-panel.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/select.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/selection-toolbar.json",

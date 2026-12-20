@@ -928,3 +928,74 @@ test("ChatComposer — 표본: 첨부를 지우면 포커스가 다음 삭제 �
   await page.keyboard.press("Enter");
   await expect(sample.getByRole("textbox", { name: "메시지 입력" })).toBeFocused();
 });
+
+function secretSample(page: Page) {
+  return section(page).locator('[data-specimen="secret-input.tsx"]');
+}
+
+/** 합성 paste 이벤트 — 루트 설정(클립보드 권한)을 바꾸지 않으려고 쓴다. */
+async function syntheticPaste(locator: Locator, text: string) {
+  return locator.evaluate((node, value) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", value);
+    return node.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  }, text);
+}
+
+async function valueLength(locator: Locator) {
+  return locator.evaluate((node: HTMLInputElement) => node.value.length);
+}
+
+/** 상태 줄의 글자 그대로(공백을 접지 않는다). */
+async function secretState(sample: Locator) {
+  return sample.locator('[data-slot="secret-input-state"]').evaluate((node) => node.textContent ?? "");
+}
+
+test("SecretInput — 표본: 글자 키는 막히고, 붙여넣은 값은 읽으면 비워진다", async ({ page }) => {
+  const sample = secretSample(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const input = sample.getByLabel("접속 토큰", { exact: true });
+  const empty = await new AxeBuilder({ page }).include('[data-specimen="secret-input.tsx"]').analyze();
+  expect(empty.violations).toEqual([]);
+
+  await input.evaluate((node) => {
+    const store = window as unknown as { __secretInputs: number };
+    store.__secretInputs = 0;
+    node.addEventListener("input", () => {
+      store.__secretInputs += 1;
+    }, { capture: true });
+  });
+  await input.focus();
+  await page.keyboard.type("abc");
+  expect(await valueLength(input)).toBe(0);
+  // beforeinput 에서 막혔다 — 값이 들어갔다가 지워진 것이 아니다.
+  expect(await page.evaluate(() => (window as unknown as { __secretInputs: number }).__secretInputs)).toBe(0);
+  await expect.poll(() => secretState(sample)).toBe("직접 입력할 수 없습니다. 붙여넣어 주세요.");
+
+  expect(await syntheticPaste(input, "tok-example-0001")).toBe(false);
+  expect(await valueLength(input)).toBe(16);
+  await expect.poll(() => secretState(sample)).toBe("붙여넣음 · 16자");
+  await expect(sample.getByTestId("secret-specimen-filled")).toHaveText("예");
+
+  await sample.getByRole("button", { name: "읽고 비우기", exact: true }).click();
+  await expect(sample.getByTestId("secret-specimen-length")).toHaveText("16");
+  expect(await valueLength(input)).toBe(0);
+  await sample.getByRole("button", { name: "읽고 비우기", exact: true }).click();
+  await expect(sample.getByTestId("secret-specimen-length")).toHaveText("0");
+});
+
+test("SecretInput — 표본: 오류가 입력에 이어진다", async ({ page }) => {
+  const sample = secretSample(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const input = sample.getByLabel("접속 토큰", { exact: true });
+
+  await sample.getByRole("button", { name: "오류 보이기", exact: true }).click();
+  await expect(input).toHaveAttribute("aria-invalid", "true");
+  const first = await input.evaluate((node) => {
+    const id = (node.getAttribute("aria-describedby") ?? "").split(" ")[0];
+    return document.getElementById(id)?.textContent ?? null;
+  });
+  expect(first).toBe("토큰이 맞지 않습니다. 다시 붙여넣어 주세요.");
+  const invalid = await new AxeBuilder({ page }).include('[data-specimen="secret-input.tsx"]').analyze();
+  expect(invalid.violations).toEqual([]);
+});

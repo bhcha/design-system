@@ -12,4 +12,6 @@ export const STATIC_TARGETS = [
   "chat-message",
   // #20 — 대화 입력기
   "chat-composer",
+  // #22 — 붙여넣기 전용 비밀 입력
+  "secret-input",
 ];

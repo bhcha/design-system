@@ -55,6 +55,7 @@ import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/i
 import { Label } from "@/components/ui/label";
 import { RadioCard } from "@/components/ui/radio-card";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { SecretInput, type SecretInputHandle } from "@/components/ui/secret-input";
 import {
   Select,
   SelectContent,
@@ -79,7 +80,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 /**
- * 보증 목록 화면 — STATIC_TARGETS 중 #23 의 스물일곱과 #19 의 chat-message, #20 의 chat-composer 를 한 번씩 그린다.
+ * 보증 목록 화면 — STATIC_TARGETS 중 #23 의 스물일곱과 #19 의 chat-message, #20 의 chat-composer, #22 의 secret-input 을 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
  * 화면은 조립만 한다 — 배치 · 간격 · 글자 클래스 외의 모양은 컴포넌트가 정한다.
  */
@@ -370,6 +371,99 @@ function ChatComposerTarget() {
   );
 }
 
+/** 예제의 가짜 토큰(16자). 실제 키 꼴이 아니다. */
+const EXPECTED_TOKEN = "tok-example-0001";
+
+/** 가짜 연결. 받은 값을 어디에도 두지 않고 맞는지만 본다. */
+function connect(value: string) {
+  return value === EXPECTED_TOKEN;
+}
+
+type SecretResult = "none" | "connected" | "failed";
+
+function SecretInputTarget() {
+  const ref = useRef<SecretInputHandle>(null);
+  const [error, setError] = useState<string | undefined>(undefined);
+  const [filled, setFilled] = useState(false);
+  const [locked, setLocked] = useState(false);
+  // 받은 값은 상태에 넣지 않는다 — 읽은 횟수 · 길이 · 결과만 기록한다.
+  const [log, setLog] = useState<{ reads: number; length: number | null; result: SecretResult }>({
+    reads: 0,
+    length: null,
+    result: "none",
+  });
+
+  function record(length: number, result?: SecretResult) {
+    setLog((previous) => ({
+      reads: previous.reads + 1,
+      length,
+      result: result ?? previous.result,
+    }));
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const value = ref.current?.take() ?? "";
+          if (connect(value)) {
+            record(value.length, "connected");
+            return;
+          }
+          record(value.length, "failed");
+          setError("토큰이 맞지 않습니다. 다시 붙여넣어 주세요.");
+          ref.current?.focus();
+        }}
+      >
+        <SecretInput
+          ref={ref}
+          label="접속 토큰"
+          error={error}
+          disabled={locked}
+          onFilledChange={(next) => {
+            setFilled(next);
+            if (next) setError(undefined);
+          }}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={!filled}>
+            토큰 제출
+          </Button>
+          <Button type="button" variant="outline" onClick={() => ref.current?.clear()}>
+            입력 취소
+          </Button>
+          <Button type="button" variant="outline" onClick={() => record(ref.current?.take().length ?? 0)}>
+            다시 읽기
+          </Button>
+          <Button type="button" variant="outline" aria-pressed={locked} onClick={() => setLocked((on) => !on)}>
+            입력 잠금
+          </Button>
+        </div>
+      </form>
+      <p className="text-sm text-charcoal">
+        읽음 <span data-testid="secret-reads">{log.reads}</span>회 · 마지막 길이{" "}
+        <span data-testid="secret-length">{log.length === null ? "없음" : log.length}</span> · 결과{" "}
+        <span data-testid="secret-result">{log.result}</span> · 채움{" "}
+        <span data-testid="secret-filled">{filled ? "예" : "아니오"}</span>
+      </p>
+      <div>
+        <Dialog>
+          <DialogTrigger render={<Button variant="outline" />}>대화상자에서 넣기</DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>토큰 넣기</DialogTitle>
+              <DialogDescription>붙여넣은 뒤 닫아 보세요.</DialogDescription>
+            </DialogHeader>
+            <SecretInput label="대화상자 토큰" />
+          </DialogContent>
+        </Dialog>
+      </div>
+    </div>
+  );
+}
+
 export function GuaranteeScreen() {
   const [menuCommand, setMenuCommand] = useState("없음");
   const [presses, setPresses] = useState(0);
@@ -615,6 +709,10 @@ export function GuaranteeScreen() {
 
         <Target name="chat-composer">
           <ChatComposerTarget />
+        </Target>
+
+        <Target name="secret-input">
+          <SecretInputTarget />
         </Target>
       </main>
       <Toaster />

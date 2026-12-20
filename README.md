@@ -217,10 +217,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — 컴포넌트 마흔둘 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
+- **지원 범위** — 컴포넌트 마흔셋 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
   - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
   - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
   - 대화(둘) — `chat-message` · `chat-composer`
+  - 비밀 입력(하나) — `secret-input`
   - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `density` · `count-badge` · `slider` · `choice-card` · `field` · `empty` · `input-group`. 이들은 목록의 항목을 거쳐서만 검사된다.
   - `sonner` 항목은 npm 패키지 `sonner` 를 함께 설치한다. `<Toaster />` 를 앱에 한 번 두고, `toast()` 는 `sonner` 패키지에서 import 한다.
   - **Label** — `Checkbox` · `Switch` 를 `Label` 로 감싸면 라벨 글자가 컨트롤의 이름이 되고, 라벨을 눌러도 Space 를 눌러도 바뀐다.
@@ -228,7 +229,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer --overwrite
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input --overwrite
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -694,6 +695,121 @@ const [responding, setResponding] = useState(false);
   (예제 `e2e/chat-composer.spec.ts`, 카탈로그 `e2e/interaction-states.spec.ts`).
   조합 중 Enter 는 합성 이벤트(`isComposing` · `keyCode` 229)와 CDP 로 만든 조합으로 규칙의 연결을 확인했을 뿐이다.
   macOS Tauri WKWebView 에서는 손으로 확인하지 않았다(한글 입력기 · `field-sizing` 포함). 스크린 리더가 낭독 영역과 버튼 이름 변화를 실제로 읽는지도 확인하지 않았다.
+
+### 붙여넣기 전용 비밀 입력 — SecretInput
+
+`secret-input` 은 붙여넣기로만 값을 받는 가려진 한 줄 입력 `SecretInput` 을 낸다. 라벨 · 입력 · 안내 · 상태 줄 · 오류 · 낭독 영역이 한 묶음이다.
+값은 비제어다. 값은 DOM 입력 요소의 `value` 에만 있고, 읽는 길은 핸들의 `take()` 하나다. 의존은 `field` 뿐이다(Base UI `Input` 을 거치지 않는다).
+
+- **어디에 쓰나** — 기계가 낸 긴 키 · 토큰(API 키, 접속 토큰)을 한 번 받아 넘길 때.
+  **쓰지 않는 곳** — 사람이 외워 치는 비밀번호(타자를 막는다), 여러 줄 비밀(PEM 키 등 — 한 줄 입력이라 줄바꿈이 사라진다).
+
+| prop | 뜻 |
+|---|---|
+| `label` | 보이는 라벨(필수). 입력의 이름이다 |
+| `notice` | 늘 보이는 안내. 없으면 "붙여넣기로만 넣을 수 있습니다. 값은 보관하지 않고, 제출하면 이 칸에서 지웁니다." 글자는 바꿀 수 있고 없앨 수는 없다 |
+| `error` | 있으면 칸 아래 오류 문장(`role="alert"`)을 그리고 입력을 `aria-invalid` 로 한다. 문장과 지우는 때는 앱이 정한다 |
+| `disabled` | 입력을 네이티브 `disabled` 로 한다. 값은 건드리지 않는다 |
+| `placeholder` | 입력의 자리 글자 |
+| `onFilledChange(filled)` | 빈 ↔ 채움이 바뀔 때. 값이 아니라 참 · 거짓만 넘긴다 |
+| `labels` | 글자 바꾸기(`filled` · `lengthUnit` · `blocked` · `pasteEmpty` · `cleared`) |
+| `id` · `className` | 입력 요소의 id(없으면 자동) · 뿌리 요소의 클래스 |
+| `ref` | 명령형 핸들(아래). 입력 요소가 아니다 |
+
+`value` · `defaultValue` · `onChange` · `name` 은 없다. 입력 요소에 다른 prop 을 펼치지 않는다. `name` 이 없으므로 폼 제출 · `new FormData(form)` 에 값이 실리지 않는다.
+
+| 핸들 | 하는 일 |
+|---|---|
+| `take()` | 지금 값을 돌려주고 같은 호출 안에서 칸을 비운다. 두 번째 `take()` 는 `""` 다 |
+| `clear()` | 값을 버리고 칸을 비운다 |
+| `focus()` | 입력에 포커스를 준다(실패 뒤 다시 붙여넣게 할 때) |
+
+```tsx
+const secretRef = useRef<SecretInputHandle>(null);
+const [filled, setFilled] = useState(false);
+const [error, setError] = useState<string>();
+
+<Dialog open={open} onOpenChange={setOpen}>
+  <DialogContent>
+    <DialogTitle>API 키 연결</DialogTitle>
+    <form onSubmit={async (event) => {
+      event.preventDefault();
+      // 받은 값을 useState 에 넣지 않는다 — 곧바로 보내고 버린다.
+      const ok = await connect(secretRef.current?.take().trim() ?? "");
+      if (ok) return setOpen(false);
+      setError("키가 맞지 않습니다. 다시 붙여넣어 주세요.");
+      secretRef.current?.focus();
+    }}>
+      <SecretInput ref={secretRef} label="API 키" error={error}
+        onFilledChange={(next) => { setFilled(next); if (next) setError(undefined); }} />
+      <Button type="submit" disabled={!filled}>연결</Button>
+      <Button type="button" variant="outline" onClick={() => { secretRef.current?.clear(); setOpen(false); }}>취소</Button>
+    </form>
+  </DialogContent>
+</Dialog>
+```
+
+- **입력 규칙** — 값이 바뀌는 길은 컴포넌트 코드 둘뿐이다: 붙여넣기가 통째로 넣고, 지우기가 통째로 비운다.
+
+  | 들어온 것 | 하는 일 |
+  |---|---|
+  | 붙여넣기(`paste` 이벤트 — Cmd/Ctrl+V · 문맥 메뉴 · 편집 메뉴) | 클립보드의 글자(`text/plain`)로 값을 **통째로 바꾼다**(캐럿 자리에 끼우지 않는다). 다듬지 않는다. 줄바꿈은 브라우저가 지운다 |
+  | 글자가 없는 붙여넣기(그림 등, 줄바꿈뿐인 글자) | 값을 건드리지 않고 "붙여넣을 글자가 없습니다." |
+  | 지우기 키(`beforeinput` 의 `delete…` — Backspace · Delete · 잘라내기 …) | **Backspace 한 번에 값 전체를 비운다**(가려진 값의 일부만 지운 깨진 키를 남기지 않는다). "지웠습니다" 를 낭독한다 |
+  | Enter(`insertLineBreak` · `insertParagraph`) | 막지 않는다 — 폼의 Enter 제출이 된다 |
+  | 그 밖 전부(타자 · 끌어다 놓기 · 자동 고침 · 되돌리기 · 모르는 `inputType`) | 막고 "직접 입력할 수 없습니다. 붙여넣어 주세요." 를 상태 줄에 보이고 한 번 낭독한다. 안내가 떠 있는 동안 다시 막혀도 낭독하지 않는다 |
+  | 막지 못한 입력(조합 글자 · 스크립트가 넣고 `input` 을 낸 값) | `input` · `compositionend` 에서 값을 비우고 같은 안내를 낸다 |
+
+  `keydown` 은 건드리지 않는다(Tab · 방향키 · Cmd/Ctrl+A · Escape 는 브라우저 기본 그대로). 리스너는 전부 네이티브(`addEventListener`)다.
+  자동 완성 속성은 `autocomplete="off"` · `autocorrect="off"` · `autocapitalize="none"` · `spellcheck="false"` 다.
+- **상태 줄 · 낭독** — 상태 줄(보인다)은 빈 칸이면 빈 줄, 채워지면 `붙여넣음 · 16자`, 안내가 있으면 안내다. 안내는 붙여넣기 · 비우기 · `take()` · `clear()` · 칸을 떠날 때(blur) 내려간다.
+  낭독은 칸 옆 보이지 않는 `role="status"` 한 곳이다. 앱이 부른 `take()` · `clear()` 는 낭독하지 않는다. 입력의 `aria-describedby` 는 오류(있을 때) → 안내 → 상태 줄 순서다.
+- **네 경우의 비우기**
+
+  | 경우 | 누가 | 어떻게 |
+  |---|---|---|
+  | 제출 | 앱이 `take()` 를 부른다 | 값을 받고 칸이 빈다 |
+  | 실패 | (제출 때 이미 비었다) 앱이 `error` 를 준다 | 빈 칸 + 오류 문장. 사용자가 다시 붙여넣는다 |
+  | 취소 | 앱이 `clear()` 를 부른다. 또는 컴포넌트를 뗀다 | 칸이 빈다 |
+  | 닫힘 | 컴포넌트가 떼어질 때 스스로 `value` 를 비운다 | `Dialog` 는 닫히면 내용을 떼므로 따로 할 일이 없다. `keepMounted` 대화상자는 앱이 `onOpenChange(false)` 에서 `clear()` 를 부른다 |
+
+  `key` 를 바꿔 다시 붙여도 떼어짐이라 비워진다.
+- **하는 것**
+  - 값을 React 상태 · prop · ref 변수 · DOM 속성 · 문서의 글자에 두지 않는다. React 상태에 두는 것은 길이(숫자) · 안내 종류 · 낭독 문장뿐이다.
+  - `paste` 처리기 안에서 클립보드 글자는 지역 변수 하나를 거쳐 `input.value` 로 간다. 처리기가 끝나면 컴포넌트가 잡고 있는 참조가 없다.
+  - `console` · 이벤트 콜백 · `data-*` 로 값을 내보내지 않는다. 값이 나가는 곳은 `take()` 의 반환값 하나다.
+  - `take()` · `clear()` · 떼어짐 · 지우기 키 · 막지 못한 입력에서 `input.value` 를 `""` 로 한다.
+  - 가림을 푸는 버튼(보기 전환)을 두지 않는다. 붙여넣은 것이 맞는지는 글자 수로 가늠한다.
+- **못 하는 것**
+  - `take()` 가 돌려준 문자열은 앱의 것이다. JS 문자열은 지울 수 없고 언제 수거되는지 알 수 없다. 앱이 그것을 상태에 넣으면 이 컴포넌트가 막지 못한다.
+  - 칸에 값이 있는 동안에는 페이지의 어떤 스크립트든 `input.value` 를 읽을 수 있다(확장 프로그램 포함).
+  - 클립보드에는 값이 그대로 남는다. 컴포넌트는 클립보드를 비우지 않는다.
+  - 브라우저 · 운영체제 안쪽(메모리, 클립보드 기록 앱, 비밀번호 관리자의 저장 제안, 화면 녹화)은 손댈 수 없다.
+  - `Dialog` 가 닫히는 애니메이션 동안에는 아직 떼어지지 않았다 — 그동안 값이 DOM 에 있다.
+  - 떼어진 노드의 `value` 를 `""` 로 하는 것은 DOM 에서 값을 떼는 일이지 메모리를 지우는 일이 아니다.
+- **앱이 지킬 것**
+  - 받은 값을 상태 · 로그 · 저장소에 두지 않는다. 안내 문장의 "보관하지 않고" 는 이 칸이 보관하지 않는다는 뜻이다 — 앱이 받은 값을 보관하면 그 문장은 거짓이 된다.
+  - 필요하면 받은 뒤 앞뒤 공백을 다듬는다(컴포넌트는 다듬지 않는다. 끝에 공백이 붙은 채 복사한 키는 그대로 들어가고, 글자 수만 단서다).
+  - `keepMounted` 대화상자는 닫힐 때 `clear()` 를 부른다. 폼을 비울 때는 `form.reset()` 대신 `clear()` 를 부른다.
+  - Base UI `Field.Root` · `Form` 으로 감쌀 필요가 없다.
+- **하지 않는 것** — 값의 다른 길(`value` · `defaultValue` · `onChange` · `name` · FormData · 입력 요소 ref), 가림 풀기 · 끝 네 자리 보이기 · 복사 버튼,
+  직접 입력 허용 모드 · 한 글자씩 지우기 · 캐럿 자리에 끼우기, 컴포넌트 안의 지우기 · 붙여넣기 버튼, 값 다듬기 · 형식 검사 · 길이 제한, 여러 줄 비밀,
+  실제 제출 · 연결 확인 · 저장, 시간이 지나면 비우기 · 클립보드 비우기, 비밀번호 관리자 전용 속성, `form.reset()` 따라가기, 낭독을 끄는 prop.
+- **알려진 한계**
+  - 붙여넣기만 받으므로 값을 보고 치는 사람, 음성으로 받아쓰는 사람은 쓸 수 없다. 기계가 낸 키 · 토큰용이다.
+  - 지우기 키는 한 번에 값 전체를 비운다. 처음 쓰는 사람에게는 뜻밖일 수 있어 상태 줄과 낭독("지웠습니다")이 알린다.
+  - 비밀번호 관리자가 채운 값도 `input` 이벤트가 오면 지워진다. `autocomplete="off"` 를 브라우저가 따르지 않을 수 있고, `input` 이벤트 없이 채우는 경우는 막지 못한다
+    (그때 상태 줄은 빈 칸으로 남고 `take()` 는 그 값을 돌려준다). 저장 제안이 뜨는 것도 막지 못한다.
+  - `form.reset()` 으로 값이 지워지면 이벤트가 없어 상태 줄과 `onFilledChange` 가 따라가지 않는다(`take()` 는 `""` 를 돌려준다).
+  - 입력의 클래스는 `Input` 의 것을 옮겨 적었다. `Input` 이 바뀌면 이 칸만 옛 모양으로 남을 수 있다(예제의 "모양" 검사가 여섯 속성을 견준다).
+  - 동작 표본은 `/design#interaction-states` 에 있다.
+- **확인 범위** — Playwright Chromium 에서 타자 막기와 한 번 낭독 · 실제 붙여넣기(클립보드 권한 + Cmd/Ctrl+V)와 통째로 바꾸기 · 줄바꿈 제거 · 글자 없는 붙여넣기 ·
+  Backspace · Delete 의 전체 비우기 · Enter 제출 · `take()` 한 번 · 실패 뒤 오류 연결과 포커스 · `clear()` · 대화상자가 닫힐 때 떼어진 노드의 값 · 잠금 · Tab 으로 닿기 · 모양 토큰 · axe 를 검사했다
+  (예제 `e2e/secret-input.spec.ts`, 카탈로그 `e2e/interaction-states.spec.ts`).
+  끌어다 놓기 · 자동 고침 · 되돌리기는 합성 `beforeinput` · `drop` 이벤트로, 조합 글자는 CDP 로 만든 조합으로만 확인했다.
+  "보관하지 않음" 은 문서의 HTML · 콘솔 메시지와, 컴포넌트와 그 조상의 React 상태 · prop 에 값이 없음을 검사한다(형제 가지는 보지 않는다. React 내부 구조 `__reactFiber$` 에 기댄다).
+  macOS Tauri WKWebView 는 아직 확인하지 않았다(`beforeinput` · `paste` · 한글 입력기 · Return 제출 포함). 스크린 리더가 낭독 영역과 설명을 실제로 읽는지,
+  비밀번호 관리자 · 확장 프로그램과의 동작, 실제 끌어다 놓기 · 받아쓰기는 확인하지 않았다.
 
 ### 4. lint 켜기 (선택)
 

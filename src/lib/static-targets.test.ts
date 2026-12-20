@@ -157,6 +157,17 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     expect(files).toContain("src/components/ui/input-group.tsx");
   });
 
+  it("secret-input 이 field 를 레지스트리 의존으로 적고 input · form-field 는 적지 않으며, field 와 함께 설치된다", () => {
+    const deps = (byName.get("secret-input")?.registryDependencies ?? []).map((d) =>
+      d.split("/").pop(),
+    );
+    expect(deps).toContain("field.json");
+    expect(deps).not.toContain("input.json");
+    expect(deps).not.toContain("form-field.json");
+    expect(files).toContain("src/components/ui/secret-input.tsx");
+    expect(files).toContain("src/components/ui/field.tsx");
+  });
+
   it("시험 영상이 카탈로그 · 예제 두 자리에 같은 바이트로 있고 100KB 미만이다", () => {
     const catalog = readFileSync(join(root, "public/design-samples/sample-clip.webm"));
     const example = readFileSync(join(root, "examples/tauri-vite/public/sample-clip.webm"));
