@@ -160,6 +160,10 @@ export default function DesignSystemPage() {
             <Swatch name="terminal-red" contrast="terminal 전용" />
             <Swatch name="terminal-yellow" contrast="terminal 전용" />
             <Swatch name="terminal-green" contrast="terminal 전용" />
+            <Swatch name="brand-google-fill" contrast="Google 버튼 전용" />
+            <Swatch name="brand-google-stroke" contrast="흰 면 4.6:1" />
+            <Swatch name="brand-google-ink" contrast="Google 버튼 전용" />
+            <Swatch name="brand-google-neutral" contrast="Google 버튼 전용" />
             <Swatch name="status-ok" contrast="6.44:1" />
             <Swatch name="status-ok-soft" />
             <Swatch name="status-info" contrast="7.05:1" />

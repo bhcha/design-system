@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils"
  *   아이콘 size-control-icon(16px) · xs 계열 size-control-icon-sm(12px) · icon-lg size-control-touch(44px)
  *   포커스 ui-focus — 불투명 파랑 2px outline + 2px offset, forced-colors 에서는 시스템 색
  *   전환 duration-fast · ease-standard. 클래스 정의는 button-variants.ts(서버 호출 가능).
+ *   variant="google" · size="google" — Google 로그인 버튼 전용(design.md 적용 차이 19, brand-google-* · ui-google-mark).
  *
  * 상태
  *   기본 / hover / active / focus-visible(ui-focus) / disabled / loading(처리 중)
@@ -48,6 +49,7 @@ import { cn } from "@/lib/utils"
  *   - 기본 높이 36px · 곡률 8px · 14px/500. 일반 Button 은 pill 이 아니다.
  *   - 비활성은 opacity 가 아니라 토큰(bg-muted · text-mute)이다.
  *   - loading 전후 폭·높이가 같고, 처리 중에도 포커스가 유지되며 중복 실행되지 않는다.
+ *   - google 은 GoogleSignInButton 을 거쳐서만 쓴다(variant 와 size 를 함께 고정해야 여백이 맞는다).
  */
 type ButtonProps = ButtonPrimitive.Props &
   ButtonVariantProps & {

@@ -8,6 +8,7 @@ import { cva, type VariantProps } from "class-variance-authority"
  * 포커스는 ui-focus(불투명 파랑 2px outline + 2px offset, forced-colors 대체) 하나로 그린다.
  * ui-control 은 coarse pointer 에서 최소 44px 터치 영역을 레이아웃으로 확보한다.
  * relative 는 loading 덮개(absolute)의 기준이다.
+ * google 은 design.md 적용 차이 19 — 여백과 로고는 ui-google-mark 가 갖는다. GoogleSignInButton 전용.
  */
 const buttonVariants = cva(
   "group/button ui-control ui-focus relative inline-flex shrink-0 items-center justify-center rounded-control border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-colors duration-fast ease-standard select-none disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-mute data-loading:cursor-progress aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-control-icon",
@@ -24,6 +25,8 @@ const buttonVariants = cva(
           "bg-status-danger-soft text-destructive hover:bg-status-danger-soft/80",
         link: "text-foreground underline underline-offset-4",
         "on-dark": "bg-background text-foreground hover:bg-muted active:bg-accent",
+        google:
+          "ui-google-mark border-brand-google-stroke bg-brand-google-fill text-brand-google-ink hover:bg-brand-google-neutral active:bg-brand-google-neutral disabled:bg-brand-google-neutral",
       },
       size: {
         default:
@@ -35,6 +38,7 @@ const buttonVariants = cva(
         "icon-xs": "size-control-xs [&_svg:not([class*='size-'])]:size-control-icon-sm",
         "icon-sm": "size-control-sm",
         "icon-lg": "size-control-touch",
+        google: "h-control-lg",
       },
     },
     defaultVariants: {

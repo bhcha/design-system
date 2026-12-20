@@ -999,3 +999,67 @@ test("SecretInput — 표본: 오류가 입력에 이어진다", async ({ page }
   const invalid = await new AxeBuilder({ page }).include('[data-specimen="secret-input.tsx"]').analyze();
   expect(invalid.violations).toEqual([]);
 });
+
+function googleSample(page: Page) {
+  return specimen(page, "google-sign-in-button.tsx", "기본 · 비활성 · 처리 중 · 계속하기");
+}
+
+/** 계산된 background-image 의 data URI 바이트 SHA-256. 기대값은 손으로 적은 Google 자산의 해시다. */
+async function googleLogoHash(locator: Locator) {
+  return locator.evaluate(async (node) => {
+    const image = getComputedStyle(node).backgroundImage;
+    if (!image.startsWith('url("data:image/svg+xml;base64,')) throw new Error(`로고 주소가 아니다: ${image.slice(0, 60)}`);
+    const bytes = await (await fetch(image.slice(5, -2))).arrayBuffer();
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    return [...digest].map((x) => x.toString(16).padStart(2, "0")).join("");
+  });
+}
+
+test("GoogleSignInButton — 표본: 네 버튼의 이름 · 색 · 로고", async ({ page }) => {
+  const sample = googleSample(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const axe = await new AxeBuilder({ page }).include('[data-specimen="google-sign-in-button.tsx"]').analyze();
+  expect(axe.violations).toEqual([]);
+
+  const signin = sample.getByRole("button", { name: "Google 계정으로 로그인", exact: true });
+  const proceed = sample.getByRole("button", { name: "Google 계정으로 계속하기", exact: true });
+  await expect(signin).toHaveCount(3);
+  await expect(proceed).toHaveCount(1);
+
+  const first = signin.first();
+  await expect(first).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(first).toHaveCSS("border-top-color", "rgb(116, 119, 117)");
+  await expect(first).toHaveCSS("color", "rgb(31, 31, 31)");
+  expect((await size(first)).height).toBe(40);
+  // loading 을 주지 않은 버튼도 라벨 조각을 갖는다(켜고 끌 때 구조가 바뀌지 않는다).
+  await expect(proceed.locator('[data-slot="button-label"]')).toHaveCount(1);
+
+  // Next 의 프로덕션 CSS 를 거쳐도 자산 바이트가 같다.
+  for (const button of [...(await signin.all()), proceed]) {
+    expect(await googleLogoHash(button)).toBe("a6b7524174e5143f771c3ad2923e24a19aa86e7a5823dd1be0e1494fea05b6a4");
+  }
+});
+
+test("GoogleSignInButton — 표본: 비활성과 처리 중이 서로 다르다", async ({ page }) => {
+  const sample = googleSample(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const buttons = sample.getByRole("button");
+  const disabled = buttons.nth(1);
+  const loading = buttons.nth(2);
+
+  await expect(disabled).toBeDisabled();
+  await expect(disabled).toHaveCSS("background-color", "rgb(242, 242, 242)");
+  await expect(disabled).not.toHaveAttribute("aria-busy", /.*/);
+
+  await expect(loading).toHaveAttribute("aria-busy", "true");
+  await expect(loading).toHaveAttribute("aria-disabled", "true");
+  await expect(loading).not.toHaveAttribute("disabled", /.*/);
+  await expect(loading).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await loading.focus();
+  await expect(loading).toBeFocused();
+  await expect(loading).toHaveAccessibleDescription("처리 중");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(loading.locator('[data-slot="button-loading"]').getByText("처리 중", { exact: true })).toBeVisible();
+  await expect(loading.locator('[data-slot="button-spinner"]')).toBeHidden();
+});

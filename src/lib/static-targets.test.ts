@@ -168,6 +168,35 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     expect(files).toContain("src/components/ui/field.tsx");
   });
 
+  it("google-sign-in-button 이 button 만 레지스트리 의존으로 적고, theme-static 의 globals.css 가 그 로고 유틸리티와 색 토큰을 싣는다", () => {
+    expect(STATIC_TARGETS).toContain("google-sign-in-button");
+    const deps = (byName.get("google-sign-in-button")?.registryDependencies ?? []).map((d) =>
+      d.split("/").pop(),
+    );
+    expect(deps).toEqual(["button.json"]);
+    // button 은 다른 대상도 끌어오므로 전체 closure 가 아니라 이 항목에서 시작해 따라간 파일만 본다.
+    const own = new Set<string>();
+    const queue = ["google-sign-in-button"];
+    while (queue.length) {
+      const item = byName.get(queue.shift()!);
+      if (!item) throw new Error("레지스트리에 없는 항목");
+      for (const f of item.files) own.add(f.path);
+      for (const dep of item.registryDependencies ?? []) queue.push(dep.split("/").pop()!.replace(/\.json$/, ""));
+    }
+    expect([...own].sort()).toEqual([
+      "src/components/ui/button-variants.ts",
+      "src/components/ui/button.tsx",
+      "src/components/ui/google-sign-in-button.tsx",
+      "src/lib/utils.ts",
+    ]);
+    const themeStatic = JSON.parse(read("public/r/theme-static.json")) as {
+      files: { path: string; content: string }[];
+    };
+    const css = themeStatic.files.find((f) => f.path === "src/app/globals.css")?.content ?? "";
+    expect(css).toContain("@utility ui-google-mark");
+    expect(css).toContain("--color-brand-google-stroke");
+  });
+
   it("시험 영상이 카탈로그 · 예제 두 자리에 같은 바이트로 있고 100KB 미만이다", () => {
     const catalog = readFileSync(join(root, "public/design-samples/sample-clip.webm"));
     const example = readFileSync(join(root, "examples/tauri-vite/public/sample-clip.webm"));

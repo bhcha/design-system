@@ -1064,6 +1064,21 @@
       ]
     },
     {
+      "name": "google-sign-in-button",
+      "type": "registry:ui",
+      "title": "google-sign-in-button",
+      "description": "GoogleSignInButton — 사용자가 Google 로그인을 고르는 자리의 버튼. design.md 적용 차이 19.",
+      "registryDependencies": [
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json"
+      ],
+      "files": [
+        {
+          "path": "src/components/ui/google-sign-in-button.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "graph-view",
       "type": "registry:ui",
       "title": "graph-view",
@@ -2381,6 +2396,7 @@
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/form-field.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/gap-checklist.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/global-nav.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/google-sign-in-button.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/graph-view.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/guided-tour.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/help-overlay.json",

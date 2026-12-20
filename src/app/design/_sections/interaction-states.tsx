@@ -36,6 +36,7 @@ import {
   type ContextMenuPoint,
 } from "@/components/ui/context-menu";
 import { FormField } from "@/components/ui/form-field";
+import { GoogleSignInButton } from "@/components/ui/google-sign-in-button";
 import { GuidedTour, type GuidedTourStep } from "@/components/ui/guided-tour";
 import { HelpOverlay, type HelpOverlayItem } from "@/components/ui/help-overlay";
 import {
@@ -60,7 +61,8 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     SelectionToolbar(선택을 따라가는 도구 모음) / VideoPlayer(재생 · 탐색) / GuidedTour(단계별 투어) /
  *     HelpOverlay(번호 도움말) / ChatMessage(대화 메시지 · 도구 승인) /
  *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부) /
- *     SecretInput(붙여넣기 전용 비밀 입력 · 읽고 비우기)
+ *     SecretInput(붙여넣기 전용 비밀 입력 · 읽고 비우기) /
+ *     GoogleSignInButton(Google 로그인 — 브랜드 색 · 로고 · 처리 중)
  *
  * 토큰
  *   새 시각 값이 없다. Button · FormField · TextInput · Select 와 카탈로그 액자만 조립한다.
@@ -952,6 +954,20 @@ export function InteractionStatesSection() {
           note="붙여넣기만 값을 넣고, 다시 붙여넣으면 통째로 바뀐다. 글자 키는 막히고 안내가 한 번 낭독된다. 읽으면 칸이 비고, 값은 화면 상태에 두지 않는다."
         >
           <SecretInputSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="google-sign-in-button.tsx"
+          state="기본 · 비활성 · 처리 중 · 계속하기"
+          span
+          note="색 · 로고 · 여백은 Google 브랜드 지침의 값이다(design.md 적용 차이 19). 서체와 곡률은 앱의 것이다. 로고는 처리 중 · 비활성에서도 바뀌지 않는다."
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <GoogleSignInButton />
+            <GoogleSignInButton disabled />
+            <GoogleSignInButton loading />
+            <GoogleSignInButton action="continue" />
+          </div>
         </Specimen>
       </Grid>
     </Section>

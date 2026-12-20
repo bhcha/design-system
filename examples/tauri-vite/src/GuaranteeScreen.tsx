@@ -49,6 +49,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormField } from "@/components/ui/form-field";
+import { GoogleSignInButton } from "@/components/ui/google-sign-in-button";
 import { Input } from "@/components/ui/input";
 import { InstallSnippet } from "@/components/ui/install-snippet";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
@@ -80,7 +81,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 /**
- * 보증 목록 화면 — STATIC_TARGETS 중 #23 의 스물일곱과 #19 의 chat-message, #20 의 chat-composer, #22 의 secret-input 을 한 번씩 그린다.
+ * 보증 목록 화면 — STATIC_TARGETS 중 #23 의 스물일곱과 #19 의 chat-message, #20 의 chat-composer, #22 의 secret-input, #21 의 google-sign-in-button 을 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
  * 화면은 조립만 한다 — 배치 · 간격 · 글자 클래스 외의 모양은 컴포넌트가 정한다.
  */
@@ -380,6 +381,51 @@ function connect(value: string) {
 }
 
 type SecretResult = "none" | "connected" | "failed";
+
+type GooglePhase = "idle" | "pending" | "signed-in" | "failed";
+
+/** Google 로그인 버튼 — 타이머 없이 조작 줄의 버튼이 처리 중을 끝낸다. 실제 로그인은 하지 않는다. */
+function GoogleSignInTarget() {
+  const [attempts, setAttempts] = useState(0);
+  const [phase, setPhase] = useState<GooglePhase>("idle");
+  const [locked, setLocked] = useState(false);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <GoogleSignInButton
+          loading={phase === "pending"}
+          disabled={locked}
+          onClick={() => {
+            setAttempts((n) => n + 1);
+            setPhase("pending");
+          }}
+        />
+        <Button variant="outline" size="lg">
+          이메일로 로그인
+        </Button>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => setPhase("signed-in")}>
+          로그인 완료 처리
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setPhase("failed")}>
+          로그인 실패 처리
+        </Button>
+        <Button variant="outline" size="sm" aria-pressed={locked} onClick={() => setLocked((on) => !on)}>
+          Google 버튼 잠금
+        </Button>
+      </div>
+      <p className="text-sm text-charcoal">
+        시도 <span data-testid="google-attempts">{attempts}</span>회 · 상태{" "}
+        <span data-testid="google-phase">{phase}</span>
+      </p>
+      <div className="w-80">
+        <GoogleSignInButton action="continue" className="w-full" />
+      </div>
+    </div>
+  );
+}
 
 function SecretInputTarget() {
   const ref = useRef<SecretInputHandle>(null);
@@ -713,6 +759,10 @@ export function GuaranteeScreen() {
 
         <Target name="secret-input">
           <SecretInputTarget />
+        </Target>
+
+        <Target name="google-sign-in-button">
+          <GoogleSignInTarget />
         </Target>
       </main>
       <Toaster />

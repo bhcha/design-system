@@ -14,4 +14,6 @@ export const STATIC_TARGETS = [
   "chat-composer",
   // #22 — 붙여넣기 전용 비밀 입력
   "secret-input",
+  // #21 — Google 로그인 버튼
+  "google-sign-in-button",
 ];

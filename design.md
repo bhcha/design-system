@@ -259,6 +259,7 @@ components:
 10번은 2026-10-27 사용자가 승인한 문서 목업과 공통 컴포넌트 반영 요청에 따른 확장이다.
 11–18번은 2026-11-11 사용자가 승인한 Astryx 비교 제안의 적용이다. 충돌하는 원문과
 이전 적용 차이보다 11–18번을 우선한다. 컬러·서체는 유지하고 형태·상호작용만 확장한다.
+19번은 2026-12-20 이슈 #21 처리 요청에 따른 추가이며, 그 버튼 하나에만 적용한다.
 
 1. **서체** — 원문은 SF Pro Rounded(제목) + ui-sans-serif(본문)이다. 원문 "Note on Font
    Substitutes"와 getdesign 미리보기 그대로 **Nunito(제목) + Inter(본문)** 를 self-host 한다.
@@ -351,6 +352,22 @@ components:
     검증 근거는 토큰/카탈로그 단위 검사, `e2e/astryx-refinements.spec.ts`,
     `e2e/interaction-states.spec.ts`, 기존 폼·모달·밀도·접근성·시각 회귀 검사다.
     레지스트리와 HTML 목업은 원본에서 다시 생성한다.
+19. **Google 로그인 버튼(외부 브랜드)** — 원문에는 다른 회사의 브랜드 버튼이 없다. 사용자가 Google 로그인을
+    고르는 자리에만 `GoogleSignInButton` 을 두고, 이 버튼에 한해 Google 의 "Sign in with Google"
+    브랜드 지침(2026-12-20 확인) 값을 쓴다(이슈 #21). 다른 컴포넌트에는 이 값을 쓰지 않는다.
+    - 색: Light 테마만 쓴다. 면 `#FFFFFF`, 안쪽 1px 테두리 `#747775`, 글자 `#1F1F1F`. hover·눌림·비활성의
+      면은 지침의 Neutral 테마 면 `#F2F2F2` 다. 토큰은 `brand-google-fill`·`brand-google-stroke`·
+      `brand-google-ink`·`brand-google-neutral` 넷이며 이 버튼 전용이다.
+    - 로고: 지침의 내려받기 묶음에 든 표준 색 "G" 를 색·모양을 바꾸지 않고 싣는다(`globals.css` 의
+      `ui-google-mark`). 로고의 색은 토큰으로 옮기지 않는다. 지침이 로고의 색 변경과 직접 그린 아이콘을
+      금지하기 때문이며, 색 리터럴 금지 규칙에서 이 이미지 자산 하나만 예외다. 로고 20px, 로고 왼쪽 12px ·
+      로고와 글자 사이 10px · 글자 오른쪽 12px, 높이 40px(`control-lg`)이며 밀도 배율로 줄이지 않는다.
+    - 지침과 다르게 두는 것: 서체는 Google Sans Medium 이 아니라 이 앱의 서체(14px/20px/500)다.
+      곡률은 `control` 8px 이다(지침은 곡률 값을 정하지 않는다). compact 밀도에서는 글자만 12px 로 내려간다.
+    - 지침에 없는 상태: 포커스는 13번의 2px 표시, 처리 중은 14번을 따르고 로고는 남긴다. 비활성은
+      `button-disabled` 의 muted 면 대신 Neutral 면 · 테두리 없음 · mute 글자이며, 로고는 흐리게 하거나
+      단색으로 바꾸지 않는다. 강제 색상 모드에서는 브랜드 색을 유지하고 포커스만 시스템 Highlight 로 그린다.
+    - Dark·Neutral 테마, pill, 아이콘 전용 버튼은 두지 않는다.
 
 ## Overview
 

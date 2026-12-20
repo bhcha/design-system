@@ -217,11 +217,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — 컴포넌트 마흔셋 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
+- **지원 범위** — 컴포넌트 마흔넷 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
   - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
   - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
   - 대화(둘) — `chat-message` · `chat-composer`
   - 비밀 입력(하나) — `secret-input`
+  - Google 로그인(하나) — `google-sign-in-button`
   - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `density` · `count-badge` · `slider` · `choice-card` · `field` · `empty` · `input-group`. 이들은 목록의 항목을 거쳐서만 검사된다.
   - `sonner` 항목은 npm 패키지 `sonner` 를 함께 설치한다. `<Toaster />` 를 앱에 한 번 두고, `toast()` 는 `sonner` 패키지에서 import 한다.
   - **Label** — `Checkbox` · `Switch` 를 `Label` 로 감싸면 라벨 글자가 컨트롤의 이름이 되고, 라벨을 눌러도 Space 를 눌러도 바뀐다.
@@ -229,7 +230,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input --overwrite
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button --overwrite
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -810,6 +811,73 @@ const [error, setError] = useState<string>();
   "보관하지 않음" 은 문서의 HTML · 콘솔 메시지와, 컴포넌트와 그 조상의 React 상태 · prop 에 값이 없음을 검사한다(형제 가지는 보지 않는다. React 내부 구조 `__reactFiber$` 에 기댄다).
   macOS Tauri WKWebView 는 아직 확인하지 않았다(`beforeinput` · `paste` · 한글 입력기 · Return 제출 포함). 스크린 리더가 낭독 영역과 설명을 실제로 읽는지,
   비밀번호 관리자 · 확장 프로그램과의 동작, 실제 끌어다 놓기 · 받아쓰기는 확인하지 않았다.
+
+### Google 로그인 버튼 — GoogleSignInButton
+
+`google-sign-in-button` 은 사용자가 Google 로그인을 고르는 자리의 버튼 `GoogleSignInButton` 을 낸다(design.md 적용 차이 19).
+`Button` 의 `variant="google"` · `size="google"` 을 고정하고 문구를 고르는 얇은 컴포넌트다. 의존은 `button` 뿐이다.
+버튼만 그린다 — 실제 로그인(OAuth · Google Identity Services · One Tap · 팝업 · 리디렉션)은 앱이 `onClick` 에서 한다.
+
+```tsx
+const [pending, setPending] = useState(false);
+
+<div className="flex flex-col gap-3">
+  <GoogleSignInButton loading={pending} onClick={async () => {
+    setPending(true);
+    try { await signInWithGoogle(); } finally { setPending(false); }
+  }} />
+  {/* 다른 수단은 같은 높이(40px)로 둔다 */}
+  <Button variant="outline" size="lg">이메일로 로그인</Button>
+</div>
+```
+
+| prop | 뜻 |
+|---|---|
+| `action` | `"signin"`(기본) · `"signup"` · `"continue"`. 문구 `Google 계정으로 로그인` · `Google 계정으로 가입` · `Google 계정으로 계속하기` 를 고른다 |
+| `labels` | 문구 바꾸기(`signin` · `signup` · `continue`). 빈 글자 · 공백뿐인 글자는 기본 문구를 쓴다 |
+| `loading` | 처리 중. `Button` 의 계약 그대로다(포커스 유지 · 다시 실행 안 됨 · `aria-busy`). 넘기지 않아도 `false` 로 넘긴다 |
+| `loadingLabel` | 처리 중 설명(기본 `처리 중`) |
+| `disabled` | 네이티브 비활성 |
+| `className` | 배치용(`w-full` 등). 모양을 덮어쓰지 않는다 |
+| `onClick` · `type` · `aria-*` | `Button` 의 것 그대로 |
+
+`children` · `variant` · `size` · `render` · `nativeButton` 은 받지 않는다.
+
+- **Google 지침과의 관계** — 지침(https://developers.google.com/identity/branding-guidelines, 2026-12-20 확인)과 내려받기 묶음 `signin-assets.zip`(sha256 `ba884069e12093b06bcfd776915081254a7c95094b80d50be2c5dc6bac1c1da1`)에서 값을 가져왔다.
+
+  | 갈래 | 항목 | 이 버튼 |
+  |---|---|---|
+  | 지침의 값을 쓴다 | 색(Light 테마) | 면 `#FFFFFF` · 안쪽 1px 테두리 `#747775` · 글자 `#1F1F1F` |
+  | | 로고 | 묶음의 표준 색 "G" 를 색 · 도형 · 필터를 바꾸지 않고 싣는다(아이콘 전용 Light SVG 에서 버튼 면 · 테두리 path 두 줄만 지우고 viewBox 를 로고 상자로 바꿨다. 단위 테스트가 바이트의 SHA-256 을 지킨다) |
+  | | 여백 · 크기 | 로고 20px · 로고 왼쪽 12px · 로고와 글자 사이 10px · 글자 오른쪽 12px · 높이 40px(밀도 배율로 줄이지 않는다) |
+  | | 문구 | 권장 문구 셋(Sign in · Sign up · Continue with Google)을 한국어로 옮겼다. Google 이 직접 그리는 버튼의 한국어 문구와 같은지는 확인하지 못했다 |
+  | 지침과 다르게 둔다 | 서체 | Google Sans Medium 이 아니라 앱 서체(14px/20px/500). 크기 · 굵기는 같다 |
+  | | 곡률 | `control` 8px(묶음은 4px, 지침 페이지는 값을 정하지 않는다). 옆 버튼과 맞춘다 |
+  | 지침에 없어 이 시스템이 정했다 | hover · 눌림 | 면만 `#F2F2F2`(지침의 Neutral 테마 면) |
+  | | 포커스 | 2px 파랑 outline + 2px 간격(적용 차이 13) |
+  | | 비활성 | `#F2F2F2` 면 · 테두리 없음 · `mute` 글자. 로고는 흐리게 하거나 단색으로 바꾸지 않는다. opacity 를 쓰지 않는다 |
+  | | 처리 중 | 색은 기본 그대로 · 로고 남음 · 문구 자리에 스피너(적용 차이 14) |
+  | | 강제 색상 모드 | `forced-color-adjust: none` 으로 브랜드 색을 유지하고 포커스만 시스템 `Highlight` 로 그린다(Chromium 에뮬레이션에서 로고가 깨져서 골랐다) |
+
+  비활성에서 로고가 선명해서 눌러도 될 것 같은 인상이 남을 수 있다. 알고 고른 것이다.
+- **화면이 지킬 것**
+  - 문구를 "Google" 하나로 바꾸지 않는다(`labels` 로 바꿀 때도). 코드는 막지 않는다.
+  - 다른 외부 로그인 수단보다 작거나 덜 눈에 띄게 두지 않는다. 옆의 다른 수단은 `Button size="lg"`(40px)로 맞춘다 — 지침은 다른 수단과 적어도 같은 비중(비슷한 크기 · 무게)을 요구한다.
+  - `Button` 에 `variant="google"` 을 직접 주지 않는다(타입으로는 열려 있다). size 를 함께 고정해야 글자가 로고를 덮지 않는다. `ButtonLink variant="google"` 도 쓰지 않는다.
+  - 버튼 위에 다른 배경 · 그림자 · 필터를 입히지 않는다.
+- **설치** — 로고와 색은 `globals.css`(`brand-google-*` 토큰 넷 · `@utility ui-google-mark`)에 있다. **`theme`(또는 `theme-static`)을 함께 갱신한다.**
+  컴포넌트만 받고 테마를 갱신하지 않으면 로고 · 브랜드 색 없는 버튼이 된다.
+  로고는 CSS 의 `data:` 주소다. CSP 를 쓰는 앱은 `img-src` 에 `data:` 가 있어야 로고가 보인다.
+- **하지 않는 것** — Dark · Neutral 테마, pill, 아이콘 전용(square · circle), 다른 높이, 링크 꼴(`render` · `ButtonLink`), 실제 로그인, 로고만 내는 컴포넌트, Google Sans 서체.
+- **상표** — Google 과 Google 로고는 Google LLC 의 상표다. 로고 자산은 Google 의 브랜드 지침에 따라 쓰며 이 저장소의 MIT 라이선스 대상이 아니다. 지침은 바뀔 수 있다 — 2026-12-20 에 확인한 값이다.
+- **확인 범위** — Playwright Chromium 에서 색(면 · 테두리 · 글자) · 로고 바이트의 SHA-256 과 canvas 다섯 점의 색 · 치수(로고 크기와 자리, 글자 앞뒤 여백, 높이, 곡률, 글자) ·
+  이름(문구 · 로고가 접근성 트리에 없음) · 옆 버튼과의 높이 · hover · 눌림 · Tab · Enter · Space · 포커스 표시 · 처리 중(자리 · 포커스 · 이름 · 로고 유지, 다시 실행 안 됨) ·
+  비활성(면 · 테두리 · 글자 · 로고 그대로 · Tab 이 건너뜀) · 강제 색상 에뮬레이션의 계산 값 · axe 를 검사했다
+  (예제 `e2e/google-sign-in-button.spec.ts`, 카탈로그 `e2e/interaction-states.spec.ts`). 동작 표본은 `/design#interaction-states` 에 있다.
+  로고는 바이트의 해시와 canvas 다섯 점의 색으로만 본다. 비활성 버튼에 `filter` 가 없다는 것은 예제 검사가 계산 값으로 본다.
+  카탈로그 기준 이미지는 1% 허용 폭이라 로고만 회색으로 바뀐 변이를 잡지 못했다(시험해 봤다). 강제 색상 모드에서 로고 안쪽이 그려지는지는 계산 값으로 보지 못한다.
+  **macOS Tauri WKWebView 는 아직 확인하지 않았다** — 로고 자산이 `foreignObject` 안의 `conic-gradient` 에 기대므로 WKWebView 에서 로고가 그려지는지가 가장 큰 미확인 위험이다.
+  Windows 고대비 모드 실기, 스크린 리더의 실제 낭독은 확인하지 않았다.
 
 ### 4. lint 켜기 (선택)
 
