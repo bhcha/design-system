@@ -885,3 +885,46 @@ test("ChatMessage — 표본: 입력 칸이 없으면 답한 뒤 포커스가 �
   await expect(request.locator('[data-slot="chat-tool-state"]')).toHaveText("승인됨");
   await expect(sample.getByTestId("chat-specimen-decisions")).toHaveText("1");
 });
+
+function composerSample(page: Page) {
+  return section(page).locator('[data-specimen="chat-composer.tsx"]');
+}
+
+test("ChatComposer — 표본: 보내기가 중지로 바뀌고, 중지하면 응답이 중단됨으로 적힌다", async ({ page }) => {
+  const sample = composerSample(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const input = sample.getByRole("textbox", { name: "메시지 입력" });
+  const submit = sample.locator('[data-slot="chat-composer-submit"]');
+  const composerRegion = sample.locator('[data-slot="chat-composer-status"]');
+  const listRegion = sample.locator('[data-slot="chat-message-status"]');
+
+  await expect(submit).toHaveText("보내기");
+  await expect(submit).toHaveAttribute("aria-disabled", "true");
+  await expect(sample.getByRole("list", { name: "첨부", exact: true }).getByRole("listitem")).toHaveCount(2);
+  const idle = await new AxeBuilder({ page }).include('[data-specimen="chat-composer.tsx"]').analyze();
+  expect(idle.violations).toEqual([]);
+
+  await input.fill("요약해 줘");
+  await input.press("Enter");
+  await expect(sample.getByTestId("composer-specimen-sent")).toHaveText("1");
+  await expect(submit).toHaveText("중지");
+  await expect(composerRegion).toHaveText("보내기 버튼이 중지로 바뀌었습니다");
+  const responding = await new AxeBuilder({ page }).include('[data-specimen="chat-composer.tsx"]').analyze();
+  expect(responding.violations).toEqual([]);
+
+  await submit.click();
+  await expect(sample.getByTestId("composer-specimen-stopped")).toHaveText("1");
+  await expect(sample.locator('[data-sender="assistant"]')).toContainText("중단됨");
+  await expect(listRegion).toHaveText("어시스턴트 응답 중단됨");
+});
+
+test("ChatComposer — 표본: 첨부를 지우면 포커스가 다음 삭제 버튼, 마지막이면 입력 칸으로 간다", async ({ page }) => {
+  const sample = composerSample(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+
+  await sample.getByRole("button", { name: "README.md 첨부 삭제", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(sample.getByRole("button", { name: "capture.png 첨부 삭제", exact: true })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(sample.getByRole("textbox", { name: "메시지 입력" })).toBeFocused();
+});

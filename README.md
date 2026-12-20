@@ -217,18 +217,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — 컴포넌트 마흔하나 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
+- **지원 범위** — 컴포넌트 마흔둘 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
   - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
   - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
-  - 대화(하나) — `chat-message`
-  - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `density` · `count-badge` · `slider` · `choice-card` · `field` · `empty`. 이들은 목록의 항목을 거쳐서만 검사된다.
+  - 대화(둘) — `chat-message` · `chat-composer`
+  - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `density` · `count-badge` · `slider` · `choice-card` · `field` · `empty` · `input-group`. 이들은 목록의 항목을 거쳐서만 검사된다.
   - `sonner` 항목은 npm 패키지 `sonner` 를 함께 설치한다. `<Toaster />` 를 앱에 한 번 두고, `toast()` 는 `sonner` 패키지에서 import 한다.
   - **Label** — `Checkbox` · `Switch` 를 `Label` 로 감싸면 라벨 글자가 컨트롤의 이름이 되고, 라벨을 눌러도 Space 를 눌러도 바뀐다.
     확인 범위는 [예제 README 의 "보증 목록 화면"](examples/tauri-vite/README.md#보증-목록-화면) 에 있다.
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message --overwrite
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer --overwrite
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -536,14 +536,15 @@ const items: HelpOverlayItem[] = [
 메시지 배열 · 상태 · 도구 실행 · 스크롤 · 입력 칸은 앱이 갖고, 컴포넌트는 넘겨받은 상태를 그린다.
 
 - `ChatMessageList` — `label`(목록 이름, 필수) · `labels`(안쪽 글자 바꾸기, 선택). 직계 자식은 `ChatMessage` · `ChatToolCall` 만 둔다.
-- `ChatMessage` — `sender`(`"user"` · `"assistant"` · `"notice"`) · `speaker`(보이는 발화자 이름) · `status`(`"streaming"` · `"complete"`, 기본 `"complete"`) · `children`(본문).
+- `ChatMessage` — `sender`(`"user"` · `"assistant"` · `"notice"`) · `speaker`(보이는 발화자 이름) · `status`(`"streaming"` · `"complete"` · `"stopped"`, 기본 `"complete"`) · `children`(본문).
+  `"stopped"` 는 끝까지 가지 못하고 멈춘 응답이다(사용자가 중지했든 전송이 실패했든 같다). 머리 줄에 정지 아이콘과 `중단됨` 이 보인다. 실패의 이유는 앱이 알림 메시지(`sender="notice"`)로 적는다.
   본문은 해석하지 않는다(마크다운 아님). 문자열의 줄바꿈은 그대로 보인다. 사용자 발화만 본문이 옅은 면(`Card variant="muted"`) 위에 놓이고, 모든 항목이 왼쪽에서 시작한다.
 - `ChatToolCall` — `name` · `args`(앱이 만든 문자열, 없으면 인자 칸이 없다) · `state`(`"approval"` · `"running"` · `"result"` · `"error"` · `"denied"`) ·
   `onDecision(decision)` · `returnFocus`(입력 칸 ref) · `children`(결과 · 오류의 내용, `result` · `error` 일 때만 그린다).
   상태는 글자 · 아이콘 · 색 셋으로 다르다 — 승인 대기 · 승인됨 · 실행 중 · 결과 · 오류 · 거절됨.
 
 ```tsx
-const inputRef = useRef<HTMLTextAreaElement>(null);
+const inputRef = useRef<HTMLTextAreaElement>(null); // 입력 칸 — 아래 "대화 입력기 — ChatComposer" 의 ref
 
 <ChatMessageList label="대화">
   {messages.map((m) =>
@@ -560,11 +561,11 @@ const inputRef = useRef<HTMLTextAreaElement>(null);
     ),
   )}
 </ChatMessageList>
-<Textarea ref={inputRef} aria-label="질문 입력" />
+<ChatComposer ref={inputRef} label="메시지 입력" … /> {/* 아래 절 */}
 ```
 
 - **낭독** — 목록 옆에 보이지 않는 `role="status"`(`aria-live="polite"`) 한 곳이 있고, 상태가 바뀔 때만 한 문장을 넣는다:
-  생성 시작("어시스턴트 응답 생성 중") · 완료("어시스턴트 응답 완료") · 승인 요청 등장("도구 승인 요청 delete_file") · 결정("delete_file 승인됨" / "delete_file 거절됨").
+  생성 시작("어시스턴트 응답 생성 중") · 완료("어시스턴트 응답 완료") · 중단("어시스턴트 응답 중단됨") · 승인 요청 등장("도구 승인 요청 delete_file") · 결정("delete_file 승인됨" / "delete_file 거절됨").
   본문에 붙는 토큰과 처음부터 `complete` 로 그려진 과거 메시지는 낭독하지 않는다. 목록 자체는 live region 이 아니다. 생성 중인 항목에는 `aria-busy="true"` 와 보이는 글자 `생성 중` 이 있다.
 - **승인 요청** — 이름 · 인자 · `승인` · `거절` 이 한 묶음(`role="group"`, 이름 "도구 호출 {name}")이다. 두 버튼은 보통 버튼이라 Tab 으로 닿고 Enter · Space 로 누른다.
   요청이 나타날 때 포커스와 스크롤을 옮기지 않는다. 누르면 그 요청의 `onDecision` 이 한 번만 불리고(같은 순간에 여러 번 눌러도) 버튼이 사라지며,
@@ -583,18 +584,116 @@ const inputRef = useRef<HTMLTextAreaElement>(null);
   - `returnFocus` 에 입력 칸 ref 를 준다.
   - 결정한 항목을 그 자리에서 지우지 않는다. 지울 거면 `onDecision` 안에서 포커스를 직접 옮긴다.
   - 한 화면에 `ChatMessageList` 를 여럿 두면 낭독 영역도 그만큼 생긴다.
-- **하지 않는 것** — 입력기(보내기 · 중지 · 첨부, #20), 모델 호출 · 스트리밍 전송, 목록 스크롤과 새 메시지 따라 내려가기(높이를 가두려면 앱이 `ScrollArea` 로 감싼다),
-  마크다운 · 코드 강조, 중단됨 · 전송 실패 상태, 아바타 · 시각 · 메시지별 동작, 인자 접기 · 복사.
+- **하지 않는 것** — 입력기(보내기 · 중지 · 첨부는 `chat-composer`, 아래 절), 모델 호출 · 스트리밍 전송, 목록 스크롤과 새 메시지 따라 내려가기(높이를 가두려면 앱이 `ScrollArea` 로 감싼다),
+  마크다운 · 코드 강조, 전송 실패 전용 상태(멈춘 응답은 `"stopped"` 하나로 적는다), 아바타 · 시각 · 메시지별 동작, 인자 접기 · 복사.
 - **알려진 한계**
   - 낭독 영역이 하나라 문장이 연달아 바뀌면(예: 결정 직후 생성 시작) 앞 문장이 읽히기 전에 바뀔 수 있다.
-  - 응답을 중지해 `complete` 로 넘기면 "응답 완료" 로 낭독된다. 그때는 `labels.completeAnnounce` 를 바꾸거나 알림 메시지를 덧붙인다.
-  - `승인` 에서 Enter 를 길게 누르면 포커스가 입력 칸으로 돌아간 뒤 반복 입력이 입력 칸에 들어간다. Enter 로 보내는 입력기는 `event.repeat` 을 무시해야 한다.
+  - `승인` 에서 Enter 를 길게 누르면 포커스가 입력 칸으로 돌아간 뒤 반복 입력이 입력 칸에 들어간다. `ChatComposer` 는 반복 Enter 를 보내지 않는다. 다른 입력 칸을 쓰면 앱이 `event.repeat` 을 무시한다.
   - 긴 인자는 스크롤 영역 없이 줄을 바꾼다. 아주 긴 인자를 줄이는 일은 앱이 한다.
   - 동작 표본은 `/design#interaction-states` 에 있다.
 - **확인 범위** — Playwright Chromium 에서 발화자 글자와 항목 구분 · 결과와 오류의 글자 · 아이콘 · 생성 시작과 완료의 낭독이 한 번씩이고 토큰은 낭독되지 않음 ·
   요청 묶음 · 키보드(Shift+Tab · Tab · Enter · Space) · 요청이 나타나도 입력 칸 포커스와 입력이 그대로 · 답한 뒤 입력 칸(잠겨 있으면 상태 줄)으로 포커스 ·
   같은 순간 여러 번 누름에도 결정 한 번 · 모양 토큰 · axe 를 검사했다(예제 `e2e/chat-message.spec.ts`, 카탈로그 `e2e/interaction-states.spec.ts`).
   macOS Tauri WKWebView 에서는 손으로 확인하지 않았다. 스크린 리더가 낭독 영역을 실제로 읽는지도 확인하지 않았다(역할 · 속성 · 글자의 변화만 검사한다).
+
+### 대화 입력기 — ChatComposer
+
+`chat-composer` 는 여러 줄 입력 칸 · 보내기 ↔ 중지 버튼 하나 · 첨부 목록과 삭제를 한 껍데기(`InputGroup`)에 둔 `ChatComposer` 를 낸다.
+값은 제어(controlled)로만 받는다. 컴포넌트는 값을 스스로 바꾸지 않는다 — 보낸 뒤 비우는 일도 앱이 `onSubmit` 안에서 한다.
+
+| prop | 뜻 |
+|---|---|
+| `label` | 입력 칸의 이름(`aria-label`, 필수). 예: "메시지 입력" |
+| `value` · `onValueChange` | 입력 칸의 글과 바뀔 때(필수) |
+| `onSubmit(value)` | 보낼 때 한 번(필수). 인자는 `value` 그대로다(다듬지 않는다) |
+| `onStop()` | 중지를 누를 때. 없으면 응답 중에도 버튼이 막힌 `보내기` 로 남는다 |
+| `status` | `"idle"`(기본) · `"responding"`(응답을 기다리는 동안). 응답 중에는 보내기만 막고 입력은 막지 않는다 |
+| `disabled` | 입력 칸 · 버튼 · 삭제 버튼을 모두 네이티브 `disabled` 로 한다 |
+| `placeholder` | 입력 칸의 자리 글자 |
+| `attachments` | `{ id, name, meta? }[]`(기본 `[]`). 비면 첨부 줄을 그리지 않는다 |
+| `onRemoveAttachment(id)` | 삭제 버튼을 누를 때. 없으면 삭제 버튼을 그리지 않는다 |
+| `actions` | 아래 줄 왼쪽 자리(ReactNode). 앱의 "파일 첨부" 버튼 등 |
+| `labels` | 글자 바꾸기(`send` · `stop` · `attachments` · `remove` · `removedAnnounce` · `toStopAnnounce` · `toSendAnnounce` · `blockedAnnounce`) |
+| `ref` | 입력 칸(textarea) 요소. `ChatToolCall` 의 `returnFocus` 로 그대로 넘긴다 |
+
+```tsx
+const composerRef = useRef<HTMLTextAreaElement>(null);
+const [text, setText] = useState("");
+const [responding, setResponding] = useState(false);
+
+<ChatMessageList label="대화">
+  {messages.map((m) =>
+    m.kind === "tool" ? (
+      <ChatToolCall key={m.id} name={m.name} args={m.args} state={m.state} returnFocus={composerRef}
+        onDecision={(d) => decide(m.id, d)} />
+    ) : (
+      <ChatMessage key={m.id} sender={m.sender} speaker={m.speaker} status={m.status}>{m.text}</ChatMessage>
+    ),
+  )}
+</ChatMessageList>
+<ChatComposer ref={composerRef} label="메시지 입력" value={text} onValueChange={setText}
+  status={responding ? "responding" : "idle"}
+  attachments={files} onRemoveAttachment={(id) => setFiles((list) => list.filter((f) => f.id !== id))}
+  actions={<Button variant="ghost" size="icon-sm" aria-label="파일 첨부" onClick={pickFile}><PaperclipIcon aria-hidden="true" /></Button>}
+  onSubmit={(value) => {
+    send(value, files); // 실제 전송은 앱이 한다
+    setText(""); setFiles([]); setResponding(true); // 같은 처리기 안에서 바꾼다
+  }}
+  onStop={() => {
+    cancel();
+    setMessageStatus(lastAssistantId, "stopped"); setResponding(false);
+  }} />
+```
+
+- **키(입력 칸)** — 위에서부터 처음 맞는 줄이 답이다.
+
+  | 누른 것 | 하는 일 |
+  |---|---|
+  | Enter 가 아닌 키 | 손대지 않는다 |
+  | 조합 중인 Enter(`event.isComposing` 이거나 `keyCode` 229) | 손대지 않는다(확정은 입력기가 한다) |
+  | Shift · Alt · Ctrl · Meta 와 함께 누른 Enter | 손대지 않는다(Shift+Enter 는 줄바꿈) |
+  | 길게 눌러 반복된 Enter(`event.repeat`) | 줄바꿈도 넣지 않고 아무것도 하지 않는다 |
+  | 보낼 수 있을 때의 Enter | 줄바꿈 없이 `onSubmit(value)` |
+  | 응답 중의 Enter | 보내지 않고 "응답이 끝나면 보낼 수 있습니다" 를 낭독한다 |
+  | 빈 값(공백만 있는 값 포함) · 비활성의 Enter | 줄바꿈도 넣지 않고 아무것도 하지 않는다 |
+
+  IME 규칙은 Chrome 문서의 권고(`isComposing || keyCode === 229`)를 따른다. Safari(WebKit)는 확정 Enter 의 `keydown` 을 `compositionend` 뒤에 `isComposing: false` 로 보내는 것으로 알려져 있어 229 검사를 함께 둔다
+  ([Chrome 문서](https://developer.chrome.com/docs/modern-web-guidance/guides/forms/ime-safe-enter-submit) · [WebKit 버그 165004](https://bugs.webkit.org/show_bug.cgi?id=165004)). 시간 값으로 거르는 방식은 쓰지 않는다.
+- **버튼** — 보내기 ↔ 중지는 한 버튼 요소가 이름만 바꾼다(포커스가 그대로 남는다). 보이는 글자(`보내기` / `중지`)가 이름이고 아이콘은 장식이다.
+  보낼 수 없을 때의 보내기는 `aria-disabled` 라 Tab 으로 닿고, 누름 · Enter · Space 는 아무 일도 하지 않는다. `disabled` 일 때만 네이티브 `disabled` 다.
+  버튼의 반복 Enter · Space 는 무시하고, 연속 누름(`click` 의 `detail`)에서 뜻이 바뀐 바로 다음 누름은 버린다 — 두 번 누름이 보내고 곧바로 중지하지 않는다(반대도).
+- **첨부** — 목록(`ul`, 이름 "첨부")에 이름과 보조 글자가 보이고, 삭제 버튼 이름은 "{이름} 첨부 삭제" 다. 지운 뒤 포커스가 body 로 떨어졌으면
+  다음 삭제 버튼 → 없으면 앞 삭제 버튼 → 목록이 비면 입력 칸으로 간다. 포커스가 이미 다른 곳에 있으면 건드리지 않는다.
+- **낭독** — 입력기 옆 보이지 않는 `role="status"` 한 곳에 입력기만 아는 문장 셋을 넣는다: "보내기 버튼이 중지로 바뀌었습니다" / "중지 버튼이 보내기로 바뀌었습니다",
+  "응답이 끝나면 보낼 수 있습니다", "README.md 첨부 삭제됨". 응답의 시작 · 완료 · 중단은 `ChatMessageList` 가 알린다.
+- **높이** — CSS(`field-sizing: content`)로만 자라고 `max-h-40` 에서 멈춰 안에서 스크롤한다. 듣지 않는 브라우저에서는 최소 높이에 스크롤이다.
+
+누가 무엇을 하나
+
+| 바뀌는 것 | 누가 | 어떻게 |
+|---|---|---|
+| 글(`value`), 보낸 뒤 비우기, `status`, 실제 전송 · 중지, 멈춘 메시지를 `stopped` 로, 첨부 배열(고르기 · 올리기 · 지우기), "파일 첨부" 버튼 | 앱 | 상태를 바꿔 다시 그린다 |
+| 보내기를 막는 판단, 조합 중 · 반복 Enter 거르기, 버튼 이름 전환, 연속 누름 거르기, 낭독 문장, 지운 뒤 포커스 | 컴포넌트 | 키 · 누름 · 상태 전환에서 한다 |
+
+- **앱이 지킬 것**
+  - `onSubmit` **안에서(같은 처리기에서)** 값을 비우거나 `status` 를 바꾼다. 나중에(비동기로) 바꾸면 그 사이의 Enter 가 한 번 더 보낸다.
+  - 첨부에 안정된 `id` 를 준다. `onRemoveAttachment` 에서 그 첨부를 지운다.
+  - `actions` 에 넣는 버튼에는 이름을 준다. 입력기를 `disabled` 로 바꿀 때 포커스가 안에 있으면 앱이 옮긴다.
+- **하지 않는 것** — 파일을 다루는 일 전부(파일 고르기 · 끌어다 놓기 · 붙여넣기 · 업로드와 진행률 · 크기 · 형식 검사 · 미리보기), 글 없이 첨부만 보내기,
+  실제 전송 · 중지(모델 호출 · 스트림 취소 · 재시도), 실패 전용 메시지 상태, Cmd/Ctrl+Enter · Escape 로 중지 · ↑ 로 직전 질문 같은 키 확장,
+  비제어 값 · 글자 수 제한 · 서식 도구줄 · 초안 저장 · JS 로 재는 자동 높이, 입력기 낭독을 끄는 prop, 버튼을 누른 뒤 입력 칸으로 포커스 옮기기 · 자동 포커스.
+- **알려진 한계**
+  - 한글 입력기의 실제 동작은 자동 검사로 재현하지 않는다. 규칙은 일본어 · 중국어 확정 Enter 자료에서 왔고, macOS 한글 입력기가 조합 중 Enter 에서 보내는 이벤트는 손으로 확인하지 않았다.
+  - 연속 누름 거르기는 `event.detail` 에 기댄다. 터치 · 펜 · 보조 기술이 만든 `click` 의 값은 확인하지 않았다(`detail` 이 0 이나 1 이면 거르지 않을 뿐 동작은 한다). 세 번째 누름부터는 다시 듣는다.
+  - 코드가 같은 태스크 안에서 `click()` 을 연달아 부르는 경우는 다루지 않는다. 막는 것은 "응답 중에는 보내지 않는다" 와 "연속 누름의 바로 다음 누름이 반대 동작을 일으키지 않는다" 까지다.
+  - `field-sizing: content` 가 없는 브라우저(예: Firefox)에서는 입력 칸이 자라지 않고 최소 높이에서 스크롤한다.
+  - 보내는 순간 입력기 낭독("보내기 버튼이 중지로 바뀌었습니다")과 목록 낭독("어시스턴트 응답 생성 중")이 거의 함께 바뀐다. 둘 다 읽히는지는 확인하지 않았다.
+  - 동작 표본은 `/design#interaction-states` 에 있다.
+- **확인 범위** — Playwright Chromium 에서 여러 줄 입력과 Enter · Shift+Enter · 빈 값과 공백 막기(Tab 으로 닿는 막힌 보내기 포함) · 한 버튼의 이름 전환과 같은 노드 ·
+  응답 중 Enter 막기와 낭독 · 중지 뒤 `중단됨` 과 낭독 · 두 번 누름과 길게 누름 · 승인에서 넘어온 반복 Enter · 첨부 목록과 지운 뒤 포커스 · 비활성 · 높이 · 모양 토큰 · axe 를 검사했다
+  (예제 `e2e/chat-composer.spec.ts`, 카탈로그 `e2e/interaction-states.spec.ts`).
+  조합 중 Enter 는 합성 이벤트(`isComposing` · `keyCode` 229)와 CDP 로 만든 조합으로 규칙의 연결을 확인했을 뿐이다.
+  macOS Tauri WKWebView 에서는 손으로 확인하지 않았다(한글 입력기 · `field-sizing` 포함). 스크린 리더가 낭독 영역과 버튼 이름 변화를 실제로 읽는지도 확인하지 않았다.
 
 ### 4. lint 켜기 (선택)
 

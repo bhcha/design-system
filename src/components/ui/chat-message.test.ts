@@ -97,3 +97,40 @@ describe("chatToolAnnouncement", () => {
     }
   });
 });
+
+describe("chatStatusAnnouncement — 중단됨(stopped)", () => {
+  const speaker = "어시스턴트";
+
+  it("생성 중에서 중단되면 중단을 알린다 — 글자를 주지 않으면 기본 글자", () => {
+    expect(chatStatusAnnouncement({ speaker, previous: "streaming", next: "stopped", labels: statusLabels })).toBe(
+      "어시스턴트 응답 중단됨",
+    );
+    expect(
+      chatStatusAnnouncement({
+        speaker,
+        previous: "streaming",
+        next: "stopped",
+        labels: { ...statusLabels, stoppedAnnounce: "halted" },
+      }),
+    ).toBe("어시스턴트 halted");
+  });
+
+  it("처음부터 중단 · 완료에서 중단 · 중단 유지 · 중단에서 완료는 알리지 않는다", () => {
+    expect(chatStatusAnnouncement({ speaker, previous: null, next: "stopped", labels: statusLabels })).toBeNull();
+    expect(
+      chatStatusAnnouncement({ speaker, previous: "complete", next: "stopped", labels: statusLabels }),
+    ).toBeNull();
+    expect(
+      chatStatusAnnouncement({ speaker, previous: "stopped", next: "stopped", labels: statusLabels }),
+    ).toBeNull();
+    expect(
+      chatStatusAnnouncement({ speaker, previous: "stopped", next: "complete", labels: statusLabels }),
+    ).toBeNull();
+  });
+
+  it("중단에서 다시 생성하면 생성 시작을 알린다", () => {
+    expect(
+      chatStatusAnnouncement({ speaker, previous: "stopped", next: "streaming", labels: statusLabels }),
+    ).toBe("어시스턴트 응답 생성 중");
+  });
+});

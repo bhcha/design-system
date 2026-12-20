@@ -19,7 +19,13 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ChatMessage, ChatMessageList, ChatToolCall } from "@/components/ui/chat-message";
+import { ChatComposer, type ChatComposerAttachment, type ChatComposerStatus } from "@/components/ui/chat-composer";
+import {
+  ChatMessage,
+  ChatMessageList,
+  ChatToolCall,
+  type ChatMessageStatus,
+} from "@/components/ui/chat-message";
 import {
   ContextMenu,
   ContextMenuArea,
@@ -51,7 +57,8 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     FormField 연결(도움말 · 오류 · 기존 id · 비활성 이유 · 함수 children · 오류 복구) /
  *     SideNav 동작 항목(주소 없이 앱 상태로 선택) / ContextMenu(누른 지점에서 열기 · 빈 곳과 기존 항목) /
  *     SelectionToolbar(선택을 따라가는 도구 모음) / VideoPlayer(재생 · 탐색) / GuidedTour(단계별 투어) /
- *     HelpOverlay(번호 도움말) / ChatMessage(대화 메시지 · 도구 승인)
+ *     HelpOverlay(번호 도움말) / ChatMessage(대화 메시지 · 도구 승인) /
+ *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부)
  *
  * 토큰
  *   새 시각 값이 없다. Button · FormField · TextInput · Select 와 카탈로그 액자만 조립한다.
@@ -661,6 +668,87 @@ function ChatMessageSpecimen() {
   );
 }
 
+type ComposerSpecimenEntry =
+  | { kind: "user"; id: string; text: string }
+  | { kind: "assistant"; id: string; status: ChatMessageStatus };
+
+const COMPOSER_SPECIMEN_ATTACHMENTS: ChatComposerAttachment[] = [
+  { id: "a1", name: "README.md", meta: "2KB" },
+  { id: "a2", name: "capture.png", meta: "310KB" },
+];
+
+function ChatComposerSpecimen() {
+  const [value, setValue] = useState("");
+  const [status, setStatus] = useState<ChatComposerStatus>("idle");
+  const [entries, setEntries] = useState<ComposerSpecimenEntry[]>([]);
+  const [attachments, setAttachments] = useState(COMPOSER_SPECIMEN_ATTACHMENTS);
+  const [sent, setSent] = useState(0);
+  const [stopped, setStopped] = useState(0);
+
+  function finishStreaming(next: ChatMessageStatus) {
+    setEntries((list) =>
+      list.map((entry) =>
+        entry.kind === "assistant" && entry.status === "streaming" ? { ...entry, status: next } : entry,
+      ),
+    );
+    setStatus("idle");
+  }
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => finishStreaming("complete")}>
+          응답 끝내기
+        </Button>
+      </div>
+      <ChatMessageList label="입력기 표본 대화" className="w-full">
+        <ChatMessage key="notice-1" sender="notice" speaker="알림">
+          모델 A 로 대화를 시작했습니다
+        </ChatMessage>
+        {entries.map((entry) =>
+          entry.kind === "user" ? (
+            <ChatMessage key={entry.id} sender="user" speaker="나">
+              {entry.text}
+            </ChatMessage>
+          ) : (
+            <ChatMessage key={entry.id} sender="assistant" speaker="어시스턴트" status={entry.status}>
+              {""}
+            </ChatMessage>
+          ),
+        )}
+      </ChatMessageList>
+      <ChatComposer
+        label="메시지 입력"
+        placeholder="무엇을 도와드릴까요?"
+        value={value}
+        onValueChange={setValue}
+        status={status}
+        attachments={attachments}
+        onRemoveAttachment={(id) => setAttachments((list) => list.filter((item) => item.id !== id))}
+        onSubmit={(text) => {
+          const number = sent + 1;
+          setEntries((list) => [
+            ...list,
+            { kind: "user", id: `user-${number}`, text },
+            { kind: "assistant", id: `assistant-${number}`, status: "streaming" },
+          ]);
+          setValue("");
+          setStatus("responding");
+          setSent(number);
+        }}
+        onStop={() => {
+          finishStreaming("stopped");
+          setStopped((count) => count + 1);
+        }}
+      />
+      <p className="text-sm text-charcoal">
+        보냄 <span data-testid="composer-specimen-sent">{sent}</span>회 · 중지{" "}
+        <span data-testid="composer-specimen-stopped">{stopped}</span>회
+      </p>
+    </div>
+  );
+}
+
 export function InteractionStatesSection() {
   return (
     <Section
@@ -805,6 +893,15 @@ export function InteractionStatesSection() {
           note="발화자는 글자로 적힌다. 생성 시작과 완료는 보조 기술에 한 번씩 알린다. 승인 요청은 포커스를 옮기지 않고 나타나고, 응답하면 버튼이 사라진다. 이 표본에는 입력 칸이 없어 응답 뒤 포커스가 상태 줄로 간다."
         >
           <ChatMessageSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="chat-composer.tsx"
+          state="보내기 · 중지 · 첨부"
+          span
+          note="Enter 로 보내고 Shift+Enter 로 줄을 바꾼다. 응답을 기다리는 동안 같은 버튼이 중지가 되고 보내기는 막힌다. 중지하면 응답이 중단됨으로 적힌다. 첨부를 지우면 포커스가 다음 삭제 버튼으로, 마지막이면 입력 칸으로 간다."
+        >
+          <ChatComposerSpecimen />
         </Specimen>
       </Grid>
     </Section>

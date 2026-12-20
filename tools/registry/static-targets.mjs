@@ -10,4 +10,6 @@ export const STATIC_TARGETS = [
   "definition-list", "table", "label",
   // #19 — 대화 메시지
   "chat-message",
+  // #20 — 대화 입력기
+  "chat-composer",
 ];

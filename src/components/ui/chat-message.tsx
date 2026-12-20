@@ -10,6 +10,7 @@
  *   ├─ div[role=list][aria-label][data-slot=chat-message-list]
  *   │   ├─ div[role=listitem][data-slot=chat-message][data-sender][data-status][aria-busy(생성 중)]
  *   │   │   ├─ p[data-slot=chat-message-head]  발화자 글자 / 생성 중: 회전 아이콘(장식) + "생성 중"
+ *   │   │   │                                   / 중단됨: span[data-slot=chat-message-stopped] 정지 아이콘(장식) + "중단됨"
  *   │   │   └─ div[data-slot=chat-message-body] 본문(사용자는 Card muted 면 안)
  *   │   └─ div[role=listitem][data-slot=chat-tool-call][data-state]
  *   │       └─ Card sm [role=group][aria-labelledby=머리]
@@ -21,6 +22,7 @@
  *
  * 토큰
  *   항목 flex-col gap-1 · 머리 text-sm, 발화자 font-medium text-foreground, 생성 중 text-xs text-charcoal · 아이콘 size-3 motion-safe:animate-spin.
+ *   중단됨 표시도 같은 토큰(text-xs text-charcoal · 아이콘 size-3, 회전 없음)이다.
  *   본문 어시스턴트 text-base text-foreground(면 없음) · 사용자 Card variant=muted size=sm · 알림 text-sm text-charcoal. 모두 whitespace-pre-wrap break-words.
  *   도구 카드 Card size=sm(1px hairline) · "도구 호출" text-xs text-charcoal · 이름 font-mono text-sm font-medium.
  *   인자 pre font-mono text-sm · rounded-inner · bg-muted · p-2(줄을 바꾸고 스크롤하지 않는다).
@@ -30,12 +32,12 @@
  *   새 색 · 곡률 · 크기 없음.
  *
  * 상태
- *   메시지: 완료 / 생성 중(본문이 비어 있을 수 있다). 발화자: 사용자 / 어시스턴트 / 알림.
+ *   메시지: 완료 / 생성 중(본문이 비어 있을 수 있다) / 중단됨(끝까지 가지 못하고 멈춘 응답). 발화자: 사용자 / 어시스턴트 / 알림.
  *   도구: 승인 대기 / 승인됨(앱이 state 를 넘기기 전) / 실행 중 / 결과 / 오류 / 거절됨.
  *
  * 키보드·ARIA
  *   목록 role=list + 이름, 항목 role=listitem. 생성 중인 항목은 aria-busy="true".
- *   낭독은 목록의 형제 role=status 한 곳이 맡는다 — 생성 시작 · 완료 · 승인 요청 등장 · 결정에 한 문장씩.
+ *   낭독은 목록의 형제 role=status 한 곳이 맡는다 — 생성 시작 · 완료 · 중단 · 승인 요청 등장 · 결정에 한 문장씩.
  *   붙는 토큰과 처음부터 완료로 그려진 메시지는 낭독하지 않는다. 목록과 그 조상에는 aria-live 가 없다.
  *   도구 카드는 role=group 이고 이름이 "도구 호출 {name}" 이다. 승인 · 거절은 보통 버튼이라 Tab 으로 닿고 Enter · Space 로 누른다.
  *   두 버튼은 aria-describedby 로 도구 이름을 설명으로 갖는다.
@@ -45,7 +47,7 @@
  *
  * 수용 기준
  *   - 발화자가 글자로 읽힌다. 결과와 오류가 글자와 아이콘으로 다르다.
- *   - 토큰이 붙는 동안 낭독 영역의 문장은 바뀌지 않는다. 생성 시작과 완료에 각각 한 번 바뀐다.
+ *   - 토큰이 붙는 동안 낭독 영역의 문장은 바뀌지 않는다. 생성 시작과 끝(완료 · 중단)에 각각 한 번 바뀐다.
  *   - 승인 요청이 나타나도 포커스가 있던 곳에 그대로 있다.
  *   - 한 요청의 결정은 한 번만 전달된다. 결정 뒤 그 요청의 버튼이 없다.
  *   - 결정 뒤 document.activeElement 가 body 가 아니다.
@@ -56,6 +58,7 @@ import * as React from "react"
 import {
   BanIcon,
   CheckIcon,
+  CircleStopIcon,
   Loader2Icon,
   ShieldQuestionIcon,
   TriangleAlertIcon,
@@ -66,7 +69,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 
 type ChatMessageSender = "user" | "assistant" | "notice"
-type ChatMessageStatus = "streaming" | "complete"
+type ChatMessageStatus = "streaming" | "complete" | "stopped"
 type ChatToolState = "approval" | "running" | "result" | "error" | "denied"
 type ChatToolDecision = "approve" | "deny"
 /** 화면에 보이는 상태. approval 에서 결정이 났지만 앱이 state 를 아직 안 바꾼 동안이 approved / denied 다. */
@@ -79,6 +82,10 @@ type ChatMessageLabels = {
   streamingAnnounce: string
   /** 낭독: `${speaker} ${completeAnnounce}` */
   completeAnnounce: string
+  /** 끝까지 가지 못하고 멈춘 메시지에 보이는 글자. */
+  stopped: string
+  /** 낭독: `${speaker} ${stoppedAnnounce}` */
+  stoppedAnnounce: string
   /** 도구 카드 머리의 글자. */
   toolCall: string
   args: string
@@ -98,6 +105,8 @@ const DEFAULT_LABELS: ChatMessageLabels = {
   streaming: "생성 중",
   streamingAnnounce: "응답 생성 중",
   completeAnnounce: "응답 완료",
+  stopped: "중단됨",
+  stoppedAnnounce: "응답 중단됨",
   toolCall: "도구 호출",
   args: "인자",
   approval: "승인 대기",
@@ -116,11 +125,15 @@ function chatStatusAnnouncement(input: {
   speaker: string
   previous: ChatMessageStatus | null
   next: ChatMessageStatus
-  labels: Pick<ChatMessageLabels, "streamingAnnounce" | "completeAnnounce">
+  labels: Pick<ChatMessageLabels, "streamingAnnounce" | "completeAnnounce"> &
+    Partial<Pick<ChatMessageLabels, "stoppedAnnounce">>
 }): string | null {
   const { speaker, previous, next, labels } = input
   if (next === "streaming" && previous !== "streaming") return `${speaker} ${labels.streamingAnnounce}`
   if (previous === "streaming" && next === "complete") return `${speaker} ${labels.completeAnnounce}`
+  if (previous === "streaming" && next === "stopped") {
+    return `${speaker} ${labels.stoppedAnnounce ?? DEFAULT_LABELS.stoppedAnnounce}`
+  }
   return null
 }
 
@@ -241,6 +254,12 @@ function ChatMessage({
           <span className="inline-flex items-center gap-1 text-xs text-charcoal">
             <Loader2Icon aria-hidden="true" className="size-3 motion-safe:animate-spin" />
             {labels.streaming}
+          </span>
+        ) : null}
+        {status === "stopped" ? (
+          <span data-slot="chat-message-stopped" className="inline-flex items-center gap-1 text-xs text-charcoal">
+            <CircleStopIcon aria-hidden="true" className="size-3" />
+            {labels.stopped}
           </span>
         ) : null}
       </p>

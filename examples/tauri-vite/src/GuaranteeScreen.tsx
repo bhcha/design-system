@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { PaperclipIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -16,6 +17,11 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  ChatComposer,
+  type ChatComposerAttachment,
+  type ChatComposerStatus,
+} from "@/components/ui/chat-composer";
 import {
   ChatMessage,
   ChatMessageList,
@@ -73,7 +79,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 /**
- * 보증 목록 화면 — STATIC_TARGETS 중 #23 의 스물일곱과 #19 의 chat-message 를 한 번씩 그린다.
+ * 보증 목록 화면 — STATIC_TARGETS 중 #23 의 스물일곱과 #19 의 chat-message, #20 의 chat-composer 를 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
  * 화면은 조립만 한다 — 배치 · 간격 · 글자 클래스 외의 모양은 컴포넌트가 정한다.
  */
@@ -221,6 +227,144 @@ function ChatMessageTarget() {
       <Textarea ref={inputRef} aria-label="질문 입력" disabled={locked} />
       <p data-testid="chat-decisions" className="text-sm text-charcoal">
         결정: {log ? `${log.last} · ${log.count}회` : "없음"}
+      </p>
+    </div>
+  );
+}
+
+type ComposerEntry =
+  | { kind: "user"; id: string; text: string }
+  | { kind: "assistant"; id: string; status: ChatMessageStatus }
+  | { kind: "tool"; id: string; state: ChatToolState };
+
+const COMPOSER_ATTACHMENTS: ChatComposerAttachment[] = [
+  { id: "a1", name: "README.md", meta: "2KB" },
+  { id: "a2", name: "design.md", meta: "41KB" },
+  { id: "a3", name: "capture.png", meta: "310KB" },
+];
+
+function ChatComposerTarget() {
+  const composerRef = useRef<HTMLTextAreaElement>(null);
+  const [value, setValue] = useState("");
+  const [status, setStatus] = useState<ChatComposerStatus>("idle");
+  const [locked, setLocked] = useState(false);
+  const [entries, setEntries] = useState<ComposerEntry[]>([]);
+  const [attachments, setAttachments] = useState(COMPOSER_ATTACHMENTS);
+  const [added, setAdded] = useState(0);
+  const [requests, setRequests] = useState(0);
+  const [log, setLog] = useState({ sent: 0, stopped: 0, removed: 0, last: "없음" });
+
+  function finishStreaming(next: ChatMessageStatus) {
+    setEntries((list) =>
+      list.map((entry) =>
+        entry.kind === "assistant" && entry.status === "streaming" ? { ...entry, status: next } : entry,
+      ),
+    );
+    setStatus("idle");
+  }
+
+  function addRequest() {
+    const number = requests + 1;
+    setRequests(number);
+    setEntries((list) => [...list, { kind: "tool", id: `request-${number}`, state: "approval" }]);
+  }
+
+  function addAttachment() {
+    const number = added + 1;
+    setAdded(number);
+    setAttachments((list) => [...list, { id: `notes-${number}`, name: `notes-${number}.txt`, meta: "1KB" }]);
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => finishStreaming("complete")}>
+          응답 끝내기
+        </Button>
+        <Button variant="outline" size="sm" onClick={addRequest}>
+          승인 요청 추가
+        </Button>
+        <Button variant="outline" size="sm" aria-pressed={locked} onClick={() => setLocked((on) => !on)}>
+          입력기 잠금
+        </Button>
+      </div>
+      <ChatMessageList label="입력기 예시 대화">
+        <ChatMessage key="notice-1" sender="notice" speaker="알림">
+          모델 A 로 대화를 시작했습니다
+        </ChatMessage>
+        {entries.map((entry) => {
+          if (entry.kind === "user") {
+            return (
+              <ChatMessage key={entry.id} sender="user" speaker="나">
+                {entry.text}
+              </ChatMessage>
+            );
+          }
+          if (entry.kind === "assistant") {
+            return (
+              <ChatMessage key={entry.id} sender="assistant" speaker="어시스턴트" status={entry.status}>
+                {""}
+              </ChatMessage>
+            );
+          }
+          return (
+            <ChatToolCall
+              key={entry.id}
+              name="delete_file"
+              args='{ "path": "notes/old.md" }'
+              state={entry.state}
+              returnFocus={composerRef}
+              onDecision={(decision) => {
+                if (decision !== "deny") return;
+                setEntries((list) =>
+                  list.map((item) =>
+                    item.id === entry.id && item.kind === "tool" ? { ...item, state: "denied" } : item,
+                  ),
+                );
+              }}
+            />
+          );
+        })}
+      </ChatMessageList>
+      <ChatComposer
+        ref={composerRef}
+        label="메시지 입력"
+        value={value}
+        onValueChange={setValue}
+        status={status}
+        disabled={locked}
+        attachments={attachments}
+        onRemoveAttachment={(id) => {
+          setAttachments((list) => list.filter((item) => item.id !== id));
+          setLog((previous) => ({ ...previous, removed: previous.removed + 1 }));
+        }}
+        actions={
+          <Button variant="ghost" size="icon-sm" aria-label="파일 첨부" onClick={addAttachment}>
+            <PaperclipIcon aria-hidden="true" />
+          </Button>
+        }
+        onSubmit={(text) => {
+          const number = log.sent + 1;
+          setEntries((list) => [
+            ...list,
+            { kind: "user", id: `user-${number}`, text },
+            { kind: "assistant", id: `assistant-${number}`, status: "streaming" },
+          ]);
+          setValue("");
+          setAttachments([]);
+          setStatus("responding");
+          setLog((previous) => ({ ...previous, sent: previous.sent + 1, last: JSON.stringify(text) }));
+        }}
+        onStop={() => {
+          finishStreaming("stopped");
+          setLog((previous) => ({ ...previous, stopped: previous.stopped + 1 }));
+        }}
+      />
+      <p className="text-sm text-charcoal">
+        보냄 <span data-testid="composer-sent">{log.sent}</span>회 · 중지{" "}
+        <span data-testid="composer-stopped">{log.stopped}</span>회 · 첨부 삭제{" "}
+        <span data-testid="composer-removed">{log.removed}</span>회 · 마지막{" "}
+        <span data-testid="composer-last">{log.last}</span>
       </p>
     </div>
   );
@@ -467,6 +611,10 @@ export function GuaranteeScreen() {
 
         <Target name="chat-message">
           <ChatMessageTarget />
+        </Target>
+
+        <Target name="chat-composer">
+          <ChatComposerTarget />
         </Target>
       </main>
       <Toaster />

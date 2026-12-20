@@ -367,6 +367,27 @@
       ]
     },
     {
+      "name": "chat-composer",
+      "type": "registry:ui",
+      "title": "chat-composer",
+      "description": "ChatComposer — 대화 입력기. 여러 줄 입력 칸 · 보내기 ↔ 중지 버튼 하나 · 첨부 목록과 삭제 · 앱의 동작 자리(actions).",
+      "dependencies": [
+        "lucide-react@^1.57.0"
+      ],
+      "registryDependencies": [
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/input-group.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/item.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
+      ],
+      "files": [
+        {
+          "path": "src/components/ui/chat-composer.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "chat-message",
       "type": "registry:ui",
       "title": "chat-message",
@@ -2304,6 +2325,7 @@
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/calendar.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/card.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/chat-composer.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/chat-message.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/checkbox-list.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/checkbox.json",

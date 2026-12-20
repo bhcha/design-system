@@ -145,6 +145,18 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     expect(files).toContain("src/components/ui/chat-message.tsx");
   });
 
+  it("chat-composer 가 button · input-group · item 을 레지스트리 의존으로 적고 chat-message 는 적지 않으며, input-group 과 함께 설치된다", () => {
+    const deps = (byName.get("chat-composer")?.registryDependencies ?? []).map((d) =>
+      d.split("/").pop(),
+    );
+    expect(deps).toContain("button.json");
+    expect(deps).toContain("input-group.json");
+    expect(deps).toContain("item.json");
+    expect(deps).not.toContain("chat-message.json");
+    expect(files).toContain("src/components/ui/chat-composer.tsx");
+    expect(files).toContain("src/components/ui/input-group.tsx");
+  });
+
   it("시험 영상이 카탈로그 · 예제 두 자리에 같은 바이트로 있고 100KB 미만이다", () => {
     const catalog = readFileSync(join(root, "public/design-samples/sample-clip.webm"));
     const example = readFileSync(join(root, "examples/tauri-vite/public/sample-clip.webm"));

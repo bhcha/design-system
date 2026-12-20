@@ -1,0 +1,143 @@
+import { describe, expect, it } from "vitest";
+import {
+  chatComposerButton,
+  chatComposerFocusAfterRemove,
+  chatComposerKeyAction,
+  chatComposerModeAnnouncement,
+  chatComposerPressGuard,
+  chatComposerSendability,
+} from "./chat-composer";
+
+// 기대값은 모두 손으로 적은 글자다 — 피검사 함수로 계산하지 않는다.
+
+describe("chatComposerSendability", () => {
+  it("비활성 · 빈 값(공백만 포함) · 응답 중 · 보낼 수 있음을 앞의 것부터 가린다", () => {
+    expect(chatComposerSendability({ value: "", status: "idle", disabled: false })).toBe("empty");
+    expect(chatComposerSendability({ value: "  \n ", status: "idle", disabled: false })).toBe("empty");
+    expect(chatComposerSendability({ value: "질문", status: "idle", disabled: false })).toBe("ok");
+    expect(chatComposerSendability({ value: "질문", status: "responding", disabled: false })).toBe("responding");
+    expect(chatComposerSendability({ value: "", status: "responding", disabled: false })).toBe("empty");
+    expect(chatComposerSendability({ value: "질문", status: "idle", disabled: true })).toBe("disabled");
+    expect(chatComposerSendability({ value: "", status: "responding", disabled: true })).toBe("disabled");
+  });
+});
+
+describe("chatComposerKeyAction", () => {
+  const base = {
+    key: "Enter",
+    shiftKey: false,
+    altKey: false,
+    ctrlKey: false,
+    metaKey: false,
+    repeat: false,
+    isComposing: false,
+    keyCode: 13,
+  };
+
+  // [설명, 바꾼 것, sendability, 기대]
+  const table: [string, Partial<typeof base>, "ok" | "disabled" | "empty" | "responding", string][] = [
+    ["맨 Enter", {}, "ok", "send"],
+    ["다른 키", { key: "a" }, "ok", "pass"],
+    ["조합 중", { isComposing: true }, "ok", "pass"],
+    ["keyCode 229", { keyCode: 229 }, "ok", "pass"],
+    ["조합 중 + 반복", { isComposing: true, repeat: true }, "ok", "pass"],
+    ["Shift", { shiftKey: true }, "ok", "pass"],
+    ["Shift + 반복", { shiftKey: true, repeat: true }, "ok", "pass"],
+    ["Alt", { altKey: true }, "ok", "pass"],
+    ["Ctrl", { ctrlKey: true }, "ok", "pass"],
+    ["Meta", { metaKey: true }, "ok", "pass"],
+    ["반복", { repeat: true }, "ok", "swallow"],
+    ["응답 중", {}, "responding", "blocked"],
+    ["응답 중 + 반복", { repeat: true }, "responding", "swallow"],
+    ["빈 값", {}, "empty", "swallow"],
+    ["비활성", {}, "disabled", "swallow"],
+    ["응답 중 + keyCode 229", { keyCode: 229 }, "responding", "pass"],
+  ];
+
+  it("열여섯 줄이 표와 같다", () => {
+    expect(table).toHaveLength(16);
+    for (const [name, change, sendability, expected] of table) {
+      expect(chatComposerKeyAction({ ...base, ...change }, sendability), name).toBe(expected);
+    }
+  });
+});
+
+describe("chatComposerButton", () => {
+  it("응답 중이고 중지가 있으면 중지, 그 밖에는 보내기이고 보낼 수 없으면 막힌다", () => {
+    expect(chatComposerButton({ status: "idle", hasStop: true, sendability: "ok" })).toEqual({
+      mode: "send",
+      blocked: false,
+    });
+    expect(chatComposerButton({ status: "idle", hasStop: true, sendability: "empty" })).toEqual({
+      mode: "send",
+      blocked: true,
+    });
+    expect(chatComposerButton({ status: "responding", hasStop: true, sendability: "responding" })).toEqual({
+      mode: "stop",
+      blocked: false,
+    });
+    expect(chatComposerButton({ status: "responding", hasStop: true, sendability: "empty" })).toEqual({
+      mode: "stop",
+      blocked: false,
+    });
+    expect(chatComposerButton({ status: "responding", hasStop: false, sendability: "responding" })).toEqual({
+      mode: "send",
+      blocked: true,
+    });
+    expect(chatComposerButton({ status: "idle", hasStop: true, sendability: "disabled" })).toEqual({
+      mode: "send",
+      blocked: true,
+    });
+  });
+});
+
+describe("chatComposerPressGuard", () => {
+  it("연속 누름에서 뜻이 바뀐 바로 다음 누름만 버린다", () => {
+    expect(chatComposerPressGuard(null, { mode: "send", detail: 1 })).toBe(true);
+    expect(chatComposerPressGuard({ mode: "send", detail: 1 }, { mode: "stop", detail: 2 })).toBe(false);
+    expect(chatComposerPressGuard({ mode: "stop", detail: 1 }, { mode: "send", detail: 2 })).toBe(false);
+  });
+
+  it("따로 누른 두 번 · 뜻이 같은 연속 누름 · 키보드(detail 0) · 바로 다음이 아닌 누름 · 직전 없음은 동작한다", () => {
+    expect(chatComposerPressGuard({ mode: "send", detail: 1 }, { mode: "stop", detail: 1 })).toBe(true);
+    expect(chatComposerPressGuard({ mode: "send", detail: 1 }, { mode: "send", detail: 2 })).toBe(true);
+    expect(chatComposerPressGuard({ mode: "send", detail: 0 }, { mode: "stop", detail: 0 })).toBe(true);
+    expect(chatComposerPressGuard({ mode: "send", detail: 1 }, { mode: "stop", detail: 3 })).toBe(true);
+    expect(chatComposerPressGuard(null, { mode: "stop", detail: 2 })).toBe(true);
+  });
+});
+
+describe("chatComposerModeAnnouncement", () => {
+  const labels = {
+    toStopAnnounce: "보내기 버튼이 중지로 바뀌었습니다",
+    toSendAnnounce: "중지 버튼이 보내기로 바뀌었습니다",
+  };
+
+  it("보내기 ↔ 중지가 바뀔 때만 한 문장을 낸다", () => {
+    expect(chatComposerModeAnnouncement({ previous: "send", next: "stop", labels })).toBe(
+      "보내기 버튼이 중지로 바뀌었습니다",
+    );
+    expect(chatComposerModeAnnouncement({ previous: "stop", next: "send", labels })).toBe(
+      "중지 버튼이 보내기로 바뀌었습니다",
+    );
+    expect(chatComposerModeAnnouncement({ previous: null, next: "send", labels })).toBeNull();
+    expect(chatComposerModeAnnouncement({ previous: null, next: "stop", labels })).toBeNull();
+    expect(chatComposerModeAnnouncement({ previous: "send", next: "send", labels })).toBeNull();
+    expect(chatComposerModeAnnouncement({ previous: "stop", next: "stop", labels })).toBeNull();
+  });
+
+  it("글자를 바꾸면 그 글자가 나온다", () => {
+    const custom = { toStopAnnounce: "now stop", toSendAnnounce: "now send" };
+    expect(chatComposerModeAnnouncement({ previous: "send", next: "stop", labels: custom })).toBe("now stop");
+    expect(chatComposerModeAnnouncement({ previous: "stop", next: "send", labels: custom })).toBe("now send");
+  });
+});
+
+describe("chatComposerFocusAfterRemove", () => {
+  it("다음 → 없으면 앞(마지막) → 목록이 비면 입력 칸", () => {
+    expect(chatComposerFocusAfterRemove(1, 2)).toBe(1);
+    expect(chatComposerFocusAfterRemove(2, 2)).toBe(1);
+    expect(chatComposerFocusAfterRemove(0, 1)).toBe(0);
+    expect(chatComposerFocusAfterRemove(0, 0)).toBe("input");
+  });
+});
