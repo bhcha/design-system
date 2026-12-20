@@ -367,6 +367,27 @@
       ]
     },
     {
+      "name": "chat-message",
+      "type": "registry:ui",
+      "title": "chat-message",
+      "description": "ChatMessage — 대화 메시지 목록과 항목. 사용자 · 어시스턴트 · 알림 발화(`ChatMessage`)와",
+      "dependencies": [
+        "lucide-react@^1.57.0"
+      ],
+      "registryDependencies": [
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/badge.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/card.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
+      ],
+      "files": [
+        {
+          "path": "src/components/ui/chat-message.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "checkbox-list",
       "type": "registry:ui",
       "title": "checkbox-list",
@@ -2283,6 +2304,7 @@
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/calendar.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/card.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/chat-message.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/checkbox-list.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/checkbox.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/choice-card.json",

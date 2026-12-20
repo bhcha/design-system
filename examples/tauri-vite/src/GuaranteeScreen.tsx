@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -16,6 +16,14 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  ChatMessage,
+  ChatMessageList,
+  ChatToolCall,
+  type ChatMessageStatus,
+  type ChatToolDecision,
+  type ChatToolState,
+} from "@/components/ui/chat-message";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { DefinitionList } from "@/components/ui/definition-list";
@@ -61,10 +69,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 /**
- * 보증 목록 화면 — #23 에서 STATIC_TARGETS 에 더한 스물일곱 항목을 한 번씩 그린다.
+ * 보증 목록 화면 — STATIC_TARGETS 중 #23 의 스물일곱과 #19 의 chat-message 를 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
  * 화면은 조립만 한다 — 배치 · 간격 · 글자 클래스 외의 모양은 컴포넌트가 정한다.
  */
@@ -83,6 +92,137 @@ function Target({ name, children }: { name: string; children: ReactNode }) {
       </h2>
       {children}
     </section>
+  );
+}
+
+/** 토큰 추가가 하나씩 붙이는 조각. */
+const TOKENS = ["디자인 ", "시스템 ", "저장소", "입니다", "."];
+/** 승인 요청 띄우기 뒤 요청이 나타나기까지 — 그동안 입력 칸으로 옮겨 갈 수 있다. */
+const REQUEST_DELAY_MS = 800;
+
+type ChatEntry =
+  | { kind: "assistant"; id: string; text: string; status: ChatMessageStatus }
+  | { kind: "tool"; id: string; name: string; args: string; state: ChatToolState };
+
+function ChatMessageTarget() {
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const requests = useRef(0);
+  const timers = useRef<number[]>([]);
+  const [entries, setEntries] = useState<ChatEntry[]>([]);
+  const [tokenIndex, setTokenIndex] = useState(0);
+  const [locked, setLocked] = useState(false);
+  const [log, setLog] = useState<{ count: number; last: string } | null>(null);
+
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach((timer) => window.clearTimeout(timer));
+  }, []);
+
+  function updateAssistant(change: (entry: Extract<ChatEntry, { kind: "assistant" }>) => ChatEntry) {
+    setEntries((list) => list.map((entry) => (entry.kind === "assistant" ? change(entry) : entry)));
+  }
+
+  function startResponse() {
+    setTokenIndex(0);
+    setEntries((list) =>
+      list.some((entry) => entry.kind === "assistant")
+        ? list.map((entry) =>
+            entry.kind === "assistant" ? { ...entry, text: "", status: "streaming" } : entry,
+          )
+        : [...list, { kind: "assistant", id: "assistant-1", text: "", status: "streaming" }],
+    );
+  }
+
+  function addToken() {
+    if (tokenIndex >= TOKENS.length) return;
+    const token = TOKENS[tokenIndex];
+    setTokenIndex(tokenIndex + 1);
+    updateAssistant((entry) => ({ ...entry, text: entry.text + token }));
+  }
+
+  function requestApproval() {
+    requests.current += 1;
+    const number = requests.current;
+    const tool =
+      number === 1
+        ? { name: "delete_file", args: '{ "path": "notes/old.md" }' }
+        : { name: "send_email", args: '{ "to": "team@example.com" }' };
+    const timer = window.setTimeout(() => {
+      setEntries((list) => [...list, { kind: "tool", id: `request-${number}`, ...tool, state: "approval" }]);
+    }, REQUEST_DELAY_MS);
+    timers.current.push(timer);
+  }
+
+  function decide(id: string, name: string, decision: ChatToolDecision) {
+    setLog((previous) => ({
+      count: (previous?.count ?? 0) + 1,
+      last: `${name} ${decision === "approve" ? "승인" : "거절"}`,
+    }));
+    if (decision === "deny") {
+      setEntries((list) =>
+        list.map((entry) => (entry.id === id && entry.kind === "tool" ? { ...entry, state: "denied" } : entry)),
+      );
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={startResponse}>
+          응답 시작
+        </Button>
+        <Button variant="outline" size="sm" onClick={addToken}>
+          토큰 추가
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => updateAssistant((entry) => ({ ...entry, status: "complete" }))}
+        >
+          응답 완료
+        </Button>
+        <Button variant="outline" size="sm" onClick={requestApproval}>
+          승인 요청 띄우기
+        </Button>
+        <Button variant="outline" size="sm" aria-pressed={locked} onClick={() => setLocked((on) => !on)}>
+          입력 잠금
+        </Button>
+      </div>
+      <ChatMessageList label="대화 예시">
+        <ChatMessage key="user-1" sender="user" speaker="나">
+          README 를 요약해 줘
+        </ChatMessage>
+        <ChatMessage key="notice-1" sender="notice" speaker="알림">
+          모델 A 로 대화를 시작했습니다
+        </ChatMessage>
+        <ChatToolCall key="tool-read" name="read_file" args='{ "path": "README.md" }' state="result">
+          README.md 를 읽었습니다 (42줄)
+        </ChatToolCall>
+        <ChatToolCall key="tool-test" name="run_tests" args='{ "watch": false }' state="error">
+          명령이 종료 코드 1 로 끝났습니다
+        </ChatToolCall>
+        {entries.map((entry) =>
+          entry.kind === "assistant" ? (
+            <ChatMessage key={entry.id} sender="assistant" speaker="어시스턴트" status={entry.status}>
+              {entry.text}
+            </ChatMessage>
+          ) : (
+            <ChatToolCall
+              key={entry.id}
+              name={entry.name}
+              args={entry.args}
+              state={entry.state}
+              returnFocus={inputRef}
+              onDecision={(decision) => decide(entry.id, entry.name, decision)}
+            />
+          ),
+        )}
+      </ChatMessageList>
+      <Textarea ref={inputRef} aria-label="질문 입력" disabled={locked} />
+      <p data-testid="chat-decisions" className="text-sm text-charcoal">
+        결정: {log ? `${log.last} · ${log.count}회` : "없음"}
+      </p>
+    </div>
   );
 }
 
@@ -323,6 +463,10 @@ export function GuaranteeScreen() {
               </TableRow>
             </TableBody>
           </Table>
+        </Target>
+
+        <Target name="chat-message">
+          <ChatMessageTarget />
         </Target>
       </main>
       <Toaster />

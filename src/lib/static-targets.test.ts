@@ -133,6 +133,18 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     expect(files).toContain("src/components/ui/help-overlay.tsx");
   });
 
+  it("chat-message 가 badge · button · card 를 레지스트리 의존으로 적고 code-viewer · spinner 는 적지 않으며, 함께 설치된다", () => {
+    const deps = (byName.get("chat-message")?.registryDependencies ?? []).map((d) =>
+      d.split("/").pop(),
+    );
+    expect(deps).toContain("badge.json");
+    expect(deps).toContain("button.json");
+    expect(deps).toContain("card.json");
+    expect(deps).not.toContain("code-viewer.json");
+    expect(deps).not.toContain("spinner.json");
+    expect(files).toContain("src/components/ui/chat-message.tsx");
+  });
+
   it("시험 영상이 카탈로그 · 예제 두 자리에 같은 바이트로 있고 100KB 미만이다", () => {
     const catalog = readFileSync(join(root, "public/design-samples/sample-clip.webm"));
     const example = readFileSync(join(root, "examples/tauri-vite/public/sample-clip.webm"));

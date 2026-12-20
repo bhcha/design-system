@@ -19,6 +19,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { ChatMessage, ChatMessageList, ChatToolCall } from "@/components/ui/chat-message";
 import {
   ContextMenu,
   ContextMenuArea,
@@ -50,7 +51,7 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     FormField 연결(도움말 · 오류 · 기존 id · 비활성 이유 · 함수 children · 오류 복구) /
  *     SideNav 동작 항목(주소 없이 앱 상태로 선택) / ContextMenu(누른 지점에서 열기 · 빈 곳과 기존 항목) /
  *     SelectionToolbar(선택을 따라가는 도구 모음) / VideoPlayer(재생 · 탐색) / GuidedTour(단계별 투어) /
- *     HelpOverlay(번호 도움말)
+ *     HelpOverlay(번호 도움말) / ChatMessage(대화 메시지 · 도구 승인)
  *
  * 토큰
  *   새 시각 값이 없다. Button · FormField · TextInput · Select 와 카탈로그 액자만 조립한다.
@@ -611,6 +612,55 @@ function HelpOverlaySpecimen() {
   );
 }
 
+function ChatMessageSpecimen() {
+  const [status, setStatus] = useState<"streaming" | "complete">("complete");
+  const [denied, setDenied] = useState(false);
+  const [decisions, setDecisions] = useState(0);
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => setStatus("streaming")}>
+          응답 다시 생성
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setStatus("complete")}>
+          응답 완료
+        </Button>
+      </div>
+      <ChatMessageList label="대화 표본" className="w-full">
+        <ChatMessage key="user-1" sender="user" speaker="나">
+          README 를 요약해 줘
+        </ChatMessage>
+        <ChatMessage key="notice-1" sender="notice" speaker="알림">
+          모델 A 로 대화를 시작했습니다
+        </ChatMessage>
+        <ChatToolCall key="tool-read" name="read_file" args='{ "path": "README.md" }' state="result">
+          README.md 를 읽었습니다 (42줄)
+        </ChatToolCall>
+        <ChatToolCall key="tool-test" name="run_tests" args='{ "watch": false }' state="error">
+          명령이 종료 코드 1 로 끝났습니다
+        </ChatToolCall>
+        <ChatMessage key="assistant-1" sender="assistant" speaker="어시스턴트" status={status}>
+          개인 디자인 시스템 저장소입니다.
+        </ChatMessage>
+        <ChatToolCall
+          key="tool-delete"
+          name="delete_file"
+          args='{ "path": "notes/old.md" }'
+          state={denied ? "denied" : "approval"}
+          onDecision={(decision) => {
+            setDecisions((count) => count + 1);
+            if (decision === "deny") setDenied(true);
+          }}
+        />
+      </ChatMessageList>
+      <p data-testid="chat-specimen-result" className="text-sm text-charcoal">
+        결정 <span data-testid="chat-specimen-decisions">{decisions}</span>회
+      </p>
+    </div>
+  );
+}
+
 export function InteractionStatesSection() {
   return (
     <Section
@@ -746,6 +796,15 @@ export function InteractionStatesSection() {
           note="열면 대상 옆에 번호가 붙고 같은 번호의 설명이 목록에 나온다. 목록에서 줄을 가리키거나 방향키로 고르면 그 번호와 대상이 강조된다. 화면에 없는 대상은 번호를 지키고 '지금 화면에 없음' 으로 적힌다. Escape · 닫기로 끝내면 연 버튼으로 돌아온다."
         >
           <HelpOverlaySpecimen />
+        </Specimen>
+
+        <Specimen
+          name="chat-message.tsx"
+          state="발화자 · 생성 중 · 도구 결과 · 오류 · 승인 요청"
+          span
+          note="발화자는 글자로 적힌다. 생성 시작과 완료는 보조 기술에 한 번씩 알린다. 승인 요청은 포커스를 옮기지 않고 나타나고, 응답하면 버튼이 사라진다. 이 표본에는 입력 칸이 없어 응답 뒤 포커스가 상태 줄로 간다."
+        >
+          <ChatMessageSpecimen />
         </Specimen>
       </Grid>
     </Section>

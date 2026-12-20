@@ -217,9 +217,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — 컴포넌트 마흔 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
+- **지원 범위** — 컴포넌트 마흔하나 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
   - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
   - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
+  - 대화(하나) — `chat-message`
   - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `density` · `count-badge` · `slider` · `choice-card` · `field` · `empty`. 이들은 목록의 항목을 거쳐서만 검사된다.
   - `sonner` 항목은 npm 패키지 `sonner` 를 함께 설치한다. `<Toaster />` 를 앱에 한 번 두고, `toast()` 는 `sonner` 패키지에서 import 한다.
   - **Label** — `Checkbox` · `Switch` 를 `Label` 로 감싸면 라벨 글자가 컨트롤의 이름이 되고, 라벨을 눌러도 Space 를 눌러도 바뀐다.
@@ -227,7 +228,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label --overwrite
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message --overwrite
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -528,6 +529,72 @@ const items: HelpOverlayItem[] = [
   전체 열넷 · 방향키 · Tab · Escape 복귀 · 투어 다시 보기 · 투어 중 열기를 손으로 확인했다.
   열린 채 대상이 사라지는 경우는 WKWebView 에서 손으로 확인하지 못했다(모달이라 아래 화면을 누를 수 없다 — e2e 에서만 본다).
   스크린 리더가 대화상자 이름과 목록 번호를 실제로 읽는지는 확인하지 않았다(역할 · 이름 · 목록 글자만 검사한다).
+
+### 대화 메시지와 도구 승인 — ChatMessage
+
+`chat-message` 는 대화 목록 `ChatMessageList`, 발화 `ChatMessage`, 도구 호출 `ChatToolCall` 셋을 낸다.
+메시지 배열 · 상태 · 도구 실행 · 스크롤 · 입력 칸은 앱이 갖고, 컴포넌트는 넘겨받은 상태를 그린다.
+
+- `ChatMessageList` — `label`(목록 이름, 필수) · `labels`(안쪽 글자 바꾸기, 선택). 직계 자식은 `ChatMessage` · `ChatToolCall` 만 둔다.
+- `ChatMessage` — `sender`(`"user"` · `"assistant"` · `"notice"`) · `speaker`(보이는 발화자 이름) · `status`(`"streaming"` · `"complete"`, 기본 `"complete"`) · `children`(본문).
+  본문은 해석하지 않는다(마크다운 아님). 문자열의 줄바꿈은 그대로 보인다. 사용자 발화만 본문이 옅은 면(`Card variant="muted"`) 위에 놓이고, 모든 항목이 왼쪽에서 시작한다.
+- `ChatToolCall` — `name` · `args`(앱이 만든 문자열, 없으면 인자 칸이 없다) · `state`(`"approval"` · `"running"` · `"result"` · `"error"` · `"denied"`) ·
+  `onDecision(decision)` · `returnFocus`(입력 칸 ref) · `children`(결과 · 오류의 내용, `result` · `error` 일 때만 그린다).
+  상태는 글자 · 아이콘 · 색 셋으로 다르다 — 승인 대기 · 승인됨 · 실행 중 · 결과 · 오류 · 거절됨.
+
+```tsx
+const inputRef = useRef<HTMLTextAreaElement>(null);
+
+<ChatMessageList label="대화">
+  {messages.map((m) =>
+    m.kind === "tool" ? (
+      <ChatToolCall key={m.id} name={m.name} args={JSON.stringify(m.args, null, 2)} state={m.state}
+        returnFocus={inputRef}
+        onDecision={(decision) => (decision === "approve" ? runTool(m.id) : setToolState(m.id, "denied"))}>
+        {m.output}
+      </ChatToolCall>
+    ) : (
+      <ChatMessage key={m.id} sender={m.sender} speaker={m.speaker} status={m.status}>
+        {m.text}
+      </ChatMessage>
+    ),
+  )}
+</ChatMessageList>
+<Textarea ref={inputRef} aria-label="질문 입력" />
+```
+
+- **낭독** — 목록 옆에 보이지 않는 `role="status"`(`aria-live="polite"`) 한 곳이 있고, 상태가 바뀔 때만 한 문장을 넣는다:
+  생성 시작("어시스턴트 응답 생성 중") · 완료("어시스턴트 응답 완료") · 승인 요청 등장("도구 승인 요청 delete_file") · 결정("delete_file 승인됨" / "delete_file 거절됨").
+  본문에 붙는 토큰과 처음부터 `complete` 로 그려진 과거 메시지는 낭독하지 않는다. 목록 자체는 live region 이 아니다. 생성 중인 항목에는 `aria-busy="true"` 와 보이는 글자 `생성 중` 이 있다.
+- **승인 요청** — 이름 · 인자 · `승인` · `거절` 이 한 묶음(`role="group"`, 이름 "도구 호출 {name}")이다. 두 버튼은 보통 버튼이라 Tab 으로 닿고 Enter · Space 로 누른다.
+  요청이 나타날 때 포커스와 스크롤을 옮기지 않는다. 누르면 그 요청의 `onDecision` 이 한 번만 불리고(같은 순간에 여러 번 눌러도) 버튼이 사라지며,
+  앱이 `state` 를 바꾸기 전에도 `승인됨` / `거절됨` 이 보인다. 버튼이 사라진 뒤 포커스가 body 로 떨어졌으면 `returnFocus` 로,
+  그것이 없거나 받지 못하면(비활성 입력 칸) 그 요청의 상태 줄로 보낸다. 포커스가 이미 다른 곳에 있으면 건드리지 않는다.
+
+누가 무엇을 하나
+
+| 바뀌는 것 | 누가 | 어떻게 |
+|---|---|---|
+| 메시지 배열, `status`, 도구 `state`, 결정의 실제 처리(실행 · 취소), 스크롤, 입력 칸 | 앱 | 상태를 바꿔 다시 그린다. `onDecision` 에서 실행을 시작하거나 `state="denied"` 로 바꾼다 |
+| 낭독 문장, `aria-busy`, 버튼 지우기, 결정 한 번만 전달, 결정 뒤 포커스 구제 | 컴포넌트 | 상태 전환과 누름에서 한다 |
+
+- **앱이 지킬 것**
+  - 항목에 안정된 `key`(메시지 id)를 준다. 배열 index 를 쓰면 결정 잠금과 낭독 상태가 다른 항목에 붙는다.
+  - `returnFocus` 에 입력 칸 ref 를 준다.
+  - 결정한 항목을 그 자리에서 지우지 않는다. 지울 거면 `onDecision` 안에서 포커스를 직접 옮긴다.
+  - 한 화면에 `ChatMessageList` 를 여럿 두면 낭독 영역도 그만큼 생긴다.
+- **하지 않는 것** — 입력기(보내기 · 중지 · 첨부, #20), 모델 호출 · 스트리밍 전송, 목록 스크롤과 새 메시지 따라 내려가기(높이를 가두려면 앱이 `ScrollArea` 로 감싼다),
+  마크다운 · 코드 강조, 중단됨 · 전송 실패 상태, 아바타 · 시각 · 메시지별 동작, 인자 접기 · 복사.
+- **알려진 한계**
+  - 낭독 영역이 하나라 문장이 연달아 바뀌면(예: 결정 직후 생성 시작) 앞 문장이 읽히기 전에 바뀔 수 있다.
+  - 응답을 중지해 `complete` 로 넘기면 "응답 완료" 로 낭독된다. 그때는 `labels.completeAnnounce` 를 바꾸거나 알림 메시지를 덧붙인다.
+  - `승인` 에서 Enter 를 길게 누르면 포커스가 입력 칸으로 돌아간 뒤 반복 입력이 입력 칸에 들어간다. Enter 로 보내는 입력기는 `event.repeat` 을 무시해야 한다.
+  - 긴 인자는 스크롤 영역 없이 줄을 바꾼다. 아주 긴 인자를 줄이는 일은 앱이 한다.
+  - 동작 표본은 `/design#interaction-states` 에 있다.
+- **확인 범위** — Playwright Chromium 에서 발화자 글자와 항목 구분 · 결과와 오류의 글자 · 아이콘 · 생성 시작과 완료의 낭독이 한 번씩이고 토큰은 낭독되지 않음 ·
+  요청 묶음 · 키보드(Shift+Tab · Tab · Enter · Space) · 요청이 나타나도 입력 칸 포커스와 입력이 그대로 · 답한 뒤 입력 칸(잠겨 있으면 상태 줄)으로 포커스 ·
+  같은 순간 여러 번 누름에도 결정 한 번 · 모양 토큰 · axe 를 검사했다(예제 `e2e/chat-message.spec.ts`, 카탈로그 `e2e/interaction-states.spec.ts`).
+  macOS Tauri WKWebView 에서는 손으로 확인하지 않았다. 스크린 리더가 낭독 영역을 실제로 읽는지도 확인하지 않았다(역할 · 속성 · 글자의 변화만 검사한다).
 
 ### 4. lint 켜기 (선택)
 

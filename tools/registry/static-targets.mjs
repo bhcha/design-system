@@ -8,4 +8,6 @@ export const STATIC_TARGETS = [
   "separator", "item", "alert-dialog", "dialog", "checkbox", "switch", "install-snippet", "tooltip",
   "skeleton", "form-field", "input", "select", "scroll-area", "empty-state", "collapsible",
   "definition-list", "table", "label",
+  // #19 — 대화 메시지
+  "chat-message",
 ];

@@ -843,3 +843,45 @@ test("HelpOverlay — 투어 다시 보기는 도움말이 닫힌 뒤에 재시�
   await expect(dialog).toHaveCount(0);
   await expect(restarts).toHaveText("1");
 });
+
+function chatSample(page: Page) {
+  return section(page).locator('[data-specimen="chat-message.tsx"]');
+}
+
+test("ChatMessage — 표본: 발화자 · 상태가 글자로 읽히고 생성 상태 전환을 한 번씩 알린다", async ({ page }) => {
+  const sample = chatSample(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const list = sample.getByRole("list", { name: "대화 표본" });
+  const items = list.getByRole("listitem");
+  const region = sample.locator('[data-slot="chat-message-status"]');
+  const assistant = list.locator('[data-sender="assistant"]');
+
+  await expect(items).toHaveCount(6);
+  const states = list.locator('[data-slot="chat-tool-state"]');
+  await expect(states).toHaveText(["결과", "오류", "승인 대기"]);
+  await expect(assistant).not.toHaveAttribute("aria-busy", /.*/);
+
+  await sample.getByRole("button", { name: "응답 다시 생성", exact: true }).click();
+  await expect(assistant).toHaveAttribute("aria-busy", "true");
+  await expect(region).toHaveText("어시스턴트 응답 생성 중");
+  await sample.getByRole("button", { name: "응답 완료", exact: true }).click();
+  await expect(assistant).not.toHaveAttribute("aria-busy", /.*/);
+  await expect(region).toHaveText("어시스턴트 응답 완료");
+
+  const axe = await new AxeBuilder({ page }).include('[data-specimen="chat-message.tsx"]').analyze();
+  expect(axe.violations).toEqual([]);
+});
+
+test("ChatMessage — 표본: 입력 칸이 없으면 답한 뒤 포커스가 상태 줄로 간다", async ({ page }) => {
+  const sample = chatSample(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const request = sample.getByRole("group", { name: "도구 호출 delete_file", exact: true });
+  const approve = request.getByRole("button", { name: "승인", exact: true });
+
+  await approve.focus();
+  await page.keyboard.press("Enter");
+  await expect(request.getByRole("button")).toHaveCount(0);
+  await expect(request.locator('[data-slot="chat-tool-state"]')).toBeFocused();
+  await expect(request.locator('[data-slot="chat-tool-state"]')).toHaveText("승인됨");
+  await expect(sample.getByTestId("chat-specimen-decisions")).toHaveText("1");
+});
