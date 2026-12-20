@@ -22,5 +22,14 @@ export default defineConfig({
   clearScreen: false,
   // tauri.conf.json 의 devUrl 과 같은 포트.
   server: { port: 1420, strictPort: true },
-  build: { target: "es2022" },
+  build: {
+    target: "es2022",
+    // 진입점 둘 — 캔버스 예제(index.html)와 보증 목록 화면(guarantee.html).
+    rolldownOptions: {
+      input: {
+        index: fileURLToPath(new URL("./index.html", import.meta.url)),
+        guarantee: fileURLToPath(new URL("./guarantee.html", import.meta.url)),
+      },
+    },
+  },
 });

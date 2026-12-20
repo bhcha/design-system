@@ -3,4 +3,9 @@ export const STATIC_TARGETS = [
   "theme-static", "static-link",
   "app-shell", "side-nav", "side-panel", "icon-button", "button-link", "popover", "textarea",
   "global-nav", "context-menu", "selection-toolbar", "video-player", "guided-tour", "help-overlay",
+  // #23 — 온보딩 · 연결 · 대화
+  "alert", "sonner", "button", "avatar", "dropdown-menu", "spinner", "card", "radio-card", "badge",
+  "separator", "item", "alert-dialog", "dialog", "checkbox", "switch", "install-snippet", "tooltip",
+  "skeleton", "form-field", "input", "select", "scroll-area", "empty-state", "collapsible",
+  "definition-list", "table", "label",
 ];

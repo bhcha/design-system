@@ -168,6 +168,64 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     expect(globals).toContain("var(--font-nunito)");
   });
 
+  it("이슈 #23 이 요청한 스물일곱이 모두 STATIC_TARGETS 에 있고, 목록에 중복이 없다", () => {
+    const requested = [
+      "alert", "sonner", "button", "avatar", "dropdown-menu", "spinner", "card", "radio-card",
+      "badge", "separator", "item", "alert-dialog", "dialog", "checkbox", "switch",
+      "install-snippet", "tooltip", "skeleton", "form-field", "input", "select", "scroll-area",
+      "empty-state", "collapsible", "definition-list", "table", "label",
+    ];
+    expect(requested).toHaveLength(27);
+    expect(requested.filter((name) => !STATIC_TARGETS.includes(name))).toEqual([]);
+    expect(new Set(STATIC_TARGETS).size).toBe(STATIC_TARGETS.length);
+  });
+
+  it("전이 의존 파일의 import 가 모두 함께 설치되는 것 안에서 풀린다", () => {
+    const installed = new Set(items.flatMap((item) => item.files.map((f) => f.target ?? f.path)));
+    const pkg = JSON.parse(read("examples/tauri-vite/package.json")) as {
+      dependencies: Record<string, string>;
+    };
+    const unresolved: string[] = [];
+    let aliasImports = 0;
+    for (const file of files.filter((f) => /\.tsx?$/.test(f))) {
+      for (const spec of importsOf(read(file))) {
+        if (spec.startsWith(".")) continue; // 상대 import 는 위 테스트가 본다.
+        if (/^next(\/|$)/.test(spec)) continue; // next import 는 첫 테스트가 본다.
+        if (spec.startsWith("@/")) {
+          aliasImports += 1;
+          const rest = spec.slice(2);
+          if (!installed.has(`src/${rest}.tsx`) && !installed.has(`src/${rest}.ts`)) {
+            unresolved.push(`${file}: ${spec}`);
+          }
+          continue;
+        }
+        const parts = spec.split("/");
+        const name = spec.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
+        if (name !== "react" && name !== "react-dom" && !(name in pkg.dependencies)) {
+          unresolved.push(`${file}: ${spec}`);
+        }
+      }
+    }
+    expect(aliasImports).toBeGreaterThan(0);
+    expect(unresolved).toEqual([]);
+  });
+
+  it("예제 화면이 대상 컴포넌트를 모두 import 한다", () => {
+    const specs = new Set(
+      ["examples/tauri-vite/src/App.tsx", "examples/tauri-vite/src/GuaranteeScreen.tsx"].flatMap(
+        (f) => importsOf(read(f)),
+      ),
+    );
+    // theme-static 은 index.css 가, static-link 는 next/link 별칭이 쓴다(위 테스트가 본다).
+    // button-link 는 #23 이전부터 목록에 있었지만 캔버스 예제가 import 하지 않는다 — 타입 검사로만 본다.
+    const notImported = ["theme-static", "static-link", "button-link"];
+    expect(notImported.filter((name) => !STATIC_TARGETS.includes(name))).toEqual([]);
+    const missing = STATIC_TARGETS.filter((name) => !notImported.includes(name)).filter(
+      (name) => !specs.has(`@/components/ui/${name}`),
+    );
+    expect(missing).toEqual([]);
+  });
+
   it("예제의 vite.config.ts 와 tsconfig.json 이 next/link 를 static-link 로 돌린다", () => {
     const vite = read("examples/tauri-vite/vite.config.ts");
     expect(vite).toMatch(/next\\\/link.*static-link\.tsx/);

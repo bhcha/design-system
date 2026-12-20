@@ -37,6 +37,7 @@ Windows · Linux 묶음과 서명 · 배포는 검증하지 않았다. 화면은
 | `tw-animate-css` · `shadcn` | `globals.css` 가 `@import` 한다 |
 | `pretendard` | 한글 서체 (`globals.css` 가 불러온다) |
 | `@fontsource-variable/inter` · `@fontsource/nunito` | 본문 · 제목 서체 self-host (`fonts-static.css` 가 불러온다) |
+| `sonner` | `sonner` 컴포넌트(알림)가 import 한다 |
 | `@vitejs/plugin-react` · `vite` · `typescript` | 번들 · 타입 검사 |
 | `@tauri-apps/cli` | `npm run tauri` |
 
@@ -163,3 +164,20 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
 - Playwright Chromium 에서 위 흐름을 모두 검사했다. macOS 27 의 Tauri WKWebView 에서는 번호 표시 · 줄 짚기 · 창 크기 · 낮은 창 ·
   `닫기` · Escape 복귀 · 대화 패널을 닫은 뒤의 3번 · 전체 열넷 · 방향키 · Tab · `투어 다시 보기` · 투어 중 열기를 손으로 확인했다.
   바깥 누름으로 닫기, 작업대 밖으로 나간 항목, 열린 채 대상이 사라지는 경우는 Chromium e2e 에서만 확인했다.
+
+## 보증 목록 화면
+
+`guarantee.html` 은 두 번째 진입점이다. 저장소 README 의 지원 범위 중 온보딩 · 연결 · 대화 스물일곱을 한 번씩 그린다(`src/GuaranteeScreen.tsx`).
+`npm run build` 뒤 `npm run preview` 로 띄워 `/guarantee.html` 로 연다. 캔버스 예제에서 가는 링크는 없다.
+
+- 구역이 스물일곱이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 열셋은 캔버스 예제(`index.html`)가 쓴다.
+- Label 로 감싼 체크박스 · 스위치 — `<Label><Checkbox />…</Label>` · `<Label><Switch />…</Label>` 처럼 감싸면 라벨 글자 전체가 컨트롤의 이름이 된다
+  (컨트롤에 `aria-label` · `id` 를 주지 않는다). 라벨 글자를 누르면 한 번 바뀌고, 컨트롤에 포커스를 두고 Space 를 눌러도 바뀐다. Tab 으로 닿는다.
+- `e2e/guarantee.spec.ts` 가 빌드 산출물을 Playwright Chromium 으로 검사한다 — 구역 · 외부 주소 없음 · Label 로 감싼 체크박스 · 스위치(이름 · 라벨 누름 · Space · 켜진 색) ·
+  AlertDialog · Dialog · DropdownMenu 의 키보드 열기와 포커스 복귀 · Tooltip · Select · Collapsible · 토스트 · RadioCard 방향키 · FormField 설명 연결 · 클립보드 복사 · ScrollArea 키보드 스크롤.
+- macOS 27 의 Tauri WKWebView(창 주소를 `guarantee.html` 로 바꾼 `tauri build`)에서 손으로 확인했다 — 서체 · 토큰 색과 끝까지 스크롤 ·
+  체크박스 · 스위치의 라벨 누름과 Tab · Space · 포커스 링 · `연결 끊기` · `고지 보기` 를 Return 으로 열고 Escape 로 닫으면 버튼으로 포커스 복귀 ·
+  `계정 메뉴` 항목 고르기 · `모델` 선택(목록이 창 안에 놓인다) · 오른쪽 아래 토스트가 뜨고 사라짐 · `도움` 에 키보드 포커스가 가면 툴팁 ·
+  `명령 복사` 가 `복사됨` 이 되고 시스템 클립보드에 명령이 들어감 · `고급 설정` 펼치기 · 접기 · 라디오 카드 ↓ 이동 · ScrollArea 스크롤(막대 끌기).
+  WKWebView 는 버튼 · 카드를 눌러도 포커스를 주지 않으므로 키보드 확인은 Tab 으로 닿은 뒤 했다. ↓ 로 옮긴 라디오 카드에는 포커스 링이 보이지 않았다(Tab 으로 닿은 카드에는 보인다).
+- 스크린 리더가 실제로 읽는 소리, Windows · Linux WebView 는 확인하지 않았다.
