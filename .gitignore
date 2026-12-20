@@ -52,6 +52,7 @@ next-env.d.ts
 /examples/tauri-vite/src/components/ui/
 /examples/tauri-vite/src/lib/
 /examples/tauri-vite/src/app/
+/examples/tauri-vite/src/hooks/
 /examples/tauri-vite/src-tauri/target
 /examples/tauri-vite/src-tauri/gen
 

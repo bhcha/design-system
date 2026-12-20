@@ -4,7 +4,7 @@
  * 쓰는 프로젝트가 `npx shadcn add @bhcha/...` 로 받는 것과 같은 모양을 만든다.
  * 저장소의 레지스트리 정의(buildRegistry)에서 STATIC_TARGETS 를 시작으로
  * registryDependencies 를 끝까지 따라가고, 모은 항목의 파일을 바이트 그대로
- * `target ?? path` 위치에 쓴다. 쓰기 전에 src/components/ui · src/lib · src/app 을 비운다.
+ * `target ?? path` 위치에 쓴다. 쓰기 전에 src/components/ui · src/lib · src/app · src/hooks 를 비운다.
  * 복사본은 git 이 무시한다(실제 프로젝트는 shadcn CLI 로 받아 커밋한다).
  *
  * next/link 외의 next import(next/font · next/image · next/navigation …)가 있으면 실패한다.
@@ -52,7 +52,7 @@ if (forbidden.length) {
   process.exit(1);
 }
 
-for (const dir of ["src/components/ui", "src/lib", "src/app"]) {
+for (const dir of ["src/components/ui", "src/lib", "src/app", "src/hooks"]) {
   rmSync(path.join(EXAMPLE, dir), { recursive: true, force: true });
 }
 for (const [target, source] of files) {

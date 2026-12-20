@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { BulletList } from "@/components/ui/bullet-list";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -31,8 +32,11 @@ import {
   type ChatToolState,
 } from "@/components/ui/chat-message";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ChoiceCard, ChoiceCardLink } from "@/components/ui/choice-card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { CountBadge } from "@/components/ui/count-badge";
 import { DefinitionList } from "@/components/ui/definition-list";
+import { Density } from "@/components/ui/density";
 import {
   Dialog,
   DialogContent,
@@ -47,14 +51,24 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { FormField } from "@/components/ui/form-field";
 import { GoogleSignInButton } from "@/components/ui/google-sign-in-button";
 import { Input } from "@/components/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group";
 import { InstallSnippet } from "@/components/ui/install-snippet";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
 import { RadioCard } from "@/components/ui/radio-card";
+import { ResultCallout } from "@/components/ui/result-callout";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SecretInput, type SecretInputHandle } from "@/components/ui/secret-input";
 import {
@@ -65,6 +79,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
 import { Spinner } from "@/components/ui/spinner";
@@ -81,7 +115,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 /**
- * 보증 목록 화면 — STATIC_TARGETS 중 #23 의 스물일곱과 #19 의 chat-message, #20 의 chat-composer, #22 의 secret-input, #21 의 google-sign-in-button 을 한 번씩 그린다.
+ * 보증 목록 화면 — STATIC_TARGETS 중 #23 의 스물일곱과 #19 의 chat-message, #20 의 chat-composer, #22 의 secret-input, #21 의 google-sign-in-button,
+ * #26 의 열(bullet-list · empty · input-group · density · sheet · sidebar · choice-card · count-badge · field · result-callout)을 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
  * 화면은 조립만 한다 — 배치 · 간격 · 글자 클래스 외의 모양은 컴포넌트가 정한다.
  */
@@ -510,6 +545,80 @@ function SecretInputTarget() {
   );
 }
 
+const USAGE_TERMS = [
+  { id: "account", content: "구독 계정으로만 연결합니다" },
+  { id: "billing", content: "사용량은 제공사가 과금합니다" },
+];
+
+function InputGroupTarget() {
+  const [sent, setSent] = useState(0);
+  return (
+    <div className="flex flex-col gap-2">
+      <InputGroup>
+        <InputGroupAddon>
+          <InputGroupText>질문</InputGroupText>
+        </InputGroupAddon>
+        <InputGroupInput aria-label="묶음 질문 입력" />
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton onClick={() => setSent((count) => count + 1)}>묶음 보내기</InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>
+      <p className="text-sm">보냄 {sent}회</p>
+    </div>
+  );
+}
+
+function ChoiceCardTarget() {
+  const [mode, setMode] = useState<"subscription" | "key">("subscription");
+  return (
+    <div className="flex flex-col gap-2">
+      <div role="radiogroup" aria-label="연결 종류" className="flex flex-col gap-2">
+        <ChoiceCard
+          mode="radio"
+          title="구독"
+          description="구독 계정으로 연결"
+          selected={mode === "subscription"}
+          onClick={() => setMode("subscription")}
+        />
+        <ChoiceCard
+          mode="radio"
+          title="API 키"
+          description="키를 붙여 넣어 연결"
+          selected={mode === "key"}
+          onClick={() => setMode("key")}
+        />
+      </div>
+      <ChoiceCardLink
+        href="#target-count-badge"
+        title="개수 표시로 가기"
+        description="주소가 바뀌는 선택지"
+        prefetch="auto"
+      />
+    </div>
+  );
+}
+
+function ResultCalloutTarget() {
+  const [done, setDone] = useState(false);
+  return (
+    <div className="flex flex-col gap-2">
+      <ResultCallout tone="info" title="브라우저에서 로그인을 기다리는 중">
+        브라우저 창에서 로그인을 마치면 이어집니다.
+      </ResultCallout>
+      <div>
+        <Button variant="outline" onClick={() => setDone(true)}>
+          계정 확인 마치기
+        </Button>
+      </div>
+      {done ? (
+        <ResultCallout live tone="ok" title="계정을 확인했습니다">
+          연결을 이어서 진행합니다.
+        </ResultCallout>
+      ) : null}
+    </div>
+  );
+}
+
 export function GuaranteeScreen() {
   const [menuCommand, setMenuCommand] = useState("없음");
   const [presses, setPresses] = useState(0);
@@ -763,6 +872,119 @@ export function GuaranteeScreen() {
 
         <Target name="google-sign-in-button">
           <GoogleSignInTarget />
+        </Target>
+
+        <Target name="bullet-list">
+          <BulletList aria-label="사용 조건" items={USAGE_TERMS} />
+        </Target>
+
+        <Target name="empty">
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>연결이 없습니다</EmptyTitle>
+              <EmptyDescription>제공사를 연결하면 대화를 시작할 수 있습니다.</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button>연결 추가</Button>
+            </EmptyContent>
+          </Empty>
+        </Target>
+
+        <Target name="input-group">
+          <InputGroupTarget />
+        </Target>
+
+        <Target name="density">
+          <div className="flex flex-col gap-2">
+            <Density value="compact">
+              <div data-probe="compact">
+                <Button>작업 화면 버튼</Button>
+              </div>
+            </Density>
+            <div data-probe="none">
+              <Button>기본 화면 버튼</Button>
+            </div>
+          </div>
+        </Target>
+
+        <Target name="sheet">
+          <div className="flex gap-2">
+            <Density value="compact">
+              <Sheet>
+                <SheetTrigger render={<Button variant="outline" />}>작업 패널 열기</SheetTrigger>
+                <SheetContent>
+                  <SheetHeader>
+                    <SheetTitle>작업 패널</SheetTitle>
+                    <SheetDescription>작업 화면의 밀도를 따른다.</SheetDescription>
+                  </SheetHeader>
+                </SheetContent>
+              </Sheet>
+            </Density>
+            <Sheet>
+              <SheetTrigger render={<Button variant="outline" />}>기본 패널 열기</SheetTrigger>
+              <SheetContent>
+                <SheetHeader>
+                  <SheetTitle>기본 패널</SheetTitle>
+                  <SheetDescription>밀도 범위 밖이다.</SheetDescription>
+                </SheetHeader>
+              </SheetContent>
+            </Sheet>
+          </div>
+        </Target>
+
+        <Target name="sidebar">
+          <Density value="compact">
+            <SidebarProvider defaultOpen={false} className="min-h-0">
+              <Sidebar>
+                <SidebarContent>
+                  <SidebarGroup>
+                    <SidebarGroupLabel>작업 공간</SidebarGroupLabel>
+                    <SidebarGroupContent>
+                      <SidebarMenu>
+                        <SidebarMenuItem>
+                          <SidebarMenuButton isActive>대화</SidebarMenuButton>
+                        </SidebarMenuItem>
+                        <SidebarMenuItem>
+                          <SidebarMenuButton>연결</SidebarMenuButton>
+                        </SidebarMenuItem>
+                      </SidebarMenu>
+                    </SidebarGroupContent>
+                  </SidebarGroup>
+                </SidebarContent>
+              </Sidebar>
+              <div data-probe="shell" className="flex items-center gap-2">
+                <SidebarTrigger />
+                <span className="text-sm">작업 공간 메뉴</span>
+              </div>
+            </SidebarProvider>
+          </Density>
+        </Target>
+
+        <Target name="choice-card">
+          <ChoiceCardTarget />
+        </Target>
+
+        <Target name="count-badge">
+          <p className="flex items-center gap-2 text-sm">
+            대화 <CountBadge value={9} /> 보관 <CountBadge value={0} label="개" />
+          </p>
+        </Target>
+
+        <Target name="field">
+          <Field data-invalid="true">
+            <FieldLabel htmlFor="workspace-name">작업 공간 이름</FieldLabel>
+            <Input
+              id="workspace-name"
+              aria-describedby="workspace-name-help workspace-name-error"
+              aria-invalid="true"
+            />
+            <FieldDescription id="workspace-name-help">영문과 숫자만 씁니다</FieldDescription>
+            <FieldError id="workspace-name-error">이름을 입력하세요</FieldError>
+          </Field>
+        </Target>
+
+        <Target name="result-callout">
+          <ResultCalloutTarget />
         </Target>
       </main>
       <Toaster />

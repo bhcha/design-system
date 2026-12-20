@@ -55,6 +55,28 @@ function importsOf(source: string) {
   ].map((m) => m[1] ?? m[2]);
 }
 
+/**
+ * 항목 하나에서 시작해 registryDependencies 를 끝까지 따라간 파일(정렬).
+ * 다른 대상이 같은 파일을 끌어오면 전체 closure 에서는 빠진 의존이 가려지므로, 항목 하나만 받는 경우를 따로 본다.
+ */
+function filesOf(start: string): string[] {
+  const seen = new Set<string>();
+  const own = new Set<string>();
+  const queue = [start];
+  while (queue.length) {
+    const name = queue.shift()!;
+    if (seen.has(name)) continue;
+    const item = byName.get(name);
+    if (!item) throw new Error(`레지스트리에 없는 항목: ${name}`);
+    seen.add(name);
+    for (const f of item.files) own.add(f.target ?? f.path);
+    for (const dep of item.registryDependencies ?? []) {
+      queue.push(dep.split("/").pop()!.replace(/\.json$/, ""));
+    }
+  }
+  return [...own].sort();
+}
+
 describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
   it("전이 의존 파일 어디에도 next/link 외의 next import 가 없다", () => {
     const offenders = files
@@ -288,6 +310,108 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
       (name) => !specs.has(`@/components/ui/${name}`),
     );
     expect(missing).toEqual([]);
+  });
+
+  it("이슈 #26 이 요청한 열이 모두 STATIC_TARGETS 에 있고, 목록에 중복이 없다", () => {
+    const requested = [
+      "bullet-list", "empty", "input-group", "sidebar", "density", "sheet", "choice-card",
+      "count-badge", "field", "result-callout",
+    ];
+    expect(requested).toHaveLength(10);
+    expect(requested.filter((name) => !STATIC_TARGETS.includes(name))).toEqual([]);
+    expect(new Set(STATIC_TARGETS).size).toBe(STATIC_TARGETS.length);
+  });
+
+  it("이슈 #26 의 열은 하나만 설치해도 파일이 모두 오고 import 가 그 안에서 풀린다", () => {
+    // 열 가운데 여섯은 다른 대상이 이미 끌어온다 — 전체 closure 로 보면 빠진 의존이 가려지므로 항목 하나에서 시작한다.
+    const ui = (name: string) => `src/components/ui/${name}`;
+    const expected: Record<string, string[]> = {
+      "bullet-list": [ui("bullet-list.tsx"), "src/lib/utils.ts"],
+      empty: [ui("empty.tsx"), "src/lib/utils.ts"],
+      "input-group": [
+        ui("button-variants.ts"), ui("button.tsx"), ui("input-group.tsx"), ui("input.tsx"),
+        ui("textarea.tsx"), "src/lib/utils.ts",
+      ],
+      sidebar: [
+        ui("button-variants.ts"), ui("button.tsx"), ui("density.tsx"), ui("input.tsx"),
+        ui("separator.tsx"), ui("sheet.tsx"), ui("sidebar.tsx"), ui("skeleton.tsx"), ui("tooltip.tsx"),
+        "src/hooks/use-mobile.ts", "src/lib/utils.ts",
+      ],
+      density: [ui("density.tsx")],
+      sheet: [ui("button-variants.ts"), ui("button.tsx"), ui("density.tsx"), ui("sheet.tsx"), "src/lib/utils.ts"],
+      "choice-card": [ui("choice-card.tsx"), ui("item.tsx"), ui("separator.tsx"), "src/lib/utils.ts"],
+      "count-badge": [ui("badge-variants.ts"), ui("badge.tsx"), ui("count-badge.tsx"), "src/lib/utils.ts"],
+      field: [ui("field.tsx"), ui("label.tsx"), ui("separator.tsx"), "src/lib/utils.ts"],
+      "result-callout": [ui("alert.tsx"), ui("result-callout.tsx"), "src/lib/utils.ts"],
+    };
+    const pkg = JSON.parse(read("examples/tauri-vite/package.json")) as {
+      dependencies: Record<string, string>;
+    };
+    const unresolved: string[] = [];
+    const nextLink: string[] = [];
+    let aliasImports = 0;
+    for (const [name, want] of Object.entries(expected)) {
+      const own = filesOf(name);
+      expect(own, name).toEqual([...want].sort());
+      const installed = new Set(own);
+      for (const file of own.filter((f) => /\.tsx?$/.test(f))) {
+        for (const spec of importsOf(read(file))) {
+          if (spec.startsWith(".")) continue; // 상대 import 는 위 테스트가 본다.
+          if (spec === "next/link") {
+            nextLink.push(file);
+            continue;
+          }
+          if (/^next(\/|$)/.test(spec)) continue; // 그 밖의 next import 는 첫 테스트가 본다.
+          if (spec.startsWith("@/")) {
+            aliasImports += 1;
+            const rest = spec.slice(2);
+            if (!installed.has(`src/${rest}.tsx`) && !installed.has(`src/${rest}.ts`)) {
+              unresolved.push(`${name} → ${file}: ${spec}`);
+            }
+            continue;
+          }
+          const parts = spec.split("/");
+          const pkgName = spec.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
+          if (pkgName !== "react" && pkgName !== "react-dom" && !(pkgName in pkg.dependencies)) {
+            unresolved.push(`${name} → ${file}: ${spec}`);
+          }
+        }
+      }
+    }
+    expect(aliasImports).toBeGreaterThan(0);
+    expect(unresolved).toEqual([]);
+    expect([...new Set(nextLink)]).toEqual(["src/components/ui/choice-card.tsx"]);
+  });
+
+  it("badge · button 을 설치하면 badge-variants · button-variants 가 함께 오고, 그 import 가 풀린다", () => {
+    const pathsOf = (rel: string) =>
+      (JSON.parse(read(rel)) as { files: { path: string }[] }).files.map((f) => f.path).sort();
+    expect(pathsOf("public/r/badge.json")).toEqual([
+      "src/components/ui/badge-variants.ts",
+      "src/components/ui/badge.tsx",
+    ]);
+    expect(pathsOf("public/r/button.json")).toEqual([
+      "src/components/ui/button-variants.ts",
+      "src/components/ui/button.tsx",
+    ]);
+
+    expect(importsOf(read("src/components/ui/badge.tsx"))).toContain("@/components/ui/badge-variants");
+    expect(importsOf(read("src/components/ui/button.tsx"))).toContain("@/components/ui/button-variants");
+
+    // 따로 받는 이름은 없다 — badge · button 에 담겨 온다.
+    expect(byName.has("badge-variants")).toBe(false);
+    expect(byName.has("button-variants")).toBe(false);
+
+    // 동봉 파일을 직접 import 하는 항목은 하나만 받아도 그 파일이 온다.
+    const users: [string, string, string][] = [
+      ["count-badge", "src/components/ui/count-badge.tsx", "badge-variants"],
+      ["button-link", "src/components/ui/button-link.tsx", "button-variants"],
+      ["icon-button", "src/components/ui/icon-button.tsx", "button-variants"],
+    ];
+    for (const [name, file, variants] of users) {
+      expect(importsOf(read(file)), name).toContain(`@/components/ui/${variants}`);
+      expect(filesOf(name), name).toContain(`src/components/ui/${variants}.ts`);
+    }
   });
 
   it("예제의 vite.config.ts 와 tsconfig.json 이 next/link 를 static-link 로 돌린다", () => {

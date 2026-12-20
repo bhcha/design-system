@@ -20,7 +20,7 @@ npm run tauri build  # 앱 묶음을 만든다 (Rust 필요)
 
 `npm run dev` · `npm run build` 는 시작 전에 `npm run sync` 를 돌린다.
 `scripts/sync-design-system.mjs` 가 저장소의 레지스트리 정의를 따라 필요한 파일을
-`src/components/ui` · `src/lib` · `src/app` 으로 복사한다(바이트 그대로, git 무시).
+`src/components/ui` · `src/lib` · `src/app` · `src/hooks` 로 복사한다(바이트 그대로, git 무시).
 실제 프로젝트는 이 스크립트 대신 `shadcn add` 로 받아 커밋한다 — 저장소 README 의 "Vite · Tauri 에서 쓰기".
 
 `tauri dev` · `tauri build` 에는 Rust(`cargo` · `rustc`)와 운영체제별 Tauri 준비물이 필요하다
@@ -167,10 +167,10 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
 
 ## 보증 목록 화면
 
-`guarantee.html` 은 두 번째 진입점이다. 저장소 README 의 지원 범위 중 온보딩 · 연결 · 대화 스물일곱과 대화 `chat-message` · `chat-composer` 둘, 비밀 입력 `secret-input`, Google 로그인 `google-sign-in-button` 을 한 번씩 그린다(`src/GuaranteeScreen.tsx`).
+`guarantee.html` 은 두 번째 진입점이다. 저장소 README 의 지원 범위 중 온보딩 · 연결 · 대화 스물일곱과 대화 `chat-message` · `chat-composer` 둘, 비밀 입력 `secret-input`, Google 로그인 `google-sign-in-button`, 셸 · 연결 · 대화 열(`bullet-list` · `empty` · `input-group` · `density` · `sheet` · `sidebar` · `choice-card` · `count-badge` · `field` · `result-callout`)을 한 번씩 그린다(`src/GuaranteeScreen.tsx`).
 `npm run build` 뒤 `npm run preview` 로 띄워 `/guarantee.html` 로 연다. 캔버스 예제에서 가는 링크는 없다.
 
-- 구역이 서른하나이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 열셋은 캔버스 예제(`index.html`)가 쓴다.
+- 구역이 마흔하나이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 열셋은 캔버스 예제(`index.html`)가 쓴다.
 - Label 로 감싼 체크박스 · 스위치 — `<Label><Checkbox />…</Label>` · `<Label><Switch />…</Label>` 처럼 감싸면 라벨 글자 전체가 컨트롤의 이름이 된다
   (컨트롤에 `aria-label` · `id` 를 주지 않는다). 라벨 글자를 누르면 한 번 바뀌고, 컨트롤에 포커스를 두고 Space 를 눌러도 바뀐다. Tab 으로 닿는다.
 - `e2e/guarantee.spec.ts` 가 빌드 산출물을 Playwright Chromium 으로 검사한다 — 구역 · 외부 주소 없음 · Label 로 감싼 체크박스 · 스위치(이름 · 라벨 누름 · Space · 켜진 색) ·
@@ -180,7 +180,7 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
   `계정 메뉴` 항목 고르기 · `모델` 선택(목록이 창 안에 놓인다) · 오른쪽 아래 토스트가 뜨고 사라짐 · `도움` 에 키보드 포커스가 가면 툴팁 ·
   `명령 복사` 가 `복사됨` 이 되고 시스템 클립보드에 명령이 들어감 · `고급 설정` 펼치기 · 접기 · 라디오 카드 ↓ 이동 · ScrollArea 스크롤(막대 끌기).
   WKWebView 는 버튼 · 카드를 눌러도 포커스를 주지 않으므로 키보드 확인은 Tab 으로 닿은 뒤 했다. ↓ 로 옮긴 라디오 카드에는 포커스 링이 보이지 않았다(Tab 으로 닿은 카드에는 보인다).
-- 대화 메시지 구역(`chat-message`, 끝에서 넷째) — 고정 넷(사용자 · 알림 · `read_file` 결과 · `run_tests` 오류) 아래에 조작으로 항목이 생긴다.
+- 대화 메시지 구역(`chat-message`) — 고정 넷(사용자 · 알림 · `read_file` 결과 · `run_tests` 오류) 아래에 조작으로 항목이 생긴다.
   - `응답 시작` 은 어시스턴트 메시지를 생성 중으로 더하고(있으면 본문을 비우고 되돌린다), `토큰 추가` 는 고정 조각을 하나씩 붙이고, `응답 완료` 는 완료로 바꾼다.
   - `승인 요청 띄우기` 는 0.8초 뒤 승인 대기 요청을 더한다(첫 번째 `delete_file`, 그다음부터 `send_email`). 누른 뒤 입력 칸으로 옮겨 가 있는 동안 요청이 나타나게 하려는 지연이다.
   - `입력 잠금` 은 입력 칸을 비활성으로 한다(생성 중 잠긴 입력기 흉내). 입력 칸 `질문 입력` 은 포커스 확인용 자리이고 보내기 버튼은 없다(입력기는 `chat-composer` 구역).
@@ -189,7 +189,7 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
   - `e2e/chat-message.spec.ts` 가 Playwright Chromium 에서 발화자 글자 · 결과와 오류 · 생성 시작과 완료의 낭독 한 번씩 · 요청 묶음 · Shift+Tab · Enter · Space ·
     요청이 나타나도 입력 칸 포커스 유지 · 답한 뒤 입력 칸(잠겨 있으면 상태 줄)으로 포커스 · 같은 순간 여러 번 누름 · 모양 토큰을 검사한다.
   - Tauri WKWebView 에서는 손으로 확인하지 않았다.
-- 대화 입력기 구역(`chat-composer`, 끝에서 셋째) — 고정 알림 하나 아래에 보낸 글 · 어시스턴트 메시지 · 승인 요청이 생기고, 그 아래에 입력기가 있다.
+- 대화 입력기 구역(`chat-composer`) — 고정 알림 하나 아래에 보낸 글 · 어시스턴트 메시지 · 승인 요청이 생기고, 그 아래에 입력기가 있다.
   - 입력기 `메시지 입력` 은 처음에 첨부 셋(`README.md` 2KB · `design.md` 41KB · `capture.png` 310KB)을 갖는다. 아래 줄 왼쪽의 `파일 첨부` 는
     파일 고르기를 흉내 내 `notes-1.txt` 부터 하나씩 더한다(실제 파일은 다루지 않는다).
   - 보내면(Enter 또는 `보내기`) 이 화면이 같은 처리기에서 사용자 메시지와 생성 중인 어시스턴트 메시지를 더하고, 입력 칸과 첨부를 비우고, 응답 중으로 바꾼다.
@@ -200,7 +200,7 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
     두 번 누름과 길게 누름 · 조합 중 Enter(합성 이벤트와 CDP 로 만든 조합) · 승인에서 넘어온 반복 Enter · 첨부와 지운 뒤 포커스 · 잠금 · 높이 · 모양 토큰을 검사한다.
     CDP 조합은 macOS 한글 입력기가 내는 이벤트 순서를 재현하지 않는다.
   - Tauri WKWebView 에서는 손으로 확인하지 않았다(한글 입력기 · 입력 칸이 자라는지 포함).
-- 비밀 입력 구역(`secret-input`, 끝에서 둘째) — 폼 안에 비밀 입력 `접속 토큰` 과 버튼 줄, 그 아래 기록 줄, 대화상자를 여는 버튼이 있다.
+- 비밀 입력 구역(`secret-input`) — 폼 안에 비밀 입력 `접속 토큰` 과 버튼 줄, 그 아래 기록 줄, 대화상자를 여는 버튼이 있다.
   - 맞는 값은 가짜 토큰 `tok-example-0001`(16자)이다. 가짜 연결 함수가 이 값과 같은지만 본다. 화면은 받은 값을 상태에 넣지 않고 그리지 않는다 — 읽은 횟수 · 길이 · 결과만 기록한다.
   - `토큰 제출`(또는 칸에서 Return)은 `take()` 로 값을 한 번 읽고, 틀리면 오류 문장을 주고 칸에 포커스를 돌린다. 칸이 비어 있으면 `토큰 제출` 이 꺼진다.
     `입력 취소` 는 `clear()`, `다시 읽기` 는 `take()` 를 한 번 더 부른다(이미 비어 길이 0 이 기록된다), `입력 잠금` 은 칸을 `disabled` 로 한다.
@@ -211,7 +211,7 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
     문서의 HTML · 콘솔 · 이 칸과 그 조상의 React 상태 · prop 에 붙여넣은 값이 없음을 본다(React 내부 구조 `__reactFiber$` 에 기댄다).
     끌어다 놓기 · 자동 고침 · 되돌리기는 합성 이벤트로, 조합 글자는 CDP 로 만든 조합으로만 본다.
   - Tauri WKWebView 는 아직 확인하지 않았다(`beforeinput` · `paste` · 한글 입력기 · Return 제출 포함). 앱은 빌드만 했고 손으로 확인하지 않았다.
-- Google 로그인 구역(`google-sign-in-button`, 맨 끝) — 로그인 줄, 조작 줄, 기록 줄, 넓은 버튼이 차례로 있다. 실제 로그인은 하지 않는다.
+- Google 로그인 구역(`google-sign-in-button`) — 로그인 줄, 조작 줄, 기록 줄, 넓은 버튼이 차례로 있다. 실제 로그인은 하지 않는다.
   - 로그인 줄에 `Google 계정으로 로그인` 과, 비중을 견주는 `이메일로 로그인`(`Button variant="outline" size="lg"`, 누르면 아무 일도 없다)이 있다.
   - `Google 계정으로 로그인` 을 누르면 시도 수가 늘고 처리 중이 된다. 타이머가 없다 — 조작 줄의 `로그인 완료 처리`(`signed-in`) · `로그인 실패 처리`(`failed`)가 처리 중을 끝낸다.
     `Google 버튼 잠금` 은 버튼을 `disabled` 로 한다(`aria-pressed`).
@@ -223,4 +223,27 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
     로고의 모양, 강제 색상 모드에서 로고 안쪽이 그려지는지는 이 검사가 보지 못한다.
   - **Tauri WKWebView 는 아직 확인하지 않았다** — 로고 자산이 `foreignObject` 안의 `conic-gradient` 에 기대므로 WKWebView 에서 로고가 그려지는지가 가장 큰 미확인 위험이다.
     앱은 빌드만 했고 손으로 확인하지 않았다.
+- 셸 · 연결 · 대화 구역(Google 로그인 구역 다음의 열) — 구역마다 하나씩 그린다.
+  - `bullet-list` — 이름이 `사용 조건` 인 목록에 항목 둘.
+  - `empty` — `연결이 없습니다` 제목 · 설명과 `연결 추가` 버튼.
+  - `input-group` — 앞 글자 `질문` · 입력 칸 `묶음 질문 입력` · 뒤 버튼 `묶음 보내기`. 버튼을 누르면 아래 `보냄 N회` 가 는다.
+  - `density` — `Density value="compact"` 안의 `작업 화면 버튼` 과 밖의 `기본 화면 버튼`.
+  - `sheet` — `Density value="compact"` 안에서 여는 `작업 패널` 과 밖에서 여는 `기본 패널`.
+  - `sidebar` — `Density value="compact"` 안의 `SidebarProvider`(`defaultOpen={false}`). 메뉴는 `작업 공간` 아래 `대화` · `연결` 이고, 트리거는 `사이드바 열기·닫기` 다.
+    768px 미만에서는 트리거가 `Sheet`(`dialog` 이름 `사이드바`)를 열고, 그 포털이 셸과 같은 `data-ui-density="compact"` 를 받는다.
+    이 폭에서는 compact 여도 값이 기본 밀도다(compact 값은 768px 이상 · fine pointer 에서만 바뀐다). 768px 이상에서는 화면 왼쪽에 붙는 패널이 열리고 Ctrl/⌘+B 로도 여닫는다.
+  - `choice-card` — 라디오 카드 `구독` · `API 키`(이 화면의 상태로 고른다)와 `#target-count-badge` 로 가는 `ChoiceCardLink`(`prefetch="auto"` — 문자열 값이라 걸러지지 않으면 DOM 속성으로 남는다).
+  - `count-badge` — `9`(읽는 글자 `9건`)와 `0`(단위 `개`).
+  - `field` — `작업 공간 이름` 입력 칸에 설명 · 오류 문장이 이어진다.
+  - `result-callout` — 처음부터 있는 진행 안내 `브라우저에서 로그인을 기다리는 중` 은 역할이 없다. `계정 확인 마치기` 를 누르면 나타나는 `계정을 확인했습니다` 는 `live` 라 `status` · `polite` 다.
+  - `e2e/shell-targets.spec.ts` 가 Playwright Chromium 에서 검사한다 — 열 구역이 그려짐 · 600px 폭에서 트리거가 연 `사이드바` 대화상자(Enter 로 열기, `data-mobile`,
+    가장 가까운 `data-ui-density` 가 `#root` 밖의 Sheet 포털이고 `compact` 임, `--spacing` 이 셸 본문과 같음, Escape 로 닫고 트리거로 포커스 복귀) ·
+    1280px 폭에서 같은 트리거가 대화상자 없이 왼쪽 패널을 열고(`data-state` · 화면 안에 들어옴 · `--sidebar` 면 색) Ctrl/⌘+B 로 닫음 ·
+    `작업 패널` 의 포털이 `compact` 이고 `--spacing` 3.2px, `기본 패널` 은 밀도 속성이 없고 4px, 둘 다 Escape 로 트리거에 포커스 복귀 ·
+    `Density` 안팎의 `--spacing` 과 버튼 높이(32 · 36) · `result-callout` 구역에 `alert` 가 없음(같은 화면 `alert` 구역의 `Alert` 로 조회를 대조)과 진행 안내에 `role` · `aria-live` 가 없음,
+    누른 뒤 `status` 하나 · `polite` · `assertive` 없음, 왼쪽 2px 강조선과 톤 배경 · 목록과 항목 수 · 빈 상태 글자 · addon 누름으로 입력 포커스와 Enter 로 묶음 버튼 ·
+    라디오 카드 Space 전환과 테두리 색 · 링크가 `<a>` 이고 `prefetch` 속성이 없으며 Enter 로 해시만 바뀌고 선택이 남음 · 개수 표시의 보이는 숫자와 읽는 글자 · 0 의 굵기 ·
+    입력 칸 이름 · `aria-describedby` 의 두 문장 · 라벨 누름으로 포커스 · 오류가 `alert` 임. 모든 검사에서 콘솔 오류 · 실패한 요청이 없다.
+  - 터치 기기(`pointer: coarse`)의 밀도, 모바일 사이드바 `Sheet` 의 폭은 검사하지 않았다.
+  - **Tauri WKWebView 는 아직 확인하지 않았다.** 앱은 빌드만 했고 손으로 확인하지 않았다.
 - 스크린 리더가 실제로 읽는 소리, Windows · Linux WebView 는 확인하지 않았다.

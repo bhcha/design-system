@@ -16,4 +16,7 @@ export const STATIC_TARGETS = [
   "secret-input",
   // #21 — Google 로그인 버튼
   "google-sign-in-button",
+  // #26 — 셸 · 연결 · 대화
+  "bullet-list", "empty", "input-group", "sidebar", "density", "sheet", "choice-card", "count-badge",
+  "field", "result-callout",
 ];
