@@ -172,7 +172,7 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
 그 뒤에 어두운 테마 범위 `theme-scope` 구역이 있고, 맨 끝은 그림을 눌러 고르는 썸네일 `thumbnail-button` 구역이다.
 `npm run build` 뒤 `npm run preview` 로 띄워 `/guarantee.html` 로 연다. 캔버스 예제에서 가는 링크는 없다.
 
-- 구역이 마흔셋이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 열셋은 캔버스 예제(`index.html`)가 쓴다.
+- 구역이 마흔넷이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 열셋은 캔버스 예제(`index.html`)가 쓴다.
   그중 `side-panel` 만 이 화면에도 구역이 있다(캔버스 예제의 대화 패널은 레일, 이 화면의 구역은 떠 있는 변형).
 - Label 로 감싼 체크박스 · 스위치 — `<Label><Checkbox />…</Label>` · `<Label><Switch />…</Label>` 처럼 감싸면 라벨 글자 전체가 컨트롤의 이름이 된다
   (컨트롤에 `aria-label` · `id` 를 주지 않는다). 라벨 글자를 누르면 한 번 바뀌고, 컨트롤에 포커스를 두고 Space 를 눌러도 바뀐다. Tab 으로 닿는다.
