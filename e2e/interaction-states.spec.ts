@@ -1145,3 +1145,137 @@ test("GoogleSignInButton — 표본: 비활성과 처리 중이 서로 다르다
   await expect(loading.locator('[data-slot="button-loading"]').getByText("처리 중", { exact: true })).toBeVisible();
   await expect(loading.locator('[data-slot="button-spinner"]')).toBeHidden();
 });
+
+// ── ThumbnailButton (이슈 #27) ──────────────────────────────
+// 표본은 상호작용 구역이 아니라 입력·편집 구역에 있다.
+
+const THUMBNAIL = '[data-specimen="thumbnail-button.tsx"]';
+
+function thumbnail(page: Page, name: string) {
+  return page.locator(THUMBNAIL).getByRole("button", { name, exact: true });
+}
+
+async function thumbnailLook(locator: Locator) {
+  return locator.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { border: style.borderTopColor, background: style.backgroundColor };
+  });
+}
+
+test("ThumbnailButton — 이름은 label 이고, selected 를 넘긴 버튼만 aria-pressed 를 갖는다", async ({ page }) => {
+  const sample = page.locator(THUMBNAIL);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await expect(sample.getByRole("group", { name: "컷 고르기", exact: true })).toBeVisible();
+  await expect(sample.getByRole("button")).toHaveCount(6);
+
+  const pressed: Record<string, string | null> = {
+    "컷 01, 요구사항": "false",
+    "컷 02, 시안": "true",
+    "컷 03, 검토": "false",
+    "컷 04, 준비 중": "false",
+    "흐름도 추가": null,
+    "예시 영상, 15초": null,
+  };
+  for (const [name, value] of Object.entries(pressed)) {
+    const button = thumbnail(page, name);
+    await expect(button, name).toHaveCount(1);
+    expect(await button.getAttribute("aria-pressed"), name).toBe(value);
+    await expect(
+      button.locator("a, button, input, select, textarea, [tabindex], video[controls]"),
+      name,
+    ).toHaveCount(0);
+  }
+
+  const axe = await new AxeBuilder({ page }).include(THUMBNAIL).analyze();
+  expect(axe.violations).toEqual([]);
+});
+
+test("ThumbnailButton — 선택은 테두리 · 배경 · ✓ 로 보이고, 키보드로 한 번씩 눌린다", async ({ page }) => {
+  const first = thumbnail(page, "컷 01, 요구사항");
+  const second = thumbnail(page, "컷 02, 시안");
+  const third = thumbnail(page, "컷 03, 검토");
+  const add = thumbnail(page, "흐름도 추가");
+  const count = page.getByTestId("thumbnail-add-count");
+  const check = '[data-slot="thumbnail-button-check"]';
+
+  await first.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const idle = await thumbnailLook(first);
+  const selected = await thumbnailLook(second);
+  // 격자 행이 버튼 높이를 맞추므로 버튼만 재면 테두리 굵기 변화를 놓친다. 그림 면도 함께 잰다.
+  const face = first.locator('[data-slot="thumbnail-button-media"]');
+  const before = { button: await size(first), face: await size(face) };
+  expect(selected.border).not.toBe(idle.border);
+  expect(selected.background).not.toBe(idle.background);
+  await expect(first.locator(check)).toHaveCount(0);
+  await expect(second.locator(check)).toBeVisible();
+
+  // hover 배경은 기본과도 선택과도 다르다.
+  await first.hover();
+  const hover = await thumbnailLook(first);
+  expect(hover.background).not.toBe(idle.background);
+  expect(hover.background).not.toBe(selected.background);
+  await page.mouse.move(0, 0);
+
+  // Tab 으로 옮기고 Enter 로 고른다.
+  await second.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(first).toBeFocused();
+  await expect(first).toHaveCSS("outline-style", "solid");
+  await expect(first).toHaveCSS("outline-width", "2px");
+  await page.keyboard.press("Enter");
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await expect(second).toHaveAttribute("aria-pressed", "false");
+  await expect(first.locator(check)).toBeVisible();
+  expect(await thumbnailLook(first)).toEqual(selected);
+  // 누름 축소(scale)가 끝난 뒤의 크기를 비교한다.
+  await expect
+    .poll(async () => ({ button: await size(first), face: await size(face) }))
+    .toEqual(before);
+
+  // 비활성(컷 04)은 Tab 이 건너뛴다.
+  await expect(thumbnail(page, "컷 04, 준비 중")).toBeDisabled();
+  await third.focus();
+  await page.keyboard.press("Tab");
+  await expect(add).toBeFocused();
+
+  // Enter 와 Space 가 각각 한 번 누른다.
+  await expect(count).toHaveText("추가 0번");
+  await page.keyboard.press("Enter");
+  await expect(count).toHaveText("추가 1번");
+  await page.keyboard.press("Space");
+  await expect(count).toHaveText("추가 2번");
+});
+
+test("ThumbnailButton — 그림과 영상이 비율대로 면을 채우고, 그 위를 눌러도 눌린다", async ({ page }) => {
+  // 이름 · 그림 태그 · 비율. 첫째는 width/height, 둘째는 fill 을 준 next/image 다.
+  const cases = [
+    ["컷 01, 요구사항", "img", 3 / 2],
+    ["흐름도 추가", "img", 3 / 2],
+    ["예시 영상, 15초", "video", 16 / 9],
+  ] as const;
+  for (const [name, tag, ratio] of cases) {
+    const button = thumbnail(page, name);
+    await button.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    const face = await button.locator('[data-slot="thumbnail-button-media"]').boundingBox();
+    if (!face) throw new Error("그림 면이 그려지지 않았다");
+    expect(Math.abs(face.width / face.height - ratio), name).toBeLessThan(0.02);
+    expect(await button.locator(tag).boundingBox(), name).toEqual(face);
+    await expect(button.locator(tag), name).toHaveCSS("object-fit", "cover");
+  }
+
+  // 그림 가운데를 마우스 좌표로 누른다.
+  await mouseClickCenter(page, thumbnail(page, "컷 01, 요구사항").locator("img"));
+  await expect(thumbnail(page, "컷 01, 요구사항")).toHaveAttribute("aria-pressed", "true");
+  await mouseClickCenter(page, thumbnail(page, "흐름도 추가").locator("img"));
+  await expect(page.getByTestId("thumbnail-add-count")).toHaveText("추가 1번");
+
+  // 영상 표본에는 동작이 없어, 눌림이 버튼에 닿는지를 이벤트로 센다.
+  const clip = thumbnail(page, "예시 영상, 15초");
+  await clip.evaluate((node) => {
+    node.addEventListener("click", (event) => {
+      node.setAttribute("data-clicked-on", (event.target as Element).tagName);
+    });
+  });
+  await mouseClickCenter(page, clip.locator("video"));
+  await expect(clip).toHaveAttribute("data-clicked-on", "BUTTON");
+});

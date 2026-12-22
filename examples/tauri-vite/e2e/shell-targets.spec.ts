@@ -296,3 +296,32 @@ test("Field — 라벨로 이름이 붙고, 설명 · 오류가 입력에 이어
   await expect(section.getByRole("alert")).toHaveText("이름을 입력하세요");
   expect(problems).toEqual([]);
 });
+
+test("ThumbnailButton — <img> · <video> 가 면을 채우고, Space 로 선택이 바뀐다 (이슈 #27)", async ({ page }) => {
+  const section = target(page, "thumbnail-button");
+  const first = section.getByRole("button", { name: "장면 01, 등대", exact: true });
+  const second = section.getByRole("button", { name: "장면 02, 바다", exact: true });
+  const add = section.getByRole("button", { name: "영상 추가, 15초", exact: true });
+
+  for (const [button, tag] of [[first, "img"], [second, "img"], [add, "video"]] as const) {
+    const face = await button.locator('[data-slot="thumbnail-button-media"]').boundingBox();
+    const media = button.locator(tag);
+    if (!face) throw new Error("그림 면이 그려지지 않았다");
+    expect(face.width / face.height).toBeCloseTo(3 / 2, 1);
+    expect(await media.boundingBox()).toEqual(face);
+    expect(await style(media, "object-fit")).toBe("cover");
+  }
+
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await expect(second).toHaveAttribute("aria-pressed", "false");
+  await second.focus();
+  await page.keyboard.press("Space");
+  await expect(second).toHaveAttribute("aria-pressed", "true");
+  await expect(first).toHaveAttribute("aria-pressed", "false");
+  expect(await style(second, "border-top-color")).toBe(await tokenColor(page, "--primary"));
+
+  await expect(add).not.toHaveAttribute("aria-pressed", /.*/);
+  await add.click();
+  await expect(section.getByText("영상 추가 1회", { exact: true })).toBeVisible();
+  expect(problems).toEqual([]);
+});

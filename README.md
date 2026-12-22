@@ -218,7 +218,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — 컴포넌트 쉰다섯 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
+- **지원 범위** — 컴포넌트 쉰여섯 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
   - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
   - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
   - 대화(둘) — `chat-message` · `chat-composer`
@@ -226,6 +226,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
   - Google 로그인(하나) — `google-sign-in-button`
   - 셸 · 연결 · 대화(열) — `bullet-list` · `empty` · `input-group` · `sidebar` · `density` · `sheet` · `choice-card` · `count-badge` · `field` · `result-callout`
   - 어두운 테마(하나) — `theme-scope`. 포털 컴포넌트가 이것을 함께 끌어온다. 쓰는 법은 아래 "어두운 테마 — data-ui-theme".
+  - 썸네일(하나) — `thumbnail-button`
   - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `slider` · `use-mobile`. 이들은 목록의 항목을 거쳐서만 검사된다.
     `use-mobile` 은 `sidebar` 가 끌어오는 훅이고 `src/hooks/use-mobile.ts` 로 설치된다.
   - `badge-variants.ts` · `button-variants.ts` 는 따로 받는 이름이 없다. `badge` · `button` 에 담겨 함께 온다.
@@ -239,7 +240,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope --overwrite
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button --overwrite
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -979,6 +980,54 @@ const [pending, setPending] = useState(false);
   카탈로그 기준 이미지는 1% 허용 폭이라 로고만 회색으로 바뀐 변이를 잡지 못했다(시험해 봤다). 강제 색상 모드에서 로고 안쪽이 그려지는지는 계산 값으로 보지 못한다.
   **macOS Tauri WKWebView 는 아직 확인하지 않았다** — 로고 자산이 `foreignObject` 안의 `conic-gradient` 에 기대므로 WKWebView 에서 로고가 그려지는지가 가장 큰 미확인 위험이다.
   Windows 고대비 모드 실기, 스크린 리더의 실제 낭독은 확인하지 않았다.
+
+### 그림을 눌러 고르기 — ThumbnailButton
+
+`thumbnail-button` 은 그림 면 전체가 버튼 하나인 썸네일 `ThumbnailButton` 을 낸다. 보관함에서 그림을 눌러 추가하거나, 여러 컷 가운데 하나를 고르는 자리에 쓴다.
+`selected` 를 넘기면 `aria-pressed` 가 붙는 선택 버튼이고, 넘기지 않으면 그냥 동작 버튼이다. 무엇이 골라졌는지는 호출부가 쥔다.
+
+```tsx
+{/* 동작 — 누르면 추가한다 */}
+<ThumbnailButton
+  label="바닷가 등대 추가, 영상 15초"
+  badge="0:15"
+  caption="바닷가 등대"
+  media={<video src="/lighthouse.webm" muted playsInline preload="metadata" />}
+  onClick={add}
+/>
+
+{/* 선택 — 여럿이면 role="group" 으로 감싼다 */}
+<div role="group" aria-label="컷 고르기" className="grid grid-cols-3 gap-3">
+  {cuts.map((cut) => (
+    <ThumbnailButton
+      key={cut.id}
+      label={`컷 ${cut.number}, ${cut.name}`}
+      badge={cut.number}
+      caption={cut.name}
+      selected={cut.id === current}
+      onClick={() => setCurrent(cut.id)}
+      media={<Image src={cut.src} alt="" width={504} height={336} />}
+    />
+  ))}
+</div>
+```
+
+| prop | 뜻 |
+|---|---|
+| `label` | 접근 가능한 이름 전체. 필수 |
+| `media` | 그림 하나 — `next/image` · `<img>` · `controls` 없는 `<video>`. 필수. 그림의 `alt` 는 `""` 로 둔다 |
+| `ratio` | 그림 면의 가로 ÷ 세로(양수). 기본 `3 / 2` |
+| `badge` | 왼쪽 위의 짧은 표시(번호 · 재생 시간) |
+| `caption` | 그림 아래의 이름. 한 줄이고 넘치면 말줄임 |
+| `selected` | 넘기면 선택 버튼(`aria-pressed`), 넘기지 않으면 동작 버튼 |
+| `className` | 배치용(폭 등). 모양을 덮어쓰지 않는다 |
+| `onClick` · `disabled` 등 | 네이티브 `<button>` 의 것 그대로. `type` 은 `button` 고정이고 `children` · `aria-label` · `aria-labelledby` · `aria-pressed` 는 받지 않는다 |
+
+- `label` 에 이름과 표시의 뜻을 모두 담는다. 안쪽 글자와 그림의 `alt` 는 따로 읽히지 않아, 빠뜨린 뜻은 전해지지 않는다.
+- 그림은 비율에 맞춰 가운데를 남기고 잘린다. 자르지 않으려면 `ratio` 를 그림의 비율로 준다.
+- `next/image` 는 `width` · `height` 와 `fill` 둘 다 된다. `fill` 이면 `sizes` 를 준다. `blob:` 주소는 `unoptimized` 를 준다.
+- 스크롤 영역 안에서는 포커스 표시가 잘리지 않게 바깥에 `p-1` 을 둔다.
+- `badge` 와 선택을 함께 쓰면 폭을 96px 이상으로 둔다. 64px 에서는 표시 글자가 사라진다.
 
 ### 4. lint 켜기 (선택)
 

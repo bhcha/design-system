@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { TextLink } from "@/components/ui/text-link";
 import { Button } from "@/components/ui/button";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
@@ -17,6 +18,7 @@ import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { SearchInput } from "@/components/ui/search-input";
 import { TabPanel, LinkTabs } from "@/components/ui/link-tabs";
 import { Select, Textarea, TextInput } from "@/components/ui/text-input";
+import { ThumbnailButton } from "@/components/ui/thumbnail-button";
 import { Grid, Section, Specimen } from "../_catalog";
 
 const STAGES = [
@@ -33,11 +35,19 @@ const STAGES = [
   { id: "s3", label: "구현·리뷰" },
 ];
 
+const CUTS = [
+  { number: "01", name: "요구사항" },
+  { number: "02", name: "시안" },
+  { number: "03", name: "검토" },
+];
+
 export function FormsSection() {
   const [checked, setChecked] = useState<string[]>(["task-1"]);
   const [decision, setDecision] = useState("existing");
   const [filter, setFilter] = useState("draft");
   const [order, setOrder] = useState(STAGES);
+  const [cut, setCut] = useState("02");
+  const [addCount, setAddCount] = useState(0);
 
   function move(id: string, direction: -1 | 1) {
     setOrder((current) => {
@@ -237,6 +247,68 @@ export function FormsSection() {
               description="화면은 연결 방식을 자동으로 고르지 않습니다."
             />
           </div>
+        </Specimen>
+
+        <Specimen
+          name="thumbnail-button.tsx"
+          state="동작 · 선택 · 비활성 · 영상"
+          span
+          note="그림 면 전체가 버튼 하나다. selected 를 넘기면 aria-pressed 가 붙고, 넘기지 않으면 그냥 동작 버튼이다. label 에 이름과 표시의 뜻을 모두 담는다."
+        >
+          {/* max-w-168(672px) — 그림 면이 204 × 136 으로 떨어진다. 높이가 소수면 뒤 표본의 캡처가 모두 1px 어긋난다. */}
+          <div
+            role="group"
+            aria-label="컷 고르기"
+            className="grid w-full max-w-168 grid-cols-2 gap-3 sm:grid-cols-3"
+          >
+            {CUTS.map(({ number, name }) => (
+              <ThumbnailButton
+                key={number}
+                label={`컷 ${number}, ${name}`}
+                badge={number}
+                caption={name}
+                selected={cut === number}
+                onClick={() => setCut(number)}
+                media={
+                  <Image src="/design-samples/figure-placeholder.svg" alt="" width={640} height={360} />
+                }
+              />
+            ))}
+            <ThumbnailButton
+              label="컷 04, 준비 중"
+              badge="04"
+              caption="준비 중"
+              selected={false}
+              disabled
+              media={
+                <Image src="/design-samples/figure-placeholder.svg" alt="" width={640} height={360} />
+              }
+            />
+            <ThumbnailButton
+              label="흐름도 추가"
+              caption="흐름도"
+              onClick={() => setAddCount((count) => count + 1)}
+              media={
+                <Image
+                  src="/design-samples/figure-placeholder.svg"
+                  alt=""
+                  fill
+                  sizes="(min-width: 640px) 216px, 50vw"
+                />
+              }
+            />
+            <ThumbnailButton
+              label="예시 영상, 15초"
+              badge="0:15"
+              ratio={16 / 9}
+              media={
+                <video src="/design-samples/sample-clip.webm" muted playsInline preload="metadata" />
+              }
+            />
+          </div>
+          <p data-testid="thumbnail-add-count" className="w-full text-xs text-charcoal">
+            추가 {addCount}번
+          </p>
         </Specimen>
       </Grid>
 

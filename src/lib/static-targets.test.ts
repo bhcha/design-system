@@ -439,6 +439,16 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     }
   });
 
+  it("thumbnail-button 은 하나만 설치해도 파일이 모두 온다 (이슈 #27)", () => {
+    expect(STATIC_TARGETS).toContain("thumbnail-button");
+    expect(filesOf("thumbnail-button")).toEqual([
+      "src/components/ui/badge-variants.ts",
+      "src/components/ui/badge.tsx",
+      "src/components/ui/thumbnail-button.tsx",
+      "src/lib/utils.ts",
+    ]);
+  });
+
   it("예제의 vite.config.ts 와 tsconfig.json 이 next/link 를 static-link 로 돌린다", () => {
     const vite = read("examples/tauri-vite/vite.config.ts");
     expect(vite).toMatch(/next\\\/link.*static-link\.tsx/);

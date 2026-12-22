@@ -122,12 +122,14 @@ import {
 } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { ThemeScope } from "@/components/ui/theme-scope";
+import { ThumbnailButton } from "@/components/ui/thumbnail-button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 /**
  * 보증 목록 화면 — STATIC_TARGETS 중 #23 의 스물일곱과 #19 의 chat-message, #20 의 chat-composer, #22 의 secret-input, #21 의 google-sign-in-button,
  * #26 의 열(bullet-list · empty · input-group · density · sheet · sidebar · choice-card · count-badge · field · result-callout),
- * #25 의 side-panel(떠 있는 변형 — 상단 띠가 없는 셸), #24 의 theme-scope(어두운 테마 범위)를 한 번씩 그린다.
+ * #25 의 side-panel(떠 있는 변형 — 상단 띠가 없는 셸), #24 의 theme-scope(어두운 테마 범위),
+ * #27 의 thumbnail-button(그림을 눌러 고르는 썸네일)을 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
  * 화면은 조립만 한다 — 배치 · 간격 · 글자 클래스 외의 모양은 컴포넌트가 정한다.
  */
@@ -605,6 +607,45 @@ function ChoiceCardTarget() {
         description="주소가 바뀌는 선택지"
         prefetch="auto"
       />
+    </div>
+  );
+}
+
+/** #27 — next/image 없이 <img> 와 <video> 를 넣은 썸네일. */
+const THUMBNAIL_IMAGE =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='90'%3E%3Crect width='160' height='90' fill='gray'/%3E%3C/svg%3E";
+
+function ThumbnailButtonTarget() {
+  const [picked, setPicked] = useState("01");
+  const [added, setAdded] = useState(0);
+  return (
+    <div className="flex flex-col gap-2">
+      <div role="group" aria-label="장면 고르기" className="grid grid-cols-3 gap-3">
+        <ThumbnailButton
+          label="장면 01, 등대"
+          badge="01"
+          caption="등대"
+          selected={picked === "01"}
+          onClick={() => setPicked("01")}
+          media={<img src={THUMBNAIL_IMAGE} alt="" />}
+        />
+        <ThumbnailButton
+          label="장면 02, 바다"
+          badge="02"
+          caption="바다"
+          selected={picked === "02"}
+          onClick={() => setPicked("02")}
+          media={<img src={THUMBNAIL_IMAGE} alt="" />}
+        />
+        <ThumbnailButton
+          label="영상 추가, 15초"
+          badge="0:15"
+          caption="영상"
+          onClick={() => setAdded((count) => count + 1)}
+          media={<video src="/sample-clip.webm" muted playsInline preload="metadata" />}
+        />
+      </div>
+      <p className="text-sm">영상 추가 {added}회</p>
     </div>
   );
 }
@@ -1187,6 +1228,10 @@ export function GuaranteeScreen() {
 
         <Target name="theme-scope">
           <ThemeScopeTarget />
+        </Target>
+
+        <Target name="thumbnail-button">
+          <ThumbnailButtonTarget />
         </Target>
       </main>
       <Toaster />

@@ -2229,6 +2229,22 @@
       ]
     },
     {
+      "name": "thumbnail-button",
+      "type": "registry:ui",
+      "title": "thumbnail-button",
+      "description": "ThumbnailButton — 그림 전체를 눌러 고르는 썸네일",
+      "registryDependencies": [
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/badge.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
+      ],
+      "files": [
+        {
+          "path": "src/components/ui/thumbnail-button.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "toggle-group",
       "type": "registry:ui",
       "title": "toggle-group",
@@ -2487,6 +2503,7 @@
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/text-link.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/textarea.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/theme-scope.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/thumbnail-button.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/toggle-group.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/toggle.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/token-sample.json",

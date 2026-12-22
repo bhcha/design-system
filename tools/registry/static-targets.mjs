@@ -21,4 +21,6 @@ export const STATIC_TARGETS = [
   "field", "result-callout",
   // #24 — 어두운 테마 범위
   "theme-scope",
+  // #27 — 그림을 눌러 고르는 썸네일
+  "thumbnail-button",
 ];
