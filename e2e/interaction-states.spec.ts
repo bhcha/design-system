@@ -1023,6 +1023,169 @@ test("ChatComposer — 첨부만 보내기: 두 번 눌러도 한 번 보내고,
   await expect(sent).toHaveText("1");
 });
 
+const COMPOSER_GATE_STATE = "보내기 막힘 · 보내는 중";
+
+function composerGateSample(page: Page) {
+  return specimen(page, "chat-composer.tsx", COMPOSER_GATE_STATE);
+}
+
+function composerGateParts(sample: Locator) {
+  return {
+    input: sample.getByRole("textbox", { name: "막힘 메시지 입력" }),
+    submit: sample.locator('[data-slot="chat-composer-submit"]'),
+    root: sample.locator('[data-slot="chat-composer"]'),
+    region: sample.locator('[data-slot="chat-composer-status"]'),
+    offline: sample.getByRole("button", { name: "연결 끊기", exact: true }),
+    start: sample.getByRole("button", { name: "응답 시작", exact: true }),
+    sent: sample.getByTestId("composer-gate-sent"),
+    stopped: sample.getByTestId("composer-gate-stopped"),
+  };
+}
+
+function backgroundOf(locator: Locator) {
+  return locator.evaluate((node) => getComputedStyle(node).backgroundColor);
+}
+
+/** 색 전환이 끝난 뒤의 배경색. */
+async function settledBackground(locator: Locator) {
+  await locator.evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
+  return backgroundOf(locator);
+}
+
+async function composerGateViolations(page: Page) {
+  const axe = await new AxeBuilder({ page })
+    .include(`[data-specimen="chat-composer.tsx"][data-specimen-state="${COMPOSER_GATE_STATE}"]`)
+    .analyze();
+  return axe.violations;
+}
+
+test("ChatComposer — 보내기 막힘: 글을 써도 버튼과 Enter 가 보내지 않고, 이유가 버튼의 설명으로 이어진다", async ({ page }) => {
+  const sample = composerGateSample(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const { input, submit, region, offline, sent } = composerGateParts(sample);
+
+  await expect(submit).not.toHaveAttribute("aria-describedby");
+  await offline.click();
+  await expect(offline).toHaveAttribute("aria-pressed", "true");
+  await input.fill("질문");
+  await expect(submit).toHaveText("보내기");
+  await expect(submit).toHaveAttribute("aria-disabled", "true");
+  await expect(submit).not.toHaveAttribute("disabled");
+  await expect(submit).not.toHaveAttribute("aria-busy");
+
+  const reason = sample.getByText("연결이 끊겨 보낼 수 없습니다", { exact: true });
+  const reasonId = await reason.getAttribute("id");
+  expect(reasonId).toBeTruthy();
+  await expect(submit).toHaveAttribute("aria-describedby", reasonId ?? "");
+  expect(await describedTexts(submit)).toEqual(["연결이 끊겨 보낼 수 없습니다"]);
+
+  await input.focus();
+  await page.keyboard.press("Enter");
+  await expect(input).toHaveValue("질문");
+  await page.keyboard.press("Tab");
+  await expect(submit).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Space");
+  await mouseClickCenter(page, submit);
+  await expect(sent).toHaveText("0");
+  await expect(region).toHaveText("");
+
+  await input.focus();
+  await input.press("End");
+  await page.keyboard.type(" 더");
+  await expect(input).toHaveValue("질문 더");
+  expect(await composerGateViolations(page)).toEqual([]);
+
+  await offline.click();
+  await expect(submit).not.toHaveAttribute("aria-describedby");
+  await expect(submit).not.toHaveAttribute("aria-disabled", "true");
+  await input.press("Enter");
+  await expect(sent).toHaveText("1");
+});
+
+test("ChatComposer — 보내는 중: 값을 비워도 처리 중인 보내기로 남고, 색 · 크기 · 포커스가 그대로이며 다시 보내지 않는다", async ({ page }) => {
+  const sample = composerGateSample(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const { input, submit, root, region, sent } = composerGateParts(sample);
+
+  const blockedBackground = await settledBackground(submit);
+  await input.fill("질문");
+  await expect(submit).not.toHaveAttribute("aria-disabled", "true");
+  const before = await size(submit);
+  const readyBackground = await settledBackground(submit);
+  expect(readyBackground).not.toBe(blockedBackground);
+
+  await submit.focus();
+  await page.keyboard.press("Enter");
+  await expect(sent).toHaveText("1");
+  await expect(input).toHaveValue("");
+  await expect(root).toHaveAttribute("data-status", "sending");
+  await expect(submit).toHaveAttribute("aria-busy", "true");
+  await expect(submit).toHaveAttribute("aria-disabled", "true");
+  await expect(submit).toHaveAttribute("data-mode", "send");
+  await expect(submit).not.toHaveAttribute("disabled");
+  await expect(submit).toHaveAccessibleName("보내기");
+  await expect(submit).toHaveAccessibleDescription("보내는 중");
+  expect(await size(submit)).toEqual(before);
+  expect(await settledBackground(submit)).toBe(readyBackground);
+  await expect(region).toHaveText("");
+
+  await expect(submit).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Space");
+  await mouseClickCenter(page, submit);
+  await expect(sent).toHaveText("1");
+  await expect(submit).toHaveAttribute("aria-busy", "true");
+  expect(await composerGateViolations(page)).toEqual([]);
+
+  // 글이 있어도 보내지 않고 기다리라고 알린다.
+  await input.fill("다음 질문");
+  await input.press("Enter");
+  await expect(region).toHaveText("응답이 끝나면 보낼 수 있습니다");
+  await expect(input).toHaveValue("다음 질문");
+  await expect(sent).toHaveText("1");
+});
+
+test("ChatComposer — 보내는 중에서 중지로: 같은 버튼이 포커스를 지키고, 앱이 막아도 중지는 눌린다", async ({ page }) => {
+  const sample = composerGateSample(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const { input, submit, region, offline, start, sent, stopped } = composerGateParts(sample);
+
+  await input.fill("질문");
+  await submit.focus();
+  await page.keyboard.press("Enter");
+  await expect(submit).toHaveAttribute("aria-busy", "true");
+  const node = await submit.elementHandle();
+
+  // 포커스를 옮기지 않고 응답을 시작한다.
+  await start.evaluate((button: HTMLElement) => button.click());
+  await expect(submit).toHaveText("중지");
+  await expect(submit).not.toHaveAttribute("aria-busy");
+  await expect(submit).not.toHaveAttribute("aria-disabled", "true");
+  expect(await submit.evaluate((current, previous) => current === previous, node)).toBe(true);
+  await expect(submit).toBeFocused();
+  await expect(region).toHaveText("보내기 버튼이 중지로 바뀌었습니다");
+
+  await offline.click();
+  await expect(sample.getByText("연결이 끊겨 보낼 수 없습니다", { exact: true })).toBeVisible();
+  await expect(submit).toHaveText("중지");
+  await expect(submit).not.toHaveAttribute("aria-disabled", "true");
+  await expect(submit).not.toHaveAttribute("aria-describedby");
+  await submit.click();
+  await expect(stopped).toHaveText("1");
+  await expect(sent).toHaveText("1");
+});
+
+test("ChatComposer — 새 prop 을 쓰지 않는 입력기의 보내기 버튼은 구조와 설명이 전과 같다", async ({ page }) => {
+  for (const sample of [composerSample(page), composerMediaSample(page)]) {
+    const submit = sample.locator('[data-slot="chat-composer-submit"]');
+    await expect(submit).toHaveCount(1);
+    await expect(submit.locator('[data-slot="button-label"]')).toHaveCount(0);
+    await expect(submit).not.toHaveAttribute("aria-describedby");
+    await expect(submit).not.toHaveAttribute("aria-busy");
+  }
+});
+
 function floatingPanelSample(page: Page) {
   return specimen(page, "side-panel.tsx", "떠 있는 변형 · 머리 동작 · 채움 본문 (고정 해제)");
 }

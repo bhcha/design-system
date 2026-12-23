@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import {
   ChevronDownIcon,
@@ -92,7 +92,7 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     Button 알림 점(notice — 기본 · 어두운 범위 · 툴팁) / SideNav 동작 항목(주소 없이 앱 상태로 선택) / ContextMenu(누른 지점에서 열기 · 빈 곳과 기존 항목) /
  *     SelectionToolbar(선택을 따라가는 도구 모음) / VideoPlayer(재생 · 탐색) / GuidedTour(단계별 투어) /
  *     HelpOverlay(번호 도움말) / ChatMessage(대화 메시지 · 도구 승인) /
- *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부 / 그림 첨부 · 첨부만 보내기) /
+ *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부 / 그림 첨부 · 첨부만 보내기 / 보내기 막힘 · 보내는 중) /
  *     SidePanel(떠 있는 변형 · 머리 동작 · 채움 본문 — 기록만 스크롤하고 입력기는 바닥에) /
  *     SidePanel 제목(한 줄 줄임 — 긴 글 · 짧은 글 · 메뉴 버튼) /
  *     SidePanel 자리 지킴(꽉 찬 영역 옆 — spacer flush · 떠 있는 변형 · 레일) /
@@ -850,6 +850,57 @@ function ChatComposerMediaSpecimen() {
   );
 }
 
+function ChatComposerGateSpecimen() {
+  const reasonId = useId();
+  const [value, setValue] = useState("");
+  const [status, setStatus] = useState<ChatComposerStatus>("idle");
+  const [offline, setOffline] = useState(false);
+  const [sent, setSent] = useState(0);
+  const [stopped, setStopped] = useState(0);
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" aria-pressed={offline} onClick={() => setOffline((on) => !on)}>
+          연결 끊기
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setStatus("responding")}>
+          응답 시작
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setStatus("idle")}>
+          응답 끝내기
+        </Button>
+      </div>
+      {offline ? (
+        <p id={reasonId} className="text-sm text-charcoal">
+          연결이 끊겨 보낼 수 없습니다
+        </p>
+      ) : null}
+      <ChatComposer
+        label="막힘 메시지 입력"
+        value={value}
+        onValueChange={setValue}
+        status={status}
+        sendBlocked={offline}
+        sendBlockedDescribedBy={reasonId}
+        onSubmit={() => {
+          setSent((count) => count + 1);
+          setValue("");
+          setStatus("sending");
+        }}
+        onStop={() => {
+          setStopped((count) => count + 1);
+          setStatus("idle");
+        }}
+      />
+      <p className="text-sm text-charcoal">
+        보냄 <span data-testid="composer-gate-sent">{sent}</span>회 · 중지{" "}
+        <span data-testid="composer-gate-stopped">{stopped}</span>회
+      </p>
+    </div>
+  );
+}
+
 const SIDE_PANEL_SPECIMEN_SEED = Array.from({ length: 12 }, (_, index) => ({
   id: `seed-${index + 1}`,
   text: `점검 기록 ${index + 1}`,
@@ -1301,6 +1352,15 @@ export function InteractionStatesSection() {
           note="첨부마다 이름 앞에 작은 그림이나 아이콘을 넣을 수 있다. 없으면 자리도 없다. 첨부가 있으면 글을 비워 둔 채 Enter 나 버튼으로 보낸다. 첨부를 모두 지우면 다시 막힌다."
         >
           <ChatComposerMediaSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="chat-composer.tsx"
+          state="보내기 막힘 · 보내는 중"
+          span
+          note="연결을 끊으면 글은 계속 쓰고 보내기 버튼과 Enter 만 막힌다. 막힌 이유는 앱이 그리고 버튼의 설명으로 이어진다. 보내면 응답이 시작될 때까지 버튼이 보내는 중으로 남아 다시 눌리지 않고, 응답이 시작되면 같은 버튼이 중지가 된다."
+        >
+          <ChatComposerGateSpecimen />
         </Specimen>
 
         <Specimen
