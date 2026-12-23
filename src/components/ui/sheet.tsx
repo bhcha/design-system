@@ -4,16 +4,17 @@
  * shadcn/ui sheet (base-nova, Base UI) — Ollama 테마. shadcn CLI 로 설치한 원본이다.
  *
  * 해부도
- *   화면 가장자리에서 나오는 모달 패널
+ *   화면 가장자리에서 나오는 모달 패널. Content 는 오른쪽 위 X 버튼을 기본으로 그린다.
  *
  * 토큰
  *   bg-background · 1px border · 오버레이 bg-overlay
  *
  * 상태
- *   닫힘 / 열림 · side top/right/bottom/left
+ *   닫힘 / 열림 · side top/right/bottom/left · showCloseButton(기본 true)
  *
  * 키보드·ARIA
  *   Base UI Dialog 기반 모달 — 포커스 가둠
+ *   X 버튼의 이름은 closeLabel(기본 "닫기")이다.
  *
  * 수용 기준
  *   - 비모달 패널은 side-panel 을 쓴다
@@ -65,10 +66,13 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
+  closeLabel = "닫기",
   ...props
 }: SheetPrimitive.Popup.Props & {
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
+  /** 오른쪽 위 닫기 버튼의 접근 가능한 이름. showCloseButton 이 false 면 쓰이지 않는다. */
+  closeLabel?: string
 }) {
   return (
     <SheetPortal>
@@ -96,7 +100,7 @@ function SheetContent({
           >
             <XIcon
             />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{closeLabel}</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>

@@ -1293,6 +1293,48 @@ test("ScrollArea — scrollbarGutter: stable 은 막대 자리를 늘 비우고,
   }
 });
 
+/** #37 — 기본 닫기 버튼이 'Close' 로 읽히고 이름을 바꿀 수 없었다. */
+test("Dialog · Sheet — 닫기 버튼의 이름은 기본이 '닫기' 이고 closeLabel 로 바꾼다", async ({ page }) => {
+  const defaults = page.locator('[data-specimen^="dialog.tsx"][data-specimen-state="트리거 → 오버레이"]');
+  const named = specimen(page, "dialog.tsx · sheet.tsx", "닫기 버튼 이름 · closeLabel");
+  const cases = [
+    { sample: defaults, trigger: "Dialog", title: "워크스페이스 개념 안내", names: ["닫기"] },
+    { sample: defaults, trigger: "Sheet", title: "선택한 프로젝트", names: ["닫기"] },
+    { sample: named, trigger: "닫기가 둘인 대화상자", title: "연결 안내", names: ["안내 닫기", "닫기"] },
+    { sample: named, trigger: "이름을 준 패널", title: "프로젝트 정보", names: ["프로젝트 정보 닫기"] },
+  ];
+
+  for (const { sample, trigger, title, names } of cases) {
+    const opener = sample.getByRole("button", { name: trigger, exact: true });
+    const popup = page.getByRole("dialog", { name: title, exact: true });
+
+    for (const name of names) {
+      await test.step(`${trigger} — ${name}`, async () => {
+        await opener.click();
+        await expect(popup).toBeVisible();
+        await expect(popup).not.toHaveAttribute("closelabel", /.*/);
+        // 창 안의 버튼은 닫기 버튼뿐이다. 이름마다 하나씩 정확히 찾아져야 한다.
+        await expect(popup.getByRole("button")).toHaveCount(names.length);
+        for (const each of names) {
+          await expect(popup.getByRole("button", { name: each, exact: true })).toHaveCount(1);
+        }
+
+        await popup.getByRole("button", { name, exact: true }).click();
+        await expect(popup).toHaveCount(0);
+        await expect(opener).toBeFocused();
+      });
+    }
+  }
+
+  await named.getByRole("button", { name: "닫기가 둘인 대화상자", exact: true }).click();
+  const popup = page.getByRole("dialog", { name: "연결 안내", exact: true });
+  await expect(popup).toBeVisible();
+  // 나타나는 동안의 반투명 색으로 대비를 재지 않는다.
+  await popup.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((each) => each.finished)));
+  const axe = await new AxeBuilder({ page }).include('[data-slot="dialog-content"]').analyze();
+  expect(axe.violations).toEqual([]);
+});
+
 function secretSample(page: Page) {
   return section(page).locator('[data-specimen="secret-input.tsx"]');
 }

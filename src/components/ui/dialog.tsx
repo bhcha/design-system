@@ -5,18 +5,21 @@
  *
  * 해부도
  *   Dialog·Trigger·Content·Header·Title·Description·Footer·Close
+ *   Content 는 오른쪽 위 X 버튼을 기본으로 그리고, Footer 는 showCloseButton 일 때만 닫기 버튼을 그린다.
  *
  * 토큰
  *   bg-popover · ring-1 ring-border shadow-dialog · rounded-xl(12px) · 오버레이 bg-overlay · shadow-dialog
  *
  * 상태
- *   닫힘 / 열림
+ *   닫힘 / 열림 · showCloseButton(Content 기본 true, Footer 기본 false)
  *
  * 키보드·ARIA
  *   Base UI Dialog — 포커스 가둠, Esc, 트리거로 포커스 복귀
+ *   닫기 버튼의 이름은 closeLabel(기본 "닫기")이다. Footer 에서는 보이는 글자이기도 하다.
  *
  * 수용 기준
  *   - 제목이 있어야 한다(접근 가능한 이름)
+ *   - 닫기 버튼 둘을 함께 두면 closeLabel 로 이름을 구별할 수 있다
  *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
  */
 
@@ -67,9 +70,12 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  closeLabel = "닫기",
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  /** 오른쪽 위 닫기 버튼의 접근 가능한 이름. showCloseButton 이 false 면 쓰이지 않는다. */
+  closeLabel?: string
 }) {
   return (
     <DialogPortal>
@@ -96,7 +102,7 @@ function DialogContent({
           >
             <XIcon
             />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{closeLabel}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>
@@ -117,10 +123,13 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
 function DialogFooter({
   className,
   showCloseButton = false,
+  closeLabel = "닫기",
   children,
   ...props
 }: React.ComponentProps<"div"> & {
   showCloseButton?: boolean
+  /** 닫기 버튼에 보이는 글자. showCloseButton 이 true 일 때만 쓰인다. */
+  closeLabel?: string
 }) {
   return (
     <div
@@ -134,7 +143,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close render={<Button variant="outline" />}>
-          Close
+          {closeLabel}
         </DialogPrimitive.Close>
       )}
     </div>

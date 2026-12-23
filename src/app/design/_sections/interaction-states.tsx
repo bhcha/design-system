@@ -40,6 +40,15 @@ import {
   type ContextMenuPoint,
 } from "@/components/ui/context-menu";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -57,6 +66,14 @@ import {
 } from "@/components/ui/selection-toolbar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SecretInput, type SecretInputHandle } from "@/components/ui/secret-input";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { SideNav, type SideNavActionItem } from "@/components/ui/side-nav";
 import { SidePanel } from "@/components/ui/side-panel";
 import { Select, TextInput } from "@/components/ui/text-input";
@@ -80,6 +97,7 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     SidePanel 제목(한 줄 줄임 — 긴 글 · 짧은 글 · 메뉴 버튼) /
  *     SidePanel 자리 지킴(꽉 찬 영역 옆 — spacer flush · 떠 있는 변형 · 레일) /
  *     ScrollArea 막대 자리(overlay · stable · 넘치지 않는 stable) /
+ *     Dialog · Sheet 닫기 버튼 이름(closeLabel) /
  *     SecretInput(붙여넣기 전용 비밀 입력 · 읽고 비우기) /
  *     GoogleSignInButton(Google 로그인 — 브랜드 색 · 로고 · 처리 중)
  *
@@ -1319,6 +1337,33 @@ export function InteractionStatesSection() {
           note="왼쪽부터 기본값(막대가 글 위에 겹친다), stable(막대 폭만큼 오른쪽을 비운다), 넘치지 않는 stable 이다. stable 은 막대가 없어도 자리를 비워 두어 내용 폭이 바뀌지 않는다."
         >
           <ScrollAreaGutterSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="dialog.tsx · sheet.tsx"
+          state="닫기 버튼 이름 · closeLabel"
+          span
+          note="닫기 버튼의 이름은 기본이 '닫기' 다. 한 창에 닫기가 둘이면 closeLabel 로 이름을 구별한다."
+        >
+          <Dialog>
+            <DialogTrigger render={<Button variant="outline" />}>닫기가 둘인 대화상자</DialogTrigger>
+            <DialogContent closeLabel="안내 닫기">
+              <DialogHeader>
+                <DialogTitle>연결 안내</DialogTitle>
+                <DialogDescription>오른쪽 위 버튼과 아래 버튼이 모두 이 창을 닫습니다.</DialogDescription>
+              </DialogHeader>
+              <DialogFooter showCloseButton />
+            </DialogContent>
+          </Dialog>
+          <Sheet>
+            <SheetTrigger render={<Button variant="outline" />}>이름을 준 패널</SheetTrigger>
+            <SheetContent closeLabel="프로젝트 정보 닫기">
+              <SheetHeader>
+                <SheetTitle>프로젝트 정보</SheetTitle>
+                <SheetDescription>닫기 버튼이 무엇을 닫는지 이름으로 알립니다.</SheetDescription>
+              </SheetHeader>
+            </SheetContent>
+          </Sheet>
         </Specimen>
 
         <Specimen
