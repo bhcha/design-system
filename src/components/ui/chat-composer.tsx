@@ -5,7 +5,7 @@
  * 값 · 응답 상태 · 첨부 배열 · 실제 전송과 중지는 앱이 갖고, 컴포넌트는 키 · 누름을 걸러 콜백을 부른다.
  *
  * 해부도
- *   div[data-slot=chat-composer][data-status=idle|responding]
+ *   div[data-slot=chat-composer][data-status=idle|sending|responding]
  *   ├─ InputGroup (role=group, 이름 없음)
  *   │   ├─ InputGroupAddon block-start [data-slot=chat-composer-attachments-row]        (첨부가 있을 때만)
  *   │   │   └─ ul[aria-label=첨부][data-slot=chat-composer-attachments]
@@ -18,7 +18,8 @@
  *   │   └─ InputGroupAddon block-end
  *   │       ├─ div[data-slot=chat-composer-actions] {actions}                              (비어 있어도 그린다)
  *   │       └─ Button sm [data-slot=chat-composer-submit][data-mode=send|stop]
- *   │             ArrowUpIcon | SquareIcon(장식) + "보내기" | "중지"
+ *   │             [aria-busy](보내는 중일 때만) [aria-describedby](sendBlocked 인 보내기 · 보내는 중일 때만)
+ *   │             ArrowUpIcon | SquareIcon(장식) + "보내기" | "중지"   (보내는 중에는 Button loading 의 내용 구조)
  *   └─ div[role=status][aria-live=polite][aria-atomic=true][data-slot=chat-composer-status].sr-only > span(낭독 문장)
  *
  * 토큰
@@ -27,23 +28,31 @@
  *   첨부 Item variant=outline size=xs + text-foreground(InputGroupAddon 의 text-muted-foreground 를 끊는다) · 이름 ItemTitle · 보조 글자 ItemDescription. 삭제 Button ghost icon-xs + XIcon.
  *   첨부 그림 ItemMedia variant=image + size-8(기존 간격 눈금) · rounded-sm, 아이콘은 size-4. 그림이 있는 항목의 글자만 wrap-anywhere(긴 이름이 그림 아래로 떨어지지 않는다).
  *   보내기 Button sm default + ArrowUpIcon, 막혔을 때 aria-disabled:bg-muted · aria-disabled:text-mute(Button 의 disabled 색과 같은 토큰).
+ *   보내는 중 Button 의 loading 그대로 — 색은 default variant 그대로이고 막힘 색을 덮지 않는다. 새 토큰 없음.
  *   중지 같은 요소의 Button sm outline + SquareIcon.
  *   새 색 · 곡률 · 크기 없음.
  *
  * 상태
  *   대기 — 보낼 수 있음 / 빈 값(공백만 있는 값 포함)이라 보내기가 막힘(aria-disabled).
  *   allowAttachmentOnly 이고 첨부가 하나라도 있으면 빈 값도 보낼 수 있다. 응답 중 · 비활성의 막힘은 그대로다.
+ *   앱이 막음(sendBlocked) — 글이 있어도 보내기가 막힌다(aria-disabled). 입력 칸은 계속 쓸 수 있고, 중지는 막지 않는다.
+ *   보내는 중(status="sending") — 보내기를 누른 뒤 응답이 시작되기 전. 버튼은 처리 중(aria-busy)인 보내기다.
+ *   값을 비워도 · 앱이 막아도 그대로이고, onStop 이 있어도 중지가 되지 않는다. 입력 칸은 계속 쓸 수 있다.
  *   응답 중(status="responding") — 버튼이 중지다. onStop 이 없으면 막힌 보내기로 남는다. 입력 칸은 계속 쓸 수 있다.
- *   비활성(disabled) — 입력 칸 · 버튼 · 삭제 버튼이 모두 네이티브 disabled.
+ *   비활성(disabled) — 입력 칸 · 버튼 · 삭제 버튼이 모두 네이티브 disabled. 언제나 이긴다(보내는 중의 aria-busy 도 꺼진다).
  *   첨부 있음 / 없음(없으면 첨부 줄을 그리지 않는다). 첨부마다 그림 있음 / 없음(없으면 그림 자리를 그리지 않는다).
  *
  * 키보드·ARIA
  *   입력 칸에서 Enter 는 보내고 Shift+Enter 는 줄을 바꾼다. Alt · Ctrl · Meta 와 함께 누른 Enter 는 브라우저 기본 그대로다.
  *   조합 중(event.isComposing 이거나 keyCode 229)인 Enter 는 손대지 않는다. 반복(event.repeat) Enter 는 보내지 않는다.
  *   보낼 수 없는 맨 Enter 는 줄바꿈도 넣지 않는다. 응답 중의 Enter 는 보내지 않고 "응답이 끝나면 보낼 수 있습니다" 를 낭독한다.
+ *   보내는 중의 Enter 도 같은 문장을 낭독한다. 앱이 막은 Enter 는 낭독하지 않는다 — 이유 문장은 앱의 것이다.
  *   Enter 와 버튼은 같은 판단(chatComposerSendability)을 쓴다 — 첨부만 보내기도 둘이 함께 열리고 함께 막힌다.
  *   보내기 ↔ 중지는 한 버튼 요소가 이름만 바꾼다(포커스가 그대로 남는다). 보이는 글자가 이름이고 아이콘은 장식이다.
  *   막힌 보내기는 aria-disabled 라 Tab 으로 닿고, 누름 · Enter · Space 는 아무 일도 하지 않는다.
+ *   막힌 이유는 앱이 그린다. sendBlocked 이고 버튼이 보내기일 때만 sendBlockedDescribedBy 를 aria-describedby 로 잇는다.
+ *   보내는 중의 버튼은 aria-busy · aria-disabled 이고 포커스를 받는다. 설명은 "보내는 중"(labels.sending)이다.
+ *   중지로 넘어가면 같은 요소가 이 속성들을 떼고 포커스를 지킨다. 보내는 중의 시작은 낭독하지 않는다(진행 안내는 앱이 한다).
  *   버튼의 반복 Enter · Space 는 무시하고, 연속 누름(click 의 detail)에서 뜻이 바뀐 바로 다음 누름은 버린다.
  *   첨부 그림은 aria-hidden 이다 — 이름이 바로 옆에 글자로 있다. 버튼이나 링크를 넣지 않는다.
  *   첨부 목록은 ul + 이름 "첨부", 삭제 버튼 이름은 "{이름} 첨부 삭제". 지운 뒤 포커스가 body 로 떨어졌으면
@@ -52,6 +61,7 @@
  *   (응답의 시작 · 완료 · 중단은 ChatMessageList 가 알린다).
  *   ref 는 입력 칸(textarea)이다 — ChatToolCall 의 returnFocus 로 그대로 넘긴다.
  *   앱이 줄 것 — onSubmit 안에서 value 비우기 또는 status 바꾸기, status, 첨부마다 안정된 id.
+ *   sendBlocked 인 동안 이유 요소를 그려 두고 그 id 를 준다. 보내는 중이 끝나면 status 를 responding 이나 idle 로 바꾼다.
  *   allowAttachmentOnly 를 켜면 글만 비워서는 다음 Enter 가 막히지 않는다 — onSubmit 안에서 status 를 바꾸거나 글과 첨부를 함께 비운다.
  *
  * 수용 기준
@@ -60,6 +70,9 @@
  *   - 조합 중인 Enter 와 반복 Enter 는 onSubmit 을 부르지 않는다.
  *   - 버튼의 뜻이 바뀌어도 버튼 요소가 같고, 한 번의 두 번 누름이 보내고 중지하지 않는다.
  *   - 첨부를 지운 뒤 document.activeElement 가 body 가 아니다.
+ *   - sendBlocked 면 글이 있어도 onSubmit 이 불리지 않고 입력은 계속할 수 있다.
+ *   - 보내는 중에는 버튼이 aria-busy 이고 포커스를 받으며 onSubmit 이 다시 불리지 않는다. 값을 비워도 그대로다.
+ *   - 새 prop(sendBlocked · sendBlockedDescribedBy · status="sending")을 쓰지 않으면 DOM 이 전과 같다.
  *   - 색 · 곡률 · 크기는 globals.css 의 시맨틱 토큰에서만 나온다.
  */
 
@@ -70,9 +83,9 @@ import { Button } from "@/components/ui/button"
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from "@/components/ui/input-group"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
 
-type ChatComposerStatus = "idle" | "responding"
+type ChatComposerStatus = "idle" | "sending" | "responding"
 type ChatComposerMode = "send" | "stop"
-type ChatComposerSendability = "ok" | "disabled" | "empty" | "responding"
+type ChatComposerSendability = "ok" | "disabled" | "empty" | "app-blocked" | "sending" | "responding"
 type ChatComposerAttachment = {
   id: string
   name: string
@@ -84,6 +97,8 @@ type ChatComposerAttachment = {
 type ChatComposerLabels = {
   send: string
   stop: string
+  /** 보내는 중인 버튼의 설명. */
+  sending: string
   /** 첨부 목록의 이름. */
   attachments: string
   /** 삭제 버튼 이름: `${name} ${remove}` */
@@ -98,6 +113,7 @@ type ChatComposerLabels = {
 const DEFAULT_LABELS: ChatComposerLabels = {
   send: "보내기",
   stop: "중지",
+  sending: "보내는 중",
   attachments: "첨부",
   remove: "첨부 삭제",
   removedAnnounce: "첨부 삭제됨",
@@ -113,9 +129,13 @@ function chatComposerSendability(input: {
   disabled: boolean
   /** 글 없이도 보낼 첨부가 있는가. 없으면 false 와 같다. */
   hasSendableAttachments?: boolean
+  /** 앱이 보내기를 막았는가. 없으면 false 와 같다. */
+  sendBlocked?: boolean
 }): ChatComposerSendability {
   if (input.disabled) return "disabled"
   if (input.value.trim() === "" && !input.hasSendableAttachments) return "empty"
+  if (input.sendBlocked) return "app-blocked"
+  if (input.status === "sending") return "sending"
   if (input.status === "responding") return "responding"
   return "ok"
 }
@@ -141,18 +161,19 @@ function chatComposerKeyAction(
   if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return "pass"
   if (event.repeat) return "swallow"
   if (sendability === "ok") return "send"
-  if (sendability === "responding") return "blocked"
+  if (sendability === "responding" || sendability === "sending") return "blocked"
   return "swallow"
 }
 
-/** 버튼의 뜻과 막힘. */
+/** 버튼의 뜻 · 막힘 · 처리 중. 보내는 중은 값이 비워져도 남도록 sendability 보다 status 를 먼저 본다. */
 function chatComposerButton(input: {
   status: ChatComposerStatus
   hasStop: boolean
   sendability: ChatComposerSendability
-}): { mode: ChatComposerMode; blocked: boolean } {
-  if (input.status === "responding" && input.hasStop) return { mode: "stop", blocked: false }
-  return { mode: "send", blocked: input.sendability !== "ok" }
+}): { mode: ChatComposerMode; blocked: boolean; busy: boolean } {
+  if (input.status === "responding" && input.hasStop) return { mode: "stop", blocked: false, busy: false }
+  if (input.status === "sending" && input.sendability !== "disabled") return { mode: "send", blocked: true, busy: true }
+  return { mode: "send", blocked: input.sendability !== "ok", busy: false }
 }
 
 /** 연속 누름에서 뜻이 바뀐 바로 다음 누름을 버린다. previous 는 직전에 실제로 동작한 누름(없으면 null). true = 동작한다. */
@@ -198,8 +219,12 @@ type ChatComposerProps = Omit<React.ComponentProps<"div">, "onSubmit" | "childre
   onSubmit: (value: string) => void
   /** 중지를 누를 때. 없으면 응답 중에도 버튼이 막힌 보내기로 남는다. */
   onStop?: () => void
-  /** 응답을 기다리는 동안 "responding". */
+  /** 보내기를 누른 뒤 응답이 시작되기 전에는 "sending", 응답을 기다리는 동안 "responding". */
   status?: ChatComposerStatus
+  /** 앱이 정하는 보내기 막힘. 입력 칸은 그대로 쓰고 보내기 버튼과 Enter 만 막는다. 중지는 막지 않는다. 기본 false. */
+  sendBlocked?: boolean
+  /** 막힌 이유를 적은 앱 요소의 id. sendBlocked 인 동안 보내기 버튼의 aria-describedby 로 넘긴다. */
+  sendBlockedDescribedBy?: string
   /** 입력 칸 · 버튼 · 삭제 버튼을 모두 네이티브 disabled 로 한다. */
   disabled?: boolean
   placeholder?: string
@@ -225,6 +250,8 @@ function ChatComposer({
   onSubmit,
   onStop,
   status = "idle",
+  sendBlocked = false,
+  sendBlockedDescribedBy,
   disabled = false,
   placeholder,
   attachments = NO_ATTACHMENTS,
@@ -258,8 +285,9 @@ function ChatComposer({
     status,
     disabled,
     hasSendableAttachments: allowAttachmentOnly && attachments.length > 0,
+    sendBlocked,
   })
-  const { mode, blocked } = chatComposerButton({ status, hasStop: onStop !== undefined, sendability })
+  const { mode, blocked, busy } = chatComposerButton({ status, hasStop: onStop !== undefined, sendability })
 
   // 뜻이 바뀐 커밋에서 한 번 낭독한다. 첫 렌더 · 같은 뜻의 다시 그리기는 낭독하지 않는다.
   const previousMode = React.useRef<ChatComposerMode | null>(null)
@@ -407,9 +435,16 @@ function ChatComposer({
             variant={mode === "send" ? "default" : "outline"}
             data-slot="chat-composer-submit"
             data-mode={mode}
-            disabled={disabled || blocked}
+            // Button 은 disabled 가 loading 을 이긴다. 보내는 중에는 막힘을 loading 에 맡긴다.
+            disabled={disabled || (blocked && !busy)}
             focusableWhenDisabled={!disabled}
-            className="aria-disabled:cursor-not-allowed aria-disabled:bg-muted aria-disabled:text-mute"
+            // false 를 넘기면 Button 의 내용 구조가 바뀐다. 보내는 중이 아니면 넘기지 않은 것과 같게 둔다.
+            loading={busy ? true : undefined}
+            loadingLabel={merged.sending}
+            aria-describedby={sendBlocked && mode === "send" ? sendBlockedDescribedBy : undefined}
+            className={
+              busy ? undefined : "aria-disabled:cursor-not-allowed aria-disabled:bg-muted aria-disabled:text-mute"
+            }
             onKeyDown={handleButtonKeyDown}
             onClick={handleButtonClick}
           >

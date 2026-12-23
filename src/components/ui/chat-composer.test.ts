@@ -32,6 +32,28 @@ describe("chatComposerSendability", () => {
       chatComposerSendability({ value: "", status: "idle", disabled: false, hasSendableAttachments: false }),
     ).toBe("empty");
   });
+
+  it("앱의 막힘은 비활성 · 빈 값 다음이고 보내는 중 · 응답 중보다 앞이다", () => {
+    const blocked = { disabled: false, sendBlocked: true };
+    expect(chatComposerSendability({ ...blocked, value: "질문", status: "idle" })).toBe("app-blocked");
+    expect(chatComposerSendability({ ...blocked, value: "질문", status: "sending" })).toBe("app-blocked");
+    expect(chatComposerSendability({ ...blocked, value: "질문", status: "responding" })).toBe("app-blocked");
+    expect(chatComposerSendability({ ...blocked, value: "", status: "idle" })).toBe("empty");
+    expect(chatComposerSendability({ ...blocked, value: "질문", status: "idle", disabled: true })).toBe("disabled");
+    expect(
+      chatComposerSendability({ ...blocked, value: "", status: "idle", hasSendableAttachments: true }),
+    ).toBe("app-blocked");
+    expect(chatComposerSendability({ value: "질문", status: "idle", disabled: false, sendBlocked: false })).toBe("ok");
+  });
+
+  it("보내는 중은 비활성 · 빈 값 다음에 막는다", () => {
+    expect(chatComposerSendability({ value: "질문", status: "sending", disabled: false })).toBe("sending");
+    expect(chatComposerSendability({ value: "", status: "sending", disabled: false })).toBe("empty");
+    expect(chatComposerSendability({ value: "질문", status: "sending", disabled: true })).toBe("disabled");
+    expect(
+      chatComposerSendability({ value: "", status: "sending", disabled: false, hasSendableAttachments: true }),
+    ).toBe("sending");
+  });
 });
 
 describe("chatComposerKeyAction", () => {
@@ -47,7 +69,12 @@ describe("chatComposerKeyAction", () => {
   };
 
   // [설명, 바꾼 것, sendability, 기대]
-  const table: [string, Partial<typeof base>, "ok" | "disabled" | "empty" | "responding", string][] = [
+  const table: [
+    string,
+    Partial<typeof base>,
+    "ok" | "disabled" | "empty" | "app-blocked" | "sending" | "responding",
+    string,
+  ][] = [
     ["맨 Enter", {}, "ok", "send"],
     ["다른 키", { key: "a" }, "ok", "pass"],
     ["조합 중", { isComposing: true }, "ok", "pass"],
@@ -64,10 +91,15 @@ describe("chatComposerKeyAction", () => {
     ["빈 값", {}, "empty", "swallow"],
     ["비활성", {}, "disabled", "swallow"],
     ["응답 중 + keyCode 229", { keyCode: 229 }, "responding", "pass"],
+    ["보내는 중", {}, "sending", "blocked"],
+    ["보내는 중 + 반복", { repeat: true }, "sending", "swallow"],
+    ["보내는 중 + keyCode 229", { keyCode: 229 }, "sending", "pass"],
+    ["앱이 막음", {}, "app-blocked", "swallow"],
+    ["앱이 막음 + Shift", { shiftKey: true }, "app-blocked", "pass"],
   ];
 
-  it("열여섯 줄이 표와 같다", () => {
-    expect(table).toHaveLength(16);
+  it("스물한 줄이 표와 같다", () => {
+    expect(table).toHaveLength(21);
     for (const [name, change, sendability, expected] of table) {
       expect(chatComposerKeyAction({ ...base, ...change }, sendability), name).toBe(expected);
     }
@@ -79,26 +111,61 @@ describe("chatComposerButton", () => {
     expect(chatComposerButton({ status: "idle", hasStop: true, sendability: "ok" })).toEqual({
       mode: "send",
       blocked: false,
+      busy: false,
     });
     expect(chatComposerButton({ status: "idle", hasStop: true, sendability: "empty" })).toEqual({
       mode: "send",
       blocked: true,
+      busy: false,
     });
     expect(chatComposerButton({ status: "responding", hasStop: true, sendability: "responding" })).toEqual({
       mode: "stop",
       blocked: false,
+      busy: false,
     });
     expect(chatComposerButton({ status: "responding", hasStop: true, sendability: "empty" })).toEqual({
       mode: "stop",
       blocked: false,
+      busy: false,
     });
     expect(chatComposerButton({ status: "responding", hasStop: false, sendability: "responding" })).toEqual({
       mode: "send",
       blocked: true,
+      busy: false,
     });
     expect(chatComposerButton({ status: "idle", hasStop: true, sendability: "disabled" })).toEqual({
       mode: "send",
       blocked: true,
+      busy: false,
+    });
+  });
+
+  it("보내는 중이면 값이 비거나 앱이 막아도 처리 중인 보내기이고, 중지가 되지 않는다", () => {
+    const busySend = { mode: "send", blocked: true, busy: true };
+    expect(chatComposerButton({ status: "sending", hasStop: false, sendability: "sending" })).toEqual(busySend);
+    expect(chatComposerButton({ status: "sending", hasStop: false, sendability: "empty" })).toEqual(busySend);
+    expect(chatComposerButton({ status: "sending", hasStop: false, sendability: "app-blocked" })).toEqual(busySend);
+    expect(chatComposerButton({ status: "sending", hasStop: true, sendability: "sending" })).toEqual(busySend);
+  });
+
+  it("보내는 중이어도 비활성이면 처리 중이 아니다", () => {
+    expect(chatComposerButton({ status: "sending", hasStop: true, sendability: "disabled" })).toEqual({
+      mode: "send",
+      blocked: true,
+      busy: false,
+    });
+  });
+
+  it("앱의 막힘은 보내기만 막고 중지는 막지 않는다", () => {
+    expect(chatComposerButton({ status: "responding", hasStop: true, sendability: "app-blocked" })).toEqual({
+      mode: "stop",
+      blocked: false,
+      busy: false,
+    });
+    expect(chatComposerButton({ status: "idle", hasStop: true, sendability: "app-blocked" })).toEqual({
+      mode: "send",
+      blocked: true,
+      busy: false,
     });
   });
 });
