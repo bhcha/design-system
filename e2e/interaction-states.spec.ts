@@ -1724,3 +1724,25 @@ test("창 상단 띠 — 안의 버튼이 눌리고 포커스 표시가 띠 안�
   const axe = await new AxeBuilder({ page }).include('[data-specimen="window-titlebar.tsx"]').analyze();
   expect(axe.violations).toEqual([]);
 });
+
+/** #35 — 구분선의 폭이 100% 면 왼쪽 여백만큼 사이드바 오른쪽 밖으로 나간다. */
+test("SidebarSeparator — 기본과 compact 에서 좌우 여백이 같고 사이드바 안에 그려진다", async ({ page }) => {
+  const sample = page.locator(
+    '[data-specimen="sidebar.tsx"][data-specimen-state="상자 안 표본 (collapsible=none)"]',
+  );
+  const separator = sample.locator('[data-slot="sidebar-separator"]');
+  await expect(separator).toHaveCount(1);
+
+  for (const [density, margin] of [["default", 8], ["compact", 6.4]] as const) {
+    await test.step(density, async () => {
+      await sample.evaluate((node, value) => node.setAttribute("data-ui-density", value), density);
+      const gap = await separator.evaluate((node) => {
+        const line = node.getBoundingClientRect();
+        const sidebar = node.closest('[data-slot="sidebar"]')!.getBoundingClientRect();
+        return { left: line.left - sidebar.left, right: sidebar.right - line.right };
+      });
+      expect(Math.abs(gap.left - margin)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(gap.right - margin)).toBeLessThanOrEqual(0.5);
+    });
+  }
+});

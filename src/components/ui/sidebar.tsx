@@ -4,7 +4,7 @@
  * shadcn/ui sidebar (base-nova) — Ollama 테마. shadcn CLI 로 설치한 원본이다.
  *
  * 해부도
- *   SidebarProvider ─ Sidebar(Header · Content ─ Group(Label·Action·Content ─ Menu ─ MenuItem ─ MenuButton·MenuAction·MenuBadge·MenuSub) · Footer · Rail) · SidebarInset · SidebarTrigger
+ *   SidebarProvider ─ Sidebar(Header · Content ─ Group(Label·Action·Content ─ Menu ─ MenuItem ─ MenuButton·MenuAction·MenuBadge·MenuSub) · SidebarSeparator · Footer · Rail) · SidebarInset · SidebarTrigger
  *
  * 토큰
  *   bg-sidebar(surface-soft) · text-sidebar-foreground · 항목 hover/활성 bg-sidebar-accent · 경계 sidebar-border(hairline)
@@ -22,6 +22,7 @@
  * 수용 기준
  *   - 색은 sidebar-* 시맨틱 토큰에서만 나온다.
  *   - 그림자가 없다(hairline 링만).
+ *   - 가로 SidebarSeparator 는 좌우 spacing×2(8px) 여백을 두고 부모 안에 그려진다.
  *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
  */
 import * as React from "react"
@@ -384,7 +385,7 @@ function SidebarSeparator({
     <Separator
       data-slot="sidebar-separator"
       data-sidebar="separator"
-      className={cn("mx-2 w-auto bg-sidebar-border", className)}
+      className={cn("mx-2 bg-sidebar-border data-horizontal:w-auto", className)}
       {...props}
     />
   )
