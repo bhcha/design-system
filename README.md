@@ -698,14 +698,16 @@ const inputRef = useRef<HTMLTextAreaElement>(null); // 입력 칸 — 아래 "�
 | `value` · `onValueChange` | 입력 칸의 글과 바뀔 때(필수) |
 | `onSubmit(value)` | 보낼 때 한 번(필수). 인자는 `value` 그대로다(다듬지 않는다) |
 | `onStop()` | 중지를 누를 때. 없으면 응답 중에도 버튼이 막힌 `보내기` 로 남는다 |
-| `status` | `"idle"`(기본) · `"responding"`(응답을 기다리는 동안). 응답 중에는 보내기만 막고 입력은 막지 않는다 |
+| `status` | `"idle"`(기본) · `"sending"`(보내기를 누른 뒤 응답이 시작되기 전) · `"responding"`(응답을 기다리는 동안). 보내는 중과 응답 중에는 보내기만 막고 입력은 막지 않는다 |
+| `sendBlocked` | 앱이 정하는 보내기 막힘(연결 끊김 등). 입력 칸은 그대로 쓰고 보내기 버튼과 Enter 만 막는다. 중지는 막지 않는다. 기본 `false` |
+| `sendBlockedDescribedBy` | 막힌 이유를 적은 앱 요소의 id. `sendBlocked` 인 동안 보내기 버튼의 `aria-describedby` 로 넘긴다 |
 | `disabled` | 입력 칸 · 버튼 · 삭제 버튼을 모두 네이티브 `disabled` 로 한다 |
 | `placeholder` | 입력 칸의 자리 글자 |
 | `attachments` | `{ id, name, meta?, media? }[]`(기본 `[]`). 비면 첨부 줄을 그리지 않는다. `media` 는 이름 앞의 작은 그림이나 아이콘 하나(`next/image` · `<img>` · 아이콘)이고, 없으면 자리를 그리지 않는다 |
 | `onRemoveAttachment(id)` | 삭제 버튼을 누를 때. 없으면 삭제 버튼을 그리지 않는다 |
 | `allowAttachmentOnly` | 첨부가 하나라도 있으면 빈 글(공백만 있는 글 포함)도 보낼 수 있게 한다. 기본 `false` |
 | `actions` | 아래 줄 왼쪽 자리(ReactNode). 앱의 "파일 첨부" 버튼 등 |
-| `labels` | 글자 바꾸기(`send` · `stop` · `attachments` · `remove` · `removedAnnounce` · `toStopAnnounce` · `toSendAnnounce` · `blockedAnnounce`) |
+| `labels` | 글자 바꾸기(`send` · `stop` · `sending` · `attachments` · `remove` · `removedAnnounce` · `toStopAnnounce` · `toSendAnnounce` · `blockedAnnounce`) |
 | `ref` | 입력 칸(textarea) 요소. `ChatToolCall` 의 `returnFocus` 로 그대로 넘긴다 |
 
 ```tsx
@@ -737,6 +739,23 @@ const [responding, setResponding] = useState(false);
   }} />
 ```
 
+앱이 보내기를 막고 이유를 보일 때, 보낸 뒤 응답이 시작될 때까지 기다릴 때:
+
+```tsx
+const reasonId = useId();
+const [status, setStatus] = useState<ChatComposerStatus>("idle");
+
+{offline ? <p id={reasonId}>연결이 끊겨 보낼 수 없습니다</p> : null}
+<ChatComposer label="메시지 입력" value={text} onValueChange={setText}
+  status={status} sendBlocked={offline} sendBlockedDescribedBy={reasonId}
+  onSubmit={(value) => {
+    setText(""); setStatus("sending");
+    // 응답이 시작되면 "responding", 끝나거나 실패하면 "idle" 로 앱이 바꾼다
+    send(value, { onStart: () => setStatus("responding"), onEnd: () => setStatus("idle") });
+  }}
+  onStop={() => { cancel(); setStatus("idle"); }} />
+```
+
 - **키(입력 칸)** — 위에서부터 처음 맞는 줄이 답이다.
 
   | 누른 것 | 하는 일 |
@@ -746,21 +765,27 @@ const [responding, setResponding] = useState(false);
   | Shift · Alt · Ctrl · Meta 와 함께 누른 Enter | 손대지 않는다(Shift+Enter 는 줄바꿈) |
   | 길게 눌러 반복된 Enter(`event.repeat`) | 줄바꿈도 넣지 않고 아무것도 하지 않는다 |
   | 보낼 수 있을 때의 Enter | 줄바꿈 없이 `onSubmit(value)` |
-  | 응답 중의 Enter | 보내지 않고 "응답이 끝나면 보낼 수 있습니다" 를 낭독한다 |
   | 빈 값(공백만 있는 값 포함) · 비활성의 Enter | 줄바꿈도 넣지 않고 아무것도 하지 않는다 |
+  | 앱이 막은(`sendBlocked`) 동안의 Enter | 줄바꿈도 넣지 않고 아무것도 하지 않는다. 낭독하지 않는다 |
+  | 보내는 중의 Enter | 보내지 않고 "응답이 끝나면 보낼 수 있습니다" 를 낭독한다 |
+  | 응답 중의 Enter | 보내지 않고 "응답이 끝나면 보낼 수 있습니다" 를 낭독한다 |
 
-  `allowAttachmentOnly` 를 켜고 첨부가 하나라도 있으면 빈 값도 보낼 수 있는 글로 본다. 대기 중에는 `onSubmit(value)` 를 부르고(`""` 이나 공백 그대로), 응답 중에는 위와 같이 막고 낭독한다. 버튼도 같은 판단을 쓴다.
+  `allowAttachmentOnly` 를 켜고 첨부가 하나라도 있으면 빈 값도 보낼 수 있는 글로 본다. 대기 중에는 `onSubmit(value)` 를 부르고(`""` 이나 공백 그대로), 앱이 막은 동안 · 보내는 중 · 응답 중에는 위의 줄을 그대로 따른다. 버튼도 같은 판단을 쓴다.
 
   IME 규칙은 Chrome 문서의 권고(`isComposing || keyCode === 229`)를 따른다. Safari(WebKit)는 확정 Enter 의 `keydown` 을 `compositionend` 뒤에 `isComposing: false` 로 보내는 것으로 알려져 있어 229 검사를 함께 둔다
   ([Chrome 문서](https://developer.chrome.com/docs/modern-web-guidance/guides/forms/ime-safe-enter-submit) · [WebKit 버그 165004](https://bugs.webkit.org/show_bug.cgi?id=165004)). 시간 값으로 거르는 방식은 쓰지 않는다.
 - **버튼** — 보내기 ↔ 중지는 한 버튼 요소가 이름만 바꾼다(포커스가 그대로 남는다). 보이는 글자(`보내기` / `중지`)가 이름이고 아이콘은 장식이다.
   보낼 수 없을 때의 보내기는 `aria-disabled` 라 Tab 으로 닿고, 누름 · Enter · Space 는 아무 일도 하지 않는다. `disabled` 일 때만 네이티브 `disabled` 다.
+  `aria-describedby` 는 `sendBlocked` 이고 버튼이 보내기일 때만 `sendBlockedDescribedBy` 로 붙는다. 막히지 않았거나 버튼이 중지면 id 를 줘도 붙지 않는다.
+  보내는 중의 버튼은 `Button` 의 `loading` 그대로다 — 색과 크기가 그대로이고 스피너가 보이며, `aria-busy` · `aria-disabled` 에 설명 "보내는 중"(`labels.sending`)이 붙는다. 포커스를 받지만 다시 눌리지 않는다.
+  값을 비우거나 앱이 막아도 `status` 가 `"sending"` 인 동안 그대로이고, `onStop` 이 있어도 중지가 되지 않는다. `disabled` 를 함께 주면 `disabled` 가 이긴다. 응답 중이 되면 같은 요소가 중지로 바뀐다.
   버튼의 반복 Enter · Space 는 무시하고, 연속 누름(`click` 의 `detail`)에서 뜻이 바뀐 바로 다음 누름은 버린다 — 두 번 누름이 보내고 곧바로 중지하지 않는다(반대도).
 - **첨부** — 목록(`ul`, 이름 "첨부")에 이름과 보조 글자가 보이고, 삭제 버튼 이름은 "{이름} 첨부 삭제" 다. 지운 뒤 포커스가 body 로 떨어졌으면
   다음 삭제 버튼 → 없으면 앞 삭제 버튼 → 목록이 비면 입력 칸으로 간다. 포커스가 이미 다른 곳에 있으면 건드리지 않는다.
   `media` 는 32px 자리에 잘려 들어가고 아이콘은 16px 이다. 이름이 옆에 글자로 있으므로 장식으로 보고 보조 기술에 숨긴다(`aria-hidden`). 그림의 `alt` 는 `""` 로 두고 버튼이나 링크는 넣지 않는다.
 - **낭독** — 입력기 옆 보이지 않는 `role="status"` 한 곳에 입력기만 아는 문장 셋을 넣는다: "보내기 버튼이 중지로 바뀌었습니다" / "중지 버튼이 보내기로 바뀌었습니다",
   "응답이 끝나면 보낼 수 있습니다", "README.md 첨부 삭제됨". 응답의 시작 · 완료 · 중단은 `ChatMessageList` 가 알린다.
+  보내는 중의 Enter 도 응답 중과 같은 문장을 쓴다. 앱이 막은 Enter 와 보내는 중의 시작은 낭독하지 않는다.
 - **높이** — CSS(`field-sizing: content`)로만 자라고 `max-h-40` 에서 멈춰 안에서 스크롤한다. 듣지 않는 브라우저에서는 최소 높이에 스크롤이다.
 
 누가 무엇을 하나
@@ -774,10 +799,13 @@ const [responding, setResponding] = useState(false);
   - `onSubmit` **안에서(같은 처리기에서)** 값을 비우거나 `status` 를 바꾼다. 나중에(비동기로) 바꾸면 그 사이의 Enter 가 한 번 더 보낸다.
   - `allowAttachmentOnly` 를 켰으면 글만 비워서는 막히지 않는다. `onSubmit` 안에서 `status` 를 `"responding"` 으로 바꾸거나 글과 첨부를 **함께** 비운다. 첨부를 남겨 두면 응답이 끝난 뒤 빈 Enter 로도 다시 보내진다.
   - 첨부에 안정된 `id` 를 준다. `onRemoveAttachment` 에서 그 첨부를 지운다.
+  - `sendBlocked` 인 동안 막힌 이유를 적은 요소를 그려 두고 그 id 를 `sendBlockedDescribedBy` 로 준다.
+  - `status` 를 `"sending"` 으로 바꿨으면 응답이 시작될 때 `"responding"`, 실패하면 `"idle"` 로 바꾼다. 컴포넌트는 스스로 되돌리지 않는다.
   - `actions` 에 넣는 버튼에는 이름을 준다. 입력기를 `disabled` 로 바꿀 때 포커스가 안에 있으면 앱이 옮긴다.
 - **하지 않는 것** — 파일을 다루는 일 전부(파일 고르기 · 끌어다 놓기 · 붙여넣기 · 업로드와 진행률 · 크기 · 형식 검사 · 미리보기 그림 만들기),
   실제 전송 · 중지(모델 호출 · 스트림 취소 · 재시도), 실패 전용 메시지 상태, Cmd/Ctrl+Enter · Escape 로 중지 · ↑ 로 직전 질문 같은 키 확장,
-  비제어 값 · 글자 수 제한 · 서식 도구줄 · 초안 저장 · JS 로 재는 자동 높이, 입력기 낭독을 끄는 prop, 버튼을 누른 뒤 입력 칸으로 포커스 옮기기 · 자동 포커스.
+  비제어 값 · 글자 수 제한 · 서식 도구줄 · 초안 저장 · JS 로 재는 자동 높이, 입력기 낭독을 끄는 prop,
+  막힌 이유를 그리기 · 입력 칸에 이유 연결하기 · 앱이 막은 Enter 의 낭독, 보내는 중의 취소(중지) · 보내는 중의 시작 낭독, 버튼을 누른 뒤 입력 칸으로 포커스 옮기기 · 자동 포커스.
 - **알려진 한계**
   - 한글 입력기의 실제 동작은 자동 검사로 재현하지 않는다. 규칙은 일본어 · 중국어 확정 Enter 자료에서 왔고, macOS 한글 입력기가 조합 중 Enter 에서 보내는 이벤트는 손으로 확인하지 않았다.
   - 연속 누름 거르기는 `event.detail` 에 기댄다. 터치 · 펜 · 보조 기술이 만든 `click` 의 값은 확인하지 않았다(`detail` 이 0 이나 1 이면 거르지 않을 뿐 동작은 한다). 세 번째 누름부터는 다시 듣는다.
@@ -786,7 +814,8 @@ const [responding, setResponding] = useState(false);
   - 보내는 순간 입력기 낭독("보내기 버튼이 중지로 바뀌었습니다")과 목록 낭독("어시스턴트 응답 생성 중")이 거의 함께 바뀐다. 둘 다 읽히는지는 확인하지 않았다.
   - 동작 표본은 `/design#interaction-states` 에 있다.
 - **확인 범위** — Playwright Chromium 에서 여러 줄 입력과 Enter · Shift+Enter · 빈 값과 공백 막기(Tab 으로 닿는 막힌 보내기 포함) · 한 버튼의 이름 전환과 같은 노드 ·
-  응답 중 Enter 막기와 낭독 · 중지 뒤 `중단됨` 과 낭독 · 두 번 누름과 길게 누름 · 승인에서 넘어온 반복 Enter · 첨부 목록과 지운 뒤 포커스 · 비활성 · 높이 · 모양 토큰 · axe 를 검사했다
+  응답 중 Enter 막기와 낭독 · 중지 뒤 `중단됨` 과 낭독 · 두 번 누름과 길게 누름 · 승인에서 넘어온 반복 Enter · 첨부 목록과 지운 뒤 포커스 · 비활성 · 높이 · 모양 토큰 · axe 를 검사했다.
+  앱이 막은 보내기와 이유 연결 · 보내는 중의 색 · 크기 · 포커스 · 중복 방지 · 보내는 중에서 중지로의 전환은 카탈로그에서 검사했다
   (예제 `e2e/chat-composer.spec.ts`, 카탈로그 `e2e/interaction-states.spec.ts`).
   조합 중 Enter 는 합성 이벤트(`isComposing` · `keyCode` 229)와 CDP 로 만든 조합으로 규칙의 연결을 확인했을 뿐이다.
   macOS Tauri WKWebView 에서는 손으로 확인하지 않았다(한글 입력기 · `field-sizing` 포함). 스크린 리더가 낭독 영역과 버튼 이름 변화를 실제로 읽는지도 확인하지 않았다.
