@@ -356,7 +356,7 @@ function ChatComposer({
                         variant="image"
                         aria-hidden="true"
                         data-slot="chat-composer-attachment-media"
-                        className="group-data-[size=xs]/item:size-8 [&_svg:not([class*='size-'])]:size-4"
+                        className="relative group-data-[size=xs]/item:size-8 [&_svg:not([class*='size-'])]:size-4"
                       >
                         {attachment.media}
                       </ItemMedia>
