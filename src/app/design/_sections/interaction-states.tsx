@@ -79,6 +79,7 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     SidePanel(떠 있는 변형 · 머리 동작 · 채움 본문 — 기록만 스크롤하고 입력기는 바닥에) /
  *     SidePanel 제목(한 줄 줄임 — 긴 글 · 짧은 글 · 메뉴 버튼) /
  *     SidePanel 자리 지킴(꽉 찬 영역 옆 — spacer flush · 떠 있는 변형 · 레일) /
+ *     ScrollArea 막대 자리(overlay · stable · 넘치지 않는 stable) /
  *     SecretInput(붙여넣기 전용 비밀 입력 · 읽고 비우기) /
  *     GoogleSignInButton(Google 로그인 — 브랜드 색 · 로고 · 처리 중)
  *
@@ -996,6 +997,33 @@ function SidePanelFlushSpecimen() {
   );
 }
 
+/** 자식을 div 하나로 감싼다 — e2e 가 그 폭을 내용 폭으로 잰다. */
+function ScrollAreaGutterSpecimen() {
+  const longText =
+    "폭을 꽉 채우는 긴 글이다. 스크롤 막대가 오른쪽 끝 글자를 덮는지 이 글로 견준다. ".repeat(10);
+  const areas = [
+    { key: "overlay", label: "막대가 겹치는 글", gutter: undefined, text: longText },
+    { key: "stable", label: "막대 자리를 비운 글", gutter: "stable", text: longText },
+    { key: "short", label: "막대 자리를 비운 짧은 글", gutter: "stable", text: "넘치지 않는 한 줄이다." },
+  ] as const;
+
+  return (
+    <div className="flex w-full flex-wrap gap-4">
+      {areas.map((area) => (
+        <ScrollArea
+          key={area.key}
+          data-testid={`scroll-gutter-${area.key}`}
+          aria-label={area.label}
+          scrollbarGutter={area.gutter}
+          className="h-40 w-72 max-w-full"
+        >
+          <div className="text-sm break-all text-charcoal">{area.text}</div>
+        </ScrollArea>
+      ))}
+    </div>
+  );
+}
+
 function SecretInputSpecimen() {
   const ref = useRef<SecretInputHandle>(null);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -1282,6 +1310,15 @@ export function InteractionStatesSection() {
           note="패딩 없이 오른쪽 끝까지 차는 행에서 쓴다. 영역의 오른쪽 끝이 패널의 왼쪽 선에 닿고 패널 밑으로 들어가지 않는다."
         >
           <SidePanelFlushSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="scroll-area.tsx"
+          state="막대 자리 · overlay / stable"
+          span
+          note="왼쪽부터 기본값(막대가 글 위에 겹친다), stable(막대 폭만큼 오른쪽을 비운다), 넘치지 않는 stable 이다. stable 은 막대가 없어도 자리를 비워 두어 내용 폭이 바뀌지 않는다."
+        >
+          <ScrollAreaGutterSpecimen />
         </Specimen>
 
         <Specimen

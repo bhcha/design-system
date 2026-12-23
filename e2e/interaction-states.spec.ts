@@ -1250,6 +1250,49 @@ test("SidePanel — spacer flush: 꽉 찬 영역이 패널의 왼쪽 선에서 �
   }
 });
 
+test("ScrollArea — scrollbarGutter: stable 은 막대 자리를 늘 비우고, 기본값은 겹친 채로 둔다", async ({ page }) => {
+  const state = "막대 자리 · overlay / stable";
+  const sample = specimen(page, "scroll-area.tsx", state);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const axe = await new AxeBuilder({ page }).include(`[data-specimen-state="${state}"]`).analyze();
+  expect(axe.violations).toEqual([]);
+
+  const area = (key: string) => sample.getByTestId(`scroll-gutter-${key}`);
+  const bar = (key: string) => area(key).locator('[data-slot="scroll-area-scrollbar"]');
+  const layout = (key: string) =>
+    area(key).evaluate((root) => {
+      const viewport = root.querySelector('[data-slot="scroll-area-viewport"]')!;
+      const content = viewport.firstElementChild!.getBoundingClientRect();
+      const scrollbar = root.querySelector('[data-slot="scroll-area-scrollbar"]')?.getBoundingClientRect();
+      return {
+        viewportWidth: viewport.getBoundingClientRect().width,
+        contentWidth: content.width,
+        contentRight: content.right,
+        bar: scrollbar ? { left: scrollbar.left, width: scrollbar.width } : null,
+      };
+    });
+
+  for (const [density, barWidth] of [["default", 10], ["compact", 8]] as const) {
+    await test.step(density, async () => {
+      await sample.evaluate((node, value) => node.setAttribute("data-ui-density", value), density);
+      await expect(bar("overlay")).toBeVisible();
+      await expect(bar("stable")).toBeVisible();
+      await expect(bar("short")).toHaveCount(0);
+
+      const overlay = await layout("overlay");
+      const stable = await layout("stable");
+      const short = await layout("short");
+
+      // 막대 폭이 밀도를 따라 바뀌었는지부터 본다 — 아니면 compact 를 재지 않은 것이다.
+      expect(stable.bar!.width).toBeCloseTo(barWidth, 1);
+      expect(stable.contentRight).toBeLessThanOrEqual(stable.bar!.left + 0.5);
+      expect(Math.abs(overlay.contentWidth - overlay.viewportWidth)).toBeLessThanOrEqual(0.5);
+      expect(overlay.contentRight).toBeGreaterThan(overlay.bar!.left + 0.5);
+      expect(Math.abs(short.contentWidth - stable.contentWidth)).toBeLessThanOrEqual(0.5);
+    });
+  }
+});
+
 function secretSample(page: Page) {
   return section(page).locator('[data-specimen="secret-input.tsx"]');
 }

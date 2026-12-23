@@ -824,7 +824,7 @@ const [responding, setResponding] = useState(false);
     </Button>
   }
 >
-  <ScrollArea className="min-h-0 flex-1">
+  <ScrollArea scrollbarGutter="stable" className="min-h-0 flex-1">
     <ChatMessageList label="대화">
       {messages.map((m) => (
         <ChatMessage key={m.id} sender={m.sender} speaker={m.speaker}>{m.text}</ChatMessage>
@@ -857,6 +857,7 @@ const [responding, setResponding] = useState(false);
   제목 버튼에 다른 뜻의 `aria-label` 을 주지 않는다 — 버튼의 이름이 곧 패널의 이름이 된다.
   제목 버튼을 음수 여백으로 당기지 않는다 — 4px 를 넘으면 배경과 포커스 표시가 잘린다. 버튼의 글은 안쪽 여백만큼 들여 보인다.
 - **채움 본문** — 스크롤할 자식에 `min-h-0 flex-1` 을 준다(위 예의 `ScrollArea`). 나머지 자식은 자기 높이로 바닥 패딩 위에 붙는다.
+  `scrollbarGutter="stable"` 은 스크롤 막대가 내용 오른쪽을 덮지 않게 자리를 비우는 값이다. 내용에 따로 준 오른쪽 여백이 있으면 지운다.
   높이가 정해진 패널(lg 이상의 고정 배치)에서만 채운다. lg(850px) 미만에서는 두 변형 모두 흐름 안에 전폭으로 내려오고 높이가 내용만큼이다 — 그때 높이가 필요하면 `className` 으로 준다.
 - **다루지 않는 것** — 60px 상단 띠(`GlobalNav layout="docs"`) 아래 위치, 그림자 · 여백 · 폭을 고르는 prop, 본문을 덮는 패널. 닫은 뒤 포커스 되돌리기와 기록을 맨 아래로 따라가는 스크롤은 앱이 맡는다.
 - 동작 표본은 `/design#interaction-states` 에 있다.
