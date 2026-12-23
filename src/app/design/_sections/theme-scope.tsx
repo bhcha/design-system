@@ -45,6 +45,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TextInput } from "@/components/ui/text-input";
+import { TextLink } from "@/components/ui/text-link";
 import { Textarea } from "@/components/ui/textarea";
 import { ThemeScope } from "@/components/ui/theme-scope";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -73,7 +74,8 @@ export function ThemeScopeSection() {
         <>
           ThemeScope 로 감싼 범위는 색 토큰만 어두운 값이 된다(design.md 적용 차이 20). 면은 안쪽 컴포넌트가 칠한다 —
           아래 표본은 Card 가 범위의 면을 칠한다. 포털로 열린 대화상자·팝오버·선택 목록도 연 곳의 범위를 따른다.
-          화면 전체는 html 요소에 data-ui-theme 을 단다.
+          앱의 모든 화면은 html 요소에 data-ui-theme 을 달고, 한 화면만 전체를 켤 때는 그 화면의 ThemeScope 에
+          extent=&quot;page&quot; 를 준다.
         </>
       }
     >
@@ -269,6 +271,11 @@ export function ThemeScopeSection() {
             </CardContent>
           </Card>
         </ThemeScope>
+      </Specimen>
+
+      {/* 여기서 켜면 카탈로그 전체가 어두워지므로 표본을 별도 화면에 둔다. */}
+      <Specimen name="theme-scope.tsx" state="화면 전체 (별도 화면)" span>
+        <TextLink href="/design/theme-page">화면 전체를 어둡게 한 표본 열기</TextLink>
       </Specimen>
     </Section>
   );

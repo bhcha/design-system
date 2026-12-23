@@ -183,3 +183,46 @@ test("화면 전체 어둡게 — 누르면 <html> 에 범위가 켜져 body 바
   await expect(body).toHaveCSS("background-color", light);
   await expect(html).toHaveCSS("color-scheme", "light");
 });
+
+test("이 화면만 어둡게 — 떠 있는 동안만 문서 전체가 어둡고, 숨기거나 빼면 돌아온다 (#32)", async ({ page }) => {
+  const body = page.locator("body");
+  const html = page.locator("html");
+  const pageOnly = section(page).getByRole("button", { name: "이 화면만 어둡게" });
+  const hide = section(page).getByRole("button", { name: "감춰 두기" });
+  const whole = section(page).getByRole("button", { name: "화면 전체 어둡게" });
+  const light = await css(body, "background-color");
+  const dark = await token(scopeOf(page).first(), "--background");
+  expect(dark).not.toBe(light);
+  const expectDark = async (on: boolean, step: string) => {
+    await expect(body, step).toHaveCSS("background-color", on ? dark : light);
+    await expect(html, step).toHaveCSS("color-scheme", on ? "dark" : "light");
+  };
+  await expectDark(false, "처음");
+
+  await pageOnly.click();
+  await expectDark(true, "켬");
+  await expect(html).not.toHaveAttribute("data-ui-theme");
+  await pageOnly.click();
+  await expectDark(false, "끔");
+
+  // Activity 로 숨기면 요소는 DOM 에 남아도 문서는 돌아온다.
+  await pageOnly.click();
+  await hide.click();
+  await expect(section(page).getByText("이 글이 떠 있는 동안")).toBeHidden();
+  await expect(scopeOf(page)).toHaveCount(2);
+  await expectDark(false, "숨김");
+  await hide.click();
+  await expectDark(true, "다시 보임");
+
+  // <html> 과 함께 켠 뒤 하나씩 끈다 — 남은 하나가 있으면 어둡다.
+  await whole.click();
+  await expect(html).toHaveAttribute("data-ui-theme", "dark");
+  await pageOnly.click();
+  await expectDark(true, "html 만 남음");
+  await pageOnly.click();
+  await whole.click();
+  await expect(html).not.toHaveAttribute("data-ui-theme");
+  await expectDark(true, "화면만 남음");
+  await pageOnly.click();
+  await expectDark(false, "모두 끔");
+});

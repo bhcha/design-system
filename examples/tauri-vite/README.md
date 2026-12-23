@@ -265,6 +265,7 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
     포털 넷(`어두운 대화상자` · `어두운 팝오버` · `실행 위치 (어두운 범위)` 선택 · `어두운 메뉴`), Google 버튼(기본 · 비활성).
     상태 표시는 `Lozenge` 가 보증 목록에 없어 Badge 상태 variant 로 보인다.
   - 토글은 `<html>` 에 `data-ui-theme="dark"` 를 달고 뗀다(예제 화면이라 DOM API 로 다룬다. 구역이 사라지면 뗀다). 처음에는 밝다 — `index.html` · `guarantee.html` 은 고치지 않았다.
+  - 그 옆의 `이 화면만 어둡게` 는 `ThemeScope extent="page"` 로 감싼 짧은 글을 넣고 빼고, `감춰 두기` 는 그 글을 `<Activity>` 로 숨긴다. 떠 있는 동안만 문서 전체가 어둡고, 숨기거나 빼면 돌아오는 것을 같은 스펙이 검사한다.
   - `e2e/theme-scope.spec.ts` 가 Playwright Chromium 에서 빌드 산출물(theme-static 의 `globals.css`)을 검사한다 — 범위 안 카드 면 · 글자가 범위 토큰 값이고 범위 밖과 다름 ·
     색을 정하지 않은 글자 · 상태 Badge 넷과 오류 글자의 대비 4.5:1 이상 · 범위 안에서 연 Dialog · Popover · Select · DropdownMenu 의 면이 범위의 popover 이고 포털이 `data-ui-theme` 을 닮 ·
     Google 버튼(기본 · 비활성)이 Google 구역의 같은 상태와 같음 · 토글로 body 바탕과 `color-scheme` 이 바뀌고 되돌아옴. 모든 검사에서 콘솔 오류가 없다.

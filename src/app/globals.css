@@ -21,6 +21,7 @@
      @theme inline    — 시맨틱 변수를 Tailwind 색 유틸리티(bg-primary 등)로 노출.
      @theme           — 타입·곡률·간격·브레이크포인트 + design.md 고유 색.
      [data-ui-theme="dark"] — 마지막 @theme 뒤 레이어 밖. 어두운 범위의 색 값(design.md 적용 차이 20).
+       ThemeScope extent="page" 가 떠 있으면 :root 도 같은 값을 받는다.
 
    design.md → shadcn 이름 대응
      colors.primary(#000)        → --primary        · on-primary → --primary-foreground
@@ -50,7 +51,8 @@
      - 기본 면은 평평하다. 오버레이에만 역할별 그림자를 쓴다(design.md 적용 차이 16).
    =========================================================================== */
 
-@custom-variant dark (&:is([data-ui-theme="dark"] *));
+/* 두 번째 선택자는 ThemeScope extent="page" 가 떠 있는 문서 전체다. :where 로 감싸 명시도를 올리지 않는다. */
+@custom-variant dark (&:is([data-ui-theme="dark"] *, :where(:root:has([data-ui-theme="dark"][data-ui-theme-extent="page"])) *));
 
 :root {
   --radius: 12px; /* design.md {rounded.lg} */
@@ -286,7 +288,8 @@
    어두운 테마 범위 — 이슈 #24 · design.md 적용 차이 20
    `data-ui-theme="dark"` 를 단 범위 안에서 색 토큰만 다시 정한다.
    화면 전체는 <html data-ui-theme="dark">, 일부는 components/ui 의 ThemeScope 가 단다
-   (포털로 열린 대화상자·팝오버·선택 목록 포함).
+   (포털로 열린 대화상자·팝오버·선택 목록 포함). 여러 화면 가운데 한 화면만 전체를 켤 때는
+   그 화면의 ThemeScope extent="page" 가 표시를 달고, 아래 :root:has(…) 가 <html> 에 같은 값을 준다.
 
    자리 — :root 와 마지막 @theme 뒤, 레이어 밖. 레이어 안(@layer base)에 두면 레이어 밖
    :root 의 시맨틱 변수를 이기지 못한다. 요소 스타일(color-scheme · color)만 @layer base 에 둔다.
@@ -296,6 +299,7 @@
    여기 없는 색은 범위 안에서도 같다: black · white · terminal-* · brand-google-*(적용 차이 19).
    그림자는 바꾸지 않는다(적용 차이 16) — 떠 있는 면은 한 단 밝은 popover 면과 1px ring 으로 구분한다.
    =========================================================================== */
+:root:has([data-ui-theme="dark"][data-ui-theme-extent="page"]),
 [data-ui-theme="dark"] {
   --overlay: color-mix(in srgb, #000000 55%, transparent); /* 참고 — 검정 55% */
 
@@ -585,11 +589,15 @@
 }
 
 /* 어두운 테마 범위의 요소 스타일 — 위 :root { color-scheme: light } 를 같은 명시도·뒤 순서로 이긴다.
-   color 는 안쪽 범위에서 body 의 검은 글자가 상속되는 것을 끊는다. */
+   color 는 안쪽 범위에서 body 의 검은 글자가 상속되는 것을 끊는다.
+   ThemeScope extent="page" 가 떠 있으면 문서(<html>)의 color-scheme 도 어둡다. */
 @layer base {
   [data-ui-theme="dark"] {
     color-scheme: dark;
     color: var(--foreground);
+  }
+  :root:has([data-ui-theme="dark"][data-ui-theme-extent="page"]) {
+    color-scheme: dark;
   }
 }
 

@@ -322,6 +322,27 @@ import { Density } from "@/components/ui/density";
   ```
 
   Tauri 창 자체의 배경색은 앱 설정(`tauri.conf.json`)이 맡는다.
+- **한 화면만 전체** — 여러 화면 가운데 하나만 어두우면 그 화면을 `ThemeScope extent="page"` 로 감싼다. `<html>` 을 고치지 않아도
+  그 화면이 떠 있는 동안 body 바탕 · 문서의 `color-scheme` · body 아래 포털까지 어둡고, 떠나면 돌아온다. 서버 HTML 만으로 첫 그림부터 어둡다.
+
+  ```tsx
+  // Next — src/app/studio/layout.tsx
+  import { ThemeScope } from "@/components/ui/theme-scope";
+
+  export default function StudioLayout({ children }: { children: React.ReactNode }) {
+    return (
+      <ThemeScope value="dark" extent="page">
+        {children}
+      </ThemeScope>
+    );
+  }
+  ```
+
+  - `loading.tsx` 가 있거나 화면이 늦게 오면 `page.tsx` 가 아니라 그 경로의 `layout.tsx` 에서 감싼다. `page.tsx` 안에서 감싸면 로딩 화면이 밝다.
+  - 처음부터 숨긴 `<Activity mode="hidden">` 안에는 두지 않는다. 보이지 않는데도 문서가 어두워진다. 보였다가 숨긴 화면은 괜찮다.
+  - 앱의 모든 화면이 어두우면 위의 `<html data-ui-theme="dark">` 를 쓴다.
+  - CSS `:has()` 를 쓴다 — Chrome · Edge 105, Safari 15.4, Firefox 121 부터. Tailwind CSS v4 의 지원 범위(Chrome 111 · Safari 16.4 · Firefox 128) 안이다.
+  - 표본은 `/design/theme-page`, 검사는 `e2e/page-theme.spec.ts`.
 - **화면 일부** — `ThemeScope` 로 감싼다. 상자를 만들지 않고 면을 칠하지 않는다 — 면은 안쪽 컴포넌트(Card 등)가 칠한다.
   안에서 연 Dialog · Popover · Select · DropdownMenu · Tooltip 같은 포털도 같은 범위를 따른다.
 
@@ -333,7 +354,7 @@ import { Density } from "@/components/ui/density";
   </ThemeScope>
   ```
 
-  앱 전체를 `ThemeScope` 로 감싸지 않는다 — body 바탕과 문서 스크롤 막대가 밝은 채로 남는다. 화면 전체는 `<html>` 로 켠다.
+  `extent` 없이 화면 전체를 감싸지 않는다 — body 바탕과 문서 스크롤 막대가 밝은 채로 남는다. 앱의 모든 화면은 `<html>` 로, 한 화면만 전체는 `extent="page"` 로 켠다.
 - **규칙**
   - `:root` 변수를 hex 로 덮어쓰지 않는다. 이미 덮어쓴 프로젝트는 **범위를 켜기 전에 자기 덮어쓰기를 지운다** —
     남겨 두면 그 값이 계속 이기고, 반전 면(`surface-dark` 묶음)을 바탕으로 읽는 덮어쓰기는 바탕을 흰색으로 만든다.
@@ -343,8 +364,9 @@ import { Density } from "@/components/ui/density";
   - 반전 면(`surface-dark` · `nav` · `on-dark` · `on-dark-mute` · `on-dark-border`)은 범위 안에서 함께 뒤집혀 흰 면 + 어두운 글자가 된다.
   - Google 로그인 버튼은 어두운 범위에서도 Light 테마 그대로다(적용 차이 19).
   - `GraphView`(React Flow)는 어두운 범위에서 보증하지 않는다. `THEME_COLOR`(`<meta name="theme-color">`)는 밝은 값 하나다.
-  - `createPortal` 을 직접 쓰는 앱 코드는 `ThemeScope` 안쪽 범위를 잇지 못한다(`<html>` 에 켜면 문제없다).
+  - `createPortal` 을 직접 쓰는 앱 코드는 `ThemeScope` 안쪽 범위를 잇지 못한다(`<html>` 에 켜거나 `extent="page"` 를 주면 문제없다).
 - **갱신** — 값이 `globals.css` 에 있으므로 `theme`(또는 `theme-static`)과 포털 컴포넌트를 함께 갱신한다.
+  `extent="page"` 는 `theme`(또는 `theme-static`)과 `theme-scope` 를 **함께** 받아야 한다. 하나만 받으면 듣지 않는다.
 - **확인 범위** — Playwright Chromium 에서 범위 안 카드 · 주 버튼 · 보조 글자의 계산 값, 색을 정하지 않은 글자, 상태 색 · 오류 글자의 대비,
   범위 안에서 연 Dialog · Popover · Select · DropdownMenu · Tooltip 의 면과 포털 속성, 범위 밖 포털이 밝은 것, `<html>` 에 켠 경우의 body 바탕 ·
   `color-scheme`, Google 버튼, 반전 면을 검사했다(`e2e/theme-scope.spec.ts`, 예제 `e2e/theme-scope.spec.ts`). 값 블록의 완전성과 대비는 단위 테스트가 본다.

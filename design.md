@@ -372,7 +372,7 @@ components:
 20. **어두운 테마 범위(작업 화면)** — 원문은 흰 canvas 하나뿐이고 어두운 면은 반전 카드 한 장이다.
     데스크톱 작업 도구가 어두운 화면을 기본으로 쓰도록 `data-ui-theme="dark"` 범위를 둔다(이슈 #24).
     기본은 밝은 테마 그대로이며, 범위를 켜지 않은 화면은 아무것도 바뀌지 않는다.
-    - 켜는 법: 화면 전체는 `<html data-ui-theme="dark">`, 일부는 `ThemeScope value="dark"`. 포털도 연 곳의 범위를 따른다.
+    - 켜는 법: 화면 전체는 `<html data-ui-theme="dark">`, 여러 화면 가운데 한 화면만 전체를 어둡게 할 때는 그 화면의 `ThemeScope value="dark" extent="page"`, 일부는 `ThemeScope value="dark"`. 포털도 연 곳의 범위를 따른다.
       시스템 설정을 따라 자동으로 바꾸지 않는다. 어두운 범위 안에 밝은 범위를 다시 두지 않는다.
     - 바탕과 글자: 원문의 `surface-dark` #171717 과 `on-dark` #ffffff 를 범위의 canvas · ink 로 쓴다.
       주 버튼은 원문 `button-pill-on-dark` 와 같은 흰 면 + 어두운 글자다.

@@ -286,6 +286,20 @@ describe("어두운 테마 범위 (이슈 #24)", () => {
     expect(line).not.toContain(".dark");
   });
 
+  it("화면 전체(extent=page) 선택자가 세 곳에서 두 속성을 모두 요구하고, 변형은 :where 로 감싼다 (이슈 #32)", () => {
+    const page = `:root:has([data-ui-theme="dark"][data-ui-theme-extent="page"])`;
+    const line = /^@custom-variant dark .*$/m.exec(code)?.[0];
+    expect(line).toBe(`@custom-variant dark (&:is([data-ui-theme="dark"] *, :where(${page}) *));`);
+    expect(code).toContain(`\n${page},\n${DARK_OPEN}`);
+    const rule = blocks(`\n  ${page} {`);
+    expect(rule).toHaveLength(1);
+    expect(rule[0]).toMatch(/color-scheme:\s*dark;/);
+    expect(code.indexOf(rule[0])).toBeGreaterThan(code.indexOf("color-scheme: light;"));
+    // 이 세 곳 말고는 표시를 보는 선택자가 없다.
+    expect(code.split("data-ui-theme-extent").length - 1).toBe(3);
+    expect(code.split(page).length - 1).toBe(3);
+  });
+
   it("포털 파일마다 data-ui-density 를 단 자리에 data-ui-theme 도 단다", () => {
     const dir = join(process.cwd(), "src/components/ui");
     const portalFiles = readdirSync(dir).filter(

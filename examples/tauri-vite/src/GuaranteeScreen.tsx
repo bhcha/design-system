@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Activity, useEffect, useRef, useState, type ReactNode } from "react";
 import { HistoryIcon, PaperclipIcon, SquarePenIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -790,6 +790,7 @@ function SidePanelTarget() {
 /**
  * #24 — 어두운 테마 범위. 범위 안 카드 · 상태 표시 · 오류 글자 · 포털 넷 · Google 버튼과,
  * 범위 밖에 화면 전체(<html>)를 켜고 끄는 토글 하나. 예제 화면이라 <html> 속성은 DOM API 로 다룬다.
+ * #32 — `이 화면만 어둡게` 는 ThemeScope extent="page" 를 넣고 빼고, `감춰 두기` 는 그것을 <Activity> 로 숨긴다.
  */
 /** 어두운 범위의 Select 항목 — 다른 구역의 "모델" 선택과 이름이 겹치지 않게 따로 둔다. */
 const THEME_ENGINES = [
@@ -799,6 +800,8 @@ const THEME_ENGINES = [
 
 function ThemeScopeTarget() {
   const [wholeDark, setWholeDark] = useState(false);
+  const [pageDark, setPageDark] = useState(false);
+  const [pageHidden, setPageHidden] = useState(false);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -809,11 +812,24 @@ function ThemeScopeTarget() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div>
+      <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" aria-pressed={wholeDark} onClick={() => setWholeDark((on) => !on)}>
           화면 전체 어둡게
         </Button>
+        <Button variant="outline" aria-pressed={pageDark} onClick={() => setPageDark((on) => !on)}>
+          이 화면만 어둡게
+        </Button>
+        <Button variant="outline" aria-pressed={pageHidden} onClick={() => setPageHidden((on) => !on)}>
+          감춰 두기
+        </Button>
       </div>
+      <Activity mode={pageHidden ? "hidden" : "visible"}>
+        {pageDark ? (
+          <ThemeScope value="dark" extent="page">
+            <p className="text-sm">이 글이 떠 있는 동안 문서 전체가 어둡다.</p>
+          </ThemeScope>
+        ) : null}
+      </Activity>
       <ThemeScope value="dark">
         <Card data-theme-sample="surface">
           <CardContent className="flex flex-col gap-4">
