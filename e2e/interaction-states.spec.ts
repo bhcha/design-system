@@ -887,7 +887,11 @@ test("ChatMessage — 표본: 입력 칸이 없으면 답한 뒤 포커스가 �
 });
 
 function composerSample(page: Page) {
-  return section(page).locator('[data-specimen="chat-composer.tsx"]');
+  return specimen(page, "chat-composer.tsx", "보내기 · 중지 · 첨부");
+}
+
+function composerMediaSample(page: Page) {
+  return specimen(page, "chat-composer.tsx", "그림 첨부 · 첨부만 보내기");
 }
 
 test("ChatComposer — 표본: 보내기가 중지로 바뀌고, 중지하면 응답이 중단됨으로 적힌다", async ({ page }) => {
@@ -927,6 +931,96 @@ test("ChatComposer — 표본: 첨부를 지우면 포커스가 다음 삭제 �
   await expect(sample.getByRole("button", { name: "capture.png 첨부 삭제", exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(sample.getByRole("textbox", { name: "메시지 입력" })).toBeFocused();
+});
+
+test("ChatComposer — 그림 첨부: 그림과 아이콘은 32px 자리의 장식이고, 없는 첨부에는 자리가 없다", async ({ page }) => {
+  const sample = composerMediaSample(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const items = sample.getByRole("list", { name: "첨부", exact: true }).getByRole("listitem");
+  const media = '[data-slot="chat-composer-attachment-media"]';
+
+  await expect(items).toHaveCount(3);
+  for (const index of [0, 1]) {
+    await expect(items.nth(index).locator(media)).toHaveAttribute("aria-hidden", "true");
+    expect(await size(items.nth(index).locator(media))).toEqual({ width: 32, height: 32 });
+  }
+  await expect(items.nth(0).locator(`${media} img`)).toHaveAttribute("alt", "");
+  expect(await size(items.nth(1).locator(`${media} svg`))).toEqual({ width: 16, height: 16 });
+  await expect(items.nth(2)).toContainText("메모.txt");
+  await expect(items.nth(2).locator(media)).toHaveCount(0);
+  for (const name of ["등대.svg", "대본.md", "메모.txt"]) {
+    await expect(sample.getByRole("button", { name: `${name} 첨부 삭제`, exact: true })).toBeVisible();
+  }
+
+  const axe = await new AxeBuilder({ page })
+    .include('[data-specimen="chat-composer.tsx"][data-specimen-state="그림 첨부 · 첨부만 보내기"]')
+    .analyze();
+  expect(axe.violations).toEqual([]);
+});
+
+test("ChatComposer — 첨부만 보내기: 조합 중 · 반복 Enter 는 거르고 맨 Enter 만 보내며, 응답 중에는 막는다", async ({ page }) => {
+  const sample = composerMediaSample(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const input = sample.getByRole("textbox", { name: "그림 메시지 입력" });
+  const submit = sample.locator('[data-slot="chat-composer-submit"]');
+  const sent = sample.getByTestId("composer-media-sent");
+  const last = sample.getByTestId("composer-media-last");
+
+  await expect(submit).not.toHaveAttribute("aria-disabled", "true");
+  await input.focus();
+  await input.evaluate((node) => {
+    const press = (init: KeyboardEventInit) =>
+      node.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, ...init }));
+    press({ isComposing: true, keyCode: 13 });
+    press({ keyCode: 229 });
+    press({ repeat: true, keyCode: 13 });
+  });
+  await expect(sent).toHaveText("0");
+  await expect(last).toHaveText("없음");
+
+  await page.keyboard.press("Enter");
+  await expect(sent).toHaveText("1");
+  await expect(last).toHaveText('""');
+  await expect(submit).toHaveText("중지");
+
+  await sample.getByRole("button", { name: "첨부 다시 채우기", exact: true }).click();
+  await input.focus();
+  await page.keyboard.press("Enter");
+  await expect(sample.locator('[data-slot="chat-composer-status"]')).toHaveText("응답이 끝나면 보낼 수 있습니다");
+  await expect(sent).toHaveText("1");
+
+  // 공백만 있는 글은 다듬지 않고 그대로 넘긴다. toHaveText 는 공백을 합치므로 textContent 로 본다.
+  await sample.getByRole("button", { name: "응답 끝내기", exact: true }).click();
+  await input.fill("  ");
+  await input.press("Enter");
+  await expect(sent).toHaveText("2");
+  expect(await last.textContent()).toBe('"  "');
+});
+
+test("ChatComposer — 첨부만 보내기: 두 번 눌러도 한 번 보내고, 첨부를 모두 지우면 다시 막힌다", async ({ page }) => {
+  const sample = composerMediaSample(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const input = sample.getByRole("textbox", { name: "그림 메시지 입력" });
+  const submit = sample.locator('[data-slot="chat-composer-submit"]');
+  const sent = sample.getByTestId("composer-media-sent");
+
+  await mouseClickCenter(page, submit, 2);
+  await expect(sent).toHaveText("1");
+  await expect(sample.getByTestId("composer-media-stopped")).toHaveText("0");
+
+  await sample.getByRole("button", { name: "응답 끝내기", exact: true }).click();
+  await sample.getByRole("button", { name: "첨부 다시 채우기", exact: true }).click();
+  await expect(submit).not.toHaveAttribute("aria-disabled", "true");
+  await sample.getByRole("button", { name: "등대.svg 첨부 삭제", exact: true }).focus();
+  for (const name of ["대본.md", "메모.txt"]) {
+    await page.keyboard.press("Enter");
+    await expect(sample.getByRole("button", { name: `${name} 첨부 삭제`, exact: true })).toBeFocused();
+  }
+  await page.keyboard.press("Enter");
+  await expect(input).toBeFocused();
+  await expect(submit).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("Enter");
+  await expect(sent).toHaveText("1");
 });
 
 function floatingPanelSample(page: Page) {

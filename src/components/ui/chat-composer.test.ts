@@ -20,6 +20,18 @@ describe("chatComposerSendability", () => {
     expect(chatComposerSendability({ value: "질문", status: "idle", disabled: true })).toBe("disabled");
     expect(chatComposerSendability({ value: "", status: "responding", disabled: true })).toBe("disabled");
   });
+
+  it("글 없이도 보낼 첨부가 있으면 빈 값이 막히지 않고, 응답 중과 비활성은 그대로 막는다", () => {
+    for (const value of ["", "  \n "]) {
+      const input = { value, hasSendableAttachments: true };
+      expect(chatComposerSendability({ ...input, status: "idle", disabled: false })).toBe("ok");
+      expect(chatComposerSendability({ ...input, status: "responding", disabled: false })).toBe("responding");
+      expect(chatComposerSendability({ ...input, status: "idle", disabled: true })).toBe("disabled");
+    }
+    expect(
+      chatComposerSendability({ value: "", status: "idle", disabled: false, hasSendableAttachments: false }),
+    ).toBe("empty");
+  });
 });
 
 describe("chatComposerKeyAction", () => {

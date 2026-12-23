@@ -10,6 +10,7 @@
  *   │   ├─ InputGroupAddon block-start [data-slot=chat-composer-attachments-row]        (첨부가 있을 때만)
  *   │   │   └─ ul[aria-label=첨부][data-slot=chat-composer-attachments]
  *   │   │       └─ li[data-slot=chat-composer-attachment] > Item outline xs
+ *   │   │           ├─ ItemMedia image [data-slot=chat-composer-attachment-media] {media}      (media 가 있을 때만, 장식)
  *   │   │           ├─ ItemContent: ItemTitle 이름 · ItemDescription 보조 글자(있을 때)
  *   │   │           └─ ItemActions: Button ghost icon-xs [data-slot=chat-composer-remove]
  *   │   │                 aria-label="{이름} 첨부 삭제" > XIcon(장식)                       (onRemoveAttachment 가 있을 때만)
@@ -24,33 +25,38 @@
  *   껍데기 InputGroup 그대로 — 1px border-input · rounded-control · bg-background, 포커스는 껍데기의 2px outline(ui-group-focus).
  *   입력 칸 InputGroupTextarea + field-sizing-content · max-h-40 · overflow-y-auto(최소 높이 min-h-16 은 Textarea 의 것).
  *   첨부 Item variant=outline size=xs + text-foreground(InputGroupAddon 의 text-muted-foreground 를 끊는다) · 이름 ItemTitle · 보조 글자 ItemDescription. 삭제 Button ghost icon-xs + XIcon.
+ *   첨부 그림 ItemMedia variant=image + size-8(기존 간격 눈금) · rounded-sm, 아이콘은 size-4. 그림이 있는 항목의 글자만 wrap-anywhere(긴 이름이 그림 아래로 떨어지지 않는다).
  *   보내기 Button sm default + ArrowUpIcon, 막혔을 때 aria-disabled:bg-muted · aria-disabled:text-mute(Button 의 disabled 색과 같은 토큰).
  *   중지 같은 요소의 Button sm outline + SquareIcon.
  *   새 색 · 곡률 · 크기 없음.
  *
  * 상태
  *   대기 — 보낼 수 있음 / 빈 값(공백만 있는 값 포함)이라 보내기가 막힘(aria-disabled).
+ *   allowAttachmentOnly 이고 첨부가 하나라도 있으면 빈 값도 보낼 수 있다. 응답 중 · 비활성의 막힘은 그대로다.
  *   응답 중(status="responding") — 버튼이 중지다. onStop 이 없으면 막힌 보내기로 남는다. 입력 칸은 계속 쓸 수 있다.
  *   비활성(disabled) — 입력 칸 · 버튼 · 삭제 버튼이 모두 네이티브 disabled.
- *   첨부 있음 / 없음(없으면 첨부 줄을 그리지 않는다).
+ *   첨부 있음 / 없음(없으면 첨부 줄을 그리지 않는다). 첨부마다 그림 있음 / 없음(없으면 그림 자리를 그리지 않는다).
  *
  * 키보드·ARIA
  *   입력 칸에서 Enter 는 보내고 Shift+Enter 는 줄을 바꾼다. Alt · Ctrl · Meta 와 함께 누른 Enter 는 브라우저 기본 그대로다.
  *   조합 중(event.isComposing 이거나 keyCode 229)인 Enter 는 손대지 않는다. 반복(event.repeat) Enter 는 보내지 않는다.
  *   보낼 수 없는 맨 Enter 는 줄바꿈도 넣지 않는다. 응답 중의 Enter 는 보내지 않고 "응답이 끝나면 보낼 수 있습니다" 를 낭독한다.
+ *   Enter 와 버튼은 같은 판단(chatComposerSendability)을 쓴다 — 첨부만 보내기도 둘이 함께 열리고 함께 막힌다.
  *   보내기 ↔ 중지는 한 버튼 요소가 이름만 바꾼다(포커스가 그대로 남는다). 보이는 글자가 이름이고 아이콘은 장식이다.
  *   막힌 보내기는 aria-disabled 라 Tab 으로 닿고, 누름 · Enter · Space 는 아무 일도 하지 않는다.
  *   버튼의 반복 Enter · Space 는 무시하고, 연속 누름(click 의 detail)에서 뜻이 바뀐 바로 다음 누름은 버린다.
+ *   첨부 그림은 aria-hidden 이다 — 이름이 바로 옆에 글자로 있다. 버튼이나 링크를 넣지 않는다.
  *   첨부 목록은 ul + 이름 "첨부", 삭제 버튼 이름은 "{이름} 첨부 삭제". 지운 뒤 포커스가 body 로 떨어졌으면
  *   다음 삭제 버튼 → 없으면 앞 삭제 버튼 → 목록이 비면 입력 칸으로 보낸다. 포커스가 다른 곳에 있으면 건드리지 않는다.
  *   낭독은 입력기 옆 role=status 한 곳 — 버튼 뜻의 전환 · 응답 중이라 보내지 못함 · 첨부 삭제의 세 문장만 넣는다
  *   (응답의 시작 · 완료 · 중단은 ChatMessageList 가 알린다).
  *   ref 는 입력 칸(textarea)이다 — ChatToolCall 의 returnFocus 로 그대로 넘긴다.
  *   앱이 줄 것 — onSubmit 안에서 value 비우기 또는 status 바꾸기, status, 첨부마다 안정된 id.
+ *   allowAttachmentOnly 를 켜면 글만 비워서는 다음 Enter 가 막히지 않는다 — onSubmit 안에서 status 를 바꾸거나 글과 첨부를 함께 비운다.
  *
  * 수용 기준
  *   - 응답 중에는 onSubmit 이 불리지 않는다. 입력은 계속할 수 있다.
- *   - 빈 값 · 공백만 있는 값은 보내지 않는다.
+ *   - 빈 값 · 공백만 있는 값은 보내지 않는다. 예외는 allowAttachmentOnly 이고 첨부가 있을 때뿐이다.
  *   - 조합 중인 Enter 와 반복 Enter 는 onSubmit 을 부르지 않는다.
  *   - 버튼의 뜻이 바뀌어도 버튼 요소가 같고, 한 번의 두 번 누름이 보내고 중지하지 않는다.
  *   - 첨부를 지운 뒤 document.activeElement 가 body 가 아니다.
@@ -62,12 +68,18 @@ import { ArrowUpIcon, SquareIcon, XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from "@/components/ui/input-group"
-import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item"
+import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
 
 type ChatComposerStatus = "idle" | "responding"
 type ChatComposerMode = "send" | "stop"
 type ChatComposerSendability = "ok" | "disabled" | "empty" | "responding"
-type ChatComposerAttachment = { id: string; name: string; meta?: string }
+type ChatComposerAttachment = {
+  id: string
+  name: string
+  meta?: string
+  /** 이름 앞의 작은 그림이나 아이콘(img · svg 하나). 장식이라 보조 기술에는 숨긴다. 없으면 자리를 그리지 않는다. */
+  media?: React.ReactNode
+}
 
 type ChatComposerLabels = {
   send: string
@@ -99,9 +111,11 @@ function chatComposerSendability(input: {
   value: string
   status: ChatComposerStatus
   disabled: boolean
+  /** 글 없이도 보낼 첨부가 있는가. 없으면 false 와 같다. */
+  hasSendableAttachments?: boolean
 }): ChatComposerSendability {
   if (input.disabled) return "disabled"
-  if (input.value.trim() === "") return "empty"
+  if (input.value.trim() === "" && !input.hasSendableAttachments) return "empty"
   if (input.status === "responding") return "responding"
   return "ok"
 }
@@ -193,6 +207,8 @@ type ChatComposerProps = Omit<React.ComponentProps<"div">, "onSubmit" | "childre
   attachments?: ChatComposerAttachment[]
   /** 삭제 버튼을 누를 때. 없으면 삭제 버튼을 그리지 않는다. */
   onRemoveAttachment?: (id: string) => void
+  /** 첨부가 하나라도 있으면 빈 글(공백만 있는 글 포함)도 보낼 수 있게 한다. 기본 false. */
+  allowAttachmentOnly?: boolean
   /** 아래 줄 왼쪽 자리. 앱의 "파일 첨부" 버튼 등. */
   actions?: React.ReactNode
   labels?: Partial<ChatComposerLabels>
@@ -213,6 +229,7 @@ function ChatComposer({
   placeholder,
   attachments = NO_ATTACHMENTS,
   onRemoveAttachment,
+  allowAttachmentOnly = false,
   actions,
   labels,
   ref,
@@ -236,7 +253,12 @@ function ChatComposer({
     [ref],
   )
 
-  const sendability = chatComposerSendability({ value, status, disabled })
+  const sendability = chatComposerSendability({
+    value,
+    status,
+    disabled,
+    hasSendableAttachments: allowAttachmentOnly && attachments.length > 0,
+  })
   const { mode, blocked } = chatComposerButton({ status, hasStop: onStop !== undefined, sendability })
 
   // 뜻이 바뀐 커밋에서 한 번 낭독한다. 첫 렌더 · 같은 뜻의 다시 그리기는 낭독하지 않는다.
@@ -329,7 +351,17 @@ function ChatComposer({
               {attachments.map((attachment, index) => (
                 <li key={attachment.id} data-slot="chat-composer-attachment" className="max-w-full">
                   <Item variant="outline" size="xs" className="w-auto text-foreground">
-                    <ItemContent>
+                    {attachment.media ? (
+                      <ItemMedia
+                        variant="image"
+                        aria-hidden="true"
+                        data-slot="chat-composer-attachment-media"
+                        className="group-data-[size=xs]/item:size-8 [&_svg:not([class*='size-'])]:size-4"
+                      >
+                        {attachment.media}
+                      </ItemMedia>
+                    ) : null}
+                    <ItemContent className={attachment.media ? "wrap-anywhere" : undefined}>
                       <ItemTitle>{attachment.name}</ItemTitle>
                       {attachment.meta ? <ItemDescription>{attachment.meta}</ItemDescription> : null}
                     </ItemContent>

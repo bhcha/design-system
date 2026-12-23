@@ -1,9 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import {
   DownloadIcon,
+  FileTextIcon,
   LockIcon,
   Maximize2Icon,
   PencilIcon,
@@ -66,7 +68,7 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     Button 알림 점(notice — 기본 · 어두운 범위 · 툴팁) / SideNav 동작 항목(주소 없이 앱 상태로 선택) / ContextMenu(누른 지점에서 열기 · 빈 곳과 기존 항목) /
  *     SelectionToolbar(선택을 따라가는 도구 모음) / VideoPlayer(재생 · 탐색) / GuidedTour(단계별 투어) /
  *     HelpOverlay(번호 도움말) / ChatMessage(대화 메시지 · 도구 승인) /
- *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부) /
+ *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부 / 그림 첨부 · 첨부만 보내기) /
  *     SidePanel(떠 있는 변형 · 머리 동작 · 채움 본문 — 기록만 스크롤하고 입력기는 바닥에) /
  *     SecretInput(붙여넣기 전용 비밀 입력 · 읽고 비우기) /
  *     GoogleSignInButton(Google 로그인 — 브랜드 색 · 로고 · 처리 중)
@@ -760,6 +762,66 @@ function ChatComposerSpecimen() {
   );
 }
 
+const COMPOSER_MEDIA_ATTACHMENTS: ChatComposerAttachment[] = [
+  {
+    id: "m1",
+    name: "등대.svg",
+    meta: "이미지",
+    media: <Image src="/design-samples/figure-placeholder.svg" alt="" width={640} height={360} />,
+  },
+  { id: "m2", name: "대본.md", meta: "문서", media: <FileTextIcon /> },
+  { id: "m3", name: "메모.txt" },
+];
+
+function ChatComposerMediaSpecimen() {
+  const [value, setValue] = useState("");
+  const [status, setStatus] = useState<ChatComposerStatus>("idle");
+  const [attachments, setAttachments] = useState(COMPOSER_MEDIA_ATTACHMENTS);
+  const [sent, setSent] = useState(0);
+  const [stopped, setStopped] = useState(0);
+  const [last, setLast] = useState("없음");
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => setAttachments(COMPOSER_MEDIA_ATTACHMENTS)}>
+          첨부 다시 채우기
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setStatus("idle")}>
+          응답 끝내기
+        </Button>
+      </div>
+      <ChatComposer
+        label="그림 메시지 입력"
+        allowAttachmentOnly
+        value={value}
+        onValueChange={setValue}
+        status={status}
+        attachments={attachments}
+        onRemoveAttachment={(id) => setAttachments((list) => list.filter((item) => item.id !== id))}
+        onSubmit={(text) => {
+          setSent((count) => count + 1);
+          setLast(JSON.stringify(text));
+          setValue("");
+          setAttachments([]);
+          setStatus("responding");
+        }}
+        onStop={() => {
+          setStopped((count) => count + 1);
+          setStatus("idle");
+        }}
+      />
+      <p className="text-sm text-charcoal">
+        보냄 <span data-testid="composer-media-sent">{sent}</span>회 · 중지{" "}
+        <span data-testid="composer-media-stopped">{stopped}</span>회 · 마지막 글{" "}
+        <span data-testid="composer-media-last" className="whitespace-pre-wrap">
+          {last}
+        </span>
+      </p>
+    </div>
+  );
+}
+
 const SIDE_PANEL_SPECIMEN_SEED = Array.from({ length: 12 }, (_, index) => ({
   id: `seed-${index + 1}`,
   text: `점검 기록 ${index + 1}`,
@@ -1083,6 +1145,15 @@ export function InteractionStatesSection() {
           note="Enter 로 보내고 Shift+Enter 로 줄을 바꾼다. 응답을 기다리는 동안 같은 버튼이 중지가 되고 보내기는 막힌다. 중지하면 응답이 중단됨으로 적힌다. 첨부를 지우면 포커스가 다음 삭제 버튼으로, 마지막이면 입력 칸으로 간다."
         >
           <ChatComposerSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="chat-composer.tsx"
+          state="그림 첨부 · 첨부만 보내기"
+          span
+          note="첨부마다 이름 앞에 작은 그림이나 아이콘을 넣을 수 있다. 없으면 자리도 없다. 첨부가 있으면 글을 비워 둔 채 Enter 나 버튼으로 보낸다. 첨부를 모두 지우면 다시 막힌다."
+        >
+          <ChatComposerMediaSpecimen />
         </Specimen>
 
         <Specimen

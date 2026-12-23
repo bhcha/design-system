@@ -679,8 +679,9 @@ const inputRef = useRef<HTMLTextAreaElement>(null); // 입력 칸 — 아래 "�
 | `status` | `"idle"`(기본) · `"responding"`(응답을 기다리는 동안). 응답 중에는 보내기만 막고 입력은 막지 않는다 |
 | `disabled` | 입력 칸 · 버튼 · 삭제 버튼을 모두 네이티브 `disabled` 로 한다 |
 | `placeholder` | 입력 칸의 자리 글자 |
-| `attachments` | `{ id, name, meta? }[]`(기본 `[]`). 비면 첨부 줄을 그리지 않는다 |
+| `attachments` | `{ id, name, meta?, media? }[]`(기본 `[]`). 비면 첨부 줄을 그리지 않는다. `media` 는 이름 앞의 작은 그림이나 아이콘 하나(`next/image` · `<img>` · 아이콘)이고, 없으면 자리를 그리지 않는다 |
 | `onRemoveAttachment(id)` | 삭제 버튼을 누를 때. 없으면 삭제 버튼을 그리지 않는다 |
+| `allowAttachmentOnly` | 첨부가 하나라도 있으면 빈 글(공백만 있는 글 포함)도 보낼 수 있게 한다. 기본 `false` |
 | `actions` | 아래 줄 왼쪽 자리(ReactNode). 앱의 "파일 첨부" 버튼 등 |
 | `labels` | 글자 바꾸기(`send` · `stop` · `attachments` · `remove` · `removedAnnounce` · `toStopAnnounce` · `toSendAnnounce` · `blockedAnnounce`) |
 | `ref` | 입력 칸(textarea) 요소. `ChatToolCall` 의 `returnFocus` 로 그대로 넘긴다 |
@@ -726,6 +727,8 @@ const [responding, setResponding] = useState(false);
   | 응답 중의 Enter | 보내지 않고 "응답이 끝나면 보낼 수 있습니다" 를 낭독한다 |
   | 빈 값(공백만 있는 값 포함) · 비활성의 Enter | 줄바꿈도 넣지 않고 아무것도 하지 않는다 |
 
+  `allowAttachmentOnly` 를 켜고 첨부가 하나라도 있으면 빈 값도 보낼 수 있는 글로 본다. 대기 중에는 `onSubmit(value)` 를 부르고(`""` 이나 공백 그대로), 응답 중에는 위와 같이 막고 낭독한다. 버튼도 같은 판단을 쓴다.
+
   IME 규칙은 Chrome 문서의 권고(`isComposing || keyCode === 229`)를 따른다. Safari(WebKit)는 확정 Enter 의 `keydown` 을 `compositionend` 뒤에 `isComposing: false` 로 보내는 것으로 알려져 있어 229 검사를 함께 둔다
   ([Chrome 문서](https://developer.chrome.com/docs/modern-web-guidance/guides/forms/ime-safe-enter-submit) · [WebKit 버그 165004](https://bugs.webkit.org/show_bug.cgi?id=165004)). 시간 값으로 거르는 방식은 쓰지 않는다.
 - **버튼** — 보내기 ↔ 중지는 한 버튼 요소가 이름만 바꾼다(포커스가 그대로 남는다). 보이는 글자(`보내기` / `중지`)가 이름이고 아이콘은 장식이다.
@@ -733,6 +736,7 @@ const [responding, setResponding] = useState(false);
   버튼의 반복 Enter · Space 는 무시하고, 연속 누름(`click` 의 `detail`)에서 뜻이 바뀐 바로 다음 누름은 버린다 — 두 번 누름이 보내고 곧바로 중지하지 않는다(반대도).
 - **첨부** — 목록(`ul`, 이름 "첨부")에 이름과 보조 글자가 보이고, 삭제 버튼 이름은 "{이름} 첨부 삭제" 다. 지운 뒤 포커스가 body 로 떨어졌으면
   다음 삭제 버튼 → 없으면 앞 삭제 버튼 → 목록이 비면 입력 칸으로 간다. 포커스가 이미 다른 곳에 있으면 건드리지 않는다.
+  `media` 는 32px 자리에 잘려 들어가고 아이콘은 16px 이다. 이름이 옆에 글자로 있으므로 장식으로 보고 보조 기술에 숨긴다(`aria-hidden`). 그림의 `alt` 는 `""` 로 두고 버튼이나 링크는 넣지 않는다.
 - **낭독** — 입력기 옆 보이지 않는 `role="status"` 한 곳에 입력기만 아는 문장 셋을 넣는다: "보내기 버튼이 중지로 바뀌었습니다" / "중지 버튼이 보내기로 바뀌었습니다",
   "응답이 끝나면 보낼 수 있습니다", "README.md 첨부 삭제됨". 응답의 시작 · 완료 · 중단은 `ChatMessageList` 가 알린다.
 - **높이** — CSS(`field-sizing: content`)로만 자라고 `max-h-40` 에서 멈춰 안에서 스크롤한다. 듣지 않는 브라우저에서는 최소 높이에 스크롤이다.
@@ -746,9 +750,10 @@ const [responding, setResponding] = useState(false);
 
 - **앱이 지킬 것**
   - `onSubmit` **안에서(같은 처리기에서)** 값을 비우거나 `status` 를 바꾼다. 나중에(비동기로) 바꾸면 그 사이의 Enter 가 한 번 더 보낸다.
+  - `allowAttachmentOnly` 를 켰으면 글만 비워서는 막히지 않는다. `onSubmit` 안에서 `status` 를 `"responding"` 으로 바꾸거나 글과 첨부를 **함께** 비운다. 첨부를 남겨 두면 응답이 끝난 뒤 빈 Enter 로도 다시 보내진다.
   - 첨부에 안정된 `id` 를 준다. `onRemoveAttachment` 에서 그 첨부를 지운다.
   - `actions` 에 넣는 버튼에는 이름을 준다. 입력기를 `disabled` 로 바꿀 때 포커스가 안에 있으면 앱이 옮긴다.
-- **하지 않는 것** — 파일을 다루는 일 전부(파일 고르기 · 끌어다 놓기 · 붙여넣기 · 업로드와 진행률 · 크기 · 형식 검사 · 미리보기), 글 없이 첨부만 보내기,
+- **하지 않는 것** — 파일을 다루는 일 전부(파일 고르기 · 끌어다 놓기 · 붙여넣기 · 업로드와 진행률 · 크기 · 형식 검사 · 미리보기 그림 만들기),
   실제 전송 · 중지(모델 호출 · 스트림 취소 · 재시도), 실패 전용 메시지 상태, Cmd/Ctrl+Enter · Escape 로 중지 · ↑ 로 직전 질문 같은 키 확장,
   비제어 값 · 글자 수 제한 · 서식 도구줄 · 초안 저장 · JS 로 재는 자동 높이, 입력기 낭독을 끄는 prop, 버튼을 누른 뒤 입력 칸으로 포커스 옮기기 · 자동 포커스.
 - **알려진 한계**
