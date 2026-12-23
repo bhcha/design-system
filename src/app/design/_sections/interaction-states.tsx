@@ -78,6 +78,7 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부 / 그림 첨부 · 첨부만 보내기) /
  *     SidePanel(떠 있는 변형 · 머리 동작 · 채움 본문 — 기록만 스크롤하고 입력기는 바닥에) /
  *     SidePanel 제목(한 줄 줄임 — 긴 글 · 짧은 글 · 메뉴 버튼) /
+ *     SidePanel 자리 지킴(꽉 찬 영역 옆 — spacer flush · 떠 있는 변형 · 레일) /
  *     SecretInput(붙여넣기 전용 비밀 입력 · 읽고 비우기) /
  *     GoogleSignInButton(Google 로그인 — 브랜드 색 · 로고 · 처리 중)
  *
@@ -960,6 +961,41 @@ function SidePanelTitleSpecimen() {
   );
 }
 
+/** contain-layout 이 fixed 의 기준을 액자로 바꾼다 — 고정을 풀지 않고 실제 배치를 보인다. */
+function SidePanelFlushSpecimen() {
+  const frames = [
+    { key: "floating", title: "떠 있는 패널 예" },
+    { key: "rail", title: "레일 예" },
+  ] as const;
+
+  return (
+    <div className="flex w-full flex-col gap-4">
+      {frames.map((frame) => (
+        <div
+          key={frame.key}
+          data-testid={`side-panel-flush-${frame.key}`}
+          className="flex w-full flex-col overflow-hidden contain-layout lg:h-60 lg:flex-row"
+        >
+          <Card variant="muted" className="min-w-0 flex-1">
+            <CardContent>
+              <p className="text-sm text-charcoal">꽉 찬 영역</p>
+            </CardContent>
+          </Card>
+          <SidePanel
+            id={`design-side-panel-flush-${frame.key}`}
+            variant={frame.key}
+            spacer="flush"
+            topOffset="none"
+            title={frame.title}
+          >
+            <p className="text-sm text-charcoal">패널 본문</p>
+          </SidePanel>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function SecretInputSpecimen() {
   const ref = useRef<SecretInputHandle>(null);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -1237,6 +1273,15 @@ export function InteractionStatesSection() {
           note="긴 제목은 한 줄에서 말줄임되고 패널의 이름은 전체 제목이다. 머리 동작과 닫기의 자리는 제목의 길이와 종류에 밀리지 않는다. 메뉴 버튼은 글만 줄고 화살표가 남는다."
         >
           <SidePanelTitleSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="side-panel.tsx"
+          state="꽉 찬 영역 옆 · spacer flush"
+          span
+          note="패딩 없이 오른쪽 끝까지 차는 행에서 쓴다. 영역의 오른쪽 끝이 패널의 왼쪽 선에 닿고 패널 밑으로 들어가지 않는다."
+        >
+          <SidePanelFlushSpecimen />
         </Specimen>
 
         <Specimen

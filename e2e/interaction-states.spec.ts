@@ -1192,6 +1192,64 @@ test("SidePanel — 제목 한 줄 줄임: 이름은 전체 제목이고, 머리
   await expect(panel("menu").getByRole("link", { name: "메뉴 제목 닫기", exact: true })).toBeFocused();
 });
 
+test("SidePanel — spacer flush: 꽉 찬 영역이 패널의 왼쪽 선에서 끝나고, 좁은 폭에서는 패널이 아래로 내려온다", async ({ page }) => {
+  const state = "꽉 찬 영역 옆 · spacer flush";
+  const sample = specimen(page, "side-panel.tsx", state);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const axe = await new AxeBuilder({ page }).include(`[data-specimen-state="${state}"]`).analyze();
+  expect(axe.violations).toEqual([]);
+
+  const layout = (key: string) =>
+    sample.getByTestId(`side-panel-flush-${key}`).evaluate((frame) => {
+      const [area, spacer, panel] = [...frame.children];
+      const box = (node: Element) => {
+        const { left, right, top, bottom } = node.getBoundingClientRect();
+        return { left, right, top, bottom };
+      };
+      return {
+        count: frame.children.length,
+        frame: box(frame),
+        area: box(area),
+        panel: box(panel),
+        spacerHidden: spacer.getAttribute("aria-hidden"),
+        spacerDisplay: getComputedStyle(spacer).display,
+        position: getComputedStyle(panel).position,
+      };
+    });
+  const near = (actual: number, expected: number) =>
+    expect(Math.abs(actual - expected)).toBeLessThanOrEqual(0.5);
+
+  for (const density of ["default", "compact"]) {
+    for (const key of ["floating", "rail"]) {
+      await sample
+        .getByTestId(`side-panel-flush-${key}`)
+        .evaluate((node, value) => node.setAttribute("data-ui-density", value), density);
+    }
+    for (const width of [1280, 1000, 800]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const key of ["floating", "rail"]) {
+        await test.step(`${density} · ${width}px · ${key}`, async () => {
+          const now = await layout(key);
+          expect(now.count).toBe(3);
+          expect(now.spacerHidden).toBe("true");
+          if (width >= 850) {
+            expect(now.position).toBe("fixed");
+            expect(now.spacerDisplay).toBe("block");
+            expect(now.area.right).toBeGreaterThan(now.area.left);
+            near(now.area.right, now.panel.left);
+          } else {
+            expect(now.position).toBe("static");
+            expect(now.spacerDisplay).toBe("none");
+            near(now.panel.top, now.area.bottom);
+            near(now.panel.left, now.frame.left);
+            near(now.panel.right, now.frame.right);
+          }
+        });
+      }
+    }
+  }
+});
+
 function secretSample(page: Page) {
   return section(page).locator('[data-specimen="secret-input.tsx"]');
 }

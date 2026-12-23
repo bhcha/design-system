@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
  *   가두지도 않는다. 포커스를 가둬야 하는 흐름에는 Dialog 를 쓴다.
  *
  * 해부도
+ *   <aside> 앞에 형제로 투명 스페이서(<div aria-hidden>)가 있다 — lg 이상에서 패널의 자리를 지킨다.
  *   <aside>
  *   ┌ Card ──────────────────────────────────────┐
  *   │ CardHeader                                 │
@@ -60,6 +61,11 @@ import { cn } from "@/lib/utils";
  *   화면 위에서부터. 두 변형 모두에 듣는다. 60px 띠(GlobalNav layout="docs")는 다루지 않는다.
  *   lg 미만에서는 두 변형 모두 흐름 안에 전폭으로 내려온다. 떠 있는 변형은 네 변 테두리와
  *   곡률을 그대로 가진 카드 모양이 된다.
+ *
+ * 자리 지킴 (spacer)
+ *   padded(기본)는 패널을 둔 행의 바깥에 오른쪽 패딩 24px(p-6)이 있다고 보고 그만큼 뺀다(AppShell 의 본문).
+ *   flush 는 행이 패딩 없이 화면 오른쪽 끝까지 찰 때 쓴다 — 패널이 차지한 폭을 다 비워 옆 영역의
+ *   오른쪽 끝이 패널의 왼쪽 선에 닿는다. 틈이 필요하면 행에 gap 을 준다. 두 변형 모두에 듣는다.
  *
  * 머리 동작 (headerActions)
  *   닫기 왼쪽에 놓는 아이콘 버튼 한두 개의 자리다. DOM 순서도 동작 → 닫기라 Tab 이
@@ -91,13 +97,15 @@ import { cn } from "@/lib/utils";
  *   네 변 테두리 --color-border · 위 top-17(띠 14 + 여백 3) / topOffset="none" 은 top-3.
  *   레일의 topOffset="none" 은 top-0. 층위는 두 변형 모두 20.
  *   스페이서 폭 — 레일 w-74 · 2xl w-90, 떠 있는 변형 w-77 · 2xl w-93(레일 + 여백 12px).
+ *     spacer="flush" 는 레일 w-80 · 2xl w-96, 떠 있는 변형 w-83 · 2xl w-99(24px 을 빼지 않는다).
  *   머리 동작 간격 gap-1 · 채움 본문 gap-4 p-4(Card 간격 단위)
  *   제목 truncate — 자르는 경계를 --spacing-focus-clearance 만큼 넓힌다(글의 위치는 그대로다).
  *
  * 상태
  *   열림 / 닫힘(호출부가 렌더링 여부로 제어) · 닫기 hover / focus-visible / press
  *   variant rail(기본) / floating · topOffset nav(기본) / none ·
- *   bodyLayout scroll(기본) / fill · titleOverflow wrap(기본) / truncate · 머리 동작 있음 / 없음
+ *   bodyLayout scroll(기본) / fill · titleOverflow wrap(기본) / truncate · 머리 동작 있음 / 없음 ·
+ *   spacer padded(기본) / flush
  *
  * 키보드·ARIA
  *   <aside aria-labelledby=제목id>. 닫기는 아이콘만 있으므로 aria-label(closeLabel)을 단다.
@@ -106,6 +114,7 @@ import { cn } from "@/lib/utils";
  *   호출부가 버튼마다 aria-label 을 준다 — ReactNode 자리라 컴포넌트가 강제하지 못한다.
  *   제목을 줄여도 패널의 이름은 전체 제목이다. 제목이 버튼이면 Tab 순서는
  *   제목 → 머리 동작 → 닫기 → 본문이다.
+ *   스페이서는 aria-hidden 이고 내용이 없다. spacer 는 Tab 순서와 패널의 이름을 바꾸지 않는다.
  *   fill 에서 스크롤 영역의 키보드 접근은 스크롤하는 자식(ScrollArea 의 뷰포트)이 맡는다.
  *
  * 수용 기준
@@ -113,7 +122,7 @@ import { cn } from "@/lib/utils";
  *   - lg 이상에서 페이지 스크롤과 무관하게 상단 띠 아래~화면 바닥에 항상 온전히 보인다.
  *   - 긴 본문에서 패널(CardContent)만 스크롤한다.
  *   - 좁은 폭(850px 미만)에서는 본문 아래로 내려온다.
- *   - variant · topOffset · headerActions · bodyLayout · titleOverflow 를 주지 않으면 DOM 이 이전과 같다.
+ *   - variant · topOffset · headerActions · bodyLayout · titleOverflow · spacer 를 주지 않으면 DOM 이 이전과 같다.
  *   - 떠 있는 변형은 lg 이상에서 화면 오른쪽 · 바닥에서 12px, 위에서 12px(none) 또는
  *     띠 아래 12px(nav) 안쪽에 놓이고 네 변 1px 테두리 · 12px 곡률이다. 그림자가 없다.
  *   - 머리 동작은 닫기 왼쪽에 있고 Tab 이 닫기보다 먼저 닿는다.
@@ -123,6 +132,10 @@ import { cn } from "@/lib/utils";
  *   - truncate 에서 긴 제목은 한 줄이고 말줄임된다. 패널의 이름은 전체 제목이다.
  *   - truncate 에서 머리 동작과 닫기의 위치는 제목의 길이 · 종류와 무관하게 같다.
  *   - truncate 에서 메뉴 버튼 제목은 제목 자리 안에 있고 포커스 표시가 잘리지 않는다.
+ *   - spacer 를 주지 않으면 "padded" 와 같고, 스페이서의 폭이 두 변형 모두 이전과 같다.
+ *   - 화면 오른쪽 끝까지 차는 행에서 flush 를 주면 lg 이상에서 옆 영역의 오른쪽 끝과 패널의
+ *     왼쪽 끝이 같다. 두 변형, 기본 · compact 밀도 모두 그렇다.
+ *   - lg 미만에서는 flush 도 스페이서가 없고 패널이 영역 아래에 전폭으로 놓인다.
  */
 export type SidePanelProps = Omit<React.ComponentProps<"aside">, "title"> & {
   /** 제목 id — aria-labelledby 대상. */
@@ -148,6 +161,12 @@ export type SidePanelProps = Omit<React.ComponentProps<"aside">, "title"> & {
   headerActions?: React.ReactNode;
   /** scroll — 본문 전체가 스크롤한다(기본). fill — 본문이 남은 높이를 채우는 flex 열이 되고 스크롤은 자식이 맡는다. */
   bodyLayout?: "scroll" | "fill";
+  /**
+   * 흐름에서 빠진 패널의 자리를 지키는 폭(lg 이상).
+   * padded — 패널을 둔 행의 바깥에 오른쪽 패딩 24px(p-6)이 있다. 그만큼 뺀다(기본).
+   * flush — 행이 패딩 없이 화면 오른쪽 끝까지 찬다. 패널이 차지한 폭을 다 비운다.
+   */
+  spacer?: "padded" | "flush";
 };
 
 /** 닫기 버튼 — 두 분기가 같은 shadcn 변형을 쓴다. press 축소만 덧붙인다. */
@@ -156,8 +175,14 @@ const CLOSE_EXTRA = "active:scale-95";
 
 /** 변형마다 클래스를 통째로 고른다 — 레일의 클래스 목록은 이전과 같은 토큰 · 같은 순서다. */
 const SPACER = {
-  rail: "hidden shrink-0 lg:block lg:w-74 2xl:w-90",
-  floating: "hidden shrink-0 lg:block lg:w-77 2xl:w-93",
+  rail: {
+    padded: "hidden shrink-0 lg:block lg:w-74 2xl:w-90",
+    flush: "hidden shrink-0 lg:block lg:w-80 2xl:w-96",
+  },
+  floating: {
+    padded: "hidden shrink-0 lg:block lg:w-77 2xl:w-93",
+    flush: "hidden shrink-0 lg:block lg:w-83 2xl:w-99",
+  },
 } as const;
 const SURFACE = {
   rail: [
@@ -199,6 +224,7 @@ export function SidePanel({
   topOffset = "nav",
   headerActions,
   bodyLayout = "scroll",
+  spacer = "padded",
   children,
   ...props
 }: SidePanelProps) {
@@ -234,8 +260,9 @@ export function SidePanel({
           그대로 두면 갭이 48px 로 벌어지고, 1441px 에서 패널이 384px 로
           커지는 순간 목록 컨테이너가 736px 아래로 떨어져 뷰포트를 넓혔는데 열이
           접히는 6px 역전 구간(1441~1446)이 생겼다.
-          떠 있는 변형은 같은 식에 여백 12px 을 더한다(308 · 372). */}
-      <div aria-hidden="true" className={SPACER[variant]} />
+          떠 있는 변형은 같은 식에 여백 12px 을 더한다(308 · 372).
+          spacer="flush" 는 본문 패딩이 없는 행이라 24px 을 빼지 않는다. */}
+      <div aria-hidden="true" className={SPACER[variant][spacer]} />
 
       <aside
         aria-labelledby={titleId}

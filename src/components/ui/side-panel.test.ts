@@ -3,6 +3,21 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SidePanel } from "./side-panel";
 
+describe("SidePanel 자리 지킴", () => {
+  it.each([
+    ["rail", "hidden shrink-0 lg:block lg:w-74 2xl:w-90"],
+    ["floating", "hidden shrink-0 lg:block lg:w-77 2xl:w-93"],
+  ] as const)("spacer 를 주지 않은 %s 는 padded 와 같고 스페이서의 클래스가 이전 그대로다", (variant, spacer) => {
+    const props = { id: "chat", variant, title: "제목" };
+    const html = renderToStaticMarkup(createElement(SidePanel, props, "본문"));
+
+    expect(html).toBe(
+      renderToStaticMarkup(createElement(SidePanel, { ...props, spacer: "padded" }, "본문")),
+    );
+    expect(html.startsWith(`<div aria-hidden="true" class="${spacer}"></div><aside `)).toBe(true);
+  });
+});
+
 describe("SidePanel 제목", () => {
   it("titleOverflow 를 주지 않으면 wrap 과 같고 h2 의 클래스가 이전 그대로다", () => {
     const props = { id: "chat", overline: "대화", title: "제목", onClose: () => {} };
