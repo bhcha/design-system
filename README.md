@@ -771,7 +771,7 @@ const [responding, setResponding] = useState(false);
 
 ### 떠 있는 대화 패널 — SidePanel 의 floating · headerActions · bodyLayout
 
-`side-panel` 의 `SidePanel` 에 선택 prop 넷이 있다. 넷 다 주지 않으면 이전과 같은 레일이다(DOM 이 같다).
+`side-panel` 의 `SidePanel` 에 선택 prop 다섯이 있다. 다섯 다 주지 않으면 이전과 같은 레일이다(DOM 이 같다).
 
 | prop | 값 | 뜻 |
 |---|---|---|
@@ -779,6 +779,7 @@ const [responding, setResponding] = useState(false);
 | `topOffset` | `"nav"`(기본) · `"none"` | `nav` 는 상단 띠(global-nav 56px) 아래부터, `none` 은 상단 띠가 없는 셸 — 화면 위에서부터. 두 변형 모두에 듣는다 |
 | `headerActions` | ReactNode | 닫기 왼쪽에 놓는 아이콘 버튼 한두 개. DOM 순서도 동작 → 닫기라 Tab 이 동작에 먼저 닿는다 |
 | `bodyLayout` | `"scroll"`(기본) · `"fill"` | `scroll` 은 본문 전체가 스크롤한다. `fill` 은 본문이 헤더 아래 남은 높이를 채우는 flex 열(간격 16px · 패딩 16px)이 되고, 스크롤은 자식이 맡는다 |
+| `titleOverflow` | `"wrap"`(기본) · `"truncate"` | `wrap` 은 긴 제목의 줄을 바꾼다. `truncate` 는 한 줄에 두고 넘치면 말줄임한다. 줄여도 패널의 접근 가능한 이름은 전체 제목이다 |
 
 폭은 두 변형이 같다(320px, 2xl 이상 384px). 흐름에서 빠진 자리를 지키는 스페이서는 떠 있는 변형에서 여백 12px 만큼 넓다.
 
@@ -809,6 +810,26 @@ const [responding, setResponding] = useState(false);
 ```
 
 - **머리 동작의 이름** — 아이콘만 있는 버튼이므로 버튼마다 `aria-label` 을 준다. ReactNode 자리라 컴포넌트가 강제하지 않는다. 닫기의 이름은 그대로 `closeLabel` 이다.
+- **메뉴 버튼 제목** — `title` 은 글이나 요소를 받는다. 버튼을 넣을 때는 `titleOverflow="truncate"` 를 쓰고, 버튼 안의 글을 `truncate` 로 감싼다. `wrap` 에 긴 버튼을 넣으면 머리 동작을 덮는다.
+
+  ```tsx
+  <SidePanel
+    id="chat"
+    titleOverflow="truncate"
+    title={
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
+          <span className="truncate">{threadTitle}</span>
+          <ChevronDownIcon aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>…</DropdownMenuContent>
+      </DropdownMenu>
+    }
+  />
+  ```
+
+  제목 버튼에 다른 뜻의 `aria-label` 을 주지 않는다 — 버튼의 이름이 곧 패널의 이름이 된다.
+  제목 버튼을 음수 여백으로 당기지 않는다 — 4px 를 넘으면 배경과 포커스 표시가 잘린다. 버튼의 글은 안쪽 여백만큼 들여 보인다.
 - **채움 본문** — 스크롤할 자식에 `min-h-0 flex-1` 을 준다(위 예의 `ScrollArea`). 나머지 자식은 자기 높이로 바닥 패딩 위에 붙는다.
   높이가 정해진 패널(lg 이상의 고정 배치)에서만 채운다. lg(850px) 미만에서는 두 변형 모두 흐름 안에 전폭으로 내려오고 높이가 내용만큼이다 — 그때 높이가 필요하면 `className` 으로 준다.
 - **다루지 않는 것** — 60px 상단 띠(`GlobalNav layout="docs"`) 아래 위치, 그림자 · 여백 · 폭을 고르는 prop, 본문을 덮는 패널. 닫은 뒤 포커스 되돌리기와 기록을 맨 아래로 따라가는 스크롤은 앱이 맡는다.

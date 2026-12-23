@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import {
+  ChevronDownIcon,
   DownloadIcon,
   FileTextIcon,
   LockIcon,
@@ -38,6 +39,12 @@ import {
   ContextMenuSeparator,
   type ContextMenuPoint,
 } from "@/components/ui/context-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { FormField } from "@/components/ui/form-field";
 import { GoogleSignInButton } from "@/components/ui/google-sign-in-button";
 import { GuidedTour, type GuidedTourStep } from "@/components/ui/guided-tour";
@@ -70,6 +77,7 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     HelpOverlay(번호 도움말) / ChatMessage(대화 메시지 · 도구 승인) /
  *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부 / 그림 첨부 · 첨부만 보내기) /
  *     SidePanel(떠 있는 변형 · 머리 동작 · 채움 본문 — 기록만 스크롤하고 입력기는 바닥에) /
+ *     SidePanel 제목(한 줄 줄임 — 긴 글 · 짧은 글 · 메뉴 버튼) /
  *     SecretInput(붙여넣기 전용 비밀 입력 · 읽고 비우기) /
  *     GoogleSignInButton(Google 로그인 — 브랜드 색 · 로고 · 처리 중)
  *
@@ -895,6 +903,63 @@ function SidePanelChatSpecimen() {
   );
 }
 
+const SIDE_PANEL_LONG_TITLE =
+  "등대로 편지를 배달하는 여우의 하루를 여섯 컷으로 구성하고 표지까지 만들어 줘";
+/** 패널의 이름은 랜드마크 이름이라 한 화면에서 겹치지 않게 글을 달리한다. */
+const SIDE_PANEL_MENU_TITLE =
+  "여우의 하루를 그린 열두 쪽 그림책을 인쇄용으로 다시 구성하고 뒤표지 문구까지 써 줘";
+
+/** 패널마다 감싼다 — SidePanel 이 함께 그리는 스페이서가 표본 배치에 끼지 않는다. */
+function SidePanelTitleSpecimen() {
+  const panels = [
+    { key: "long", label: "긴 제목", overline: "대화", title: SIDE_PANEL_LONG_TITLE },
+    { key: "short", label: "짧은 제목", overline: "대화", title: "짧은 제목" },
+    {
+      key: "menu",
+      label: "메뉴 제목",
+      overline: undefined,
+      title: (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
+            <span className="truncate">{SIDE_PANEL_MENU_TITLE}</span>
+            <ChevronDownIcon aria-hidden="true" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem>이름 바꾸기</DropdownMenuItem>
+            <DropdownMenuItem>대화 복제</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ),
+    },
+  ];
+
+  return (
+    <div className="flex flex-wrap gap-4">
+      {panels.map((panel) => (
+        <div key={panel.key} className="w-80 max-w-full">
+          <SidePanel
+            id={`design-side-panel-title-${panel.key}`}
+            variant="floating"
+            titleOverflow="truncate"
+            overline={panel.overline}
+            title={panel.title}
+            closeHref="/design#interaction-states"
+            closeLabel={`${panel.label} 닫기`}
+            className="lg:static lg:z-auto lg:w-full 2xl:w-full"
+            headerActions={
+              <Button variant="ghost" size="icon-sm" aria-label={`${panel.label} 새 대화`}>
+                <SquarePenIcon aria-hidden="true" />
+              </Button>
+            }
+          >
+            <p className="text-sm text-charcoal">대화 기록</p>
+          </SidePanel>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function SecretInputSpecimen() {
   const ref = useRef<SecretInputHandle>(null);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -1163,6 +1228,15 @@ export function InteractionStatesSection() {
           note="여백 · 고정 위치는 표본에서 풀었다. 머리 동작은 닫기 왼쪽에 있고 Tab 이 먼저 닿는다. 기록만 스크롤하고 입력기는 바닥에 붙는다."
         >
           <SidePanelChatSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="side-panel.tsx"
+          state="제목 한 줄 줄임 · 글 / 메뉴 버튼 (고정 해제)"
+          span
+          note="긴 제목은 한 줄에서 말줄임되고 패널의 이름은 전체 제목이다. 머리 동작과 닫기의 자리는 제목의 길이와 종류에 밀리지 않는다. 메뉴 버튼은 글만 줄고 화살표가 남는다."
+        >
+          <SidePanelTitleSpecimen />
         </Specimen>
 
         <Specimen

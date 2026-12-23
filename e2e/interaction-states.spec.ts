@@ -1105,6 +1105,93 @@ test("SidePanel — 떠 있는 표본: 머리 동작이 닫기 앞에 있고, �
   expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(0.5);
 });
 
+test("SidePanel — 제목 한 줄 줄임: 이름은 전체 제목이고, 머리 동작의 자리가 그대로며, 메뉴 버튼이 제목 자리 안에 든다", async ({ page }) => {
+  const state = "제목 한 줄 줄임 · 글 / 메뉴 버튼 (고정 해제)";
+  const longTitle = "등대로 편지를 배달하는 여우의 하루를 여섯 컷으로 구성하고 표지까지 만들어 줘";
+  const menuTitle = "여우의 하루를 그린 열두 쪽 그림책을 인쇄용으로 다시 구성하고 뒤표지 문구까지 써 줘";
+  const sample = specimen(page, "side-panel.tsx", state);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await page.evaluate(() => document.fonts.ready);
+  const panel = (key: string) => sample.locator(`aside[aria-labelledby="design-side-panel-title-${key}-title"]`);
+  const heading = (key: string) => panel(key).getByRole("heading", { level: 2 });
+
+  const axe = await new AxeBuilder({ page }).include(`[data-specimen-state="${state}"]`).analyze();
+  expect(axe.violations).toEqual([]);
+
+  // 이름 — 줄인 글과 메뉴 버튼 모두 전체 제목이다.
+  await expect(panel("long")).toHaveAccessibleName(longTitle);
+  await expect(panel("menu")).toHaveAccessibleName(menuTitle);
+  for (const name of [longTitle, menuTitle]) {
+    await expect(sample.getByRole("complementary", { name, exact: true })).toHaveCount(1);
+  }
+
+  // 긴 글 — 한 줄이고 실제로 넘쳐 줄어든다.
+  const overflow = (locator: Locator) =>
+    locator.evaluate((node) => ({
+      hidden: node.scrollWidth - node.clientWidth,
+      ellipsis: getComputedStyle(node).textOverflow,
+    }));
+  const long = await overflow(heading("long"));
+  expect(long.hidden).toBeGreaterThan(0);
+  expect(long.ellipsis).toBe("ellipsis");
+  expect((await size(heading("long"))).height).toBe((await size(heading("short"))).height);
+
+  // 머리 동작과 닫기의 패널 안 위치 — 세 패널이 같다.
+  const offsets = (key: string) =>
+    panel(key).evaluate((node) => {
+      const base = node.getBoundingClientRect();
+      return [...node.querySelectorAll('[data-slot="card-action"] > *')].map((control) => {
+        const box = control.getBoundingClientRect();
+        return { x: box.x - base.x, y: box.y - base.y };
+      });
+    });
+  const expected = await offsets("short");
+  expect(expected).toHaveLength(2);
+  for (const key of ["long", "menu"]) {
+    const actual = await offsets(key);
+    expect(actual).toHaveLength(2);
+    actual.forEach((point, index) => {
+      expect(Math.abs(point.x - expected[index].x)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(point.y - expected[index].y)).toBeLessThanOrEqual(0.5);
+    });
+  }
+
+  // 메뉴 버튼 — 포커스 표시(굵기 + 간격)까지 제목 상자 안이라 잘리지 않고, 안쪽 글만 줄어든다.
+  const trigger = heading("menu").getByRole("button", { name: menuTitle, exact: true });
+  const room = await trigger.evaluate((node) => {
+    const probe = document.createElement("div");
+    probe.style.width = "var(--spacing-focus-clearance)";
+    document.body.append(probe);
+    const clearance = probe.getBoundingClientRect().width;
+    probe.remove();
+    const title = node.closest("h2");
+    if (!title) throw new Error("제목이 없다");
+    const outer = title.getBoundingClientRect();
+    const inner = node.getBoundingClientRect();
+    return {
+      clearance,
+      sides: [
+        inner.left - outer.left,
+        inner.top - outer.top,
+        outer.right - inner.right,
+        outer.bottom - inner.bottom,
+      ],
+    };
+  });
+  expect(room.clearance).toBeGreaterThan(0);
+  for (const side of room.sides) expect(side).toBeGreaterThanOrEqual(room.clearance - 0.5);
+  const label = await overflow(trigger.locator("span").filter({ hasText: menuTitle }).last());
+  expect(label.hidden).toBeGreaterThan(0);
+  expect(label.ellipsis).toBe("ellipsis");
+
+  // Tab — 제목 버튼 → 머리 동작 → 닫기.
+  await trigger.focus();
+  await page.keyboard.press("Tab");
+  await expect(panel("menu").getByRole("button", { name: "메뉴 제목 새 대화", exact: true })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(panel("menu").getByRole("link", { name: "메뉴 제목 닫기", exact: true })).toBeFocused();
+});
+
 function secretSample(page: Page) {
   return section(page).locator('[data-specimen="secret-input.tsx"]');
 }

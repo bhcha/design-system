@@ -35,7 +35,7 @@ import { cn } from "@/lib/utils";
  *   ┌ Card ──────────────────────────────────────┐
  *   │ CardHeader                                 │
  *   │  [overline]  CardAction [headerActions…] ✕ │
- *   │  CardTitle(h2)                             │
+ *   │  CardTitle(h2) — 글 또는 요소              │
  *   ├────────────────────────────────────────────┤
  *   │ CardContent — 스크롤(scroll) · 채움(fill)  │
  *   └────────────────────────────────────────────┘
@@ -65,6 +65,15 @@ import { cn } from "@/lib/utils";
  *   닫기 왼쪽에 놓는 아이콘 버튼 한두 개의 자리다. DOM 순서도 동작 → 닫기라 Tab 이
  *   동작에 먼저 닿는다. 권장 모양은 Button variant="ghost" size="icon-sm" + 아이콘(aria-hidden).
  *
+ * 제목 (title · titleOverflow)
+ *   제목은 글이나 요소(메뉴 버튼 등)를 받는다. titleOverflow="wrap"(기본)은 긴 제목의 줄을
+ *   바꾸고, "truncate" 는 한 줄에 두고 넘치면 말줄임한다. CSS 로만 줄이므로 전체 글이 DOM 에 남는다.
+ *   제목이 메뉴 버튼이면 truncate 를 쓰고 버튼 안의 글을 <span className="truncate"> 로 감싼다 —
+ *   버튼은 제목 폭으로 묶이고 글만 줄어 화살표가 남는다. wrap 의 긴 버튼은 머리 동작을 덮는다.
+ *   호출부가 지킬 것 두 가지:
+ *   - 제목 버튼에 다른 뜻의 aria-label 을 주지 않는다. 버튼의 이름이 곧 패널의 이름이 된다.
+ *   - 제목 버튼을 음수 여백으로 당기지 않는다. 4px 를 넘으면 배경과 포커스 표시가 잘린다.
+ *
  * 채움 본문 (bodyLayout="fill")
  *   본문이 헤더 아래 남은 높이를 채우는 flex 열이 되고 스스로는 스크롤하지 않는다.
  *   스크롤할 자식(예: ScrollArea)에 min-h-0 flex-1 을 주면 그 자식만 스크롤하고 나머지 자식
@@ -83,17 +92,20 @@ import { cn } from "@/lib/utils";
  *   레일의 topOffset="none" 은 top-0. 층위는 두 변형 모두 20.
  *   스페이서 폭 — 레일 w-74 · 2xl w-90, 떠 있는 변형 w-77 · 2xl w-93(레일 + 여백 12px).
  *   머리 동작 간격 gap-1 · 채움 본문 gap-4 p-4(Card 간격 단위)
+ *   제목 truncate — 자르는 경계를 --spacing-focus-clearance 만큼 넓힌다(글의 위치는 그대로다).
  *
  * 상태
  *   열림 / 닫힘(호출부가 렌더링 여부로 제어) · 닫기 hover / focus-visible / press
  *   variant rail(기본) / floating · topOffset nav(기본) / none ·
- *   bodyLayout scroll(기본) / fill · 머리 동작 있음 / 없음
+ *   bodyLayout scroll(기본) / fill · titleOverflow wrap(기본) / truncate · 머리 동작 있음 / 없음
  *
  * 키보드·ARIA
  *   <aside aria-labelledby=제목id>. 닫기는 아이콘만 있으므로 aria-label(closeLabel)을 단다.
  *   패널이 열릴 때 포커스를 옮기지 않는다 — 목록 탐색의 흐름을 끊지 않기 위해서다.
  *   Tab 순서는 머리 동작(왼쪽부터) → 닫기 → 본문이다. 머리 동작은 아이콘만 있으므로
  *   호출부가 버튼마다 aria-label 을 준다 — ReactNode 자리라 컴포넌트가 강제하지 못한다.
+ *   제목을 줄여도 패널의 이름은 전체 제목이다. 제목이 버튼이면 Tab 순서는
+ *   제목 → 머리 동작 → 닫기 → 본문이다.
  *   fill 에서 스크롤 영역의 키보드 접근은 스크롤하는 자식(ScrollArea 의 뷰포트)이 맡는다.
  *
  * 수용 기준
@@ -101,18 +113,28 @@ import { cn } from "@/lib/utils";
  *   - lg 이상에서 페이지 스크롤과 무관하게 상단 띠 아래~화면 바닥에 항상 온전히 보인다.
  *   - 긴 본문에서 패널(CardContent)만 스크롤한다.
  *   - 좁은 폭(850px 미만)에서는 본문 아래로 내려온다.
- *   - variant · topOffset · headerActions · bodyLayout 을 주지 않으면 DOM 이 이전과 같다.
+ *   - variant · topOffset · headerActions · bodyLayout · titleOverflow 를 주지 않으면 DOM 이 이전과 같다.
  *   - 떠 있는 변형은 lg 이상에서 화면 오른쪽 · 바닥에서 12px, 위에서 12px(none) 또는
  *     띠 아래 12px(nav) 안쪽에 놓이고 네 변 1px 테두리 · 12px 곡률이다. 그림자가 없다.
  *   - 머리 동작은 닫기 왼쪽에 있고 Tab 이 닫기보다 먼저 닿는다.
  *   - fill 에서 본문은 스크롤하지 않고, 높이가 정해진 패널에서 마지막 자식이 바닥 패딩
  *     위에 붙는다. lg 미만에서는 높이가 내용만큼이다.
+ *   - title 에 요소를 넘길 수 있고 h2 안에 그려진다. aside 에 title 속성은 없다.
+ *   - truncate 에서 긴 제목은 한 줄이고 말줄임된다. 패널의 이름은 전체 제목이다.
+ *   - truncate 에서 머리 동작과 닫기의 위치는 제목의 길이 · 종류와 무관하게 같다.
+ *   - truncate 에서 메뉴 버튼 제목은 제목 자리 안에 있고 포커스 표시가 잘리지 않는다.
  */
-export type SidePanelProps = React.ComponentProps<"aside"> & {
+export type SidePanelProps = Omit<React.ComponentProps<"aside">, "title"> & {
   /** 제목 id — aria-labelledby 대상. */
   id: string;
   overline?: React.ReactNode;
+  /** 패널 제목. 글이나 요소(메뉴 버튼 등)를 받는다. 패널의 접근 가능한 이름이 된다. */
   title: React.ReactNode;
+  /**
+   * wrap — 긴 제목이 줄을 바꾼다(기본). truncate — 한 줄에 두고 넘치면 말줄임한다. 접근 가능한 이름은 전체 제목이다.
+   * 제목이 버튼이면 truncate 를 쓰고, 버튼 안의 글을 <span className="truncate"> 로 감싼다.
+   */
+  titleOverflow?: "wrap" | "truncate";
   /** 닫기 링크 주소 — 선택 파라미터를 지운 주소를 준다. 서버 컴포넌트용 기본형. */
   closeHref?: string;
   /** 클라이언트 상태로 여닫는 자리의 닫기 콜백. closeHref 와 함께 주지 않는다. */
@@ -157,12 +179,19 @@ const BODY = {
   scroll: "min-h-0 flex-1 overflow-y-auto p-4",
   fill: "flex min-h-0 flex-1 flex-col gap-4 p-4",
 } as const;
+/** wrap 의 클래스 목록은 이전과 같은 토큰 · 같은 순서다. */
+const TITLE = {
+  wrap: "text-base font-semibold break-words text-foreground",
+  truncate:
+    "-m-focus-clearance truncate p-focus-clearance text-base font-semibold text-foreground *:max-w-full",
+} as const;
 
 export function SidePanel({
   className,
   id,
   overline,
   title,
+  titleOverflow = "wrap",
   closeHref,
   onClose,
   closeLabel = "패널 닫기",
@@ -227,7 +256,7 @@ export function SidePanel({
             <CardTitle className="min-w-0">
               <h2
                 id={titleId}
-                className="text-base font-semibold break-words text-foreground"
+                className={TITLE[titleOverflow]}
               >
                 {title}
               </h2>
