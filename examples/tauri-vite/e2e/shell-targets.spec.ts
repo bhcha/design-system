@@ -325,3 +325,27 @@ test("ThumbnailButton — <img> · <video> 가 면을 채우고, Space 로 선�
   await expect(section.getByText("영상 추가 1회", { exact: true })).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test("WindowTitlebar — compact 에서도 높이 32px · 창 버튼 자리 80px 이고, 안의 버튼이 눌린다 (이슈 #29)", async ({ page }) => {
+  const section = target(page, "window-titlebar");
+  const strip = section.locator('[data-probe="inset"]');
+  expect(await style(strip, "--spacing")).toBe(SPACING_COMPACT);
+
+  const measure = (locator: Locator) =>
+    locator.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      return { height: box.height, inset: node.firstElementChild!.getBoundingClientRect().x - box.x };
+    });
+  const inset = await measure(strip);
+  expect(inset.height).toBe(32);
+  expect(inset.inset).toBeCloseTo(80, 1);
+  const plain = await measure(section.locator('[data-probe="plain"]'));
+  expect(plain.height).toBe(32);
+  expect(plain.inset).toBeLessThan(10);
+
+  const create = section.getByRole("button", { name: "띠에서 새 문서", exact: true });
+  await create.click();
+  await create.press("Enter");
+  await expect(section.getByText("띠에서 새 문서 2회", { exact: true })).toBeVisible();
+  expect(problems).toEqual([]);
+});

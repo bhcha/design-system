@@ -23,4 +23,6 @@ export const STATIC_TARGETS = [
   "theme-scope",
   // #27 — 그림을 눌러 고르는 썸네일
   "thumbnail-button",
+  // #29 — 데스크톱 창 상단 띠
+  "window-titlebar",
 ];

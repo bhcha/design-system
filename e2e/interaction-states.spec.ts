@@ -1371,3 +1371,117 @@ test("알림 점 — 버튼 크기를 바꾸지 않고 오른쪽 위에서 범�
     await expect(dot).toHaveCSS("border-top-color", await colorIn(group(theme), "Canvas"));
   }
 });
+
+/** #29 — 데스크톱 창 상단 띠. 창 끌기 자체는 Tauri 창에서만 일어나므로 여기서는 속성만 본다. */
+function titlebarSpecimen(page: Page) {
+  return page.locator('[data-specimen="window-titlebar.tsx"]');
+}
+
+/** 띠의 상자와, 띠 왼쪽에서 첫 자식까지의 거리. */
+async function titlebarBox(strip: Locator) {
+  return strip.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const first = node.firstElementChild!.getBoundingClientRect();
+    return { x: box.x, y: box.y, height: box.height, inset: first.x - box.x };
+  });
+}
+
+test("창 상단 띠 — 끌기 속성 · 높이 32px · 창 버튼 자리 80px, 사이드바의 모서리에서 시작한다", async ({ page }) => {
+  const sample = titlebarSpecimen(page);
+  const head = sample.getByTestId("titlebar-head");
+  const body = sample.getByTestId("titlebar-body");
+  const plain = sample.getByTestId("titlebar-plain");
+  await head.evaluate((node) => node.scrollIntoView({ block: "center" }));
+
+  for (const [strip, inset] of [[head, 80], [body, 8], [plain, 8]] as const) {
+    await expect(strip).toHaveAttribute("data-tauri-drag-region", "deep");
+    const box = await titlebarBox(strip);
+    expect(box.height).toBe(32);
+    expect(box.inset).toBeCloseTo(inset, 1);
+  }
+
+  const sidebar = await sample.locator('[data-slot="sidebar-container"]').boundingBox();
+  if (!sidebar) throw new Error("사이드바가 그려지지 않았다");
+  const headBox = await titlebarBox(head);
+  expect(headBox.x).toBeCloseTo(sidebar.x, 1);
+  expect(headBox.y).toBeCloseTo(sidebar.y, 1);
+});
+
+test("창 상단 띠 — 사이드바를 접고 펼치는 동안에도 본문 도구가 창 버튼 자리로 들어가지 않는다", async ({ page }) => {
+  const sample = titlebarSpecimen(page);
+  const frame = sample.getByTestId("titlebar-window");
+  const body = sample.getByTestId("titlebar-body");
+  await frame.evaluate((node) => node.scrollIntoView({ block: "center" }));
+
+  /** 버튼을 누르고, 움직임이 끝날 때까지 프레임마다 본문 띠 첫 내용의 왼쪽(창 기준)을 모은다. */
+  const pressAndRecord = (strip: string) =>
+    frame.evaluate(async (node, testId) => {
+      const bodyStrip = node.querySelector('[data-testid="titlebar-body"]')!;
+      const left = () =>
+        bodyStrip.firstElementChild!.getBoundingClientRect().x - node.getBoundingClientRect().x;
+      const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      node.querySelector<HTMLElement>(`[data-testid="${testId}"] [data-slot="sidebar-trigger"]`)!.click();
+      const lefts: number[] = [];
+      await nextFrame();
+      // 전이는 다음 스타일 계산에서 시작한다. 시작한 뒤 상자 안의 움직임이 모두 끝날 때까지 잰다.
+      do {
+        lefts.push(left());
+        await nextFrame();
+      } while (node.getAnimations({ subtree: true }).some((animation) => animation.playState === "running"));
+      lefts.push(left());
+      return lefts;
+    }, strip);
+
+  const closing = await pressAndRecord("titlebar-head");
+  await expect(body).toHaveAttribute("data-controls-inset", "true");
+  expect(closing.at(-1)).toBeCloseTo(80, 1);
+
+  const opening = await pressAndRecord("titlebar-body");
+  await expect(body).toHaveAttribute("data-controls-inset", "false");
+  // 펼친 뒤에는 사이드바(256px) 옆 8px 이다.
+  expect(opening.at(-1)).toBeCloseTo(264, 1);
+
+  for (const lefts of [closing, opening]) {
+    // 중간 프레임을 실제로 쟀는지 — 처음과 끝만 재면 겹침을 놓친다.
+    expect(lefts.length).toBeGreaterThan(5);
+    expect(Math.min(...lefts)).toBeGreaterThanOrEqual(79);
+  }
+});
+
+test("창 상단 띠 — 안의 버튼이 눌리고 포커스 표시가 띠 안에 남으며, 띠는 Tab 정지점이 아니다", async ({ page }) => {
+  const sample = titlebarSpecimen(page);
+  const body = sample.getByTestId("titlebar-body");
+  const create = body.getByRole("button", { name: "새 문서", exact: true });
+
+  await mouseClickCenter(page, create);
+  await expect(sample.getByText("새 문서 1번", { exact: true })).toBeVisible();
+  await create.focus();
+  await page.keyboard.press("Enter");
+  await expect(sample.getByText("새 문서 2번", { exact: true })).toBeVisible();
+
+  const room = await create.evaluate((node) => {
+    const style = getComputedStyle(node);
+    const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    const button = node.getBoundingClientRect();
+    const strip = node.closest('[data-slot="window-titlebar"]')!.getBoundingClientRect();
+    return {
+      outline: style.outlineStyle,
+      ring,
+      top: button.top - ring - strip.top,
+      bottom: strip.bottom - button.bottom - ring,
+      right: strip.right - button.right - ring,
+    };
+  });
+  expect(room.outline).toBe("solid");
+  expect(room.ring).toBeGreaterThan(0);
+  for (const side of [room.top, room.bottom, room.right]) expect(side).toBeGreaterThanOrEqual(0);
+
+  for (const id of ["titlebar-head", "titlebar-body", "titlebar-plain"]) {
+    const strip = sample.getByTestId(id);
+    await expect(strip).not.toHaveAttribute("role", /.*/);
+    expect(await strip.evaluate((node: HTMLElement) => node.tabIndex)).toBe(-1);
+  }
+
+  const axe = await new AxeBuilder({ page }).include('[data-specimen="window-titlebar.tsx"]').analyze();
+  expect(axe.violations).toEqual([]);
+});

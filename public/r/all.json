@@ -129,7 +129,8 @@
     "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/toggle.json",
     "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/token-sample.json",
     "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/tooltip.json",
-    "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/video-player.json"
+    "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/video-player.json",
+    "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/window-titlebar.json"
   ],
   "files": [],
   "type": "registry:item"

@@ -2340,6 +2340,21 @@
       ]
     },
     {
+      "name": "window-titlebar",
+      "type": "registry:ui",
+      "title": "window-titlebar",
+      "description": "WindowTitlebar — 데스크톱 창 상단 띠",
+      "registryDependencies": [
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
+      ],
+      "files": [
+        {
+          "path": "src/components/ui/window-titlebar.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "lint",
       "type": "registry:item",
       "title": "lint",
@@ -2508,7 +2523,8 @@
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/toggle.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/token-sample.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/tooltip.json",
-        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/video-player.json"
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/video-player.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/window-titlebar.json"
       ],
       "files": []
     }

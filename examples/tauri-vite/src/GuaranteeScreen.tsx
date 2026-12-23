@@ -124,12 +124,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { ThemeScope } from "@/components/ui/theme-scope";
 import { ThumbnailButton } from "@/components/ui/thumbnail-button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { WindowTitlebar } from "@/components/ui/window-titlebar";
 
 /**
  * 보증 목록 화면 — STATIC_TARGETS 중 #23 의 스물일곱과 #19 의 chat-message, #20 의 chat-composer, #22 의 secret-input, #21 의 google-sign-in-button,
  * #26 의 열(bullet-list · empty · input-group · density · sheet · sidebar · choice-card · count-badge · field · result-callout),
  * #25 의 side-panel(떠 있는 변형 — 상단 띠가 없는 셸), #24 의 theme-scope(어두운 테마 범위),
- * #27 의 thumbnail-button(그림을 눌러 고르는 썸네일)을 한 번씩 그린다.
+ * #27 의 thumbnail-button(그림을 눌러 고르는 썸네일), #29 의 window-titlebar(데스크톱 창 상단 띠)를 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
  * 화면은 조립만 한다 — 배치 · 간격 · 글자 클래스 외의 모양은 컴포넌트가 정한다.
  */
@@ -647,6 +648,31 @@ function ThumbnailButtonTarget() {
       </div>
       <p className="text-sm">영상 추가 {added}회</p>
     </div>
+  );
+}
+
+function WindowTitlebarTarget() {
+  const [created, setCreated] = useState(0);
+  return (
+    <Density value="compact">
+      <div className="flex flex-col gap-2">
+        <WindowTitlebar data-probe="inset">
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label="띠에서 새 문서"
+            onClick={() => setCreated((count) => count + 1)}
+          >
+            <SquarePenIcon aria-hidden="true" />
+          </Button>
+          <span className="min-w-0 truncate">문서 제목</span>
+        </WindowTitlebar>
+        <WindowTitlebar controlsInset={false} data-probe="plain">
+          <span className="min-w-0 truncate">브라우저에서 연 화면</span>
+        </WindowTitlebar>
+        <p className="text-sm">띠에서 새 문서 {created}회</p>
+      </div>
+    </Density>
   );
 }
 
@@ -1232,6 +1258,10 @@ export function GuaranteeScreen() {
 
         <Target name="thumbnail-button">
           <ThumbnailButtonTarget />
+        </Target>
+
+        <Target name="window-titlebar">
+          <WindowTitlebarTarget />
         </Target>
       </main>
       <Toaster />

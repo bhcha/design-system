@@ -218,7 +218,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — 컴포넌트 쉰여섯 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
+- **지원 범위** — 컴포넌트 쉰일곱 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
   - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
   - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
   - 대화(둘) — `chat-message` · `chat-composer`
@@ -227,6 +227,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
   - 셸 · 연결 · 대화(열) — `bullet-list` · `empty` · `input-group` · `sidebar` · `density` · `sheet` · `choice-card` · `count-badge` · `field` · `result-callout`
   - 어두운 테마(하나) — `theme-scope`. 포털 컴포넌트가 이것을 함께 끌어온다. 쓰는 법은 아래 "어두운 테마 — data-ui-theme".
   - 썸네일(하나) — `thumbnail-button`
+  - 데스크톱 창(하나) — `window-titlebar`. 창 설정과 권한은 아래 "데스크톱 창 상단 띠 — WindowTitlebar".
   - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `slider` · `use-mobile`. 이들은 목록의 항목을 거쳐서만 검사된다.
     `use-mobile` 은 `sidebar` 가 끌어오는 훅이고 `src/hooks/use-mobile.ts` 로 설치된다.
   - `badge-variants.ts` · `button-variants.ts` 는 따로 받는 이름이 없다. `badge` · `button` 에 담겨 함께 온다.
@@ -240,7 +241,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button --overwrite
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar --overwrite
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -1041,6 +1042,68 @@ const [pending, setPending] = useState(false);
 - `next/image` 는 `width` · `height` 와 `fill` 둘 다 된다. `fill` 이면 `sizes` 를 준다. `blob:` 주소는 `unoptimized` 를 준다.
 - 스크롤 영역 안에서는 포커스 표시가 잘리지 않게 바깥에 `p-1` 을 둔다.
 - `badge` 와 선택을 함께 쓰면 폭을 96px 이상으로 둔다. 64px 에서는 표시 글자가 사라진다.
+
+### 데스크톱 창 상단 띠 — WindowTitlebar
+
+`window-titlebar` 는 기본 제목 표시줄을 숨긴 Tauri 창의 위쪽 띠 `WindowTitlebar` 를 낸다. 왼쪽 80px 에 macOS 창 버튼 자리를 비우고, 띠의 빈 곳과 글자를 끌면 창이 움직인다. 안에 둔 버튼과 링크는 그대로 눌린다.
+창 버튼은 OS 가 그린다. `SidebarHeader` 안과 본문 위 양쪽에 놓을 수 있다.
+
+**Tauri 2.11 이상**이 필요하다(자식까지 끌리는 `data-tauri-drag-region="deep"` 이 2.11.0 부터 있다). 창 설정과 권한은 앱이 넣는다.
+
+```jsonc
+// src-tauri/tauri.conf.json — app.windows 의 창
+{ "titleBarStyle": "Overlay", "hiddenTitle": true }
+
+// src-tauri/capabilities/default.json — core:default 에는 끌기 권한이 없다
+{ "permissions": ["core:default", "core:window:allow-start-dragging"] }
+```
+
+사이드바와 함께 쓸 때는 접힘을 `controlsInset` 에 잇는다. 띠가 스크롤에 밀려나지 않게 본문만 스크롤한다.
+
+```tsx
+function Body() {
+  const { open, isMobile } = useSidebar();
+  const covered = isMobile || !open; // 본문이 창 왼쪽 위에 닿는다
+  return (
+    <SidebarInset className="min-w-0 overflow-hidden">
+      <WindowTitlebar controlsInset={desktop && covered}>
+        {covered ? <SidebarTrigger size="icon-xs" /> : null}
+        <span className="min-w-0 truncate">문서 제목</span>
+      </WindowTitlebar>
+      <div className="min-h-0 flex-1 overflow-auto">…</div>
+    </SidebarInset>
+  );
+}
+
+<SidebarProvider className="h-svh">
+  <Sidebar>
+    <SidebarHeader>
+      <WindowTitlebar controlsInset={desktop}>
+        <SidebarTrigger size="icon-xs" className="ml-auto" />
+      </WindowTitlebar>
+    </SidebarHeader>
+  </Sidebar>
+  <Body />
+</SidebarProvider>
+```
+
+| prop | 뜻 |
+|---|---|
+| `controlsInset` | 왼쪽에 창 버튼 자리를 비운다. 기본 `true`. `false` 면 8px 만 둔다 |
+| `className` | 배치용. 모양을 덮어쓰지 않는다 |
+| 그 밖 | 네이티브 `<div>` 의 것 그대로. `data-tauri-drag-region` 은 `deep` 고정이다 |
+
+- `desktop` 은 앱이 정한다 — macOS 의 Tauri 창이고 전체 화면이 아닐 때 `true` 다. 전체 화면 여부는 `getCurrentWindow().isFullscreen()` 을 처음과 `onResized` 때 읽는다(이 방법은 실제 창에서 확인하지 않았다). 구분하지 않으면 전체 화면에서 왼쪽 80px 이 빈 채로 남는다.
+- 오른쪽 사이드바의 머리에는 `controlsInset={false}` 를 준다.
+- 안에는 24px 버튼(`size="icon-xs"`)을 쓴다. 띠 높이가 32px 이라 더 크면 포커스 표시가 띠를 벗어난다.
+- `onClick` 만 단 `div` 는 누르면 창이 끌린다. 네이티브 버튼을 쓰거나 `data-tauri-drag-region="false"` 로 감싼다. 비활성 버튼 위에서도 창이 끌린다.
+- 띠를 두 번 누르면 창이 최대화되고, 다시 두 번 누르면 되돌아온다. macOS 시스템 설정의 "제목 막대를 두 번 클릭" 값은 따르지 않는다.
+- `trafficLightPosition` 은 주지 않는 것을 권한다. macOS 27 에서 잰 창 버튼은 가로 9–69px 이고, SDK 26 · 27 로 빌드한 앱에서는 가운데가 띠의 가운데(16px)와 맞는다.
+  준다면 `x` 는 14 이하로 둔다. `y` 는 앱을 빌드한 SDK 에 따라 다르게 듣는다 — 버튼의 가운데가 SDK 26 · 27 에서는 `y − 2`, SDK 15 에서는 `y + 2` 다.
+- `collapsible="icon"` 으로 접은 사이드바에서는 머리 띠의 자식이 숨는다. 다시 펼치는 버튼은 본문 띠에 둔다.
+- `GlobalNav` 와 함께라면 띠를 그 위에 두고 아래만 스크롤한다. `AppShell` 의 사이드바와 `SidePanel topOffset="nav"` 는 56px 에 묶여 있어 32px 어긋나므로 띠와 함께 쓰지 않는다. `SidePanel` 은 `Sidebar` 구성에서 `topOffset="none"` 으로 쓴다.
+- 확인한 것 — Playwright Chromium 에서 자리 · 높이 · 사이드바를 접고 펼치는 동안의 위치 · 버튼 누름 · 포커스 표시 · axe.
+  **실제 Tauri 창에서의 끌기와 두 번 누르기, 전체 화면, 비활성 창, macOS 26 이하, Windows · Linux 는 확인하지 않았다.**
 
 ### 4. lint 켜기 (선택)
 

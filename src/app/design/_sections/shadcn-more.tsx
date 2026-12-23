@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   ArchiveIcon,
   CopyIcon,
+  FilePlusIcon,
   FolderIcon,
   ListChecksIcon,
   MilestoneIcon,
@@ -19,6 +20,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -136,6 +138,8 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarSeparator,
+  SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Slider } from "@/components/ui/slider";
@@ -143,6 +147,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { TextLink } from "@/components/ui/text-link";
+import { WindowTitlebar } from "@/components/ui/window-titlebar";
 import { Grid, Section, Specimen } from "../_catalog";
 
 /** 카탈로그 안에서만 쓰는 예시 데이터(Sample). 업무 데이터가 아니다. */
@@ -330,6 +335,72 @@ function SidebarEdgeDemo({ side }: { side: "left" | "right" }) {
         </SidebarProvider>
       </div>
     </Card>
+  );
+}
+
+/** 데스크톱 창 상단 띠의 본문 쪽 — 사이드바가 접히면 창 버튼 자리를 넘겨받는다.
+    카탈로그가 이미 <main> 이라 SidebarInset(<main>) 대신 div 로 둔다. 실제 앱은 SidebarInset 을 쓴다. */
+function WindowTitlebarBody() {
+  const { open, isMobile } = useSidebar();
+  const [created, setCreated] = React.useState(0);
+  const covered = isMobile || !open;
+  return (
+    <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <WindowTitlebar controlsInset={covered} data-testid="titlebar-body">
+        {covered ? <SidebarTrigger size="icon-xs" /> : null}
+        <span className="min-w-0 truncate">문서 제목</span>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label="새 문서"
+          className="ml-auto"
+          onClick={() => setCreated((count) => count + 1)}
+        >
+          <FilePlusIcon aria-hidden="true" />
+        </Button>
+      </WindowTitlebar>
+      <p className="p-4 text-sm text-muted-foreground">새 문서 {created}번</p>
+    </div>
+  );
+}
+
+/** 데스크톱 창 상단 띠 — 이슈 #29. fixed 사이드바는 SidebarEdgeDemo 와 같은 방법으로 상자 안에 가둔다. */
+function WindowTitlebarDemo() {
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <Card size="sm" className="h-48 min-w-0 gap-0 overflow-hidden py-0">
+        <div data-testid="titlebar-window" className="h-full translate-x-0 overflow-hidden">
+          <SidebarProvider className="h-full min-h-0">
+            <Sidebar aria-label="창 상단 띠 표본의 사이드바">
+              <SidebarHeader>
+                <WindowTitlebar data-testid="titlebar-head">
+                  <Badge variant="outline">미리보기</Badge>
+                  <SidebarTrigger size="icon-xs" className="ml-auto" />
+                </WindowTitlebar>
+              </SidebarHeader>
+              <SidebarContent>
+                <SidebarGroup>
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      <SidebarMenuItem>
+                        <SidebarMenuButton isActive>
+                          <FolderIcon aria-hidden="true" />
+                          <span>프로젝트</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+              </SidebarContent>
+            </Sidebar>
+            <WindowTitlebarBody />
+          </SidebarProvider>
+        </div>
+      </Card>
+      <WindowTitlebar controlsInset={false} data-testid="titlebar-plain">
+        <span className="min-w-0 truncate">브라우저에서 연 화면</span>
+      </WindowTitlebar>
+    </div>
   );
 }
 
@@ -757,6 +828,15 @@ export function ShadcnMoreSection() {
               </SidebarInset>
             </SidebarProvider>
           </Card>
+        </Specimen>
+
+        <Specimen
+          name="window-titlebar.tsx"
+          state="사이드바 머리 · 본문 위 · 자리 없음"
+          span
+          note="빈 왼쪽은 OS 가 창 버튼을 그리는 자리다."
+        >
+          <WindowTitlebarDemo />
         </Specimen>
 
         <Specimen name="accordion.tsx" state="하나만 펼침 · 첫 항목 펼침">
