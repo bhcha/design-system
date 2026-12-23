@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils"
  *   loading API 를 쓰면(loading 이 undefined 가 아니면) 내용을 [data-slot=button-label] 로 감싸고,
  *   처리 중에는 그 위에 [data-slot=button-loading] 덮개(스피너 · 상태 문구)를 absolute 로 얹는다.
  *   라벨은 opacity 0 으로 자리를 지키므로 처리 전후 폭·높이가 같다.
+ *   notice 를 주면(icon 계열 size 만) 끝에 [data-slot=button-notice] 점과 화면에 보이지 않는 글자가 붙는다.
+ *   점은 버튼 가운데를 기준으로 아이콘 오른쪽 위에 absolute 로 놓인다.
  *
  * 토큰 — design.md
  *   {component.button-primary}        → variant="default"  bg-primary · text-primary-foreground
@@ -24,6 +26,8 @@ import { cn } from "@/lib/utils"
  *   아이콘 size-control-icon(16px) · xs 계열 size-control-icon-sm(12px) · icon-lg size-control-touch(44px)
  *   포커스 ui-focus — 불투명 파랑 2px outline + 2px offset, forced-colors 에서는 시스템 색
  *   전환 duration-fast · ease-standard. 클래스 정의는 button-variants.ts(서버 호출 가능).
+ *   알림 점 size-control-icon-sm(12px = 점 8 + 테두리 2×2) · bg-primary · border-background,
+ *   forced-colors 에서는 ui-forced-dot(CanvasText) + Canvas 테두리
  *   variant="google" · size="google" — Google 로그인 버튼 전용(design.md 적용 차이 19, brand-google-* · ui-google-mark).
  *
  * 상태
@@ -32,6 +36,8 @@ import { cn } from "@/lib/utils"
  *   - loading : 진짜 비활성이 아니다. 색은 variant 그대로, 포커스가 남고, aria-busy="true" ·
  *               aria-disabled="true" · data-loading 이 붙는다. 클릭 · Enter · Space · 폼 제출을 막는다.
  *               disabled 와 함께 주면 disabled 가 이긴다.
+ *   - notice  : 알림 점. 비활성이면 bg-mute 로 물러나고, 처리 중에는 스피너와 겹치지 않게 숨는다.
+ *               두 경우 모두 이름에는 뜻이 남는다.
  *   - prefers-reduced-motion: 텍스트 버튼은 진행 문구, 아이콘 버튼은 정지된 진행 표시를 보인다.
  *
  * 키보드·ARIA
@@ -43,12 +49,17 @@ import { cn } from "@/lib/utils"
  *   진행·결과의 실시간 안내는 실제 작업을 소유한 화면의 버튼 밖 status 영역이 맡는다.
  *   button 자식의 status 역할에 의존하지 않는다. useFormStatus 는 여기서 쓰지 않는다 —
  *   pending 을 가진 폼 안쪽 호출부가 `loading={pending}` 으로 넘긴다.
+ *   알림 점은 aria-hidden 장식이고, 뜻(notice)은 접근 가능한 이름 끝에 붙는다("앱 업데이트, 새 버전 있음").
+ *   Tooltip 은 이름을 주지 않으므로 aria-label 을 함께 쓰고, 툴팁 글자는 호출부가 `이름, 뜻` 으로 맞춘다.
+ *   notice 를 준 Button 을 Trigger 의 render 로 쓸 때 아이콘과 aria-label 은 Trigger 가 아니라 Button 에 준다.
+ *   점이 나타나는 순간을 알리는 일은 화면의 status 영역이 맡는다.
  *   함수 prop 을 만들지 않으므로 서버 컴포넌트에서 `loading` 을 처음부터 켜서 렌더할 수 있다.
  *
  * 수용 기준
  *   - 기본 높이 36px · 곡률 8px · 14px/500. 일반 Button 은 pill 이 아니다.
  *   - 비활성은 opacity 가 아니라 토큰(bg-muted · text-mute)이다.
  *   - loading 전후 폭·높이가 같고, 처리 중에도 포커스가 유지되며 중복 실행되지 않는다.
+ *   - notice 가 있고 없음에 따라 버튼의 크기 · 위치가 같고, 뜻이 접근 가능한 이름에 있다.
  *   - google 은 GoogleSignInButton 을 거쳐서만 쓴다(variant 와 size 를 함께 고정해야 여백이 맞는다).
  */
 type ButtonProps = ButtonPrimitive.Props &
@@ -60,6 +71,11 @@ type ButtonProps = ButtonPrimitive.Props &
     loading?: boolean
     /** 처리 중 접근 가능한 설명. 실시간 안내는 작업을 소유한 화면의 status에서 제공한다. */
     loadingLabel?: string
+    /**
+     * 알림 점의 뜻(예: "새 버전 있음"). 넘기면 아이콘 오른쪽 위에 점이 붙고 접근 가능한 이름 끝에 더해진다.
+     * size 가 icon 계열일 때만 쓴다. 다른 size 에서는 점도 이름도 바뀌지 않는다.
+     */
+    notice?: string
   }
 
 function Button({
@@ -68,6 +84,7 @@ function Button({
   size = "default",
   loading,
   loadingLabel = "처리 중",
+  notice,
   disabled,
   focusableWhenDisabled,
   children,
@@ -79,7 +96,22 @@ function Button({
   const iconOnly = size?.startsWith("icon") ?? false
   const labelId = useId()
   const progressId = `${labelId}-progress`
+  const noticeId = `${labelId}-notice`
+  const noticeText = iconOnly && notice ? notice : undefined
+  const ariaLabel = props["aria-label"]
+  const labelledBy = props["aria-labelledby"] ?? (!ariaLabel && withLoadingSlot ? labelId : undefined)
   const describedBy = [props["aria-describedby"], busy ? progressId : undefined].filter(Boolean).join(" ") || undefined
+
+  const noticeMark = noticeText ? (
+    <>
+      <span
+        aria-hidden="true"
+        data-slot="button-notice"
+        className="ui-forced-dot pointer-events-none absolute top-1/2 left-1/2 size-control-icon-sm translate-x-1/6 -translate-y-7/6 rounded-full border-2 border-background bg-primary bg-clip-padding group-disabled/button:bg-mute group-data-loading/button:opacity-0 forced-colors:border-[Canvas]"
+      />
+      <span id={noticeId} className="sr-only">{noticeText}</span>
+    </>
+  ) : null
 
   return (
     <ButtonPrimitive
@@ -89,7 +121,8 @@ function Button({
       disabled={busy || disabled}
       focusableWhenDisabled={busy || focusableWhenDisabled}
       aria-busy={busy ? true : ariaBusy}
-      aria-labelledby={props["aria-labelledby"] ?? (!props["aria-label"] && withLoadingSlot ? labelId : undefined)}
+      aria-label={ariaLabel && noticeText ? `${ariaLabel}, ${noticeText}` : ariaLabel}
+      aria-labelledby={labelledBy && noticeText ? `${labelledBy} ${noticeId}` : labelledBy}
       aria-describedby={describedBy}
       data-loading={busy ? "" : undefined}
     >
@@ -120,8 +153,16 @@ function Button({
             </span>
           ) : null}
           <span id={progressId} className="sr-only">{busy ? loadingLabel : ""}</span>
+          {noticeMark}
+        </>
+      ) : noticeMark ? (
+        <>
+          {children}
+          {noticeMark}
         </>
       ) : (
+        // 점이 없으면 children 만 넘긴다. 배열로 감싸면 서버에서 그린 Button 을 Trigger 의 render 로 쓸 때
+        // Trigger 의 children 이 사라진다.
         children
       )}
     </ButtonPrimitive>

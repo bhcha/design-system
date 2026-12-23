@@ -1279,3 +1279,95 @@ test("ThumbnailButton — 그림과 영상이 비율대로 면을 채우고, 그
   await mouseClickCenter(page, clip.locator("video"));
   await expect(clip).toHaveAttribute("data-clicked-on", "BUTTON");
 });
+
+const noticeSpecimen = (page: Page) => specimen(page, "button.tsx", "알림 점 · 기본 / 어두운 범위");
+const NOTICE_DOT = '[data-slot="button-notice"]';
+
+/** `node` 안에 탐침을 넣어 배경색 값(토큰 · 시스템 색)의 계산 값을 읽는다. */
+async function colorIn(node: Locator, value: string) {
+  return node.evaluate((element, color) => {
+    const probe = document.createElement("div");
+    probe.style.forcedColorAdjust = "none";
+    probe.style.backgroundColor = color;
+    element.appendChild(probe);
+    const computed = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return computed;
+  }, value);
+}
+
+test("알림 점 — 뜻이 버튼 이름 끝에 붙고 툴팁에도 글자로 보인다", async ({ page }) => {
+  const sample = noticeSpecimen(page);
+  for (const prefix of ["밝은", "어두운"]) {
+    // 비활성 · 처리 중에도 이름에 뜻이 남는다.
+    for (const name of ["업데이트", "테두리", "원형", "비활성", "처리 중"]) {
+      const button = sample.getByRole("button", { name: `${prefix} ${name}, 새 버전 있음`, exact: true });
+      await expect(button).toHaveCount(1);
+      await expect(button.locator(NOTICE_DOT)).toHaveCount(1);
+    }
+    const plain = sample.getByRole("button", { name: `${prefix} 업데이트 없음`, exact: true });
+    await expect(plain).toHaveCount(1);
+    await expect(plain.locator(NOTICE_DOT)).toHaveCount(0);
+  }
+
+  const axe = await new AxeBuilder({ page })
+    .include('[data-specimen-state="알림 점 · 기본 / 어두운 범위"]')
+    .analyze();
+  expect(axe.violations).toEqual([]);
+
+  const withTooltip = sample.getByRole("button", { name: "툴팁 업데이트, 새 버전 있음", exact: true });
+  await withTooltip.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await withTooltip.hover();
+  await expect(page.locator('[data-slot="tooltip-content"]')).toHaveText("툴팁 업데이트, 새 버전 있음");
+});
+
+test("알림 점 — 버튼 크기를 바꾸지 않고 오른쪽 위에서 범위의 색을 따른다", async ({ page }) => {
+  const sample = noticeSpecimen(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const group = (theme: string) => sample.locator(`[data-notice-sample="${theme}"]`);
+  const button = (theme: string, name: string) => group(theme).getByRole("button", { name, exact: true });
+
+  const geometry = (target: Locator) =>
+    target.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      const icon = node.querySelector("svg")!.getBoundingClientRect();
+      return { width: box.width, height: box.height, iconX: icon.x - box.x, iconY: icon.y - box.y };
+    });
+  const withDot = button("light", "밝은 업데이트, 새 버전 있음");
+  expect(await geometry(withDot)).toEqual(await geometry(button("light", "밝은 업데이트 없음")));
+
+  for (const name of ["밝은 업데이트, 새 버전 있음", "밝은 원형, 새 버전 있음"]) {
+    const offset = await button("light", name).evaluate((node, selector) => {
+      const box = node.getBoundingClientRect();
+      const dot = node.querySelector(selector)!.getBoundingClientRect();
+      return {
+        x: dot.x + dot.width / 2 - (box.x + box.width / 2),
+        y: dot.y + dot.height / 2 - (box.y + box.height / 2),
+      };
+    }, NOTICE_DOT);
+    expect(offset.x, name).toBeGreaterThan(0);
+    expect(offset.y, name).toBeLessThan(0);
+  }
+
+  const primary: string[] = [];
+  const background: string[] = [];
+  for (const [theme, prefix] of [["light", "밝은"], ["dark", "어두운"]]) {
+    const dot = button(theme, `${prefix} 업데이트, 새 버전 있음`).locator(NOTICE_DOT);
+    primary.push(await colorIn(group(theme), "var(--primary)"));
+    background.push(await colorIn(group(theme), "var(--background)"));
+    await expect(dot).toHaveCSS("background-color", primary.at(-1)!);
+    await expect(dot).toHaveCSS("border-top-color", background.at(-1)!);
+    await expect(dot).toHaveCSS("opacity", "1");
+    await expect(button(theme, `${prefix} 처리 중, 새 버전 있음`).locator(NOTICE_DOT)).toHaveCSS("opacity", "0");
+  }
+  expect(primary[0]).not.toBe(primary[1]);
+  expect(background[0]).not.toBe(background[1]);
+
+  await page.emulateMedia({ forcedColors: "active" });
+  // 밝은 쪽은 --background 와 Canvas 가 같은 흰색일 수 있어, 어두운 범위에서도 본다.
+  for (const [theme, prefix] of [["light", "밝은"], ["dark", "어두운"]]) {
+    const dot = button(theme, `${prefix} 업데이트, 새 버전 있음`).locator(NOTICE_DOT);
+    await expect(dot).toHaveCSS("background-color", await colorIn(group(theme), "CanvasText"));
+    await expect(dot).toHaveCSS("border-top-color", await colorIn(group(theme), "Canvas"));
+  }
+});

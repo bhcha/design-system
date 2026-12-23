@@ -40,6 +40,7 @@ import { FormField } from "@/components/ui/form-field";
 import { GoogleSignInButton } from "@/components/ui/google-sign-in-button";
 import { GuidedTour, type GuidedTourStep } from "@/components/ui/guided-tour";
 import { HelpOverlay, type HelpOverlayItem } from "@/components/ui/help-overlay";
+import { IconButton } from "@/components/ui/icon-button";
 import {
   SelectionToolbar,
   type SelectionToolbarCommand,
@@ -50,6 +51,8 @@ import { SecretInput, type SecretInputHandle } from "@/components/ui/secret-inpu
 import { SideNav, type SideNavActionItem } from "@/components/ui/side-nav";
 import { SidePanel } from "@/components/ui/side-panel";
 import { Select, TextInput } from "@/components/ui/text-input";
+import { ThemeScope } from "@/components/ui/theme-scope";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { VideoPlayer } from "@/components/ui/video-player";
 import { Grid, Section, Specimen } from "../_catalog";
 
@@ -60,7 +63,7 @@ import { Grid, Section, Specimen } from "../_catalog";
  *   Section#interaction-states
  *     Specimen 버튼 상태(기본 · 비활성 · 처리 중) / 비동기 실패 후 재시도 / 네이티브 폼 제출 /
  *     FormField 연결(도움말 · 오류 · 기존 id · 비활성 이유 · 함수 children · 오류 복구) /
- *     SideNav 동작 항목(주소 없이 앱 상태로 선택) / ContextMenu(누른 지점에서 열기 · 빈 곳과 기존 항목) /
+ *     Button 알림 점(notice — 기본 · 어두운 범위 · 툴팁) / SideNav 동작 항목(주소 없이 앱 상태로 선택) / ContextMenu(누른 지점에서 열기 · 빈 곳과 기존 항목) /
  *     SelectionToolbar(선택을 따라가는 도구 모음) / VideoPlayer(재생 · 탐색) / GuidedTour(단계별 투어) /
  *     HelpOverlay(번호 도움말) / ChatMessage(대화 메시지 · 도구 승인) /
  *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부) /
@@ -869,6 +872,34 @@ function SecretInputSpecimen() {
   );
 }
 
+const NOTICE = "새 버전 있음";
+
+/** 밝은 면과 어두운 범위에 같은 버튼을 둔다. 이름 앞의 prefix 로 두 묶음을 구별한다. */
+function NoticeButtons({ prefix }: { prefix: string }) {
+  return (
+    <>
+      <Button variant="ghost" size="icon-sm" aria-label={`${prefix} 업데이트 없음`}>
+        <DownloadIcon aria-hidden="true" />
+      </Button>
+      <Button variant="ghost" size="icon-sm" aria-label={`${prefix} 업데이트`} notice={NOTICE}>
+        <DownloadIcon aria-hidden="true" />
+      </Button>
+      <Button variant="outline" size="icon-sm" aria-label={`${prefix} 테두리`} notice={NOTICE}>
+        <DownloadIcon aria-hidden="true" />
+      </Button>
+      <IconButton aria-label={`${prefix} 원형`} notice={NOTICE}>
+        <DownloadIcon aria-hidden="true" />
+      </IconButton>
+      <Button variant="ghost" size="icon-sm" aria-label={`${prefix} 비활성`} notice={NOTICE} disabled>
+        <DownloadIcon aria-hidden="true" />
+      </Button>
+      <Button variant="ghost" size="icon-sm" aria-label={`${prefix} 처리 중`} notice={NOTICE} loading>
+        <DownloadIcon aria-hidden="true" />
+      </Button>
+    </>
+  );
+}
+
 export function InteractionStatesSection() {
   return (
     <Section
@@ -912,6 +943,36 @@ export function InteractionStatesSection() {
 
         <Specimen name="form-field.tsx" state="오류 복구">
           <RecoverySpecimen />
+        </Specimen>
+
+        <Specimen
+          name="button.tsx"
+          state="알림 점 · 기본 / 어두운 범위"
+          span
+          note="점은 장식이고 뜻(notice)은 버튼 이름 끝에 붙는다. 점이 있고 없음에 따라 버튼 크기가 바뀌지 않는다. 처리 중에는 점을 숨긴다. 툴팁 글자는 호출부가 이름과 뜻을 함께 적는다."
+        >
+          <div className="flex flex-wrap items-center gap-3" data-notice-sample="light">
+            <NoticeButtons prefix="밝은" />
+          </div>
+          <ThemeScope value="dark">
+            <Card size="sm" data-notice-sample="dark">
+              <CardContent className="flex flex-wrap items-center gap-3">
+                <NoticeButtons prefix="어두운" />
+              </CardContent>
+            </Card>
+          </ThemeScope>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button variant="ghost" size="icon-sm" aria-label="툴팁 업데이트" notice={NOTICE}>
+                    <DownloadIcon aria-hidden="true" />
+                  </Button>
+                }
+              />
+              <TooltipContent>{`툴팁 업데이트, ${NOTICE}`}</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </Specimen>
 
         <Specimen

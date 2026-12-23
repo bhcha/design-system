@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
  *
  * 키보드·ARIA
  *   아이콘만 있으므로 `aria-label` 을 **타입 수준에서 필수**로 강제한다.
+ *   알림 점은 `notice` 로 붙인다 — 점은 장식이고 뜻은 이름 끝에 더해진다(Button). IconButtonLink 에는 없다.
  *   자식 아이콘은 호출부에서 `aria-hidden` 처리한다.
  *   type 기본값은 "button" 이다(폼 안에서 의도치 않게 제출하지 않는다).
  *   PopoverTrigger 의 render 로 쓸 때 아이콘은 IconButton 의 자식으로 넣는다
@@ -61,6 +62,8 @@ export type IconButtonProps = Omit<
    * 맞춰 32px 로 올렸다.
    */
   size?: "default" | "compact";
+  /** 알림 점의 뜻(예: "새 버전 있음"). 넘기면 오른쪽 위에 점이 붙고 접근 가능한 이름 끝에 더해진다. */
+  notice?: string;
 };
 
 /** 아이콘 버튼의 겉 — 버튼과 링크가 같은 한 벌을 쓴다. */

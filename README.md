@@ -357,6 +357,19 @@ import { Density } from "@/components/ui/density";
 `loadingLabel`로 처리 중 설명을 지정한다. 진행·결과의 실시간 안내는 버튼 밖 `role="status"`에서
 제공한다. 폼의 pending은 해당 폼 내부에서 `useFormStatus`로 연결한다.
 
+아이콘 버튼의 알림 점은 `notice`에 뜻을 글자로 넘겨 붙인다. 점은 장식이고 뜻은 버튼 이름 끝에 더해진다.
+
+```tsx
+<Button variant="ghost" size="icon-sm" aria-label="앱 업데이트" notice={hasUpdate ? "새 버전 있음" : undefined}>
+  <Download aria-hidden="true" />
+</Button>
+// 이름: "앱 업데이트, 새 버전 있음"
+```
+
+`size`가 icon 계열인 `Button`과 `IconButton`에서만 쓴다. 다른 크기에서는 아무것도 바뀌지 않는다.
+`aria-label`은 반드시 준다. 툴팁은 버튼에 이름을 주지 않고 글자도 자동으로 바뀌지 않으므로,
+툴팁이 있으면 `앱 업데이트, 새 버전 있음`처럼 이름과 뜻을 직접 함께 적는다.
+
 `FormField`는 단일 컨트롤에 id·aria-describedby·오류 상태를 자동 연결한다. 기존 id와 설명은
 보존하며 `disabledReason`은 비활성 이유를 보이는 문구로 제공한다. 감싸개 안에 입력이 있으면
 함수 children으로 연결 속성을 실제 입력에 펼친다. 네이티브 `required`는 컨트롤에 직접 지정한다.
