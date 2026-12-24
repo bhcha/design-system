@@ -3450,3 +3450,269 @@ test("AlertAction — 표본에 접근성 위반이 없다 (이슈 #45)", async 
   const axe = await new AxeBuilder({ page }).include(ALERT_ACTION).analyze();
   expect(axe.violations).toEqual([]);
 });
+
+/* PromoBanner (이슈 #52) — 안내 · 광고 띠 */
+
+const PROMO = '[data-specimen="promo-banner.tsx"]';
+const PROMO_BASIC = `${PROMO}[data-specimen-state="안내 · 광고 — 그림 · 닫기"]`;
+const PROMO_RESERVE = `${PROMO}[data-specimen-state="reserve — 오기 전 · 온 뒤 · 닫은 뒤"]`;
+const PROMO_LONG = `${PROMO}[data-specimen-state="어두운 범위 · 글자 바꾸기 · 긴 글"]`;
+const PROMO_ARRIVED = "광고 연간 결제 두 달 할인";
+
+/**
+ * 같은 구획의 Command 표본은 뜨면서 고른 항목을 화면에 맞춘다(페이지가 크게 움직인다).
+ * 그 전에 누르면 누름이 다른 요소에 떨어지므로, 고른 항목이 생길 때까지 기다린다.
+ */
+async function promoReady(page: Page) {
+  await expect(page.locator('[data-specimen="command.tsx"] [cmdk-item][data-selected="true"]').first()).toBeAttached();
+}
+
+function promoBanner(page: Page, name: string) {
+  return page.locator(PROMO).getByRole("region", { name, exact: true });
+}
+
+/** 띠의 상태 · 높이와, 띠 아래 글이 표본 위쪽에서 얼마나 내려와 있는지. */
+async function promoReserve(page: Page) {
+  return page.locator(PROMO_RESERVE).evaluate((node) => {
+    const banner = node.querySelector('[data-slot="promo-banner"]')!;
+    const below = node.querySelector('[data-testid="promo-banner-below"]')!;
+    return {
+      state: banner.getAttribute("data-state"),
+      height: banner.getBoundingClientRect().height,
+      below: below.getBoundingClientRect().top - node.getBoundingClientRect().top,
+    };
+  });
+}
+
+/** 내용이 오기 전 · 온 뒤 · 닫은 뒤를 차례로 만들어 잰다. 끝나면 처음 상태로 돌아와 있다. */
+async function promoReserveCycle(page: Page) {
+  const sample = page.locator(PROMO_RESERVE);
+  const before = await promoReserve(page);
+  await sample.getByRole("button", { name: "내용 도착", exact: true }).click();
+  await expect(promoBanner(page, PROMO_ARRIVED)).toBeVisible();
+  const filled = await promoReserve(page);
+  // 보장 조건 — 제목은 한 줄, 본문은 두 줄 이하다. 어긋나면 높이가 같다는 말이 성립하지 않는다.
+  const lines = await promoBanner(page, PROMO_ARRIVED).evaluate((node) =>
+    ["title", "description"].map((part) => {
+      const text = node.querySelector(`[data-slot="promo-banner-${part}"]`)!;
+      return Math.round(text.getBoundingClientRect().height / parseFloat(getComputedStyle(text).lineHeight));
+    }),
+  );
+  await sample.getByRole("button", { name: "닫기", exact: true }).click();
+  await expect(promoBanner(page, PROMO_ARRIVED)).toHaveCount(0);
+  const closed = await promoReserve(page);
+  expect([before.state, filled.state, closed.state]).toEqual(["reserved", "filled", "reserved"]);
+  expect(lines[0]).toBe(1);
+  expect(lines[1]).toBeLessThanOrEqual(2);
+  return { before, filled, closed };
+}
+
+test("PromoBanner — 배지 글자와 제목으로 이름 붙은 region 이고 알림으로 낭독하지 않는다 (이슈 #52)", async ({ page }) => {
+  await promoReady(page);
+  const basic = page.locator(PROMO_BASIC);
+  await expect(basic.getByRole("region", { name: "안내 12월 28일 새벽에 점검합니다", exact: true })).toHaveCount(1);
+  await expect(basic.getByRole("region", { name: "광고 팀 요금제 첫 달 무료", exact: true })).toHaveCount(1);
+  await expect(basic.getByRole("heading")).toHaveCount(0);
+  await expect(page.locator(PROMO_LONG).getByRole("heading", { level: 3 })).toHaveCount(1);
+
+  // 내용이 온 뒤의 띠까지 넣어 본다.
+  await page.locator(PROMO_RESERVE).getByRole("button", { name: "내용 도착", exact: true }).click();
+  await expect(promoBanner(page, PROMO_ARRIVED)).toHaveCount(1);
+  const banners = page.locator(`${PROMO} [data-slot="promo-banner"]`);
+  await expect(banners).toHaveCount(4);
+  const announcing = await banners.evaluateAll((nodes) =>
+    nodes.flatMap((node) =>
+      [node, ...node.querySelectorAll("*")]
+        .filter((item) => item.matches("[role=alert], [role=status], [aria-live]"))
+        .map((item) => item.outerHTML),
+    ),
+  );
+  expect(announcing).toEqual([]);
+});
+
+test("PromoBanner — 동작은 하나이고 Tab 은 동작에서 닫기로 간다 (이슈 #52)", async ({ page }) => {
+  await promoReady(page);
+  const notice = promoBanner(page, "안내 12월 28일 새벽에 점검합니다");
+  await expect(notice.getByRole("button")).toHaveCount(1);
+  await expect(notice.getByRole("button", { name: "일정 보기", exact: true })).toBeVisible();
+  await expect(notice.getByRole("link")).toHaveCount(0);
+
+  const ad = promoBanner(page, "광고 팀 요금제 첫 달 무료");
+  const link = ad.getByRole("link");
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveAccessibleName("자세히 보기");
+  await expect(link).toHaveAttribute("href", "/design#shadcn-more");
+  await expect(ad.getByRole("button")).toHaveCount(1);
+  await link.focus();
+  await page.keyboard.press("Tab");
+  await expect(ad.getByRole("button", { name: "닫기", exact: true })).toBeFocused();
+});
+
+test("PromoBanner — Enter 로 닫으면 그 띠만 사라진다 (이슈 #52)", async ({ page }) => {
+  await promoReady(page);
+  const notice = promoBanner(page, "안내 12월 28일 새벽에 점검합니다");
+  const ad = promoBanner(page, "광고 팀 요금제 첫 달 무료");
+  await ad.getByRole("button", { name: "닫기", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(ad).toHaveCount(0);
+  await expect(notice).toBeVisible();
+  // reserve 가 아니므로 자리도 남지 않는다.
+  await expect(page.locator(`${PROMO_BASIC} [data-slot="promo-banner"]`)).toHaveCount(1);
+});
+
+test("PromoBanner — 빈 자리는 읽히지 않고, 내용이 오가도 높이와 아래 글의 자리가 같다 (이슈 #52)", async ({ page }) => {
+  await promoReady(page);
+  const sample = page.locator(PROMO_RESERVE);
+  const banner = sample.locator('[data-slot="promo-banner"]');
+  await expect(sample.getByRole("region")).toHaveCount(0);
+  await expect(banner).toHaveAttribute("data-state", "reserved");
+  await expect(banner).toHaveAttribute("aria-hidden", "true");
+  await expect(banner.locator("a, button")).toHaveCount(0);
+  expect(await sample.ariaSnapshot()).not.toContain("광고");
+  const before = await promoReserve(page);
+  expect(before.height).toBe(124);
+
+  await sample.getByRole("button", { name: "내용 도착", exact: true }).click();
+  await expect(sample.getByRole("region", { name: PROMO_ARRIVED, exact: true })).toBeVisible();
+  expect(await promoReserve(page)).toEqual({ ...before, state: "filled" });
+
+  await sample.getByRole("button", { name: "닫기", exact: true }).click();
+  await expect(sample.getByRole("region")).toHaveCount(0);
+  expect(await promoReserve(page)).toEqual(before);
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  await page.keyboard.press("Tab");
+  await expect(sample.getByRole("button", { name: "내용 도착", exact: true })).toBeFocused();
+});
+
+test("PromoBanner — 띠 폭이 달라도 오기 전 · 온 뒤 · 닫은 뒤의 높이가 같다 (이슈 #52)", async ({ page }) => {
+  await promoReady(page);
+  const frame = page.locator(`${PROMO_RESERVE} [data-slot="promo-banner"]`).locator("..");
+  for (const [width, height] of [[320, 124], [767, 124], [768, 84], [1000, 84]]) {
+    await frame.evaluate((node: HTMLElement, value) => {
+      node.style.flex = "none";
+      node.style.width = `${value}px`;
+    }, width);
+    const box = await page.locator(`${PROMO_RESERVE} [data-slot="promo-banner"]`).boundingBox();
+    expect(box?.width).toBe(width);
+    const { before, filled, closed } = await promoReserveCycle(page);
+    expect([before.height, filled.height, closed.height], `폭 ${width}px`).toEqual([height, height, height]);
+    expect([filled.below, closed.below], `폭 ${width}px 의 아래 글`).toEqual([before.below, before.below]);
+  }
+});
+
+test("PromoBanner — 띠 폭 768px 이상은 한 줄, 미만은 동작이 글 아래이고 320px 에서 넘치지 않는다 (이슈 #52)", async ({ page }) => {
+  await promoReady(page);
+  const direction = (scope: string) =>
+    page
+      .locator(`${scope} [data-slot="promo-banner-main"]`)
+      .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).flexDirection));
+  await page.locator(PROMO_RESERVE).getByRole("button", { name: "내용 도착", exact: true }).click();
+  await expect(promoBanner(page, PROMO_ARRIVED)).toBeVisible();
+  expect(await direction(PROMO_BASIC)).toEqual(["row", "row"]);
+  expect(await direction(PROMO_RESERVE)).toEqual(["column"]);
+
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect.poll(() => direction(PROMO)).toEqual(["column", "column", "column", "column"]);
+  // 문서 전체의 폭은 보지 않는다 — flow-steps.tsx 표본이 이 폭에서 이미 넘친다. 띠와 그 안의 요소가 화면 안에 있는지 본다.
+  const overflow = await page.locator(`${PROMO} [data-slot="promo-banner"]`).evaluateAll((nodes) =>
+    nodes.map((node) => ({
+      scroll: node.scrollWidth - node.clientWidth,
+      outside: [node, ...node.querySelectorAll("*")]
+        .filter((item) => {
+          const box = item.getBoundingClientRect();
+          return box.left < 0 || box.right > 320;
+        })
+        .map((item) => item.outerHTML),
+    })),
+  );
+  expect(overflow).toEqual(Array.from({ length: 4 }, () => ({ scroll: 0, outside: [] })));
+});
+
+test("PromoBanner — 그림은 60 × 40px 자리를 채우고 띠 높이를 바꾸지 않는다 (이슈 #52)", async ({ page }) => {
+  await promoReady(page);
+  const ad = promoBanner(page, "광고 팀 요금제 첫 달 무료");
+  const slot = ad.locator('[data-slot="promo-banner-media"]');
+  await expect(slot.locator("img")).toHaveCSS("object-fit", "cover");
+  const [frame, image] = await slot.evaluate((node) =>
+    [node, node.querySelector("img")!].map((item) => {
+      const { x, y, width, height } = item.getBoundingClientRect();
+      return { x, y, width, height };
+    }),
+  );
+  expect(frame).toMatchObject({ width: 60, height: 40 });
+  expect(image).toEqual(frame);
+  expect((await size(ad)).height).toBe(64);
+  expect((await size(promoBanner(page, "안내 12월 28일 새벽에 점검합니다"))).height).toBe(64);
+});
+
+test("PromoBanner — 글자를 바꾸고, 긴 낱말은 띠 안에서 접히며, 어두운 범위의 면을 따른다 (이슈 #52)", async ({ page }) => {
+  await promoReady(page);
+  const banner = page.locator(PROMO_LONG).getByRole("region", { name: /^AD Supercali/ });
+  await expect(banner.getByRole("button", { name: "Dismiss", exact: true })).toBeVisible();
+
+  const layout = await banner.evaluate((node) => {
+    const outer = node.getBoundingClientRect();
+    return {
+      overflow: node.scrollWidth - node.clientWidth,
+      texts: ["title", "description"].map((part) => {
+        const text = node.querySelector(`[data-slot="promo-banner-${part}"]`)!;
+        const box = text.getBoundingClientRect();
+        return {
+          inside:
+            box.left >= outer.left && box.right <= outer.right && box.top >= outer.top && box.bottom <= outer.bottom,
+          cut: text.scrollWidth > text.clientWidth,
+          lines: Math.round(box.height / parseFloat(getComputedStyle(text).lineHeight)),
+        };
+      }),
+    };
+  });
+  expect(layout).toEqual({
+    overflow: 0,
+    texts: [
+      { inside: true, cut: false, lines: 2 },
+      { inside: true, cut: false, lines: 2 },
+    ],
+  });
+
+  const background = (locator: Locator) => locator.evaluate((node) => getComputedStyle(node).backgroundColor);
+  const dark = await background(banner);
+  expect(dark).toBe(await tokenIn(banner, "--card"));
+  expect(dark).not.toBe(await background(promoBanner(page, "안내 12월 28일 새벽에 점검합니다")));
+});
+
+test("PromoBanner — 강제 색상에서 띠의 경계가 보인다 (이슈 #52)", async ({ page }) => {
+  await promoReady(page);
+  await page.emulateMedia({ forcedColors: "active" });
+  expect(await page.evaluate(() => matchMedia("(forced-colors: active)").matches)).toBe(true);
+  for (const banner of await page.locator(`${PROMO_BASIC} [data-slot="promo-banner"]`).all()) {
+    await expect(banner).toHaveCSS("outline-style", "solid");
+    await expect(banner).toHaveCSS("outline-width", "1px");
+  }
+});
+
+test("PromoBanner — 터치에서 버튼이 44px 이상이고 자리 높이는 그대로 같다 (이슈 #52)", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto("/design", { waitUntil: "networkidle" });
+  await promoReady(page);
+  expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+
+  const basic = page.locator(PROMO_BASIC);
+  for (const name of ["일정 보기", "닫기"]) {
+    expect((await size(basic.getByRole("button", { name, exact: true }))).height, name).toBeGreaterThanOrEqual(44);
+  }
+  const { before, filled, closed } = await promoReserveCycle(page);
+  expect([before.height, filled.height, closed.height]).toEqual([136, 136, 136]);
+  expect([filled.below, closed.below]).toEqual([before.below, before.below]);
+  await context.close();
+});
+
+test("PromoBanner — 표본에 접근성 위반이 없고 내용이 온 뒤에도 없다 (이슈 #52)", async ({ page }) => {
+  await promoReady(page);
+  await expect(page.locator(PROMO)).toHaveCount(3);
+  const violations = async () => (await new AxeBuilder({ page }).include(PROMO).analyze()).violations;
+  expect(await violations()).toEqual([]);
+  await page.locator(PROMO_RESERVE).getByRole("button", { name: "내용 도착", exact: true }).click();
+  await expect(promoBanner(page, PROMO_ARRIVED)).toBeVisible();
+  expect(await violations()).toEqual([]);
+});
