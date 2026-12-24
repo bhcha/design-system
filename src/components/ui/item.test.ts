@@ -1,7 +1,7 @@
-import { createElement, type ReactElement } from "react";
+import { createElement, type ComponentProps, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Item, ItemContent, ItemMedia } from "./item";
+import { Item, ItemButton, ItemContent, ItemMedia } from "./item";
 
 /** 그린 결과의 바깥 태그 이름 · 속성(적힌 차례대로) · class 낱말. */
 function root(element: ReactElement) {
@@ -115,5 +115,62 @@ describe("ItemMedia · ItemContent", () => {
     );
     expect(passed.className).toBe(`${plain.className} mt-4`);
     expect(passed.values["aria-hidden"]).toBe("true");
+  });
+});
+
+describe("ItemButton", () => {
+  const SENTENCE = "회의 제목을 주간 회의로";
+  const markup = (props: ComponentProps<typeof ItemButton>) => renderToStaticMarkup(createElement(ItemButton, props));
+  /** button 안의 글자 그대로의 마크업에서 class 만 뺀 것. 자식의 차례와 태그가 그대로 드러난다. */
+  const inside = (html: string) => html.replace(/^<button[^>]*>/, "").replace(/<\/button>$/, "").replaceAll(/ class="[^"]*"/g, "");
+  const ICON = createElement("svg");
+
+  it("muted · xs Item 을 type=button 인 button 으로 그린 것과 요소와 class 가 같다", () => {
+    const button = root(createElement(ItemButton, null, SENTENCE));
+    const item = root(createElement(Item, { variant: "muted", size: "xs", render: createElement("button", { type: "button" }) }));
+
+    expect(button.tag).toBe("button");
+    expect(button.values).toEqual({
+      type: "button",
+      "data-slot": "item",
+      "data-variant": "muted",
+      "data-size": "xs",
+      class: item.className,
+    });
+  });
+
+  it("안쪽은 span 뿐이다 — 아이콘 자리(aria-hidden) 다음에 문장이 온다", () => {
+    const html = markup({ icon: ICON, children: SENTENCE });
+
+    expect(inside(html)).toMatch(
+      /^<span (?=[^>]*data-slot="item-media")(?=[^>]*data-variant="icon")(?=[^>]*aria-hidden="true")[^>]*><svg><\/svg><\/span><span data-slot="item-content">회의 제목을 주간 회의로<\/span>$/,
+    );
+    expect(html).not.toMatch(/<(div|p)[ >]/);
+  });
+
+  it("icon 을 주지 않으면 아이콘 자리가 없고, 긴 낱말을 끊는 class 가 글에 있다", () => {
+    const html = markup({ children: SENTENCE });
+
+    expect(inside(html)).toBe(`<span data-slot="item-content">${SENTENCE}</span>`);
+    const words = html.match(/<span[^>]*class="([^"]*)"/)?.[1].split(" ");
+    expect(words).toEqual(expect.arrayContaining(["min-w-0", "break-words"]));
+  });
+
+  it("button 의 속성은 button 에, className 은 그 class 끝에 붙는다", () => {
+    const plain = root(createElement(ItemButton, null, SENTENCE));
+    const props = { disabled: true, id: "row", "aria-describedby": "why", "data-testid": "row", className: "mt-4" };
+    const html = markup({ ...props, children: SENTENCE });
+    const button = root(createElement(ItemButton, props, SENTENCE));
+
+    expect(button.names).toContain("disabled");
+    expect(button.values).toMatchObject({ id: "row", "aria-describedby": "why", "data-testid": "row" });
+    expect(button.className).toBe(`${plain.className} mt-4`);
+    expect(inside(html)).toBe(`<span data-slot="item-content">${SENTENCE}</span>`);
+  });
+
+  it("type 은 받지 않고, 억지로 넘겨도 button 이다", () => {
+    // @ts-expect-error type 은 받지 않는다.
+    const forced = createElement(ItemButton, { type: "submit" }, SENTENCE);
+    expect(root(forced).values.type).toBe("button");
   });
 });

@@ -5,7 +5,7 @@
  *
  * 해부도
  *   Item·ItemGroup·Media·Content·Title·Description·Actions·Header·Footer
- *   누르는 행 — Item(render=button, muted, xs) > ItemMedia(render=span) · ItemContent(render=span)
+ *   ItemButton(icon?, children) = Item(render=button, muted, xs) > ItemMedia(span, aria-hidden) · ItemContent(span)
  *
  * 토큰
  *   rounded-lg · variant default/outline/muted · size default/sm/xs
@@ -19,14 +19,16 @@
  *
  * 키보드·ARIA
  *   시맨틱 없음 — 목록이면 호출부가 ul/li 를 둔다
- *   button 으로 그릴 때 — type="button" 은 호출부가 render 에 준다(빠뜨리면 form 을 제출한다).
- *   안쪽은 render={<span />} 을 준 ItemMedia · ItemContent 만 쓴다(button 안에 div · p 를 둘 수 없다).
- *   이름은 ItemContent 의 문장이고, 아이콘에는 aria-hidden 을 준다.
+ *   누르는 행 — 화면은 ItemButton 을 쓴다(화면 lint 가 raw button 을 막는다).
+ *   ItemButton 은 type="button" 고정이고 안쪽을 span 으로 그린다. 이름은 children 의 문장이고 아이콘 자리는 aria-hidden 이다.
+ *   components/ui 안에서 muted Item 을 직접 button 으로 그릴 때는 type="button" 과 render={<span />} 을 준
+ *   ItemMedia · ItemContent 를 스스로 챙긴다.
  *
  * 수용 기준
  *   - 긴 텍스트가 줄바꿈된다
  *   - muted 를 button 으로 그리면 hover · 누름 · 포커스 · 비활성의 색이 Button secondary 와 같다
  *   - 누르는 행의 글이 길면 줄을 바꾸고 아이콘은 첫 줄에 남는다
+ *   - ItemButton 은 form 안에서 제출하지 않고, button 안에 div · p 가 없다
  *   - 링크 · div 로 그린 Item 과 default · outline 의 button 은 바뀌지 않는다
  *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
  */
@@ -237,8 +239,36 @@ function ItemFooter({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
+type ItemButtonProps = Omit<React.ComponentProps<"button">, "type"> & {
+  /** 첫 줄 앞의 아이콘. 장식이다(aria-hidden). */
+  icon?: React.ReactNode
+}
+
+/** 문장이 들어가는 누르는 행. children 에는 글과 인라인 요소만 넣는다. */
+function ItemButton({ icon, className, children, ...props }: ItemButtonProps) {
+  return (
+    <Item
+      variant="muted"
+      size="xs"
+      render={<button {...props} type="button" />}
+      className={className}
+    >
+      {icon ? (
+        <ItemMedia variant="icon" aria-hidden="true" render={<span />}>
+          {icon}
+        </ItemMedia>
+      ) : null}
+      <ItemContent render={<span />} className="min-w-0 break-words">
+        {children}
+      </ItemContent>
+    </Item>
+  )
+}
+
+export type { ItemButtonProps }
 export {
   Item,
+  ItemButton,
   ItemMedia,
   ItemContent,
   ItemActions,
