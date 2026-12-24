@@ -1,8 +1,12 @@
 "use client";
 
-import { use, type ReactNode } from "react";
+import { use, useState, type ReactNode } from "react";
+import { FileIcon, PaperclipIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { toast } from "sonner";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ChatComposer } from "@/components/ui/chat-composer";
 import {
   Dialog,
   DialogContent,
@@ -17,10 +21,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { ProgressSteps } from "@/components/ui/progress";
+import { SecretInput } from "@/components/ui/secret-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Toaster } from "@/components/ui/sonner";
+import { Switch } from "@/components/ui/switch";
 import { TextLink } from "@/components/ui/text-link";
+import { Textarea } from "@/components/ui/textarea";
 import { ThemeScope } from "@/components/ui/theme-scope";
 import { Tone } from "@/components/ui/tone";
 
@@ -35,6 +46,25 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
       <h2 className="text-xl font-semibold tracking-heading">{title}</h2>
       {children}
     </section>
+  );
+}
+
+function InlineComposer() {
+  const [value, setValue] = useState("");
+  return (
+    <ChatComposer
+      layout="inline"
+      label="메시지 입력"
+      placeholder="무엇을 만들까요?"
+      value={value}
+      onValueChange={setValue}
+      onSubmit={() => setValue("")}
+      actions={
+        <Button variant="ghost" size="icon-sm" aria-label="파일 첨부">
+          <PaperclipIcon aria-hidden="true" />
+        </Button>
+      }
+    />
   );
 }
 
@@ -97,6 +127,72 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
             알림 띄우기
           </Button>
         </div>
+      </Group>
+
+      <Group title="단추와 이름표">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button>계속</Button>
+          <Button variant="outline">
+            <PlusIcon aria-hidden="true" data-icon="inline-start" />
+            추가
+          </Button>
+          <Button variant="secondary">나중에</Button>
+          <Button variant="ghost">건너뛰기</Button>
+          <Button variant="ghost" disabled>
+            쓸 수 없음
+          </Button>
+          <Button loading loadingLabel="저장 중">
+            저장
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm">작은 단추</Button>
+          <Button size="sm" variant="outline">
+            <FileIcon aria-hidden="true" data-icon="inline-start" />
+            파일 열기
+          </Button>
+          <Button size="xs" variant="ghost">
+            더 작은 단추
+          </Button>
+          <Badge variant="outline">설치 필요</Badge>
+          <Badge variant="success">연결됨</Badge>
+          <ProgressSteps steps={4} current={2}>
+            2 / 4 단계
+          </ProgressSteps>
+        </div>
+      </Group>
+
+      <Group title="입력">
+        <FormField label="프로젝트 이름">
+          <Input id="tone-name" placeholder="예: 봄 소개 영상" />
+        </FormField>
+        <FormField label="설명">
+          <Textarea id="tone-note" placeholder="어떤 프로젝트인지 적습니다." />
+        </FormField>
+        <SecretInput label="연결 키" notice="키는 이 컴퓨터에만 저장합니다." placeholder="키를 붙여넣으세요" />
+        <InputGroup>
+          <InputGroupAddon>
+            <SearchIcon aria-hidden="true" />
+          </InputGroupAddon>
+          <InputGroupInput aria-label="파일 찾기" placeholder="파일 찾기" />
+          <InputGroupAddon align="inline-end">
+            <InputGroupButton>찾기</InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
+        <InlineComposer />
+        <div className="flex items-center gap-4 text-sm">
+          <Switch aria-label="자동 저장" />
+          <Switch aria-label="알림 받기" defaultChecked />
+        </div>
+        <Alert variant="destructive">
+          <AlertTitle>연결하지 못했습니다</AlertTitle>
+          <AlertDescription>네트워크를 확인한 뒤 다시 시도하세요.</AlertDescription>
+          <AlertAction>
+            <Button size="sm" variant="outline">
+              다시 시도
+            </Button>
+          </AlertAction>
+        </Alert>
       </Group>
       <Toaster />
     </main>

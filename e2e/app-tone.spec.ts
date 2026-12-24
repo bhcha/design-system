@@ -102,3 +102,88 @@ test("대화상자 · 메뉴 · 팝오버 · 선택 목록이 톤의 면 · 곡�
     await expect(popup).toBeHidden();
   }
 });
+
+test("단추는 글자 14px · 좌우 12px · 높이 36 이고, 작은 단추는 좌우 10px · 높이 28 이다", async ({ page }) => {
+  await page.goto(PAGE);
+  const button = page.getByRole("button", { name: "계속", exact: true });
+  await expect(button).toHaveCSS("font-size", "14px");
+  await expect(button).toHaveCSS("line-height", "20px");
+  await expect(button).toHaveCSS("padding-left", "12px");
+  await expect(button).toHaveCSS("padding-right", "12px");
+  await expect(button).toHaveCSS("height", "36px");
+  const small = page.getByRole("button", { name: "작은 단추", exact: true });
+  await expect(small).toHaveCSS("padding-left", "10px");
+  await expect(small).toHaveCSS("height", "28px");
+  const add = page.getByRole("button", { name: "추가" });
+  await expect(add).toHaveCSS("padding-left", "8px");
+  await expect(add.locator("svg")).toHaveCSS("opacity", "0.7");
+});
+
+test("ghost 단추는 쉬는 동안 흐리고, 올리면 진해진다. 비활성은 비활성 색이다", async ({ page }) => {
+  await page.goto(PAGE);
+  const token = (name: string) =>
+    page.locator('[data-slot="tone"]').evaluate((node, color) => {
+      const probe = document.createElement("span");
+      probe.style.color = `var(${color})`;
+      node.append(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    }, name);
+  const ghost = page.getByRole("button", { name: "건너뛰기" });
+  await expect(ghost).toHaveCSS("color", await token("--muted-foreground"));
+  await ghost.hover();
+  await expect(ghost).toHaveCSS("color", await token("--foreground"));
+  await expect(page.getByRole("button", { name: "쓸 수 없음" })).toHaveCSS("color", await token("--color-mute"));
+});
+
+test("한 줄 입력기는 높이 40 의 알약이고 안의 단추는 28 원이다", async ({ page }) => {
+  await page.goto(PAGE);
+  const composer = page.locator('[data-slot="chat-composer"]');
+  const shell = composer.locator('[data-slot="input-group"]');
+  await expect(shell).toHaveCSS("height", "40px");
+  await expect(shell).toHaveCSS("border-radius", "20px");
+  for (const button of await composer.getByRole("button").all()) {
+    const box = (await button.boundingBox())!;
+    expect([box.width, box.height]).toEqual([28, 28]);
+    expect(Number.parseFloat(await button.evaluate((node) => getComputedStyle(node).borderRadius))).toBeGreaterThanOrEqual(14);
+  }
+});
+
+for (const [name, url] of [["어두운", PAGE], ["밝은", LIGHT]] as const) {
+  test(`${name} 화면에서 꺼진 스위치의 트랙이 바탕과 3:1 이상이다`, async ({ page }) => {
+    await page.goto(url);
+    const track = page.getByRole("switch", { name: "자동 저장" }).locator('[data-slot="switch-track"]');
+    // 반투명 색이라 바탕 위에 칠해 본 화소로 잰다.
+    const ratio = await track.evaluate((node) => {
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d")!;
+      const paint = (...colors: string[]) => {
+        for (const color of colors) {
+          context.fillStyle = color;
+          context.fillRect(0, 0, 1, 1);
+        }
+        const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((value) => {
+          const c = value / 255;
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const ground = getComputedStyle(document.body).backgroundColor;
+      const values = [paint(ground), paint(ground, getComputedStyle(node).backgroundColor)].sort((a, b) => b - a);
+      return (values[0] + 0.05) / (values[1] + 0.05);
+    });
+    expect(ratio).toBeGreaterThanOrEqual(3);
+  });
+}
+
+test("알림이 톤의 글꼴 · 곡률 · 그림자를 쓴다", async ({ page }) => {
+  await page.goto(PAGE);
+  await page.getByRole("button", { name: "알림 띄우기" }).click();
+  const toast = page.locator("[data-sonner-toast]");
+  await expect(toast).toBeVisible();
+  expect(await toast.evaluate((node) => getComputedStyle(node).fontFamily)).toMatch(/^"?Geist"?, /);
+  await expect(toast).toHaveCSS("border-radius", "14px");
+  await expect(toast).toHaveCSS("background-color", "rgb(38, 38, 38)");
+  await expect(toast).toHaveCSS("box-shadow", /rgba\(0, 0, 0, 0\.4\) 0px 4px 12px 0px/);
+});

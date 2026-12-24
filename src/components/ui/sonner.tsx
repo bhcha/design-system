@@ -29,7 +29,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme="light"
-      className="group"
+      className="group tone-app:font-sans!"
       icons={{
         success: (
           <CircleCheckIcon className="size-4" />
@@ -57,7 +57,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }
       toastOptions={{
         classNames: {
-          toast: "shadow-none!",
+          // sonner 의 규칙은 레이어 밖에 있어 !important 로 이긴다.
+          toast: "shadow-none! tone-app:rounded-container! tone-app:shadow-[var(--shadow-popover)]!",
         },
       }}
       {...props}

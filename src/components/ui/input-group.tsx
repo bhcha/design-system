@@ -87,11 +87,11 @@ const inputGroupButtonVariants = cva(
   {
     variants: {
       size: {
-        xs: "h-control-xs gap-1 rounded-inner px-1.5 [&>svg:not([class*='size-'])]:size-control-icon-sm",
+        xs: "h-control-xs gap-1 rounded-inner px-1.5 tone-app:gap-1 tone-app:px-1.5 tone-app:text-sm [&>svg:not([class*='size-'])]:size-control-icon-sm",
         sm: "",
         "icon-xs":
-          "size-control-xs rounded-inner p-0 has-[>svg]:p-0",
-        "icon-sm": "size-control-sm p-0 has-[>svg]:p-0",
+          "size-control-xs rounded-inner p-0 has-[>svg]:p-0 tone-app:p-0",
+        "icon-sm": "size-control-sm p-0 has-[>svg]:p-0 tone-app:p-0",
       },
     },
     defaultVariants: {

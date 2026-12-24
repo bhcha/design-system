@@ -30,21 +30,24 @@ const DESCRIPTION_BASE =
 const REMOVED = ["has-data-[slot=alert-action]:relative", "has-data-[slot=alert-action]:pr-18"];
 
 describe("동작 없는 Alert 는 그대로다", () => {
-  it.each<{ name: string; element: ReactElement; base: string; removed: string[] }>([
-    { name: "Alert default", element: createElement(Alert), base: `${ALERT_BASE} ${ALERT_DEFAULT}`, removed: REMOVED },
+  it.each<{ name: string; element: ReactElement; base: string; removed: string[]; tone: string[] }>([
+    { name: "Alert default", element: createElement(Alert), base: `${ALERT_BASE} ${ALERT_DEFAULT}`, removed: REMOVED, tone: [] },
     {
       name: "Alert destructive",
       element: createElement(Alert, { variant: "destructive" }),
       // 바탕에도 있는 *:[svg]:text-current 는 tailwind-merge 가 뒤의 것만 남긴다.
       base: `${ALERT_BASE.replace(" *:[svg]:text-current", "")} ${ALERT_DESTRUCTIVE}`,
       removed: REMOVED,
+      tone: ["tone-app:border-status-danger/35", "tone-app:bg-status-danger-soft"],
     },
-    { name: "AlertTitle", element: createElement(AlertTitle), base: TITLE_BASE, removed: [] },
-    { name: "AlertDescription", element: createElement(AlertDescription), base: DESCRIPTION_BASE, removed: [] },
-  ])("$name 에 더한 class 는 모두 직계 AlertAction 을 조건으로 하고, 나머지는 차례까지 전과 같다", ({ element, base, removed }) => {
+    { name: "AlertTitle", element: createElement(AlertTitle), base: TITLE_BASE, removed: [], tone: [] },
+    { name: "AlertDescription", element: createElement(AlertDescription), base: DESCRIPTION_BASE, removed: [], tone: [] },
+  ])("$name 에 더한 class 는 모두 직계 AlertAction 을 조건으로 하고, 나머지는 차례까지 전과 같다", ({ element, base, removed, tone }) => {
     const { words } = root(element);
     const before = base.split(" ");
-    const added = words.filter((word) => !before.includes(word));
+    // 앱 톤(design.md 적용 차이 21)에서만 듣는 class 는 경우마다 정확한 목록으로 따로 본다.
+    expect(words.filter((word) => word.startsWith("tone-app:"))).toEqual(tone);
+    const added = words.filter((word) => !before.includes(word) && !tone.includes(word));
 
     expect(added.length).toBeGreaterThan(0);
     expect(
