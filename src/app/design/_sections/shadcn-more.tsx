@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import {
   ArchiveIcon,
   CopyIcon,
@@ -22,6 +23,7 @@ import {
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { Calendar } from "@/components/ui/calendar";
 import {
   ResizableHandle,
@@ -115,6 +117,7 @@ import {
   ProgressSteps,
   ProgressValue,
 } from "@/components/ui/progress";
+import { PromoBanner } from "@/components/ui/promo-banner";
 import {
   Select,
   SelectContent,
@@ -417,6 +420,52 @@ function WindowTitlebarDemo() {
       <WindowTitlebar controlsInset={false} data-testid="titlebar-plain">
         <span className="min-w-0 truncate">브라우저에서 연 화면</span>
       </WindowTitlebar>
+    </div>
+  );
+}
+
+function PromoBannerShowcase() {
+  const [adOpen, setAdOpen] = React.useState(true);
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <PromoBanner
+        kind="notice"
+        title="12월 28일 새벽에 점검합니다"
+        description="02:00 부터 04:00 까지 연결이 잠시 끊깁니다. 진행 중인 대화는 그대로 남습니다."
+        action={<Button size="sm" variant="outline">일정 보기</Button>}
+      />
+      {adOpen ? (
+        <PromoBanner
+          kind="ad"
+          title="팀 요금제 첫 달 무료"
+          description="이번 달 말까지 바꾸면 첫 달 요금을 받지 않습니다."
+          media={<Image src="/design-samples/figure-placeholder.svg" alt="" fill sizes="60px" />}
+          action={<ButtonLink size="sm" variant="outline" href="/design#shadcn-more">자세히 보기</ButtonLink>}
+          onClose={() => setAdOpen(false)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function PromoBannerReserveDemo() {
+  const [arrived, setArrived] = React.useState(false);
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <PromoBanner
+        kind="ad"
+        reserve
+        title={arrived ? "연간 결제 두 달 할인" : undefined}
+        description="연간으로 바꾸면 두 달 요금을 받지 않습니다."
+        action={<Button size="sm" variant="outline">요금 보기</Button>}
+        onClose={() => setArrived(false)}
+      />
+      <p data-testid="promo-banner-below" className="text-sm text-muted-foreground">
+        띠 아래의 글. 내용이 오가도 이 줄은 움직이지 않는다.
+      </p>
+      <Button size="sm" variant="outline" className="self-start" onClick={() => setArrived(true)}>
+        내용 도착
+      </Button>
     </div>
   );
 }
@@ -947,6 +996,32 @@ export function ShadcnMoreSection() {
           note="834px 미만에서는 orientation=&quot;vertical&quot; 로 쌓고, 패널이 셋 이상이면 Tabs 로 바꾼다. 패널 안에서만 스크롤한다."
         >
           <WorkbenchSplitDemo />
+        </Specimen>
+
+        <Specimen name="promo-banner.tsx" state="안내 · 광고 — 그림 · 닫기" span>
+          <PromoBannerShowcase />
+        </Specimen>
+
+        <Specimen name="promo-banner.tsx" state="reserve — 오기 전 · 온 뒤 · 닫은 뒤">
+          <PromoBannerReserveDemo />
+        </Specimen>
+
+        <Specimen name="promo-banner.tsx" state="어두운 범위 · 글자 바꾸기 · 긴 글">
+          <ThemeScope value="dark">
+            <Card size="sm" className="w-full">
+              <CardContent>
+                <PromoBanner
+                  kind="ad"
+                  headingLevel={3}
+                  labels={{ ad: "AD", close: "Dismiss" }}
+                  title="Supercalifragilisticexpialidocious_plan_for_teams_and_personal_accounts_2026"
+                  description="https://example.com/a/very/long/path/without/any/spaces/at/all/abcdefghijklmnopqrstuvwxyz"
+                  action={<Button size="sm" variant="outline">Compare every plan and switch right now</Button>}
+                  onClose={() => undefined}
+                />
+              </CardContent>
+            </Card>
+          </ThemeScope>
         </Specimen>
       </Grid>
     </Section>
