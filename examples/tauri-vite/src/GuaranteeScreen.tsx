@@ -75,6 +75,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Progress, ProgressLabel, ProgressSteps, ProgressValue } from "@/components/ui/progress";
 import { RadioCard } from "@/components/ui/radio-card";
 import { RadioList } from "@/components/ui/radio-list";
 import { ResultCallout } from "@/components/ui/result-callout";
@@ -132,7 +133,7 @@ import { WindowTitlebar } from "@/components/ui/window-titlebar";
  * #26 의 열(bullet-list · empty · input-group · density · sheet · sidebar · choice-card · count-badge · field · result-callout),
  * #25 의 side-panel(떠 있는 변형 — 상단 띠가 없는 셸), #24 의 theme-scope(어두운 테마 범위),
  * #27 의 thumbnail-button(그림을 눌러 고르는 썸네일), #29 의 window-titlebar(데스크톱 창 상단 띠),
- * #40 의 radio-list(한 상자 안에서 하나를 고르는 행 목록)를 한 번씩 그린다.
+ * #40 의 radio-list(한 상자 안에서 하나를 고르는 행 목록), #41 의 progress(진행 막대와 단계 막대)를 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
  * 화면은 조립만 한다 — 배치 · 간격 · 글자 클래스 외의 모양은 컴포넌트가 정한다.
  */
@@ -702,6 +703,26 @@ function RadioListTarget() {
         onValueChange={setValue}
       />
       <p className="text-sm">고른 값: {value}</p>
+    </div>
+  );
+}
+
+function ProgressTarget() {
+  const [step, setStep] = useState(1);
+  return (
+    <div className="flex flex-col gap-4">
+      <Progress value={40}>
+        <ProgressLabel>내려받기 진행률</ProgressLabel>
+        <ProgressValue />
+      </Progress>
+      <div className="flex items-center gap-3">
+        <ProgressSteps steps={3} current={step}>
+          {step} / 3 단계
+        </ProgressSteps>
+        <Button variant="outline" onClick={() => setStep(Math.min(step + 1, 3))}>
+          다음 단계로
+        </Button>
+      </div>
     </div>
   );
 }
@@ -1312,6 +1333,10 @@ export function GuaranteeScreen() {
 
         <Target name="radio-list">
           <RadioListTarget />
+        </Target>
+
+        <Target name="progress">
+          <ProgressTarget />
         </Target>
       </main>
       <Toaster />

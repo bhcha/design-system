@@ -27,4 +27,6 @@ export const STATIC_TARGETS = [
   "window-titlebar",
   // #40 — 한 상자 안에서 하나를 고르는 행 목록
   "radio-list",
+  // #41 — 진행 막대와 단계 막대
+  "progress",
 ];

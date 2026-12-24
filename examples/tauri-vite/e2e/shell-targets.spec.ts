@@ -373,3 +373,35 @@ test("RadioList — 행을 눌러 고르고, 방향키로 옮기며, 비활성 �
   await expect(team).toHaveAccessibleDescription("관리자만 고를 수 있습니다");
   expect(problems).toEqual([]);
 });
+
+test("Progress · ProgressSteps — 이어진 막대에 값이 있고, 단계 막대는 이름 하나로 읽히며 단계가 넘어간다 (이슈 #41)", async ({ page }) => {
+  const section = target(page, "progress");
+  await expect(section.getByRole("progressbar", { name: "내려받기 진행률", exact: true })).toHaveAttribute(
+    "aria-valuenow",
+    "40",
+  );
+
+  const bars = section.locator('[data-slot="progress-steps-bar"]');
+  const states = () => bars.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-state")));
+  await expect(section.getByRole("img")).toHaveCount(1);
+  await expect(section.getByRole("img", { name: "3단계 중 1단계", exact: true })).toHaveCount(1);
+  expect(await states()).toEqual(["current", "upcoming", "upcoming"]);
+
+  await section.getByRole("button", { name: "다음 단계로", exact: true }).click();
+  await expect(section.getByRole("img")).toHaveCount(1);
+  await expect(section.getByRole("img", { name: "3단계 중 2단계", exact: true })).toHaveCount(1);
+  await expect(section.getByText("2 / 3 단계", { exact: true })).toBeVisible();
+  expect(await states()).toEqual(["past", "current", "upcoming"]);
+
+  // 길이와 색은 움직이며 바뀌므로 다시 시도하는 단언으로 본다.
+  await expect(bars.nth(1)).toHaveCSS("background-color", await tokenColor(page, "--primary"));
+  await expect
+    .poll(() =>
+      bars.evaluateAll((nodes) => {
+        const [past, current, upcoming] = nodes.map((node) => node.getBoundingClientRect().width);
+        return [current / past, current / upcoming].map((ratio) => Math.round(ratio * 100) / 100);
+      }),
+    )
+    .toEqual([2, 2]);
+  expect(problems).toEqual([]);
+});
