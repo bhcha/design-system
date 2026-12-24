@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { BotIcon, HardDriveIcon, UsersIcon } from "lucide-react";
 import { TextLink } from "@/components/ui/text-link";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { FocusRestorer } from "@/components/ui/focus-restorer";
 import { RovingFocus } from "@/components/ui/roving-focus";
@@ -12,12 +14,14 @@ import { ChoiceCard } from "@/components/ui/choice-card";
 import { FormField } from "@/components/ui/form-field";
 import { HiddenField } from "@/components/ui/hidden-field";
 import { RadioCard } from "@/components/ui/radio-card";
+import { RadioList } from "@/components/ui/radio-list";
 import { OptionChip } from "@/components/ui/option-chip";
 import { OrderList } from "@/components/ui/order-list";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import { SearchInput } from "@/components/ui/search-input";
 import { TabPanel, LinkTabs } from "@/components/ui/link-tabs";
 import { Select, Textarea, TextInput } from "@/components/ui/text-input";
+import { ThemeScope } from "@/components/ui/theme-scope";
 import { ThumbnailButton } from "@/components/ui/thumbnail-button";
 import { Grid, Section, Specimen } from "../_catalog";
 
@@ -41,6 +45,40 @@ const CUTS = [
   { number: "03", name: "검토" },
 ];
 
+const AI_OPTIONS = [
+  {
+    value: "claude",
+    title: "Claude",
+    description: "구독 계정으로 연결해 씁니다",
+    icon: <BotIcon />,
+  },
+  {
+    value: "local",
+    title: "로컬 모델",
+    description: "이 기기에서 실행하고 밖으로 보내지 않습니다",
+    icon: <HardDriveIcon />,
+  },
+  {
+    value: "long",
+    title: "이름이 길어 한 줄에 들어가지 않는 선택지는 말줄임 없이 다음 줄로 이어서 끝까지 보여 줍니다",
+    description:
+      "설명도 줄이지 않습니다. 여러 줄이 되어도 오른쪽 표시는 첫 줄에 남고, 행의 어디를 눌러도 이 선택지가 골라집니다.",
+  },
+  {
+    value: "team",
+    title: "팀 계정",
+    description: "팀이 함께 쓰는 계정입니다",
+    icon: <UsersIcon />,
+    disabled: true,
+    disabledReason: "관리자 승인이 있어야 고를 수 있습니다",
+  },
+];
+
+const RUN_OPTIONS = [
+  { value: "device", title: "이 기기", description: "파일이 기기 밖으로 나가지 않습니다" },
+  { value: "cloud", title: "클라우드", description: "기기를 꺼도 이어서 실행합니다" },
+];
+
 export function FormsSection() {
   const [checked, setChecked] = useState<string[]>(["task-1"]);
   const [decision, setDecision] = useState("existing");
@@ -48,6 +86,8 @@ export function FormsSection() {
   const [order, setOrder] = useState(STAGES);
   const [cut, setCut] = useState("02");
   const [addCount, setAddCount] = useState(0);
+  const [ai, setAi] = useState("local");
+  const [submittedRun, setSubmittedRun] = useState("");
 
   function move(id: string, direction: -1 | 1) {
     setOrder((current) => {
@@ -206,6 +246,58 @@ export function FormsSection() {
               description="리뷰어를 지정해야 요청할 수 있습니다."
             />
           </fieldset>
+        </Specimen>
+
+        <Specimen
+          name="radio-list.tsx"
+          state="선택 / 미선택 / 비활성 · 이유"
+          note="한 상자 안의 행 목록에서 하나를 고른다. 행 전체가 라디오이고, 고를 수 없는 행은 설명 대신 이유를 보인다."
+        >
+          <div className="flex w-full flex-col gap-3">
+            <RadioList
+              legend="대화에 쓸 AI"
+              name="design-ai"
+              options={AI_OPTIONS}
+              value={ai}
+              onValueChange={setAi}
+            />
+            <p data-testid="radio-list-value" className="text-sm">
+              고른 값: {ai}
+            </p>
+          </div>
+        </Specimen>
+
+        <Specimen
+          name="radio-list.tsx"
+          state="폼 제출 · 어두운 범위"
+          note="비제어 모드. 네이티브 라디오라 자바스크립트 없이도 고르고 제출된다."
+        >
+          <ThemeScope value="dark">
+            <Card size="sm" className="w-full">
+              <CardContent>
+                <form
+                  className="flex flex-col items-start gap-3"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    setSubmittedRun(String(new FormData(event.currentTarget).get("design-run")));
+                  }}
+                >
+                  <RadioList
+                    aria-label="실행 위치"
+                    name="design-run"
+                    options={RUN_OPTIONS}
+                    defaultValue="device"
+                    required
+                    className="w-full"
+                  />
+                  <Button type="submit">저장</Button>
+                  <p className="text-sm">
+                    제출한 값: <span data-testid="radio-list-submitted">{submittedRun}</span>
+                  </p>
+                </form>
+              </CardContent>
+            </Card>
+          </ThemeScope>
         </Specimen>
 
         <Specimen
