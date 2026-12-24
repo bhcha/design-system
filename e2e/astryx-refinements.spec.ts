@@ -158,3 +158,53 @@ test("메뉴·모달만 그림자를 쓰고 닫으면 포커스가 복귀한다"
   expect(bounds!.y).toBeGreaterThanOrEqual(0);
   expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(900);
 });
+
+/** #47 — 글자를 labels 로 바꾼 표본. */
+const LABELS_SPECIMEN = '[data-specimen="install-snippet.tsx · form-field.tsx · sidebar.tsx"]';
+
+test("labels 를 준 표본에 한글이 남지 않고 보이는 글자와 접근 이름이 준 글자다", async ({ page }) => {
+  await page.goto("/design");
+  const specimen = page.locator(LABELS_SPECIMEN);
+  const content = specimen.locator("[data-slot=card-content]").first();
+  await expect(content).toContainText("Project name");
+  expect(await content.textContent()).not.toMatch(/[ㄱ-ㅎㅏ-ㅣ가-힣]/);
+  await expect(specimen.getByRole("button", { name: "Copy command", exact: true })).toBeVisible();
+  await expect(specimen.getByText("Required", { exact: true })).toBeVisible();
+  await expect(specimen.getByRole("textbox", { name: "Project name Required", exact: true })).toBeVisible();
+  const trigger = specimen.getByRole("button", { name: "Toggle sidebar", exact: true });
+  await expect(trigger).toBeVisible();
+  expect(await trigger.getAttribute("aria-label")).toBeNull();
+  expect(await trigger.getAttribute("title")).toBeNull();
+  // 높이가 소수면 아래 표본의 기준 이미지가 반 픽셀씩 밀린다.
+  const height = await specimen.evaluate((node) => node.getBoundingClientRect().height);
+  expect(Number.isInteger(height), `표본 높이 ${height}`).toBe(true);
+  // labels 를 주지 않은 표본은 한글 기본값 그대로다.
+  await expect(
+    page.locator('[data-specimen="{component.install-snippet}"]').getByRole("button", { name: "명령 복사", exact: true }),
+  ).toBeVisible();
+});
+
+test("복사하면 버튼 이름과 낭독이 labels.copied 였다가 2초 뒤 labels.copy 로 돌아온다", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/design", { waitUntil: "networkidle" });
+  const specimen = page.locator(LABELS_SPECIMEN);
+  const live = specimen.locator("[aria-live=polite]");
+  await expect(live).toHaveText("");
+  await specimen.getByRole("button", { name: "Copy command", exact: true }).click();
+  await expect(specimen.getByRole("button", { name: "Copied", exact: true })).toBeVisible();
+  await expect(live).toHaveText("Copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("npm run build");
+  await expect(specimen.getByRole("button", { name: "Copy command", exact: true })).toBeVisible();
+  await expect(live).toHaveText("");
+});
+
+test("복사하지 못하면 버튼 이름과 낭독이 labels.failed 다", async ({ page }) => {
+  await page.goto("/design", { waitUntil: "networkidle" });
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error("거절"));
+  });
+  const specimen = page.locator(LABELS_SPECIMEN);
+  await specimen.getByRole("button", { name: "Copy command", exact: true }).click();
+  await expect(specimen.getByRole("button", { name: "Copy failed", exact: true })).toBeVisible();
+  await expect(specimen.locator("[aria-live=polite]")).toHaveText("Copy failed");
+});
