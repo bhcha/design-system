@@ -258,7 +258,7 @@ function ItemButton({ icon, className, children, ...props }: ItemButtonProps) {
           {icon}
         </ItemMedia>
       ) : null}
-      <ItemContent render={<span />} className="min-w-0 break-words">
+      <ItemContent render={<span />} className="block min-w-0 break-words">
         {children}
       </ItemContent>
     </Item>

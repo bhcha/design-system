@@ -153,7 +153,9 @@ describe("ItemButton", () => {
 
     expect(inside(html)).toBe(`<span data-slot="item-content">${SENTENCE}</span>`);
     const words = html.match(/<span[^>]*class="([^"]*)"/)?.[1].split(" ");
-    expect(words).toEqual(expect.arrayContaining(["min-w-0", "break-words"]));
+    // flex 면 섞어 넣은 인라인 요소가 조각마다 한 줄이 된다.
+    expect(words).toEqual(expect.arrayContaining(["block", "min-w-0", "break-words"]));
+    expect(words).not.toContain("flex");
   });
 
   it("button 의 속성은 button 에, className 은 그 class 끝에 붙는다", () => {
