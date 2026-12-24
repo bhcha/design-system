@@ -218,7 +218,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — 컴포넌트 쉰일곱 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
+- **지원 범위** — 컴포넌트 쉰여덟 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
   - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
   - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
   - 대화(둘) — `chat-message` · `chat-composer`
@@ -228,6 +228,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
   - 어두운 테마(하나) — `theme-scope`. 포털 컴포넌트가 이것을 함께 끌어온다. 쓰는 법은 아래 "어두운 테마 — data-ui-theme".
   - 썸네일(하나) — `thumbnail-button`
   - 데스크톱 창(하나) — `window-titlebar`. 창 설정과 권한은 아래 "데스크톱 창 상단 띠 — WindowTitlebar".
+  - 행 목록(하나) — `radio-list`
   - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `slider` · `use-mobile`. 이들은 목록의 항목을 거쳐서만 검사된다.
     `use-mobile` 은 `sidebar` 가 끌어오는 훅이고 `src/hooks/use-mobile.ts` 로 설치된다.
   - `badge-variants.ts` · `button-variants.ts` 는 따로 받는 이름이 없다. `badge` · `button` 에 담겨 함께 온다.
@@ -241,7 +242,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar --overwrite
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list --overwrite
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -1187,6 +1188,67 @@ function Body() {
 - `GlobalNav` 와 함께라면 띠를 그 위에 두고 아래만 스크롤한다. `AppShell` 의 사이드바와 `SidePanel topOffset="nav"` 는 56px 에 묶여 있어 32px 어긋나므로 띠와 함께 쓰지 않는다. `SidePanel` 은 `Sidebar` 구성에서 `topOffset="none"` 으로 쓴다.
 - 확인한 것 — Playwright Chromium 에서 자리 · 높이 · 사이드바를 접고 펼치는 동안의 위치 · 버튼 누름 · 포커스 표시 · axe.
   **실제 Tauri 창에서의 끌기와 두 번 누르기, 전체 화면, 비활성 창, macOS 26 이하, Windows · Linux 는 확인하지 않았다.**
+
+### 한 상자에서 하나 고르기 — RadioList
+
+`radio-list` 는 한 상자 안에 행을 쌓고 그중 하나를 고르는 `RadioList` 를 낸다. 연결할 AI 나 실행 위치처럼, 제목과 설명이 있는 선택지 몇 개 가운데 하나를 고르는 자리에 쓴다.
+행 전체가 네이티브 라디오다. 여럿을 고르면 `CheckboxList`, 떨어진 카드로 고르면 `RadioCard` · `ChoiceCard` 를 쓴다.
+
+```tsx
+{/* 제어 — 고른 값을 호출부가 쥔다 */}
+<RadioList
+  legend="대화에 쓸 AI"
+  name="ai"
+  value={ai}
+  onValueChange={setAi}
+  options={[
+    { value: "claude", title: "Claude", description: "구독 계정으로 연결해 씁니다", icon: <BotIcon /> },
+    { value: "team", title: "팀 계정", disabled: !approved, disabledReason: "관리자 승인이 있어야 고를 수 있습니다" },
+  ]}
+/>
+
+{/* 비제어 — 서버 컴포넌트의 폼. 자바스크립트 없이도 run=cloud 로 제출된다 */}
+<form action={save}>
+  <h2 id="run-title">실행 위치</h2>
+  <RadioList
+    aria-labelledby="run-title"
+    name="run"
+    defaultValue="device"
+    required
+    options={[
+      { value: "device", title: "이 기기" },
+      { value: "cloud", title: "클라우드" },
+    ]}
+  />
+  <Button type="submit">저장</Button>
+</form>
+```
+
+| prop | 뜻 |
+|---|---|
+| `name` | 제출되는 이름. 필수. 같은 폼의 다른 라디오 묶음과 겹치지 않게 준다 |
+| `options` | 선택지 배열. 필수 |
+| `legend` · `aria-label` · `aria-labelledby` | 그룹 이름. 셋 중 하나만, 반드시 준다. `legend` 는 상자 위에 보인다 |
+| `value` · `onValueChange` | 제어 모드의 현재 값과 바뀔 때 부르는 함수 |
+| `defaultValue` | 비제어 모드의 초기값 |
+| `required` · `form` | 네이티브 라디오의 것 그대로 |
+| `className` | 배치용(폭 등). 모양을 덮어쓰지 않는다 |
+
+| 선택지(`RadioListOption`) | 뜻 |
+|---|---|
+| `value` | 제출되는 값. 필수. 목록 안에서 겹치지 않게 준다 |
+| `title` | 제목이자 라디오의 접근 가능한 이름. 문자열. 필수 |
+| `description` | 제목 아래 설명. 라디오의 설명으로 읽힌다 |
+| `icon` | 왼쪽 장식 아이콘. 읽히지 않는다 |
+| `disabled` | 그 행만 고를 수 없게 한다 |
+| `disabledReason` | `disabled` 일 때 `description` 대신 보이는 이유 |
+
+- `value` 를 주면 `onValueChange` 도 준다. 없으면 눌러도 바뀌지 않는다.
+- `description` · `disabledReason` 안에 링크나 버튼을 넣지 않는다. 라디오가 행을 덮고 있어 눌리지 않는다.
+- 비제어 모드에서 `defaultValue` 를 나중에 바꿔도 고른 값은 따라가지 않는다.
+- 그룹 전체 비활성, 오류 표시, 가로 배치는 없다.
+- 확인한 것 — Playwright Chromium 에서 행 누름 · 방향키 · Enter 제출 · 자바스크립트 없는 제출 · 포커스 표시 · 어두운 범위 · 강제 색상 · 320px 폭 · axe.
+  **Tauri WKWebView 와 스크린 리더가 실제로 읽는 소리는 확인하지 않았다.**
 
 ### 4. lint 켜기 (선택)
 
