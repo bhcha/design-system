@@ -185,6 +185,7 @@ test("알림이 톤의 글꼴 · 곡률 · 그림자를 쓴다", async ({ page }
   await expect(toast).toBeVisible();
   expect(await toast.evaluate((node) => getComputedStyle(node).fontFamily)).toMatch(/^"?Geist"?, /);
   await expect(toast).toHaveCSS("border-radius", "14px");
+  await expect(toast).toHaveCSS("font-size", "14px");
   await expect(toast).toHaveCSS("background-color", "rgb(38, 38, 38)");
   await expect(toast).toHaveCSS("box-shadow", /rgba\(0, 0, 0, 0\.4\) 0px 4px 12px 0px/);
 });
