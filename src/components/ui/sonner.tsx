@@ -59,6 +59,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
         classNames: {
           // sonner 의 규칙은 레이어 밖에 있어 !important 로 이긴다.
           toast: "shadow-none! tone-app:rounded-container! tone-app:shadow-[var(--shadow-popover)]!",
+          // sonner 의 밝은 테마 회색은 어두운 면에서 읽히지 않는다.
+          description: "tone-app:text-muted-foreground!",
         },
       }}
       {...props}
