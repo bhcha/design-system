@@ -60,18 +60,64 @@ test("자급 — 외부 주소 없이 실패한 요청 · 콘솔 오류 없이 �
   expect(problems).toEqual([]);
 });
 
-test("서체 — Inter(본문) · Nunito(제목) · Pretendard(한글)가 self-host 로 실린다", async ({ page }) => {
+/** 글자를 실제로 그린 글꼴(CDP). computed font-family 는 후보 목록일 뿐이다. */
+async function renderedFonts(page: Page, selector: string) {
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    await cdp.send("DOM.enable");
+    await cdp.send("CSS.enable");
+    const { root } = await cdp.send("DOM.getDocument", { depth: 0 });
+    const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector });
+    const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+    return fonts.map((font) => ({ family: font.familyName.split(" ")[0], custom: font.isCustomFont, glyphs: font.glyphCount }));
+  } finally {
+    await cdp.detach();
+  }
+}
+
+test("서체 — Inter(본문) · Pretendard(한글 문서의 제목) · Nunito(영문 범위의 제목)가 self-host 로 실린다", async ({ page }) => {
+  const nunitoFiles = () =>
+    page.evaluate(() => performance.getEntriesByType("resource").map((entry) => entry.name).filter((name) => /nunito/i.test(name)));
+  const plant = (name: string, lang: string | null, text: string) =>
+    page.evaluate(
+      ([probe, value, content]) => {
+        const node = document.createElement("p");
+        node.dataset.headingProbe = probe!;
+        if (value !== null) node.lang = value;
+        node.className = "font-heading text-2xl font-semibold";
+        node.textContent = content;
+        document.body.append(node);
+      },
+      [name, lang, text] as const,
+    );
+
   const fonts = await page.evaluate(() => ({
     inter: document.fonts.check('16px "Inter Variable"'),
-    nunito: document.fonts.check('600 24px "Nunito"'),
     loaded: [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family),
   }));
   expect(fonts.inter).toBe(true);
-  expect(fonts.nunito).toBe(true);
   expect(fonts.loaded.map((family) => family.replaceAll('"', ""))).toContain("Pretendard Variable");
-
   expect(await style(page.locator("body"), "font-family")).toMatch(/^"?Inter Variable"?,/);
-  expect(await style(page.getByRole("heading", { level: 1 }), "font-family")).toMatch(/^"?Nunito"?,/);
+
+  // 한글 문서(<html lang="ko">) — 제목은 Pretendard 가 먼저이고 영문 · 숫자 · 한글을 한 글꼴이 그린다.
+  await expect(page.locator("html")).toHaveAttribute("lang", "ko");
+  const title = await style(page.getByRole("heading", { level: 1 }), "font-family");
+  expect(title).toMatch(/^"?Pretendard Variable"?,/);
+  expect(title).not.toContain("Nunito");
+  await plant("ko", null, "Claude Code 연결 2026");
+  await expect.poll(() => renderedFonts(page, '[data-heading-probe="ko"]')).toEqual([{ family: "Pretendard", custom: true, glyphs: 19 }]);
+  // 한글 화면만으로는 Nunito 파일을 내려받지 않는다.
+  expect(await nunitoFiles()).toEqual([]);
+
+  // 영문 범위 — Nunito 가 self-host 파일에서 실려 실제로 그린다.
+  await plant("en", "en", "Choose your AI 2026");
+  expect(await style(page.locator('[data-heading-probe="en"]'), "font-family")).toMatch(/^"?Nunito"?,/);
+  await expect.poll(() => renderedFonts(page, '[data-heading-probe="en"]')).toEqual([{ family: "Nunito", custom: true, glyphs: 19 }]);
+  expect(await page.evaluate(() => document.fonts.check('600 24px "Nunito"'))).toBe(true);
+  const files = await nunitoFiles();
+  expect(files.length).toBeGreaterThan(0);
+  expect(files.filter((url) => !url.startsWith(new URL(page.url()).origin))).toEqual([]);
+  expect(problems).toEqual([]);
 });
 
 test("토큰 — 사이드바 면 · 상단 띠 · 아이콘 버튼 · 곡률이 design.md 값이다", async ({ page }) => {
