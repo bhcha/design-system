@@ -2,6 +2,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Density } from "@/components/ui/density";
 import { FormField } from "@/components/ui/form-field";
+import { InstallSnippet } from "@/components/ui/install-snippet";
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Select, TextInput } from "@/components/ui/text-input";
 import { RadiusSample } from "@/components/ui/token-sample";
 import { Grid, Section, Specimen } from "../_catalog";
@@ -54,6 +56,25 @@ export function RefinementsSection() {
             <FormField label="서버 조합 선택" error="항목을 선택해 주세요.">
               <Select defaultValue=""><option value="">선택 전</option><option value="a">A</option></Select>
             </FormField>
+          </div>
+        </Specimen>
+        <Specimen
+          name="install-snippet.tsx · form-field.tsx · sidebar.tsx"
+          state="labels 로 글자 바꾸기"
+          span
+          note="labels 를 주지 않으면 한글 기본값이다. 서버 컴포넌트에서 글자만 넘긴다."
+        >
+          <div className="flex w-full flex-col gap-3">
+            <InstallSnippet
+              command="npm run build"
+              labels={{ copy: "Copy command", copied: "Copied", failed: "Copy failed" }}
+            />
+            <FormField label="Project name" required labels={{ required: "Required" }}>
+              <TextInput name="labels-field" />
+            </FormField>
+            <SidebarProvider className="min-h-0">
+              <SidebarTrigger labels={{ toggle: "Toggle sidebar" }} />
+            </SidebarProvider>
           </div>
         </Specimen>
       </Grid>

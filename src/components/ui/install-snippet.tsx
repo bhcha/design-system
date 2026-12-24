@@ -5,6 +5,26 @@ import { CheckIcon, CopyIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+export type InstallSnippetLabels = {
+  /** 복사 버튼의 이름. */
+  copy: string;
+  /** 복사한 뒤 2초 동안의 버튼 이름이자 낭독. */
+  copied: string;
+  /** 복사하지 못했을 때 2초 동안의 버튼 이름이자 낭독. */
+  failed: string;
+};
+
+const DEFAULT_LABELS: InstallSnippetLabels = {
+  copy: "명령 복사",
+  copied: "복사됨",
+  failed: "복사 실패",
+};
+
+/** 버튼의 하나뿐인 이름이라 없는 값 · 빈 글자 · 공백뿐인 글자는 기본값으로 돌린다. */
+function pickLabel(value: string | undefined, fallback: string) {
+  return value && value.trim() !== "" ? value : fallback;
+}
+
 /**
  * {component.install-snippet} — 스펙 시트
  *
@@ -31,17 +51,22 @@ import { cn } from "@/lib/utils";
  * 키보드·ARIA
  *   복사 버튼은 네이티브 <button>(Base UI Button)이고 aria-label 이 상태를 말한다("명령 복사" → "복사됨").
  *   상태 변화는 aria-live="polite" 영역이 읽는다. `$` 는 장식이라 aria-hidden.
+ *   버튼 이름과 낭독은 `labels.copy` · `labels.copied` · `labels.failed` 로 바꾼다. 기본값은
+ *   "명령 복사" · "복사됨" · "복사 실패" 다.
  *
  * 수용 기준
  *   - 높이 48px 이상 · 곡률 9999px · soft surface.
  *   - 명령이 잘리지 않고 감긴다.
  *   - 클립보드 API 가 없으면 버튼이 조용히 실패하지 않고 "복사 실패"를 알린다.
+ *   - labels 를 주지 않으면 DOM 이 그대로다. 주지 않은 키 · 빈 글자는 기본값을 쓴다.
  */
 export function InstallSnippet({
   command,
+  labels,
   className,
 }: {
   command: string;
+  labels?: Partial<InstallSnippetLabels>;
   className?: string;
 }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
@@ -57,7 +82,11 @@ export function InstallSnippet({
   }
 
   const label =
-    state === "copied" ? "복사됨" : state === "failed" ? "복사 실패" : "명령 복사";
+    state === "copied"
+      ? pickLabel(labels?.copied, DEFAULT_LABELS.copied)
+      : state === "failed"
+        ? pickLabel(labels?.failed, DEFAULT_LABELS.failed)
+        : pickLabel(labels?.copy, DEFAULT_LABELS.copy);
 
   return (
     <div
