@@ -405,3 +405,44 @@ test("Progress · ProgressSteps — 이어진 막대에 값이 있고, 단계 �
     .toEqual([2, 2]);
   expect(problems).toEqual([]);
 });
+
+test("PromoBanner — 내용이 오기 전부터 자리가 잡혀 있고, 온 뒤와 닫은 뒤에도 높이가 같다 (이슈 #52)", async ({ page }) => {
+  const section = target(page, "promo-banner");
+  const banner = section.locator('[data-slot="promo-banner"]');
+  const height = () => banner.evaluate((node) => node.getBoundingClientRect().height);
+
+  await expect(section.getByRole("region", { name: /^광고/ })).toHaveCount(0);
+  await expect(banner).toHaveAttribute("data-state", "reserved");
+  await expect(banner).toHaveAttribute("aria-hidden", "true");
+  const before = await height();
+  expect(before).toBeGreaterThan(0);
+
+  await section.getByRole("button", { name: "내용 도착", exact: true }).click();
+  const region = section.getByRole("region", { name: "광고 팀 요금제 첫 달 무료", exact: true });
+  await expect(region).toBeVisible();
+  await expect(region.getByRole("button", { name: "자세히 보기", exact: true })).toBeVisible();
+  await expect(region.getByRole("button", { name: "닫기", exact: true })).toBeVisible();
+  expect(await height()).toBe(before);
+
+  const [frame, image] = await region.locator('[data-slot="promo-banner-media"]').evaluate((node) =>
+    [node, node.querySelector("img")!].map((item) => {
+      const { x, y, width, height: tall } = item.getBoundingClientRect();
+      return { x, y, width, height: tall };
+    }),
+  );
+  expect(frame).toMatchObject({ width: 60, height: 40 });
+  expect(image).toEqual(frame);
+
+  const announcing = await region.evaluate((node) =>
+    [node, ...node.querySelectorAll("*")]
+      .filter((item) => item.matches("[role=alert], [role=status], [aria-live]"))
+      .map((item) => item.outerHTML),
+  );
+  expect(announcing).toEqual([]);
+
+  await region.getByRole("button", { name: "닫기", exact: true }).click();
+  await expect(region).toHaveCount(0);
+  await expect(banner).toHaveAttribute("data-state", "reserved");
+  expect(await height()).toBe(before);
+  expect(problems).toEqual([]);
+});

@@ -471,6 +471,19 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     expect(filesOf("progress")).toEqual(["src/components/ui/progress.tsx", "src/lib/utils.ts"]);
   });
 
+  it("promo-banner 는 하나만 설치해도 파일이 모두 온다 (이슈 #52)", () => {
+    expect(STATIC_TARGETS).toContain("promo-banner");
+    expect(filesOf("promo-banner")).toEqual([
+      "src/components/ui/badge-variants.ts",
+      "src/components/ui/badge.tsx",
+      "src/components/ui/button-variants.ts",
+      "src/components/ui/button.tsx",
+      "src/components/ui/card.tsx",
+      "src/components/ui/promo-banner.tsx",
+      "src/lib/utils.ts",
+    ]);
+  });
+
   it("예제의 vite.config.ts 와 tsconfig.json 이 next/link 를 static-link 로 돌린다", () => {
     const vite = read("examples/tauri-vite/vite.config.ts");
     expect(vite).toMatch(/next\\\/link.*static-link\.tsx/);

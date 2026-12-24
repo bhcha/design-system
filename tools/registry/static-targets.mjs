@@ -29,4 +29,6 @@ export const STATIC_TARGETS = [
   "radio-list",
   // #41 — 진행 막대와 단계 막대
   "progress",
+  // #52 — 안내 · 광고 띠
+  "promo-banner",
 ];
