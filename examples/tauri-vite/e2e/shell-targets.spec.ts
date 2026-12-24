@@ -349,3 +349,27 @@ test("WindowTitlebar — compact 에서도 높이 32px · 창 버튼 자리 80px
   await expect(section.getByText("띠에서 새 문서 2회", { exact: true })).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test("RadioList — 행을 눌러 고르고, 방향키로 옮기며, 비활성 행은 이유가 설명으로 읽힌다 (이슈 #40)", async ({ page }) => {
+  const section = target(page, "radio-list");
+  const group = section.getByRole("group", { name: "실행 위치", exact: true });
+  const device = group.getByRole("radio", { name: "이 기기", exact: true });
+  const cloud = group.getByRole("radio", { name: "원격 서버", exact: true });
+  const team = group.getByRole("radio", { name: "팀 서버", exact: true });
+  const row = (name: string) => section.locator('[data-slot="radio-list-row"]').filter({ hasText: name });
+
+  await expect(device).toBeChecked();
+  await row("원격 서버").click();
+  await expect(cloud).toBeChecked();
+  await expect(section.getByText("고른 값: cloud", { exact: true })).toBeVisible();
+
+  await page.keyboard.press("ArrowUp");
+  await expect(device).toBeChecked();
+  await expect(device).toBeFocused();
+  await expect(section.getByText("고른 값: device", { exact: true })).toBeVisible();
+  expect(await style(row("이 기기"), "background-color")).toBe(await tokenColor(page, "--selected"));
+
+  await expect(team).toBeDisabled();
+  await expect(team).toHaveAccessibleDescription("관리자만 고를 수 있습니다");
+  expect(problems).toEqual([]);
+});

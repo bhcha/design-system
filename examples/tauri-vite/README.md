@@ -169,10 +169,10 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
 
 `guarantee.html` 은 두 번째 진입점이다. 저장소 README 의 지원 범위 중 온보딩 · 연결 · 대화 스물일곱과 대화 `chat-message` · `chat-composer` 둘, 비밀 입력 `secret-input`, Google 로그인 `google-sign-in-button`, 셸 · 연결 · 대화 열(`bullet-list` · `empty` · `input-group` · `density` · `sheet` · `sidebar` · `choice-card` · `count-badge` · `field` · `result-callout`)을 한 번씩 그린다(`src/GuaranteeScreen.tsx`).
 그 뒤에 떠 있는 대화 패널 `side-panel` 구역이 하나 더 있다 — 이 화면에는 상단 띠가 없어 `topOffset="none"` 을 그대로 본다.
-그 뒤에 어두운 테마 범위 `theme-scope` 구역이 있고, 그다음은 그림을 눌러 고르는 썸네일 `thumbnail-button` 구역, 맨 끝은 데스크톱 창 상단 띠 `window-titlebar` 구역이다.
+그 뒤에 어두운 테마 범위 `theme-scope` 구역이 있고, 그다음은 그림을 눌러 고르는 썸네일 `thumbnail-button` 구역, 데스크톱 창 상단 띠 `window-titlebar` 구역, 한 상자 안에서 하나를 고르는 행 목록 `radio-list` 구역이 차례로 있다.
 `npm run build` 뒤 `npm run preview` 로 띄워 `/guarantee.html` 로 연다. 캔버스 예제에서 가는 링크는 없다.
 
-- 구역이 마흔다섯이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 열셋은 캔버스 예제(`index.html`)가 쓴다.
+- 구역이 마흔여섯이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 열셋은 캔버스 예제(`index.html`)가 쓴다.
   그중 `side-panel` 만 이 화면에도 구역이 있다(캔버스 예제의 대화 패널은 레일, 이 화면의 구역은 떠 있는 변형).
 - Label 로 감싼 체크박스 · 스위치 — `<Label><Checkbox />…</Label>` · `<Label><Switch />…</Label>` 처럼 감싸면 라벨 글자 전체가 컨트롤의 이름이 된다
   (컨트롤에 `aria-label` · `id` 를 주지 않는다). 라벨 글자를 누르면 한 번 바뀌고, 컨트롤에 포커스를 두고 Space 를 눌러도 바뀐다. Tab 으로 닿는다.
@@ -273,8 +273,11 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
 - 썸네일 구역(`thumbnail-button`) — `<img>` 를 넣은 선택 버튼 `장면 01, 등대`(처음 선택) · `장면 02, 바다` 와 `<video>` 를 넣은 동작 버튼 `영상 추가, 15초` 가 있다. 동작 버튼을 누르면 아래 `영상 추가 N회` 가 는다.
   - `e2e/shell-targets.spec.ts` 가 Playwright Chromium 에서 검사한다 — `<img>` · `<video>` 가 그림 면을 채움 · Space 로 선택이 바뀜 · 동작 버튼에 `aria-pressed` 가 없고 누르면 횟수가 늚. 콘솔 오류 · 실패한 요청이 없다.
   - **Tauri WKWebView 는 아직 확인하지 않았다.**
-- 창 상단 띠 구역(`window-titlebar`, 맨 끝) — `Density value="compact"` 안에 창 버튼 자리를 비운 띠와 비우지 않은 띠가 하나씩 있다. 위 띠의 버튼 `띠에서 새 문서` 를 누르면 아래 `띠에서 새 문서 N회` 가 는다.
+- 창 상단 띠 구역(`window-titlebar`) — `Density value="compact"` 안에 창 버튼 자리를 비운 띠와 비우지 않은 띠가 하나씩 있다. 위 띠의 버튼 `띠에서 새 문서` 를 누르면 아래 `띠에서 새 문서 N회` 가 는다.
   - 예제 창은 기본 제목 표시줄을 쓰고 끌기 권한이 없다. 그래서 이 창에서는 띠를 끌어도 창이 움직이지 않는다. 창 설정과 권한은 저장소 README 의 "데스크톱 창 상단 띠 — WindowTitlebar" 에 있다.
   - `e2e/shell-targets.spec.ts` 가 Playwright Chromium 에서 검사한다 — compact 에서도 높이 32px · 창 버튼 자리 80px · 버튼이 마우스와 Enter 로 눌림. 콘솔 오류 · 실패한 요청이 없다.
   - **실제 Tauri 창에서의 끌기와 WKWebView 는 아직 확인하지 않았다.**
+- 행 목록 구역(`radio-list`) — `실행 위치` 에서 `이 기기`(처음 선택) · `원격 서버` · `팀 서버`(비활성, 설명 대신 이유) 중 하나를 고른다. 고르면 아래 `고른 값: …` 이 바뀐다.
+  - `e2e/shell-targets.spec.ts` 가 Playwright Chromium 에서 검사한다 — 행을 눌러 고름 · 방향키로 옮김 · 고른 행의 바탕 · 비활성 이유가 설명으로 이어짐. 콘솔 오류 · 실패한 요청이 없다.
+  - **Tauri WKWebView 는 아직 확인하지 않았다.**
 - 스크린 리더가 실제로 읽는 소리, Windows · Linux WebView 는 확인하지 않았다.

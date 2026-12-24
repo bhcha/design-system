@@ -457,6 +457,15 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     ]);
   });
 
+  it("radio-list 는 하나만 설치해도 파일이 모두 온다 (이슈 #40)", () => {
+    expect(STATIC_TARGETS).toContain("radio-list");
+    expect(filesOf("radio-list")).toEqual([
+      "src/components/ui/card.tsx",
+      "src/components/ui/radio-list.tsx",
+      "src/lib/utils.ts",
+    ]);
+  });
+
   it("예제의 vite.config.ts 와 tsconfig.json 이 next/link 를 static-link 로 돌린다", () => {
     const vite = read("examples/tauri-vite/vite.config.ts");
     expect(vite).toMatch(/next\\\/link.*static-link\.tsx/);

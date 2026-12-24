@@ -25,4 +25,6 @@ export const STATIC_TARGETS = [
   "thumbnail-button",
   // #29 — 데스크톱 창 상단 띠
   "window-titlebar",
+  // #40 — 한 상자 안에서 하나를 고르는 행 목록
+  "radio-list",
 ];

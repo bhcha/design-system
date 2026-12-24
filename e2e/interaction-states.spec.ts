@@ -1994,3 +1994,294 @@ test("SidebarSeparator — 기본과 compact 에서 좌우 여백이 같고 사�
     });
   }
 });
+
+/** #40 — 한 상자 안에서 하나를 고르는 행 목록. A 는 제어, B 는 비제어(어두운 범위의 폼)다. */
+const RADIO_LIST_A = '[data-specimen="radio-list.tsx"][data-specimen-state="선택 / 미선택 / 비활성 · 이유"]';
+const RADIO_LIST_B = '[data-specimen="radio-list.tsx"][data-specimen-state="폼 제출 · 어두운 범위"]';
+const LONG_TITLE = "이름이 길어 한 줄에 들어가지 않는 선택지는 말줄임 없이 다음 줄로 이어서 끝까지 보여 줍니다";
+const CLEAR = "rgba(0, 0, 0, 0)";
+
+function radioRow(root: Locator, title: string) {
+  return root.locator('[data-slot="radio-list-row"]').filter({ has: root.page().getByText(title, { exact: true }) });
+}
+
+function radioOf(root: Locator, title: string) {
+  return root.getByRole("radio", { name: title, exact: true });
+}
+
+/** 그 자리에서 계산한 토큰 색 — 어두운 범위 안에서는 어두운 값이다. */
+async function tokenIn(scope: Locator, token: string) {
+  return scope.evaluate((node, name) => {
+    if (name.startsWith("--") && !getComputedStyle(node).getPropertyValue(name)) throw new Error(`없는 토큰: ${name}`);
+    const probe = document.createElement("span");
+    probe.style.color = name.startsWith("--") ? `var(${name})` : name;
+    node.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  }, token);
+}
+
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("요소가 화면에 그려지지 않았다");
+  return box;
+}
+
+/** 고른 라디오 · 바탕이 칠해진 행 · 점이 보이는 행이 모두 그 행 하나인지 본다. */
+async function expectOnlyPicked(root: Locator, title: string) {
+  const selected = await tokenIn(root.locator("fieldset"), "--selected");
+  await expect(root.getByRole("radio", { checked: true })).toHaveCount(1);
+  await expect(radioOf(root, title)).toBeChecked();
+  const rows = await root.locator('[data-slot="radio-list-row"]').evaluateAll((nodes) =>
+    nodes
+      .filter((node) => !node.querySelector("input")!.disabled)
+      .map((node) => ({
+        title: node.querySelector('[data-slot="radio-list-title"]')!.textContent,
+        background: getComputedStyle(node).backgroundColor,
+        dot: getComputedStyle(node.querySelector('[data-slot="radio-list-indicator"] > span')!).visibility,
+      })),
+  );
+  for (const row of rows) {
+    const picked = row.title === title;
+    expect(row).toEqual({
+      title: row.title,
+      background: picked ? selected : CLEAR,
+      dot: picked ? "visible" : "hidden",
+    });
+  }
+}
+
+test("RadioList — 이름은 제목만이고 설명과 비활성 이유는 설명으로 읽힌다 (이슈 #40)", async ({ page }) => {
+  const sample = page.locator(RADIO_LIST_A);
+  const group = sample.getByRole("group", { name: "대화에 쓸 AI", exact: true });
+  await expect(group.getByRole("radio")).toHaveCount(4);
+  await expect(radioOf(group, "Claude")).toHaveAccessibleDescription("구독 계정으로 연결해 씁니다");
+  await expect(radioOf(group, LONG_TITLE)).toHaveAccessibleDescription(/^설명도 줄이지 않습니다\./);
+  await expect(page.locator(RADIO_LIST_B).getByRole("group", { name: "실행 위치", exact: true })).toHaveCount(1);
+
+  const team = radioOf(group, "팀 계정");
+  const row = radioRow(sample, "팀 계정");
+  await expect(team).toBeDisabled();
+  await expect(team).toHaveAccessibleDescription("관리자 승인이 있어야 고를 수 있습니다");
+  await expect(row.getByText("팀이 함께 쓰는 계정입니다")).toHaveCount(0);
+  await expect(row.locator('[data-slot="radio-list-description"]')).toHaveCSS(
+    "color",
+    await tokenIn(sample, "--color-charcoal"),
+  );
+  await expect(row.locator('[data-slot="radio-list-title"]')).toHaveCSS("color", await tokenIn(sample, "--color-mute"));
+
+  await mouseClickCenter(page, row);
+  await expect(sample.getByTestId("radio-list-value")).toHaveText("고른 값: local");
+  await expectOnlyPicked(sample, "로컬 모델");
+
+  for (const selector of [RADIO_LIST_A, RADIO_LIST_B]) {
+    const axe = await new AxeBuilder({ page }).include(selector).analyze();
+    expect(axe.violations).toEqual([]);
+  }
+});
+
+test("RadioList — 행 어디를 눌러도 골라지고, 고른 모양은 언제나 그 행 하나다 (이슈 #40)", async ({ page }) => {
+  const sample = page.locator(RADIO_LIST_A);
+  const value = sample.getByTestId("radio-list-value");
+  const sizes = () =>
+    sample.locator('[data-slot="radio-list-row"]').evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const box = node.getBoundingClientRect();
+        return [box.width, box.height];
+      }),
+    );
+  await expectOnlyPicked(sample, "로컬 모델");
+  const before = await sizes();
+
+  await mouseClickCenter(page, radioRow(sample, "Claude").locator('[data-slot="radio-list-icon"]'));
+  await expect(value).toHaveText("고른 값: claude");
+  await expectOnlyPickedAway(page, sample, "Claude");
+
+  await mouseClickCenter(page, radioRow(sample, LONG_TITLE).locator('[data-slot="radio-list-indicator"]'));
+  await expect(value).toHaveText("고른 값: long");
+  await expectOnlyPickedAway(page, sample, LONG_TITLE);
+
+  await mouseClickCenter(page, radioRow(sample, "로컬 모델").locator('[data-slot="radio-list-description"]'));
+  await expect(value).toHaveText("고른 값: local");
+  await expectOnlyPickedAway(page, sample, "로컬 모델");
+  expect(await sizes()).toEqual(before);
+
+  const form = page.locator(RADIO_LIST_B);
+  await expectOnlyPicked(form, "이 기기");
+  await mouseClickCenter(page, radioRow(form, "클라우드"));
+  await expectOnlyPickedAway(page, form, "클라우드");
+});
+
+/** 마우스가 남긴 hover 바탕을 치우고 본다. */
+async function expectOnlyPickedAway(page: Page, root: Locator, title: string) {
+  await page.mouse.move(0, 0);
+  await expectOnlyPicked(root, title);
+}
+
+test("RadioList — hover 는 고르지 않은 행에만 보이고, 어두운 범위의 값을 따른다 (이슈 #40)", async ({ page }) => {
+  const sample = page.locator(RADIO_LIST_A);
+  const dark = page.locator(RADIO_LIST_B);
+
+  for (const [root, other, picked] of [
+    [sample, "Claude", "로컬 모델"],
+    [dark, "클라우드", "이 기기"],
+  ] as const) {
+    const accent = await tokenIn(root.locator("fieldset"), "--accent");
+    const selected = await tokenIn(root.locator("fieldset"), "--selected");
+    expect(selected).not.toBe(accent);
+    await radioRow(root, other).hover();
+    await expect(radioRow(root, other)).toHaveCSS("background-color", accent);
+    await radioRow(root, picked).hover();
+    await expect(radioRow(root, picked)).toHaveCSS("background-color", selected);
+  }
+  expect(await tokenIn(dark.locator("fieldset"), "--selected")).not.toBe(
+    await tokenIn(sample.locator("fieldset"), "--selected"),
+  );
+
+  const team = radioRow(sample, "팀 계정");
+  const muted = await tokenIn(sample, "--muted");
+  await expect(team).toHaveCSS("background-color", muted);
+  await team.hover({ force: true });
+  expect(await team.evaluate((node) => node.matches(":hover"))).toBe(true);
+  await expect(team).toHaveCSS("background-color", muted);
+});
+
+test("RadioList — 방향키로 옮기고, 포커스 링은 행 안쪽에 모서리를 따라 그려진다 (이슈 #40)", async ({ page }) => {
+  const sample = page.locator(RADIO_LIST_A);
+  const value = sample.getByTestId("radio-list-value");
+  const ring = await tokenIn(sample, "--ring");
+
+  // 마우스로 누른 뒤에는 링이 없다.
+  await mouseClickCenter(page, radioRow(sample, "로컬 모델"));
+  await expect(radioOf(sample, "로컬 모델")).toBeFocused();
+  await expect(radioRow(sample, "로컬 모델")).toHaveCSS("outline-style", "none");
+
+  // Tab 으로 고른 라디오에 닿는다.
+  await page.keyboard.press("Shift+Tab");
+  await expect(radioOf(sample, "로컬 모델")).not.toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(radioOf(sample, "로컬 모델")).toBeFocused();
+
+  const expectRing = async (title: string) => {
+    const row = radioRow(sample, title);
+    await expect(row).toHaveCSS("outline-style", "solid");
+    await expect(row).toHaveCSS("outline-width", "2px");
+    await expect(row).toHaveCSS("outline-color", ring);
+    await expect(row).toHaveCSS("outline-offset", "-2px");
+    // 링 안쪽에 카드 색 띠가 있어 고른 바탕에 바로 닿지 않는다.
+    const card = await tokenIn(row, "--card");
+    await expect.poll(() => row.evaluate((node) => getComputedStyle(node).boxShadow)).toContain(`${card} 0px 0px 0px 4px inset`);
+  };
+  await expectRing("로컬 모델");
+
+  // 다음 행이 화면 아래에 걸치게 두고 옮긴다 — 행 전체가 보이게 스크롤되어야 한다.
+  const long = radioRow(sample, LONG_TITLE);
+  await long.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    window.scrollBy({ top: box.top + box.height / 2 - window.innerHeight, behavior: "instant" });
+  });
+  const viewport = page.viewportSize()!;
+  const cut = await boxOf(long);
+  expect(cut.y + cut.height).toBeGreaterThan(viewport.height);
+  await page.keyboard.press("ArrowDown");
+  await expect(value).toHaveText("고른 값: long");
+  await expect(radioOf(sample, LONG_TITLE)).toBeFocused();
+  await expectRing(LONG_TITLE);
+  await expect
+    .poll(async () => {
+      const box = await boxOf(long);
+      return box.y >= 0 && box.y + box.height <= viewport.height;
+    })
+    .toBe(true);
+  expect(await boxOf(radioOf(sample, LONG_TITLE))).toEqual(await boxOf(long));
+
+  // 끝에서는 비활성 행을 건너뛰어 처음으로 간다.
+  await page.keyboard.press("ArrowDown");
+  await expect(value).toHaveText("고른 값: claude");
+  await expect(radioOf(sample, "Claude")).toBeFocused();
+  await expectRing("Claude");
+  expect(await boxOf(radioOf(sample, "Claude"))).toEqual(await boxOf(radioRow(sample, "Claude")));
+
+  const corners = await sample.locator("fieldset").evaluate((node) => {
+    const rows = [...node.querySelectorAll('[data-slot="radio-list-row"]')].map((row) => getComputedStyle(row));
+    const card = getComputedStyle(node.querySelector('[data-slot="card"]')!);
+    return {
+      card: card.borderTopLeftRadius,
+      outer: [
+        rows[0].borderTopLeftRadius,
+        rows[0].borderTopRightRadius,
+        rows.at(-1)!.borderBottomLeftRadius,
+        rows.at(-1)!.borderBottomRightRadius,
+      ],
+    };
+  });
+  expect(parseFloat(corners.card)).toBeGreaterThan(0);
+  expect(corners.outer).toEqual(Array(4).fill(corners.card));
+});
+
+test("RadioList — 라디오에서 Enter 로도, 저장 버튼으로도 고른 값이 제출된다 (이슈 #40)", async ({ page }) => {
+  const sample = page.locator(RADIO_LIST_B);
+  const submitted = sample.getByTestId("radio-list-submitted");
+
+  await mouseClickCenter(page, radioRow(sample, "클라우드"));
+  await page.keyboard.press("Enter");
+  await expect(submitted).toHaveText("cloud");
+
+  await mouseClickCenter(page, radioRow(sample, "이 기기"));
+  await sample.getByRole("button", { name: "저장" }).click();
+  await expect(submitted).toHaveText("device");
+  await mouseClickCenter(page, radioRow(sample, "클라우드"));
+  await sample.getByRole("button", { name: "저장" }).click();
+  await expect(submitted).toHaveText("cloud");
+});
+
+test("RadioList — 강제 색상에서도 고른 행의 점과 포커스 링이 보인다 (이슈 #40)", async ({ page }) => {
+  const sample = page.locator(RADIO_LIST_A);
+  await page.emulateMedia({ forcedColors: "active" });
+  const dot = (title: string) => radioRow(sample, title).locator('[data-slot="radio-list-indicator"] > span');
+
+  await expect(dot("로컬 모델")).toBeVisible();
+  await expect(dot("로컬 모델")).toHaveCSS("forced-color-adjust", "none");
+  await expect(dot("로컬 모델")).toHaveCSS("background-color", await tokenIn(sample, "CanvasText"));
+  for (const title of ["Claude", LONG_TITLE, "팀 계정"]) await expect(dot(title)).toBeHidden();
+
+  await radioOf(sample, "로컬 모델").focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(radioOf(sample, "Claude")).toBeFocused();
+  await expect(radioRow(sample, "Claude")).toHaveCSS("outline-style", "solid");
+  await expect(radioRow(sample, "Claude")).toHaveCSS("outline-color", await tokenIn(sample, "Highlight"));
+});
+
+test("RadioList — 320px 에서 긴 글이 줄바꿈되고 선택 표시가 행 안에 남는다 (이슈 #40)", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const row = radioRow(page.locator(RADIO_LIST_A), LONG_TITLE);
+  const fits = await row.evaluate((node) => node.scrollWidth <= node.clientWidth);
+  expect(fits).toBe(true);
+  const title = await row.locator('[data-slot="radio-list-title"]').evaluate((node) => ({
+    cut: node.scrollWidth > node.clientWidth,
+    lines: node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight),
+  }));
+  expect(title.cut).toBe(false);
+  expect(title.lines).toBeGreaterThan(1.5);
+
+  const outer = await boxOf(row);
+  const list = await boxOf(page.locator(RADIO_LIST_A));
+  expect(outer.x + outer.width).toBeLessThanOrEqual(list.x + list.width);
+  const mark = await boxOf(row.locator('[data-slot="radio-list-indicator"]'));
+  expect(mark.x).toBeGreaterThanOrEqual(outer.x);
+  expect(mark.x + mark.width).toBeLessThanOrEqual(outer.x + outer.width);
+  expect(mark.y + mark.height).toBeLessThanOrEqual(outer.y + outer.height);
+});
+
+test.describe("RadioList — 자바스크립트를 끈 화면 (이슈 #40)", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("행을 눌러 고르고 저장하면 고른 값이 제출된다", async ({ page }) => {
+    const sample = page.locator(RADIO_LIST_B);
+    await radioRow(sample, "클라우드").click();
+    await expect(radioOf(sample, "클라우드")).toBeChecked();
+    await sample.getByRole("button", { name: "저장" }).click();
+    await expect(page).toHaveURL(/[?&]design-run=cloud(&|$)/);
+  });
+});

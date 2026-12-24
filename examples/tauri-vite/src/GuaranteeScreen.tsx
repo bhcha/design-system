@@ -76,6 +76,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { RadioCard } from "@/components/ui/radio-card";
+import { RadioList } from "@/components/ui/radio-list";
 import { ResultCallout } from "@/components/ui/result-callout";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SecretInput, type SecretInputHandle } from "@/components/ui/secret-input";
@@ -130,7 +131,8 @@ import { WindowTitlebar } from "@/components/ui/window-titlebar";
  * 보증 목록 화면 — STATIC_TARGETS 중 #23 의 스물일곱과 #19 의 chat-message, #20 의 chat-composer, #22 의 secret-input, #21 의 google-sign-in-button,
  * #26 의 열(bullet-list · empty · input-group · density · sheet · sidebar · choice-card · count-badge · field · result-callout),
  * #25 의 side-panel(떠 있는 변형 — 상단 띠가 없는 셸), #24 의 theme-scope(어두운 테마 범위),
- * #27 의 thumbnail-button(그림을 눌러 고르는 썸네일), #29 의 window-titlebar(데스크톱 창 상단 띠)를 한 번씩 그린다.
+ * #27 의 thumbnail-button(그림을 눌러 고르는 썸네일), #29 의 window-titlebar(데스크톱 창 상단 띠),
+ * #40 의 radio-list(한 상자 안에서 하나를 고르는 행 목록)를 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
  * 화면은 조립만 한다 — 배치 · 간격 · 글자 클래스 외의 모양은 컴포넌트가 정한다.
  */
@@ -673,6 +675,34 @@ function WindowTitlebarTarget() {
         <p className="text-sm">띠에서 새 문서 {created}회</p>
       </div>
     </Density>
+  );
+}
+
+const RUN_AT_OPTIONS = [
+  { value: "device", title: "이 기기", description: "파일이 기기 밖으로 나가지 않습니다" },
+  { value: "cloud", title: "원격 서버", description: "기기를 꺼도 이어서 실행합니다" },
+  {
+    value: "team",
+    title: "팀 서버",
+    description: "팀이 함께 쓰는 서버에서 실행합니다",
+    disabled: true,
+    disabledReason: "관리자만 고를 수 있습니다",
+  },
+];
+
+function RadioListTarget() {
+  const [value, setValue] = useState("device");
+  return (
+    <div className="flex flex-col gap-2">
+      <RadioList
+        legend="실행 위치"
+        name="run-at"
+        options={RUN_AT_OPTIONS}
+        value={value}
+        onValueChange={setValue}
+      />
+      <p className="text-sm">고른 값: {value}</p>
+    </div>
   );
 }
 
@@ -1278,6 +1308,10 @@ export function GuaranteeScreen() {
 
         <Target name="window-titlebar">
           <WindowTitlebarTarget />
+        </Target>
+
+        <Target name="radio-list">
+          <RadioListTarget />
         </Target>
       </main>
       <Toaster />
