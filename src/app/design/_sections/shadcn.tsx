@@ -396,8 +396,9 @@ export function ShadcnSection() {
                 </AlertAction>
               </Alert>
             </div>
-            <Density value="compact">
-              <div className="w-100 max-w-full">
+            {/* 폭은 compact 밖에서 준다 — 안에서는 w-100 이 320px 이 된다. 정수 높이는 소수 높이가 아래 표본들의 자리를 밀지 않게 한다. */}
+            <div className="min-h-22 w-100 max-w-full">
+              <Density value="compact">
                 <Alert data-testid="alert-action-compact">
                   <CircleAlertIcon />
                   <AlertTitle>연결이 끊겼습니다</AlertTitle>
@@ -406,8 +407,8 @@ export function ShadcnSection() {
                     <Button variant="outline" size="sm">다시 연결</Button>
                   </AlertAction>
                 </Alert>
-              </div>
-            </Density>
+              </Density>
+            </div>
             <ThemeScope value="dark">
               <Card size="sm">
                 <CardContent>
