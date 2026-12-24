@@ -264,6 +264,107 @@ test("둘러보기 카드는 344 폭이고 대상 둘레에 선이 있으며, co
   await expect(ring).toHaveCount(0);
 });
 
+/** 반투명 색이 섞인 글자 대비 — 조상의 면을 문서 바탕부터 차례로 칠한 화소로 잰다. */
+function textContrast(node: Element) {
+  const context = document.createElement("canvas").getContext("2d")!;
+  const luminance = (colors: string[]) => {
+    for (const color of colors) {
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+    }
+    const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].map((value) => {
+      const c = value / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const grounds: string[] = [];
+  for (let at: Element | null = node; at; at = at.parentElement) grounds.unshift(getComputedStyle(at).backgroundColor);
+  const values = [luminance(grounds), luminance([...grounds, getComputedStyle(node).color])].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
+for (const [name, url] of [["어두운", PAGE], ["밝은", LIGHT]] as const) {
+  test(`${name} 화면의 둘러보기 카드 — 글자 단계 · 곡률 · 단추 자리가 톤의 값이고 글자 대비가 4.5:1 이상이다`, async ({ page }) => {
+    await page.goto(url);
+    await page.getByRole("button", { name: "둘러보기" }).click();
+    const card = page.locator('[data-slot="guided-tour"]');
+    const part = (slot: string) => card.locator(`[data-slot="guided-tour-${slot}"]`);
+    const face = () => part("task").evaluate((node) => getComputedStyle(node).backgroundColor);
+    const readable = async (...slots: string[]) => {
+      for (const slot of slots) expect(await part(slot).evaluate(textContrast), slot).toBeGreaterThanOrEqual(4.5);
+    };
+    await expect(card).toHaveCSS("border-radius", "18px");
+    await expect(part("progress")).toHaveCSS("font-weight", "500");
+    await expect(part("skip")).toHaveCSS("font-weight", "400");
+    await expect(part("title")).toHaveCSS("font-size", "14px");
+    await expect(part("title")).toHaveCSS("font-weight", "600");
+    await expect(part("description")).toHaveCSS("font-size", "12px");
+    await expect(part("task")).toHaveCSS("font-size", "12px");
+    const [title, description] = [(await part("title").boundingBox())!, (await part("description").boundingBox())!];
+    expect(Math.round(description.y - title.y - title.height)).toBe(8);
+    const taskFace = await face();
+    await readable("progress", "skip", "title", "description", "task");
+
+    await page.getByRole("button", { name: "빈 대화 열기" }).click();
+    await expect(part("task")).toHaveAttribute("data-state", "done");
+    await expect(part("task")).toHaveCSS("font-weight", "400");
+    await expect(part("task").locator('[data-marker="done"]')).toBeVisible();
+    await expect(part("task").locator(".sr-only")).toHaveCount(1);
+    await readable("task");
+
+    await part("next").click();
+    await expect(card).toHaveAttribute("data-step", "end");
+    await expect(part("previous")).toHaveCSS("background-color", taskFace);
+    const [previous, next] = [(await part("previous").boundingBox())!, (await part("next").boundingBox())!];
+    expect(Math.round(next.x - previous.x - previous.width)).toBe(6);
+    await readable("previous", "next");
+  });
+
+  test(`${name} 화면의 선택 도구 모음 — 바탕과 같은 면 · 높이 40 · 글자 13 이고, 재는 줄의 폭이 실제와 같다`, async ({ page }) => {
+    await page.goto(url);
+    await page.getByRole("button", { name: "그림 카드" }).click();
+    const bar = page.getByRole("toolbar", { name: "그림 카드 도구" });
+    await expect(bar).toHaveCSS("height", "40px");
+    await expect(bar).toHaveCSS("background-color", await page.evaluate(() => getComputedStyle(document.body).backgroundColor));
+    const view = bar.getByRole("button", { name: "크게 보기" });
+    await expect(view).toHaveCSS("font-size", "13px");
+    await expect(view).toHaveCSS("font-weight", "450");
+    expect(await view.evaluate(textContrast)).toBeGreaterThanOrEqual(4.5);
+
+    const widths = (selector: string) =>
+      page.locator(selector).evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width));
+    const [first, second, third, more, remove] = await widths('[data-slot="selection-toolbar"] button');
+    // 재는 줄은 bar · pinned · 더 보기 차례다.
+    expect(await widths('[data-slot="selection-toolbar-measure"] [data-measure]')).toEqual([first, second, third, remove, more]);
+  });
+}
+
+for (const [name, url] of [["어두운", PAGE], ["밝은", LIGHT]] as const) {
+  test(`${name} 화면의 고른 탭은 테두리 없이 면으로 구분되고, 밑줄 탭에는 면이 없다`, async ({ page }) => {
+    await page.goto(url);
+    const tab = (list: string, label: string) => page.getByRole("tablist", { name: list }).getByRole("tab", { name: label });
+    const raised = await page.locator('[data-slot="tone"]').evaluate((node) => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--raised)";
+      node.append(probe);
+      const value = getComputedStyle(probe).color;
+      probe.remove();
+      return value;
+    });
+    const clear = "rgba(0, 0, 0, 0)";
+    for (const list of ["글자 탭", "아이콘 탭"]) {
+      await expect(tab(list, "캡처")).toHaveCSS("background-color", raised);
+      await expect(tab(list, "캡처")).toHaveCSS("border-top-color", clear);
+      await expect(tab(list, "캡처")).toHaveCSS("border-radius", "6px");
+      await expect(tab(list, "연결")).toHaveCSS("background-color", clear);
+      for (const label of ["캡처", "연결"]) expect(await tab(list, label).evaluate(textContrast)).toBeGreaterThanOrEqual(4.5);
+    }
+    await expect(tab("밑줄 탭", "캡처")).toHaveCSS("background-color", clear);
+    await expect(tab("밑줄 탭", "캡처")).toHaveCSS("border-top-color", clear);
+  });
+}
+
 test("기본 톤의 둘러보기에는 대상 둘레의 선이 보이지 않는다", async ({ page }) => {
   await page.goto("/design", { waitUntil: "networkidle" });
   // 명령 목록 표본(cmdk)은 살아날 때 첫 항목을 고르며 문서를 스크롤한다. 그 전에 누르면 클릭이 다른 곳에 떨어진다.

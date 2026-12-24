@@ -8,6 +8,7 @@
  *
  * 토큰
  *   line 변형: 선택 = 하단 2px foreground 언더라인 · text-sm font-medium
+ *   앱 톤(적용 차이 21) — 선택한 탭은 테두리 없이 bg-raised 면, 곡률 rounded-sm(6 = 목록 10 − 안쪽 여백 4). line 변형은 면이 없다.
  *
  * 상태
  *   선택 / 비선택 / hover / focus / disabled
@@ -66,6 +67,7 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
         "ui-control ui-focus relative inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-inner border border-transparent px-1.5 py-0.5 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start hover:text-foreground disabled:pointer-events-none disabled:opacity-50 has-data-[icon=inline-end]:pr-1 has-data-[icon=inline-start]:pl-1 aria-disabled:pointer-events-none aria-disabled:opacity-50 dark:text-muted-foreground dark:hover:text-foreground group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-control-icon",
         "group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent",
         "data-active:bg-background data-active:text-foreground dark:data-active:border-input dark:data-active:bg-input/30 dark:data-active:text-foreground",
+        "tone-app:rounded-sm tone-app:data-active:border-transparent tone-app:data-active:bg-raised tone-app:group-data-[variant=line]/tabs-list:data-active:bg-transparent",
         "after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-active:after:opacity-100",
         className
       )}

@@ -15,6 +15,8 @@
  *   패널 bg-popover · rounded-container · ring-border · shadow-popover(메뉴 · 팝오버와 같은 떠 있는 면).
  *   버튼 buttonVariants ghost · destructive · sm · icon-sm(32px, rounded-control). 비활성 text-mute.
  *   포커스 ui-focus. 새 토큰 없음.
+ *   앱 톤(적용 차이 21) — 패널 bg-background, 버튼 32px(패널 높이 40) · text-sm book · text-foreground.
+ *   측정용 줄 · 더 보기도 같은 클래스라 넘침 계산이 실제 폭과 맞는다.
  *
  * 상태
  *   숨김(선택 없음 · 명령 없음 · 대상이 작업 영역 밖) / 위 / 아래(뒤집힘) / 가장자리에서 밀림 /
@@ -159,7 +161,7 @@ function fitSelectionToolbarCommands({
 }
 
 const PANEL_CLASS =
-  "flex items-center gap-1 rounded-container bg-popover p-1 text-popover-foreground ring-1 ring-border shadow-popover"
+  "flex items-center gap-1 rounded-container bg-popover p-1 text-popover-foreground ring-1 ring-border shadow-popover tone-app:bg-background"
 
 const DISABLED_CLASS =
   "aria-disabled:cursor-default aria-disabled:bg-transparent aria-disabled:text-mute aria-disabled:hover:bg-transparent"
@@ -170,7 +172,10 @@ function buttonClass(command: SelectionToolbarCommand, iconOnly: boolean) {
       variant: command.variant === "destructive" ? "destructive" : "ghost",
       size: iconOnly ? "icon-sm" : "sm",
     }),
-    DISABLED_CLASS
+    DISABLED_CLASS,
+    "tone-app:text-sm tone-app:font-book",
+    iconOnly ? "tone-app:size-8" : "tone-app:h-8",
+    command.variant !== "destructive" && "tone-app:not-disabled:not-data-disabled:text-foreground"
   )
 }
 

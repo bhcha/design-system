@@ -54,6 +54,7 @@ import {
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { ProgressSteps } from "@/components/ui/progress";
 import { RadioList } from "@/components/ui/radio-list";
+import { SelectionToolbar, type SelectionToolbarCommand, type SelectionToolbarRect } from "@/components/ui/selection-toolbar";
 import { SecretInput } from "@/components/ui/secret-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -71,6 +72,7 @@ import {
 import { SidePanel } from "@/components/ui/side-panel";
 import { Toaster } from "@/components/ui/sonner";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TextLink } from "@/components/ui/text-link";
 import { Textarea } from "@/components/ui/textarea";
 import { ThemeScope } from "@/components/ui/theme-scope";
@@ -186,6 +188,87 @@ function SidebarSpecimen() {
           </Sidebar>
         </SidebarProvider>
       </Card>
+    </Group>
+  );
+}
+
+function TabsSpecimen() {
+  return (
+    <Group title="탭">
+      <div className="flex flex-wrap items-center gap-6">
+        <Tabs defaultValue="capture">
+          <TabsList aria-label="글자 탭">
+            <TabsTrigger value="capture">캡처</TabsTrigger>
+            <TabsTrigger value="connect">연결</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <Tabs defaultValue="capture">
+          <TabsList aria-label="아이콘 탭" className="group-data-horizontal/tabs:h-auto">
+            <TabsTrigger value="capture" className="h-12.5 w-19 flex-none flex-col">
+              <FileIcon aria-hidden="true" className="size-4.5" />
+              <span className="text-xs">캡처</span>
+            </TabsTrigger>
+            <TabsTrigger value="connect" className="h-12.5 w-19 flex-none flex-col">
+              <FolderIcon aria-hidden="true" className="size-4.5" />
+              <span className="text-xs">연결</span>
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <Tabs defaultValue="capture">
+          <TabsList variant="line" aria-label="밑줄 탭">
+            <TabsTrigger value="capture">캡처</TabsTrigger>
+            <TabsTrigger value="connect">연결</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+    </Group>
+  );
+}
+
+const CARD_COMMANDS: readonly SelectionToolbarCommand[] = [
+  { id: "view", label: "크게 보기" },
+  { id: "generate", label: "생성", icon: <SparklesIcon aria-hidden="true" /> },
+  { id: "split", label: "컷 분리", disabled: true },
+  { id: "export", label: "내보내기", placement: "menu" },
+  { id: "delete", label: "삭제", placement: "pinned", variant: "destructive" },
+];
+
+function ToolbarSpecimen() {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [anchor, setAnchor] = useState<SelectionToolbarRect | null>(null);
+  return (
+    <Group title="선택 도구 모음">
+      <Card variant="flat" className="py-0">
+        <div
+          ref={stageRef}
+          role="group"
+          aria-label="표본 캔버스"
+          tabIndex={0}
+          className="ui-focus flex h-48 items-end justify-center p-6"
+        >
+          <Button
+            variant="outline"
+            aria-pressed={anchor !== null}
+            onClick={(event) => {
+              const rect = event.currentTarget.getBoundingClientRect();
+              const area = stageRef.current!.getBoundingClientRect();
+              setAnchor(
+                anchor ? null : { x: rect.left - area.left, y: rect.top - area.top, width: rect.width, height: rect.height },
+              );
+            }}
+          >
+            그림 카드
+          </Button>
+        </div>
+      </Card>
+      <SelectionToolbar
+        anchor={anchor}
+        boundary={stageRef}
+        owner={stageRef}
+        label="그림 카드 도구"
+        commands={CARD_COMMANDS}
+        onCommand={() => {}}
+      />
     </Group>
   );
 }
@@ -426,6 +509,8 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
 
       <RowsGroup />
       <SidebarSpecimen />
+      <TabsSpecimen />
+      <ToolbarSpecimen />
       <PanelAndTour />
       <Toaster />
     </main>
