@@ -2,7 +2,8 @@
    Next 가 없는 React · Vite(예: Tauri 2) 프로젝트가 CSS 진입 파일에서 globals.css 다음에 불러온다.
    Inter(본문)·Nunito(제목)를 npm 패키지(@fontsource)에서 self-host 하고(design.md 적용 차이 1),
    globals.css 의 --font-sans · --font-heading 이 기대는 두 변수만 정의한다.
-   굵기는 fonts.ts 와 같다 — Inter 가변, Nunito 500 · 600. 색·크기·곡률 토큰은 globals.css 에만 있다. */
+   굵기는 fonts.ts 와 같다 — Inter 가변, Nunito 500 · 600. 한국어 범위의 제목은 Nunito 를
+   쓰지 않고 영문 · 숫자도 Pretendard 가 그린다(적용 차이 21). 색·크기·곡률 토큰은 globals.css 에만 있다. */
 @import "@fontsource-variable/inter/wght.css";
 @import "@fontsource/nunito/latin-500.css";
 @import "@fontsource/nunito/latin-600.css";

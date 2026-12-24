@@ -161,9 +161,6 @@
   --font-sans:
     var(--font-inter), "Pretendard Variable", ui-sans-serif, system-ui,
     -apple-system, sans-serif;
-  --font-heading:
-    var(--font-nunito), "Pretendard Variable", ui-rounded, system-ui,
-    -apple-system, sans-serif;
 }
 
 @theme {
@@ -233,6 +230,9 @@
   --font-weight-semibold: 600;
 
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-heading:
+    var(--font-nunito), "Pretendard Variable", ui-rounded, system-ui,
+    -apple-system, sans-serif;
 
   --leading-*: initial;
   --tracking-*: initial;
@@ -488,6 +488,22 @@
 @layer base {
   :root {
     color-scheme: light;
+  }
+
+  /* 제목 서체는 언어를 따른다 — 이슈 #46 · design.md 적용 차이 21.
+     한국어 범위에서는 영문 · 숫자도 Pretendard 가 그린다(한 제목 안에서 글꼴이 바뀌지 않게).
+     사용자 정의 속성은 상속되므로 언어가 바뀌는 자리(lang 속성)마다 값을 다시 정한다.
+     첫 규칙의 값은 위 @theme 의 --font-heading 과 같아야 한다(단위 테스트가 지킨다). */
+  [lang] {
+    --font-heading:
+      var(--font-nunito), "Pretendard Variable", ui-rounded, system-ui,
+      -apple-system, sans-serif;
+  }
+
+  :root:lang(ko),
+  [lang]:lang(ko) {
+    --font-heading:
+      "Pretendard Variable", ui-rounded, system-ui, -apple-system, sans-serif;
   }
 
   html {
