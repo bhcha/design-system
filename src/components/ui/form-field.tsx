@@ -39,13 +39,14 @@ import {
  *   기본 / 필수 / 오류(data-invalid · aria-invalid) / 비활성(+ 이유)
  *   required · disabled · readOnly 의 네이티브 동작은 컨트롤이 그대로 가진다. FormField 의
  *   required 는 "필수" 글자만 그리며 네이티브 required 를 새로 붙이지 않는다.
+ *   그 글자는 `labels.required` 로 바꾼다. 주지 않거나 빈 글자면 "필수" 다.
  *
  * 키보드·ARIA
  *   오류 문구는 FieldError 의 role="alert" 하나로만 알린다(aria-live 를 겹치지 않는다).
  *   오류가 있으면 컨트롤에 aria-invalid="true" 를 준다.
  *   비활성 이유는 보이는 글자로 컨트롤 바로 아래에 두고 aria-describedby 로 잇는다. 비활성
  *   컨트롤을 억지로 Tab 정지점으로 만들지 않는다 — 읽기 모드·가상 커서로 이유를 찾을 수 있다.
- *   "필수"는 보이는 글자라 접근 가능한 이름에 포함된다.
+ *   "필수"(`labels.required`)는 보이는 글자라 접근 가능한 이름에 포함된다.
  *
  * 수용 기준
  *   - 오류가 있으면 도움말 대신 오류만 보이고, 컨트롤의 설명이 오류 문구를 가리킨다.
@@ -61,9 +62,22 @@ export type FormFieldControlProps = {
   disabled?: boolean
 }
 
+export type FormFieldLabels = {
+  /** 필수 표시의 글자. 보이는 글자이고 컨트롤 이름에도 붙는다. */
+  required: string
+}
+
+const DEFAULT_LABELS: FormFieldLabels = { required: "필수" }
+
+/** 하나뿐인 필수 표시라 없는 값 · 빈 글자 · 공백뿐인 글자는 기본값으로 돌린다. */
+function pickLabel(value: string | undefined, fallback: string) {
+  return value && value.trim() !== "" ? value : fallback
+}
+
 export type FormFieldProps = {
   label: React.ReactNode
   required?: boolean
+  labels?: Partial<FormFieldLabels>
   hint?: React.ReactNode
   error?: React.ReactNode
   /** 컨트롤을 비활성으로 만든다. 컨트롤에 직접 준 disabled 도 비활성으로 본다. */
@@ -102,6 +116,7 @@ function joinIds(...lists: Array<string | false | null | undefined>) {
 export function FormField({
   label,
   required = false,
+  labels,
   hint,
   error,
   disabled = false,
@@ -160,7 +175,9 @@ export function FormField({
         <span className="flex flex-wrap items-baseline gap-2">
           <span className="text-sm font-medium text-charcoal">{label}</span>
           {required ? (
-            <span className="text-sm font-medium text-destructive">필수</span>
+            <span className="text-sm font-medium text-destructive">
+              {pickLabel(labels?.required, DEFAULT_LABELS.required)}
+            </span>
           ) : null}
         </span>
         {content}
