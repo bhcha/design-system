@@ -95,7 +95,7 @@ function AlertDescription({
     <div
       data-slot="alert-description"
       className={cn(
-        "text-sm text-balance text-muted-foreground group-has-[>[data-slot=alert-action]]/alert:-mr-px group-has-[>[data-slot=alert-action]]/alert:max-w-full group-has-[>[data-slot=alert-action]]/alert:min-w-0 group-has-[>[data-slot=alert-action]]/alert:flex-auto group-has-[>[data-slot=alert-action]]/alert:wrap-break-word group-has-[>[data-slot=alert-title]~[data-slot=alert-description]~[data-slot=alert-action]]/alert:basis-full md:text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4",
+        "text-sm text-balance text-muted-foreground group-has-[>[data-slot=alert-action]]/alert:-mr-px group-has-[>[data-slot=alert-action]]/alert:max-w-full group-has-[>[data-slot=alert-action]]/alert:min-w-0 group-has-[>[data-slot=alert-action]]/alert:flex-auto group-has-[>[data-slot=alert-action]]/alert:wrap-break-word group-has-[>[data-slot=alert-title]~[data-slot=alert-description]~[data-slot=alert-action]]/alert:basis-full group-has-[>[data-slot=alert-action]]/alert:has-[br,p~p]:basis-full md:text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4",
         className
       )}
       {...props}

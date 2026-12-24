@@ -3302,6 +3302,31 @@ test("AlertAction — 띄어쓰기 없는 긴 낱말은 상자 안에서 끊기�
   for (const line of layout.texts[0].lines) expect(line.right).toBeLessThanOrEqual(layout.width);
   expect(actionPlace(layout)).toBe("아래");
   expectActionFits(layout);
+
+  // 표본의 주소는 하이픈에서도 끊긴다. 끊을 곳이 아예 없는 낱말로 한 번 더 본다.
+  const alert = actionAlert(page, "long-word");
+  await alert.locator('[data-slot="alert-description"]').evaluate((node) => { node.textContent = "a1b2c3d4".repeat(12); });
+  const unbroken = await alertLayout(alert);
+  expect(unbroken.texts[0].lineCount).toBeGreaterThan(1);
+  for (const line of unbroken.texts[0].lines) expect(line.right).toBeLessThanOrEqual(unbroken.width);
+  expect(actionPlace(unbroken)).toBe("아래");
+  expectActionFits(unbroken);
+});
+
+test("AlertAction — 설명이 <br> 이나 여러 <p> 로 여러 줄이면 넓은 상자에서도 버튼이 아래에 선다 (이슈 #45)", async ({ page }) => {
+  const alert = actionAlert(page, "beside");
+  await setAlertWidth(alert, 600);
+  for (const [html, place] of [
+    ["첫 줄", "옆"],
+    ["첫 줄<br>둘째 줄", "아래"],
+    ["<p>첫 문단</p><p>둘째 문단</p>", "아래"],
+  ] as const) {
+    await alert.locator('[data-slot="alert-description"]').evaluate((node, value) => { node.innerHTML = value; }, html);
+    const layout = await alertLayout(alert);
+    expect(layout.width, html).toBeCloseTo(600, 1);
+    expect(actionPlace(layout), html).toBe(place);
+    expectActionFits(layout, html);
+  }
 });
 
 test("AlertAction — compact 에서도 글 열과 아이콘 자리를 지킨다 (이슈 #45)", async ({ page }) => {

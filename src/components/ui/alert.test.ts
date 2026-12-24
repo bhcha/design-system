@@ -47,7 +47,9 @@ describe("동작 없는 Alert 는 그대로다", () => {
     const added = words.filter((word) => !before.includes(word));
 
     expect(added.length).toBeGreaterThan(0);
-    expect(added.filter((word) => !word.includes("[data-slot=alert-action]]"))).toEqual([]);
+    expect(
+      added.filter((word) => !(word.includes("has-[>[data-slot=") && word.includes("[data-slot=alert-action]]"))),
+    ).toEqual([]);
     expect(before.filter((word) => !words.includes(word))).toEqual(removed);
     expect(words.filter((word) => before.includes(word))).toEqual(before.filter((word) => !removed.includes(word)));
   });
