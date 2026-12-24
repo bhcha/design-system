@@ -2169,6 +2169,9 @@ test("RadioList — 방향키로 옮기고, 포커스 링은 행 안쪽에 모�
     await expect(row).toHaveCSS("outline-width", "2px");
     await expect(row).toHaveCSS("outline-color", ring);
     await expect(row).toHaveCSS("outline-offset", "-2px");
+    // 링 안쪽에 카드 색 띠가 있어 고른 바탕에 바로 닿지 않는다.
+    const card = await tokenIn(row, "--card");
+    await expect.poll(() => row.evaluate((node) => getComputedStyle(node).boxShadow)).toContain(`${card} 0px 0px 0px 4px inset`);
   };
   await expectRing("로컬 모델");
 
@@ -2255,6 +2258,12 @@ test("RadioList — 320px 에서 긴 글이 줄바꿈되고 선택 표시가 행
   const row = radioRow(page.locator(RADIO_LIST_A), LONG_TITLE);
   const fits = await row.evaluate((node) => node.scrollWidth <= node.clientWidth);
   expect(fits).toBe(true);
+  const title = await row.locator('[data-slot="radio-list-title"]').evaluate((node) => ({
+    cut: node.scrollWidth > node.clientWidth,
+    lines: node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight),
+  }));
+  expect(title.cut).toBe(false);
+  expect(title.lines).toBeGreaterThan(1.5);
 
   const outer = await boxOf(row);
   const list = await boxOf(page.locator(RADIO_LIST_A));

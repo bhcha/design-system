@@ -33,7 +33,7 @@ import { cn } from "@/lib/utils";
  *   제목 --text-base + --color-foreground · 설명 --text-xs + --color-charcoal
  *   비활성 제목 · 설명 --color-mute, 비활성 이유는 읽혀야 하므로 --color-charcoal
  *   선택 표시 — radio-group.tsx 와 같다: 테두리 --color-input · 고르면 --color-primary 면 + --color-primary-foreground 점
- *   포커스 --focus-width · --color-ring. 전역 포커스와 같고 offset 만 음수다
+ *   포커스 --focus-width · --color-ring. 전역 포커스와 같고 offset 만 음수다. 안쪽 띠 --color-card
  *
  * 상태
  *   기본 / hover / 고름 / 비활성 / focus-visible
@@ -47,9 +47,8 @@ import { cn } from "@/lib/utils";
  *   그룹 이름은 `legend` · `aria-label` · `aria-labelledby` 중 하나이고 타입이 강제한다.
  *   라디오의 이름은 제목만(`aria-labelledby`), 설명 또는 비활성 이유는 `aria-describedby` 다.
  *   포커스 링은 행 안쪽에 그린다 — 카드의 overflow-hidden 이나 이웃 행에 잘리지 않는다.
+ *   링과 행 바탕 사이에 카드 색 띠를 두어, 고른 행에서도 링이 바탕에 바로 닿지 않는다.
  *   고름은 바탕과 점의 있고 없음 둘로 전한다. forced-colors 에서도 점과 상자 테두리가 남는다.
- *   알려진 한계: 밝은 테마에서 고른 행 위 링의 대비는 계산상 약 2.6:1 이다(흰 면에서는 3.7:1).
- *   CheckboxList 의 고른 행 위 체크박스 포커스와 같은 조합이다.
  *
  * 수용 기준
  *   - 자바스크립트 없이 고르고 `name=value` 로 제출된다.
@@ -137,6 +136,7 @@ export function RadioList({
                 "has-checked:bg-selected has-checked:hover:bg-selected",
                 "has-checked:has-disabled:bg-selected has-checked:has-disabled:hover:bg-selected",
                 "has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ring",
+                "has-focus-visible:inset-ring-4 has-focus-visible:inset-ring-card",
                 "forced-colors:has-focus-visible:outline-[Highlight]",
               )}
             >
