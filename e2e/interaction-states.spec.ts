@@ -2285,3 +2285,211 @@ test.describe("RadioList — 자바스크립트를 끈 화면 (이슈 #40)", () 
     await expect(page).toHaveURL(/[?&]design-run=cloud(&|$)/);
   });
 });
+
+/** #41 — 단계 막대. A 는 밝은 화면(단계를 넘기는 줄 포함), B 는 어두운 범위 · 좁은 폭 · 낭독 글자다. */
+const PROGRESS = '[data-specimen="progress.tsx"][data-specimen-state="진행 중 / 완료"]';
+const PROGRESS_STEPS_A = '[data-specimen="progress.tsx"][data-specimen-state="단계 막대 — 지난 · 현재 · 남은"]';
+const PROGRESS_STEPS_B = '[data-specimen="progress.tsx"][data-specimen-state="단계 막대 — 어두운 범위 · 좁은 폭 · 낭독 글자"]';
+
+function stepsNamed(root: Locator, name: string) {
+  return root.getByRole("img", { name, exact: true });
+}
+
+function stepBars(steps: Locator) {
+  return steps.locator('[data-slot="progress-steps-bar"]');
+}
+
+function stepStates(steps: Locator) {
+  return stepBars(steps).evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-state")));
+}
+
+function stepRects(steps: Locator) {
+  return stepBars(steps).evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const { left, right, top, width, height } = node.getBoundingClientRect();
+      return { left, right, top, width, height };
+    }),
+  );
+}
+
+test("ProgressSteps — 이름 한 번만 읽히고 막대와 보이는 글자는 읽히지 않는다 (이슈 #41)", async ({ page }) => {
+  const sample = page.locator(PROGRESS_STEPS_A);
+  const steps = stepsNamed(sample, "3단계 중 2단계");
+  await expect(steps).toHaveCount(1);
+  // 접근성 트리에 남는 것은 이름이 있는 img 하나뿐이다.
+  expect(await steps.ariaSnapshot()).toBe('- img "3단계 중 2단계"');
+
+  const label = steps.getByText("2 / 3 단계", { exact: true });
+  await expect(label).toBeVisible();
+  await expect(label).toHaveAttribute("aria-hidden", "true");
+  await expect(steps.locator('[data-slot="progress-steps-track"]')).toHaveAttribute("aria-hidden", "true");
+
+  await expect(sample.getByRole("img")).toHaveCount(5);
+  await expect(sample.getByRole("progressbar")).toHaveCount(0);
+
+  await expect(stepsNamed(page.locator(PROGRESS_STEPS_B), "Step 2 of 3")).toHaveCount(1);
+
+  for (const selector of [PROGRESS_STEPS_A, PROGRESS_STEPS_B]) {
+    const axe = await new AxeBuilder({ page }).include(selector).analyze();
+    expect(axe.violations).toEqual([]);
+  }
+});
+
+test("ProgressSteps — 현재 막대만 두 배로 길고, 지난 · 현재 · 남은의 색이 테마마다 다르다 (이슈 #41)", async ({ page }) => {
+  const colors: string[][] = [];
+  for (const selector of [PROGRESS_STEPS_A, PROGRESS_STEPS_B]) {
+    const steps = stepsNamed(page.locator(selector), "3단계 중 2단계");
+    expect(await stepStates(steps)).toEqual(["past", "current", "upcoming"]);
+
+    const [past, current, upcoming] = await stepRects(steps);
+    expect(past.width).toBeGreaterThan(0);
+    expect(upcoming.width).toBeCloseTo(past.width, 1);
+    expect(current.width).toBeCloseTo(past.width * 2, 1);
+
+    const expected: string[] = [];
+    for (const [index, token] of ["--color-charcoal", "--primary", "--color-mute"].entries()) {
+      const color = await tokenIn(steps, token);
+      await expect(stepBars(steps).nth(index)).toHaveCSS("background-color", color);
+      expected.push(color);
+    }
+    expect(new Set(expected).size).toBe(3);
+    colors.push(expected);
+  }
+  const [light, dark] = colors;
+  for (const index of [0, 1, 2]) expect(dark[index]).not.toBe(light[index]);
+});
+
+test("ProgressSteps — 보이는 글자가 막대 앞에 같은 높이로 놓인다 (이슈 #41)", async ({ page }) => {
+  const steps = stepsNamed(page.locator(PROGRESS_STEPS_A), "3단계 중 2단계");
+  const label = await boxOf(steps.getByText("2 / 3 단계", { exact: true }));
+  const [first] = await stepRects(steps);
+  const top = await steps.evaluate((node) => node.getBoundingClientRect().top);
+  const root = await boxOf(steps);
+
+  expect(label.x + label.width).toBeLessThan(first.left);
+  const labelMiddle = label.y - root.y + label.height / 2;
+  const barMiddle = first.top - top + first.height / 2;
+  expect(Math.abs(labelMiddle - barMiddle)).toBeLessThanOrEqual(1);
+});
+
+test("ProgressSteps — 단계를 넘기면 이름 · 현재 막대 · 글자가 함께 바뀌고 처음으로 돌아온다 (이슈 #41)", async ({ page }) => {
+  const sample = page.locator(PROGRESS_STEPS_A);
+  const live = sample.getByTestId("progress-steps-live");
+  const next = sample.getByRole("button", { name: "다음 단계", exact: true });
+
+  const expectStep = async (step: number) => {
+    await expect(live).toHaveAccessibleName(`4단계 중 ${step}단계`);
+    await expect(live.getByText(`${step} / 4 단계`, { exact: true })).toBeVisible();
+    expect(await stepStates(live)).toEqual(
+      [1, 2, 3, 4].map((bar) => (bar < step ? "past" : bar === step ? "current" : "upcoming")),
+    );
+    // 길이가 옮겨 가는 움직임이 끝나면 그 막대만 두 배다.
+    await expect
+      .poll(async () => {
+        const widths = (await stepRects(live)).map((rect) => rect.width);
+        const short = Math.min(...widths);
+        return widths.map((width) => Math.round((width / short) * 100) / 100);
+      })
+      .toEqual([1, 2, 3, 4].map((bar) => (bar === step ? 2 : 1)));
+  };
+
+  await expectStep(1);
+  for (const step of [2, 3, 4, 1]) {
+    await next.click();
+    await expectStep(step);
+  }
+});
+
+test("ProgressSteps — 강제 색상에서 현재 · 지난은 채움, 남은은 빈 윤곽으로 보인다 (이슈 #41)", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  const steps = stepsNamed(page.locator(PROGRESS_STEPS_A), "3단계 중 2단계");
+  const [past, current, upcoming] = [0, 1, 2].map((index) => stepBars(steps).nth(index));
+  const ink = await tokenIn(steps, "CanvasText");
+
+  for (const bar of [past, current]) {
+    await expect(bar).toHaveCSS("forced-color-adjust", "none");
+    await expect(bar).toHaveCSS("background-color", ink);
+  }
+  await expect(upcoming).toHaveCSS("outline-style", "solid");
+  await expect(upcoming).toHaveCSS("outline-width", "1px");
+  await expect(upcoming).toHaveCSS("outline-color", ink);
+  await expect(upcoming).not.toHaveCSS("background-color", ink);
+
+  const [pastRect, currentRect, upcomingRect] = await stepRects(steps);
+  expect(currentRect.width).toBeGreaterThan(pastRect.width);
+  expect(currentRect.width).toBeGreaterThan(upcomingRect.width);
+});
+
+test("ProgressSteps — 움직임 줄이기에서는 막대가 바로 바뀐다 (이슈 #41)", async ({ page }) => {
+  const bar = stepBars(page.locator(PROGRESS_STEPS_A).getByTestId("progress-steps-live")).first();
+  const seconds = () => bar.evaluate((node) => parseFloat(getComputedStyle(node).transitionDuration));
+  await expect(bar).toHaveCSS("transition-property", "all");
+  expect(await seconds()).toBeGreaterThan(0.01);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await seconds()).toBeLessThanOrEqual(0.00001);
+});
+
+test("ProgressSteps — 좁은 상자에서 막대 열둘이 한 줄에 줄어들고 상자를 넘지 않는다 (이슈 #41)", async ({ page }) => {
+  const steps = stepsNamed(page.locator(PROGRESS_STEPS_B), "12단계 중 5단계");
+  const box = await steps.evaluate((node) => {
+    const parent = node.parentElement!;
+    return {
+      right: parent.getBoundingClientRect().right,
+      rootRight: node.getBoundingClientRect().right,
+      fits: [parent, node].every((item) => item.scrollWidth <= item.clientWidth),
+    };
+  });
+  expect(box.fits).toBe(true);
+  expect(box.rootRight).toBeLessThanOrEqual(box.right + 0.5);
+
+  const rects = await stepRects(steps);
+  expect(rects).toHaveLength(12);
+  expect(new Set(rects.map((rect) => Math.round(rect.top))).size).toBe(1);
+  expect(rects.at(-1)!.right).toBeLessThanOrEqual(box.right + 0.5);
+
+  // 제 길이보다 줄어들었고, 그래도 현재 막대가 가장 길다.
+  const others = rects.filter((_, index) => index !== 4).map((rect) => rect.width);
+  const [natural] = await stepRects(stepsNamed(page.locator(PROGRESS_STEPS_B), "3단계 중 2단계"));
+  expect(Math.max(...others)).toBeLessThan(natural.width);
+  expect(Math.min(...others)).toBeGreaterThan(0);
+  expect(rects[4].width).toBeGreaterThan(Math.max(...others));
+});
+
+test("ProgressSteps — 320px 화면에서 표본이 가로로 넘치지 않는다 (이슈 #41)", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const over = await page.locator(PROGRESS_STEPS_A).evaluate((node) => {
+    const edge = node.getBoundingClientRect().right;
+    return {
+      edge,
+      scrolls: node.scrollWidth > node.clientWidth,
+      outside: [...node.querySelectorAll('[data-slot^="progress-steps"]')].filter(
+        (item) => item.getBoundingClientRect().right > edge,
+      ).length,
+    };
+  });
+  expect(over.edge).toBeLessThanOrEqual(320);
+  expect(over.scrolls).toBe(false);
+  expect(over.outside).toBe(0);
+});
+
+test("ProgressSteps — Tab 이 단계 막대에 멈추지 않는다 (이슈 #41)", async ({ page }) => {
+  const sample = page.locator(PROGRESS_STEPS_A);
+  const next = sample.getByRole("button", { name: "다음 단계", exact: true });
+  await expect(sample.locator("[tabindex]:not(button)")).toHaveCount(0);
+
+  // 단계 막대 다섯은 모두 버튼 앞에 있다. 거꾸로 나가면 표본 밖이고, 다시 들어오면 바로 버튼이다.
+  await next.focus();
+  await page.keyboard.press("Shift+Tab");
+  expect(await sample.evaluate((node) => node.contains(document.activeElement))).toBe(false);
+  await page.keyboard.press("Tab");
+  await expect(next).toBeFocused();
+});
+
+test("Progress — 이어진 막대는 값과 이름이 그대로다 (이슈 #41)", async ({ page }) => {
+  const sample = page.locator(PROGRESS);
+  await expect(sample.getByRole("progressbar")).toHaveCount(2);
+  for (const [name, value] of [["마일스톤 2 진행률", "60"], ["마일스톤 1 진행률", "100"]]) {
+    await expect(sample.getByRole("progressbar", { name, exact: true })).toHaveAttribute("aria-valuenow", value);
+  }
+});

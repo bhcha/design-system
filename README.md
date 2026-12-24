@@ -218,7 +218,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — 컴포넌트 쉰여덟 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
+- **지원 범위** — 컴포넌트 쉰아홉 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
   - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
   - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
   - 대화(둘) — `chat-message` · `chat-composer`
@@ -229,6 +229,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
   - 썸네일(하나) — `thumbnail-button`
   - 데스크톱 창(하나) — `window-titlebar`. 창 설정과 권한은 아래 "데스크톱 창 상단 띠 — WindowTitlebar".
   - 행 목록(하나) — `radio-list`
+  - 진행 막대(하나) — `progress`
   - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `slider` · `use-mobile`. 이들은 목록의 항목을 거쳐서만 검사된다.
     `use-mobile` 은 `sidebar` 가 끌어오는 훅이고 `src/hooks/use-mobile.ts` 로 설치된다.
   - `badge-variants.ts` · `button-variants.ts` 는 따로 받는 이름이 없다. `badge` · `button` 에 담겨 함께 온다.
@@ -242,7 +243,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list --overwrite
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list @bhcha/progress --overwrite
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -1248,6 +1249,39 @@ function Body() {
 - 비제어 모드에서 `defaultValue` 를 나중에 바꿔도 고른 값은 따라가지 않는다.
 - 그룹 전체 비활성, 오류 표시, 가로 배치는 없다.
 - 확인한 것 — Playwright Chromium 에서 행 누름 · 방향키 · Enter 제출 · 자바스크립트 없는 제출 · 포커스 표시 · 어두운 범위 · 강제 색상 · 320px 폭 · axe.
+  **Tauri WKWebView 와 스크린 리더가 실제로 읽는 소리는 확인하지 않았다.**
+
+### 단계 수가 보이는 진행 막대 — ProgressSteps
+
+`progress` 는 이어진 막대 `Progress` 와 단계 수만큼 나뉜 막대 `ProgressSteps` 를 함께 낸다. 온보딩처럼 두세 단계에서 여덟 단계쯤까지인 흐름에서 지금 몇 번째인지 보일 때 `ProgressSteps` 를 쓴다.
+백분율처럼 이어진 값은 `Progress`, 단계마다 이름이 있으면 `FlowSteps` 를 쓴다. 여덟 단계보다 많으면 글자만 둔다.
+
+```tsx
+{/* 글자와 함께 — 글자는 막대 앞에 보이고, 낭독기에는 "3단계 중 2단계" 한 번만 읽힌다 */}
+<ProgressSteps steps={3} current={2}>2 / 3 단계</ProgressSteps>
+
+{/* 막대만 */}
+<ProgressSteps steps={3} current={2} />
+
+{/* 낭독 글자 바꾸기 */}
+<ProgressSteps steps={3} current={2} aria-label="Step 2 of 3">Step 2 / 3</ProgressSteps>
+```
+
+| prop | 뜻 |
+|---|---|
+| `steps` | 전체 단계 수. 필수. 1 미만이면 아무것도 그리지 않는다 |
+| `current` | 현재 단계. 1부터 센다. 필수. 범위를 벗어나면 첫 단계나 마지막 단계로 붙는다 |
+| `children` | 막대 앞에 보이는 글자. 낭독되지 않는다. 주지 않으면 막대만 나온다 |
+| `aria-label` | 낭독기에 읽히는 글자. 기본은 `3단계 중 2단계` 꼴 |
+| `className` | 배치용(여백 등). 모양을 덮어쓰지 않는다 |
+
+- 보이는 글자를 다른 뜻으로 바꾸면 `aria-label` 도 함께 바꾼다. 읽히는 것은 `aria-label` 뿐이다.
+- 단계가 바뀌었다는 알림은 하지 않는다. 단계를 바꾸는 화면이 제목으로 포커스를 옮기거나 알림을 맡는다.
+- 현재 단계는 두 배 긴 막대로, 지난 단계와 남은 단계는 그 왼쪽 · 오른쪽이라는 자리로도 구분된다. 색에만 기대지 않는다.
+- 밝은 테마에서 남은 막대는 바탕 대비 2.5:1 이다. 단계 수를 눈으로 꼭 전해야 하면 글자를 함께 둔다.
+- 좁은 자리에서는 막대가 글자 아래로 내려가고, 그래도 모자라면 막대가 줄어든다. 막대가 두 줄이 되지는 않는다.
+- 완료 상태는 없다. 마지막 단계는 `current={steps}` 이고, 흐름이 끝나면 호출부가 치운다. 누를 수 있는 단계, 세로 방향, 크기 · 색 변형도 없다.
+- 확인한 것 — Playwright Chromium 에서 접근성 이름 · 단계 넘기기 · 길이와 색 · 어두운 범위 · 강제 색상 · 움직임 줄이기 · 좁은 폭 · axe.
   **Tauri WKWebView 와 스크린 리더가 실제로 읽는 소리는 확인하지 않았다.**
 
 ### 4. lint 켜기 (선택)

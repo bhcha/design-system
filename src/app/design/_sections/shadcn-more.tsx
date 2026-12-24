@@ -29,7 +29,7 @@ import {
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
 import type { PanelImperativeHandle } from "react-resizable-panels";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Combobox,
   ComboboxChip,
@@ -112,6 +112,7 @@ import {
 import {
   Progress,
   ProgressLabel,
+  ProgressSteps,
   ProgressValue,
 } from "@/components/ui/progress";
 import {
@@ -147,6 +148,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { TextLink } from "@/components/ui/text-link";
+import { ThemeScope } from "@/components/ui/theme-scope";
 import { WindowTitlebar } from "@/components/ui/window-titlebar";
 import { Grid, Section, Specimen } from "../_catalog";
 
@@ -335,6 +337,21 @@ function SidebarEdgeDemo({ side }: { side: "left" | "right" }) {
         </SidebarProvider>
       </div>
     </Card>
+  );
+}
+
+/** 단계를 넘기면 현재 막대가 옮겨 간다. 끝에서 처음으로 돌아간다. */
+function ProgressStepsDemo() {
+  const [step, setStep] = React.useState(1);
+  return (
+    <div className="flex items-center gap-3">
+      <ProgressSteps steps={4} current={step} data-testid="progress-steps-live">
+        {step} / 4 단계
+      </ProgressSteps>
+      <Button variant="outline" size="sm" onClick={() => setStep((step % 4) + 1)}>
+        다음 단계
+      </Button>
+    </div>
   );
 }
 
@@ -667,6 +684,30 @@ export function ShadcnMoreSection() {
               <ProgressValue />
             </Progress>
           </div>
+        </Specimen>
+
+        <Specimen name="progress.tsx" state="단계 막대 — 지난 · 현재 · 남은">
+          <div className="flex flex-col gap-3">
+            <ProgressSteps steps={3} current={1}>1 / 3 단계</ProgressSteps>
+            <ProgressSteps steps={3} current={2}>2 / 3 단계</ProgressSteps>
+            <ProgressSteps steps={3} current={3}>3 / 3 단계</ProgressSteps>
+            <ProgressSteps steps={2} current={1} />
+            <ProgressStepsDemo />
+          </div>
+        </Specimen>
+
+        <Specimen name="progress.tsx" state="단계 막대 — 어두운 범위 · 좁은 폭 · 낭독 글자">
+          <ThemeScope value="dark">
+            <Card size="sm">
+              <CardContent className="flex flex-col gap-3">
+                <ProgressSteps steps={3} current={2}>2 / 3 단계</ProgressSteps>
+                <ProgressSteps steps={3} current={2} aria-label="Step 2 of 3">Step 2 / 3</ProgressSteps>
+                <div className="w-40">
+                  <ProgressSteps steps={12} current={5}>5 / 12 단계</ProgressSteps>
+                </div>
+              </CardContent>
+            </Card>
+          </ThemeScope>
         </Specimen>
 
         <Specimen name="skeleton.tsx" state="불러오는 중">
