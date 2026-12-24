@@ -401,6 +401,17 @@ import { Density } from "@/components/ui/density";
 동작 표본은 `/design#interaction-states`에 있다. 스타일 함수를 서버에서 부르는 코드는
 `button-variants.ts`에서 `buttonVariants`를 가져온다.
 
+박힌 글자는 `labels` 로 바꾼다. 주지 않은 키 · 빈 글자는 한글 기본값을 쓴다.
+`InstallSnippet` 은 `copy` · `copied` · `failed`(복사 버튼의 이름과 낭독), `FormField` 는 `required`(라벨 옆의 "필수". 컨트롤 이름에도 붙는다),
+`SidebarTrigger` · `SidebarRail` 은 `toggle`(Trigger 의 숨은 글자, Rail 의 `aria-label` · `title`)이다.
+글자만 든 객체라 서버 컴포넌트에서 넘길 수 있다. `SidebarTrigger` 에 `aria-label` 을 주면 그것이 이름이 된다.
+
+```tsx
+<InstallSnippet command="npm run build" labels={{ copy: "Copy command", copied: "Copied", failed: "Copy failed" }} />
+<FormField label="Project name" required labels={{ required: "Required" }}>…</FormField>
+<SidebarTrigger labels={{ toggle: "Toggle sidebar" }} />
+```
+
 ### 누른 위치에 여는 메뉴 — ContextMenu
 
 `ContextMenu` 는 트리거 없이 `point`(뷰포트 좌표, `null` 이면 닫힘)로 여닫는 메뉴다. 패널과 항목은
