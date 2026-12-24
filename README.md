@@ -1312,6 +1312,53 @@ function Body() {
 - 확인한 것 — Playwright Chromium 에서 접근성 이름 · 단계 넘기기 · 길이와 색 · 어두운 범위 · 강제 색상 · 움직임 줄이기 · 좁은 폭 · axe.
   **Tauri WKWebView 와 스크린 리더가 실제로 읽는 소리는 확인하지 않았다.**
 
+### 문장이 들어가는 누르는 행 — ItemButton
+
+예시 문장처럼 글이 긴 버튼에 쓴다. 글이 길면 줄을 바꾸고, 아이콘은 첫 줄에 남는다. `item` 에 들어 있다.
+짧은 이름의 버튼은 `Button`, 여러 행에서 하나를 고르는 자리는 `RadioList` 를 쓴다.
+
+```tsx
+import { CornerDownRightIcon } from "lucide-react";
+import { ItemButton } from "@/components/ui/item";
+
+<ItemButton icon={<CornerDownRightIcon />} onClick={() => fill(sentence)}>
+  {sentence}
+</ItemButton>
+```
+
+| prop | 뜻 |
+|---|---|
+| `children` | 문장. 버튼의 접근 가능한 이름이 된다. 글과 인라인 요소만 넣는다 |
+| `icon` | 첫 줄 앞의 아이콘. 장식이라 낭독되지 않는다. 주지 않으면 자리도 없다 |
+| `disabled` · `onClick` · `ref` 등 | 네이티브 button 의 것 그대로. button 요소에 붙는다 |
+| `className` | 배치용(폭 · 여백 등). 모양을 덮어쓰지 않는다 |
+
+`type` 은 `"button"` 으로 고정이라 받지 않는다. form 을 제출하는 버튼은 `Button` 을 쓴다. 모양도 `Item` 의 `muted` · `xs` 로 고정이다.
+
+- hover · 누름 · 비활성의 색과 포커스 링은 `Button variant="secondary"` 와 같다. 기본 바탕(`bg-muted/50`) · 곡률 · 높이는 `Item` 의 것이라 secondary 버튼과 다르다.
+- 높이는 아래와 같다. 두 줄이 되어도 위아래 여백은 한 줄일 때와 같다(compact 에서는 0.6px, 터치에서는 3px 차이가 난다).
+
+| 환경 | 한 줄 | 두 줄 |
+|---|---|---|
+| 기본 밀도 | 38px | 58px |
+| compact | 32px | 약 47px |
+| 터치 | 44px | 58px |
+
+앱이 지킬 것
+
+- 화면에서 `Item` 의 `render` 에 raw button 을 넣지 않는다. 화면 lint 가 막는다. `ItemButton` 을 쓴다.
+- `children` 에 `ItemTitle` · `ItemDescription` 이나 다른 블록 요소를 넣지 않는다. button 안에 둘 수 없는 요소다.
+- `aria-label` 을 주지 않는다. 주면 문장 대신 그것이 읽힌다.
+- 어두운 범위에서는 어두운 면 위에 둔다. 기본 바탕이 반투명이다.
+- 눌러서 이동하는 행은 `ItemButton` 이 아니라 `<Item render={<Link href="…" />} variant="muted" size="xs">` 로 그린다.
+
+하지 않는 것 — variant · 크기 · 굵기 바꾸기, 설명이 붙은 두 단 구성, 처리 중 · 선택 · 펼침 상태는 없다. 누른 문장을 입력 칸에 넣는 일은 앱이 한다.
+
+갱신할 때 — 링크와 div 로 그린 `Item`, `default` · `outline` 은 바뀌지 않는다. 이미 `muted` `Item` 을 button 으로 그리던 곳이 있으면 위의 상태 색과 최소 높이가 붙어 모양이 바뀐다.
+
+확인한 것 — Playwright Chromium 에서 높이 · 줄바꿈 · 아이콘 자리 · 상태 색 · 키보드 · 비활성 · 터치 흉내 · 어두운 테마 · 강제 색상 · axe.
+**Tauri WKWebView, 실제 터치 기기, 스크린 리더가 실제로 읽는 소리는 확인하지 않았다.**
+
 ### 4. lint 켜기 (선택)
 
 `eslint.config.mjs` 와 `next.config.ts` 에 붙이는 법은
