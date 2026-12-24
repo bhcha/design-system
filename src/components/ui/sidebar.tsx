@@ -16,6 +16,8 @@
  *
  * 키보드·ARIA
  *   Ctrl/⌘+B 로 열고 닫는다. SidebarTrigger 는 sr-only "사이드바 열기·닫기" 라벨을 가진다.
+ *   이 숨은 글자와 SidebarRail 의 aria-label · title 은 `labels.toggle` 로 바꾼다(없거나 빈 글자면 기본값).
+ *   호출자가 준 aria-label · title 이 이긴다: Trigger 는 aria-label 이 이름이 되고, Rail 은 그 값으로 바뀐다.
  *   메뉴는 ul/li 다. 모바일에서는 Sheet(Dialog)라 포커스 가둠·Esc 가 있다.
  *   데스크톱 기본(collapsible=offcanvas/icon)은 fixed·h-svh 로 화면 전체에 붙는다. 상자 안에 담으려면 collapsible="none".
  *
@@ -277,11 +279,24 @@ function Sidebar({
   )
 }
 
+type SidebarLabels = {
+  /** 여닫는 버튼의 이름. SidebarTrigger 의 숨은 글자, SidebarRail 의 aria-label · title 이다. */
+  toggle: string
+}
+
+const DEFAULT_LABELS: SidebarLabels = { toggle: "사이드바 열기·닫기" }
+
+/** 버튼의 하나뿐인 이름이라 없는 값 · 빈 글자 · 공백뿐인 글자는 기본값으로 돌린다. */
+function pickLabel(value: string | undefined, fallback: string) {
+  return value && value.trim() !== "" ? value : fallback
+}
+
 function SidebarTrigger({
   className,
   onClick,
+  labels,
   ...props
-}: React.ComponentProps<typeof Button>) {
+}: React.ComponentProps<typeof Button> & { labels?: Partial<SidebarLabels> }) {
   const { toggleSidebar } = useSidebar()
 
   return (
@@ -298,22 +313,29 @@ function SidebarTrigger({
       {...props}
     >
       <PanelLeftIcon aria-hidden="true" />
-      <span className="sr-only">사이드바 열기·닫기</span>
+      <span className="sr-only">
+        {pickLabel(labels?.toggle, DEFAULT_LABELS.toggle)}
+      </span>
     </Button>
   )
 }
 
-function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
+function SidebarRail({
+  className,
+  labels,
+  ...props
+}: React.ComponentProps<"button"> & { labels?: Partial<SidebarLabels> }) {
   const { toggleSidebar } = useSidebar()
+  const toggleLabel = pickLabel(labels?.toggle, DEFAULT_LABELS.toggle)
 
   return (
     <button
       data-sidebar="rail"
       data-slot="sidebar-rail"
-      aria-label="사이드바 열기·닫기"
+      aria-label={toggleLabel}
       tabIndex={-1}
       onClick={toggleSidebar}
-      title="사이드바 열기·닫기"
+      title={toggleLabel}
       className={cn(
         "absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
@@ -750,3 +772,5 @@ export {
   SidebarTrigger,
   useSidebar,
 }
+
+export type { SidebarLabels }
