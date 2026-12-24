@@ -40,7 +40,8 @@
  *   보내는 중 Button 의 loading 그대로 — 색은 default variant 그대로이고 막힘 색을 덮지 않는다. 새 토큰 없음.
  *   중지 같은 요소의 Button sm outline + SquareIcon.
  *   inline 껍데기 grid + p-0.5, 버튼 · actions 는 아래 끝(items-end), actions 최소 높이 min-h-control-sm.
- *   inline 입력 칸 min-h-0 · py-1 · pr-2 · pl-3.5(actions 가 있으면 pl-2) · placeholder:truncate, 한 줄일 때 self-center.
+ *   inline 입력 칸 min-h-0 · py-1 · pr-2 · pl-3.5(actions 가 있으면 pl-2) · 한 줄일 때 self-center.
+ *   inline 의 긴 자리 글자는 placeholder:truncate + text-ellipsis(말줄임표는 입력 칸 자신에도 있어야 그려진다).
  *   터치에서는 pointer-coarse:min-h-control-touch · pointer-coarse:py-2.5. 최대 높이는 같은 max-h-40.
  *   inline 버튼 Button icon-sm(size-control-sm). variant 와 막힘 색은 stacked 와 같다.
  *   새 토큰 · 색 · 곡률 · 크기 없음.
@@ -504,7 +505,7 @@ function ChatComposer({
           className={cn(
             "field-sizing-content max-h-40 overflow-y-auto",
             inline &&
-              "col-start-2 min-h-0 self-center py-1 pr-2 placeholder:truncate pointer-coarse:min-h-control-touch pointer-coarse:py-2.5",
+              "col-start-2 min-h-0 self-center py-1 pr-2 text-ellipsis placeholder:truncate pointer-coarse:min-h-control-touch pointer-coarse:py-2.5",
             inline && (hasActions ? "pl-2" : "pl-3.5"),
           )}
           onChange={(event) => onValueChange(event.target.value)}

@@ -1348,9 +1348,18 @@ async function expectNarrowInlineFits(sample: Locator) {
   }
 }
 
-test("ChatComposer — 한 줄 배치: 긴 자리 글자는 한 줄로 남고 200px 폭에서도 부분들이 겹치지 않는다", async ({ page }) => {
+test("ChatComposer — 한 줄 배치: 긴 자리 글자는 한 줄로 말줄임되고 200px 폭에서도 부분들이 겹치지 않는다", async ({ page }) => {
   const sample = composerInlineSample(page);
   await removeInlineAttachments(composerInlineParts(sample, 0));
+  // Chromium 은 입력 칸 자신에 text-overflow 가 없으면 말줄임표 없이 글자를 자른다.
+  const { input } = composerInlineParts(sample, 1);
+  await expect(input).toHaveCSS("text-overflow", "ellipsis");
+  expect(
+    await input.evaluate((node) => {
+      const { textOverflow, whiteSpace } = getComputedStyle(node, "::placeholder");
+      return { textOverflow, whiteSpace };
+    }),
+  ).toEqual({ textOverflow: "ellipsis", whiteSpace: "nowrap" });
   await expectNarrowInlineFits(sample);
 });
 
