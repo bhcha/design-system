@@ -218,7 +218,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — 컴포넌트 쉰아홉 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
+- **지원 범위** — 컴포넌트 예순 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
   - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
   - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
   - 대화(둘) — `chat-message` · `chat-composer`
@@ -230,6 +230,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
   - 데스크톱 창(하나) — `window-titlebar`. 창 설정과 권한은 아래 "데스크톱 창 상단 띠 — WindowTitlebar".
   - 행 목록(하나) — `radio-list`
   - 진행 막대(하나) — `progress`
+  - 안내 · 광고 띠(하나) — `promo-banner`
   - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `slider` · `use-mobile`. 이들은 목록의 항목을 거쳐서만 검사된다.
     `use-mobile` 은 `sidebar` 가 끌어오는 훅이고 `src/hooks/use-mobile.ts` 로 설치된다.
   - `badge-variants.ts` · `button-variants.ts` 는 따로 받는 이름이 없다. `badge` · `button` 에 담겨 함께 온다.
@@ -243,7 +244,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list @bhcha/progress --overwrite
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list @bhcha/progress @bhcha/promo-banner --overwrite
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -1369,6 +1370,90 @@ import { ItemButton } from "@/components/ui/item";
 
 확인한 것 — Playwright Chromium 에서 높이 · 줄바꿈 · 아이콘 자리 · 상태 색 · 키보드 · 비활성 · 터치 흉내 · 어두운 테마 · 강제 색상 · axe.
 **Tauri WKWebView, 실제 터치 기기, 스크린 리더가 실제로 읽는 소리는 확인하지 않았다.**
+
+### 안내 · 광고 띠 — PromoBanner
+
+"안내" 나 "광고" 배지가 붙은 한 줄 띠다. 제목, 본문 한두 줄, 동작 하나, 그림 한 장, 닫기를 담고, 내용이 오기 전부터 자리를 잡아 둘 수 있다. 나타나도 알림으로 낭독되지 않는다.
+
+| 컴포넌트 | 쓰는 자리 |
+|---|---|
+| `Alert` | 지금 일어난 오류 · 상태. `role="alert"` 로 바로 낭독된다 |
+| `ResultCallout` | 동작의 결과나 참고 문단. `live` 를 켜면 조용히 낭독된다 |
+| `CtaStripDark` | 페이지 구획 사이의 어두운 큰 제목과 동작. 한 화면에 한 번 |
+| `PromoBanner` | 상태와 무관한 안내 · 광고 |
+
+```tsx
+// 서버 컴포넌트 — 함수(onClose)를 넘길 수 없으므로 닫기 없는 띠만 그린다
+<PromoBanner
+  kind="notice"
+  title="12월 28일 새벽에 점검합니다"
+  description="02:00 부터 04:00 까지 연결이 잠시 끊깁니다."
+  action={<ButtonLink size="sm" variant="outline" href="/status">일정 보기</ButtonLink>}
+/>
+```
+
+```tsx
+"use client";
+
+// 자리를 먼저 잡고, 내용이 오면 채우고, 닫으면 다시 빈 자리로 둔다
+const [ad, setAd] = useState<Ad | null>(null); // 불러온 광고. 오기 전과 닫은 뒤에는 null
+
+<PromoBanner
+  kind="ad"
+  reserve
+  title={ad?.title}
+  description={ad?.body}
+  media={ad ? <Image src={ad.image} alt="" fill sizes="60px" /> : undefined}
+  action={<Button size="sm" variant="outline" onClick={openPlans}>자세히 보기</Button>}
+  onClose={() => setAd(null)}
+/>
+```
+
+| prop | 뜻 |
+|---|---|
+| `kind` | `"notice"`(안내) 또는 `"ad"`(광고). 필수 |
+| `title` | 제목. 없거나 비어 있으면(공백뿐이어도) 내용이 없는 것으로 보고 나머지도 그리지 않는다 |
+| `description` | 본문 한두 줄 |
+| `action` | 동작 하나. `<Button size="sm">` 또는 `<ButtonLink size="sm">` |
+| `media` | 그림 한 장. 60 × 40px(3:2) 자리를 꽉 채운다. Next 화면은 next/image 의 `fill`, Vite 화면은 `<img>` |
+| `onClose` | 넘기면 닫기 버튼이 생긴다. 누르면 이 함수만 부른다 |
+| `reserve` | 내용이 없어도 자리를 차지한다. 기본 `false` — 내용이 없으면 아무것도 그리지 않는다 |
+| `reserveLines` | 자리로 잡아 둘 본문 줄 수. `1` 또는 `2`(기본) |
+| `headingLevel` | 제목을 h2~h6 으로 그린다(`2`~`6`). 기본은 `<p>` |
+| `labels` | `notice` · `ad` · `close` 글자. 기본 "안내" · "광고" · "닫기". 비어 있으면 기본값을 쓴다 |
+| `className` | 배치용(폭 · 바깥 여백). 모양을 덮어쓰지 않는다 |
+
+띠 폭이 768px 이상이면 한 줄로 놓이고, 좁으면 동작이 글 아래로 내려간다. 화면 폭이 아니라 띠 폭을 본다. `reserve` 가 잡는 높이는 아래와 같다.
+
+| 환경 | `reserveLines` | 띠 폭 768px 이상 | 띠 폭 768px 미만 |
+|---|---|---|---|
+| 기본 밀도 | 2 | 84px | 124px |
+| 기본 밀도 | 1 | 64px | 104px |
+| 터치 | 2 | 84px | 136px |
+| 터치 | 1 | 68px | 116px |
+| compact | 2 | 67.2px | 105.6px |
+| compact | 1 | 51.2px | 89.6px |
+
+내용이 오기 전 · 온 뒤 · 닫은 뒤의 높이는 다음을 모두 지킬 때 같다.
+
+- 제목이 그 폭에서 한 줄이고, 본문이 `reserveLines` 줄 이하다.
+- 동작이 없거나 `size="sm"` 하나다.
+- `className` 으로 안쪽 여백이나 글자 크기를 바꾸지 않았다.
+
+이보다 크면 글을 자르지 않고 내용만큼 늘어난다. 폭 320px 에서는 두 문장짜리 본문이 세 줄이 되어 124px 이 144px 로 늘었다. 긴 제목, 띄어쓰기 없는 긴 낱말, 긴 동작 이름, 사용자가 키운 글자, 내용에 따라 폭이 바뀌는 부모도 높이를 바꾼다.
+
+앱이 지킬 것
+
+- 동작은 하나만 두고 이름을 짧게 쓴다. 버튼 글자는 줄바꿈하지 않는다.
+- 이름(배지 글자 + 제목)이 같은 띠 둘을 한 화면에 두지 않는다.
+- 닫힘 상태는 앱이 갖는다. `reserve` 를 켠 채 `title` 을 비우면 자리가 남고, 띠를 그리지 않거나 `reserve` 를 끄면 자리도 사라진다.
+- 닫은 뒤 포커스는 옮기지 않는다. 다른 곳으로 보내야 하면 `onClose` 에서 옮긴다.
+- 띠는 부모 폭을 채운다. 폭이 내용으로 정해지는 부모(예: `items-start` 인 세로 flex) 안에서는 부모에 폭을 준다.
+
+하지 않는 것 — 글 줄이기(말줄임), 불러오는 중 표시, 스스로 닫히기와 닫힘 기억, 동작 둘 이상, 그림 비율 바꾸기, 영상, 색 톤은 없다.
+
+확인한 것 — Playwright Chromium 에서 이름 · 낭독 속성 · 세 때의 높이 · 폭에 따른 배치 · 그림 자리 · 키보드 · 긴 글 · 터치 흉내 · 어두운 범위 · 강제 색상 · axe.
+**Tauri WKWebView 와 스크린 리더가 실제로 읽는 소리는 확인하지 않았다.**
 
 ### 4. lint 켜기 (선택)
 
