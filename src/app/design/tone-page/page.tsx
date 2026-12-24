@@ -1,16 +1,32 @@
 "use client";
 
-import { use, useState, type ReactNode } from "react";
-import { FileIcon, PaperclipIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { use, useRef, useState, type ReactNode } from "react";
+import { FileIcon, FolderIcon, PaperclipIcon, PlusIcon, SearchIcon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { ChatComposer } from "@/components/ui/chat-composer";
+import { ChatMessage, ChatMessageList, ChatToolCall } from "@/components/ui/chat-message";
+import { DefinitionList } from "@/components/ui/definition-list";
 import {
   Dialog,
   DialogContent,
+  DialogClose,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -21,13 +37,38 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { FormField } from "@/components/ui/form-field";
+import { GuidedTour, type GuidedTourStep } from "@/components/ui/guided-tour";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import {
+  Item,
+  ItemActions,
+  ItemButton,
+  ItemContent,
+  ItemDescription,
+  ItemSeparator,
+  ItemTitle,
+} from "@/components/ui/item";
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { ProgressSteps } from "@/components/ui/progress";
+import { RadioList } from "@/components/ui/radio-list";
 import { SecretInput } from "@/components/ui/secret-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+} from "@/components/ui/sidebar";
+import { SidePanel } from "@/components/ui/side-panel";
 import { Toaster } from "@/components/ui/sonner";
 import { Switch } from "@/components/ui/switch";
 import { TextLink } from "@/components/ui/text-link";
@@ -68,6 +109,175 @@ function InlineComposer() {
   );
 }
 
+const ROWS = [
+  { title: "언어", description: "화면에 보이는 글의 언어입니다." },
+  { title: "저장 위치", description: "새 프로젝트를 만드는 폴더입니다." },
+];
+
+function RowsGroup() {
+  return (
+    <Group title="고르기와 행">
+      <RadioList
+        aria-label="작업 방식"
+        name="tone-mode"
+        defaultValue="guide"
+        options={[
+          { value: "guide", title: "차근차근", description: "단계마다 확인하고 넘어갑니다." },
+          { value: "fast", title: "한 번에", description: "끝까지 만든 뒤 보여 줍니다." },
+          { value: "team", title: "함께", disabled: true, disabledReason: "팀에 들어가면 쓸 수 있습니다." },
+        ]}
+      />
+      <Card variant="flat" className="gap-0 py-0" data-testid="summary">
+        <DefinitionList
+          layout="inline"
+          items={[
+            { term: "계정", description: "gildong@example.com" },
+            { term: "저장 위치", description: "내 컴퓨터" },
+            { term: "언어", description: "확인 필요", missing: true },
+          ]}
+        />
+      </Card>
+      <Card variant="flat" className="gap-0 py-0">
+        {ROWS.map((row, index) => (
+          <div key={row.title}>
+            {index > 0 ? <ItemSeparator className="my-0" /> : null}
+            <Item>
+              <ItemContent>
+                <ItemTitle>{row.title}</ItemTitle>
+                <ItemDescription>{row.description}</ItemDescription>
+              </ItemContent>
+              <ItemActions>
+                <Button size="sm" variant="outline">
+                  바꾸기
+                </Button>
+              </ItemActions>
+            </Item>
+          </div>
+        ))}
+      </Card>
+    </Group>
+  );
+}
+
+function SidebarSpecimen() {
+  return (
+    <Group title="사이드바">
+      <Card className="h-56 w-64 gap-0 overflow-hidden py-0">
+        <SidebarProvider className="h-full min-h-0">
+          <Sidebar collapsible="none" aria-label="표본 사이드바">
+            <SidebarContent>
+              <SidebarGroup>
+                <SidebarGroupLabel>프로젝트</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {["봄 소개 영상", "제품 안내", "모임 초대"].map((name, index) => (
+                      <SidebarMenuItem key={name}>
+                        <SidebarMenuButton isActive={index === 0}>
+                          <FolderIcon aria-hidden="true" />
+                          <span>{name}</span>
+                        </SidebarMenuButton>
+                        <SidebarMenuBadge>{index + 2}</SidebarMenuBadge>
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            </SidebarContent>
+          </Sidebar>
+        </SidebarProvider>
+      </Card>
+    </Group>
+  );
+}
+
+function PanelAndTour() {
+  const [panel, setPanel] = useState<"closed" | "empty" | "talk">("closed");
+  const [step, setStep] = useState<number | null>(null);
+  const targetRef = useRef<HTMLButtonElement>(null);
+  const steps: GuidedTourStep[] = [
+    {
+      id: "panel",
+      target: targetRef,
+      title: "대화 패널",
+      description: "만들고 싶은 것을 글로 적으면 화면에 바로 놓입니다.",
+      content: (
+        <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
+          <li>파일을 끌어다 붙일 수 있습니다.</li>
+          <li>지난 대화는 저절로 저장됩니다.</li>
+        </ul>
+      ),
+      kind: "action",
+      task: "대화 패널을 엽니다",
+      completed: panel !== "closed",
+      completedText: "패널을 열었습니다",
+    },
+    { id: "end", title: "준비됐습니다", description: "이제 첫 프로젝트를 만들어 보세요." },
+  ];
+  return (
+    <Group title="대화 패널과 둘러보기">
+      <div className="flex flex-wrap gap-2">
+        <Button ref={targetRef} variant="outline" onClick={() => setPanel("empty")}>
+          빈 대화 열기
+        </Button>
+        <Button variant="outline" onClick={() => setPanel("talk")}>
+          대화 열기
+        </Button>
+        <Button variant="secondary" onClick={() => setStep(0)}>
+          둘러보기
+        </Button>
+      </div>
+      {panel === "closed" ? null : (
+        <SidePanel
+          id="tone-panel"
+          title="새 대화"
+          variant="floating"
+          topOffset="none"
+          spacer="none"
+          bodyLayout="fill"
+          titleOverflow="truncate"
+          onClose={() => setPanel("closed")}
+        >
+          {panel === "empty" ? (
+            <>
+              <Empty>
+                <EmptyHeader>
+                  <EmptyTitle>무엇을 만들까요?</EmptyTitle>
+                  <EmptyDescription>하고 싶은 일을 적거나 아래에서 고르세요.</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+              <div className="flex flex-col gap-2">
+                <ItemButton icon={<SparklesIcon />}>짧은 소개 영상을 만들어 줘</ItemButton>
+                <ItemButton icon={<SparklesIcon />}>사진 석 장으로 초대장을 만들어 줘</ItemButton>
+              </div>
+            </>
+          ) : (
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <ChatMessageList label="표본 대화">
+              <ChatMessage sender="user" speaker="나">
+                오래된 메모를 지워 줘
+              </ChatMessage>
+              <ChatMessage sender="assistant" speaker="도우미">
+                지우기 전에 확인해 주세요.
+              </ChatMessage>
+              <ChatToolCall name="delete_file" args='{ "path": "old.md" }' state="approval" onDecision={() => {}} />
+              </ChatMessageList>
+            </div>
+          )}
+          <InlineComposer />
+        </SidePanel>
+      )}
+      <GuidedTour
+        open={step !== null}
+        steps={steps}
+        step={step ?? 0}
+        onStepChange={setStep}
+        onFinish={() => setStep(null)}
+        onSkip={() => setStep(null)}
+      />
+    </Group>
+  );
+}
+
 /** /design#tone 의 표본. 톤은 문서 전체에 걸려 화면을 따로 둔다. 어두운 화면이 기준이고 ?theme=light 는 밝다. */
 export default function TonePageSpecimen({ searchParams }: PageProps<"/design/tone-page">) {
   const light = use(searchParams).theme === "light";
@@ -95,8 +305,25 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
                 <DialogTitle>프로젝트를 지울까요?</DialogTitle>
                 <DialogDescription>지운 프로젝트는 되돌릴 수 없습니다.</DialogDescription>
               </DialogHeader>
+              <DialogFooter>
+                <DialogClose render={<Button variant="outline" />}>취소</DialogClose>
+                <DialogClose render={<Button />}>지우기</DialogClose>
+              </DialogFooter>
             </DialogContent>
           </Dialog>
+          <AlertDialog>
+            <AlertDialogTrigger render={<Button variant="outline" />}>확인 창 열기</AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>연결을 끊을까요?</AlertDialogTitle>
+                <AlertDialogDescription>진행 중인 작업이 멈춥니다.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>취소</AlertDialogCancel>
+                <AlertDialogAction>연결 끊기</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline" />}>메뉴 열기</DropdownMenuTrigger>
             <DropdownMenuContent>
@@ -179,7 +406,9 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
             <InputGroupButton>찾기</InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
-        <InlineComposer />
+        <div data-testid="composer">
+          <InlineComposer />
+        </div>
         <div className="flex items-center gap-4 text-sm">
           <Switch aria-label="자동 저장" />
           <Switch aria-label="알림 받기" defaultChecked />
@@ -194,6 +423,10 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
           </AlertAction>
         </Alert>
       </Group>
+
+      <RowsGroup />
+      <SidebarSpecimen />
+      <PanelAndTour />
       <Toaster />
     </main>
   );

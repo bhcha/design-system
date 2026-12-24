@@ -249,7 +249,7 @@ function ChatMessage({
       className={cn("flex flex-col gap-1", className)}
     >
       <p data-slot="chat-message-head" className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium text-foreground">{speaker}</span>
+        <span className="font-medium text-foreground tone-app:text-xs tone-app:text-muted-foreground">{speaker}</span>
         {streaming ? (
           <span className="inline-flex items-center gap-1 text-xs text-charcoal">
             <Loader2Icon aria-hidden="true" className="size-3 motion-safe:animate-spin" />
@@ -265,7 +265,7 @@ function ChatMessage({
       </p>
       <div data-slot="chat-message-body">
         {sender === "user" ? (
-          <Card variant="muted" size="sm">
+          <Card variant="muted" size="sm" className="tone-app:rounded-control">
             <CardContent className={text}>{children}</CardContent>
           </Card>
         ) : (
@@ -377,7 +377,7 @@ function ChatToolCall({
       data-state={display}
       className={className}
     >
-      <Card size="sm" role="group" aria-labelledby={headId}>
+      <Card size="sm" role="group" aria-labelledby={headId} className="tone-app:rounded-control tone-app:bg-muted">
         <CardContent className="flex flex-wrap items-center justify-between gap-2">
           <span id={headId} className="flex flex-wrap items-baseline gap-2">
             <span className="text-xs text-charcoal">{labels.toolCall}</span>{" "}

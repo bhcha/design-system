@@ -116,7 +116,7 @@ export function RadioList({
         <legend className="mb-1 text-xs font-semibold text-charcoal">{legend}</legend>
       ) : null}
 
-      <Card className="gap-0 py-0">
+      <Card className="gap-0 py-0 tone-app:ring-0">
         {options.map((option, index) => {
           const titleId = `${id}-${index}-title`;
           const descId = `${id}-${index}-desc`;
@@ -138,6 +138,10 @@ export function RadioList({
                 "has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ring",
                 "has-focus-visible:inset-ring-4 has-focus-visible:inset-ring-card",
                 "forced-colors:has-focus-visible:outline-[Highlight]",
+                // 앱 톤 — 고른 행은 면이 아니라 점으로 알린다.
+                "tone-app:items-center tone-app:py-2 tone-app:not-first:border-background",
+                "tone-app:has-checked:bg-transparent tone-app:has-checked:hover:bg-accent",
+                "tone-app:has-checked:has-disabled:hover:bg-transparent",
               )}
             >
               <input
@@ -164,7 +168,7 @@ export function RadioList({
                 <span
                   aria-hidden="true"
                   data-slot="radio-list-icon"
-                  className="mt-1 flex shrink-0 text-charcoal group-has-disabled/radio-list-row:text-mute [&_svg:not([class*='size-'])]:size-4"
+                  className="mt-1 flex shrink-0 text-charcoal tone-app:mt-0 group-has-disabled/radio-list-row:text-mute [&_svg:not([class*='size-'])]:size-4"
                 >
                   {option.icon}
                 </span>
@@ -173,7 +177,7 @@ export function RadioList({
                 <span
                   id={titleId}
                   data-slot="radio-list-title"
-                  className="text-base font-semibold break-words group-has-disabled/radio-list-row:text-mute"
+                  className="text-base font-semibold break-words group-has-disabled/radio-list-row:text-mute tone-app:font-medium tone-app:group-not-has-disabled/radio-list-row:text-charcoal"
                 >
                   {option.title}
                 </span>
@@ -182,7 +186,7 @@ export function RadioList({
                     id={descId}
                     data-slot="radio-list-description"
                     className={cn(
-                      "text-xs break-words text-charcoal",
+                      "text-xs break-words text-charcoal tone-app:font-medium tone-app:group-not-has-disabled/radio-list-row:text-muted-foreground",
                       showsReason ? undefined : "group-has-disabled/radio-list-row:text-mute",
                     )}
                   >
@@ -197,6 +201,7 @@ export function RadioList({
                   "mt-1 flex size-control-icon shrink-0 items-center justify-center rounded-full border border-input",
                   "group-has-checked/radio-list-row:border-primary group-has-checked/radio-list-row:bg-primary",
                   "group-has-disabled/radio-list-row:bg-muted",
+                  "tone-app:mt-0 tone-app:size-4",
                 )}
               >
                 <span className="invisible size-2 rounded-full bg-primary-foreground ui-forced-dot group-has-checked/radio-list-row:visible group-has-disabled/radio-list-row:bg-mute" />

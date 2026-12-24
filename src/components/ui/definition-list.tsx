@@ -57,7 +57,7 @@ export function DefinitionList({
   className?: string;
 }) {
   return (
-    <dl className={cn("flex flex-col gap-2", className)}>
+    <dl className={cn("flex flex-col gap-2", layout === "inline" && "tone-app:gap-0", className)}>
       {items.map((item, index) => (
         <div
           key={index}
@@ -67,7 +67,7 @@ export function DefinitionList({
               ? "border-l-2 border-status-warn bg-status-warn-soft px-2 py-1.5"
               : undefined,
             layout === "inline"
-              ? "flex flex-wrap items-baseline gap-x-3 gap-y-1"
+              ? "flex flex-wrap items-baseline gap-x-3 gap-y-1 tone-app:min-h-11.5 tone-app:flex-nowrap tone-app:items-center tone-app:rounded-none tone-app:px-4 tone-app:py-3.25 tone-app:not-first:border-t tone-app:not-first:border-t-background"
               : "flex flex-col gap-0.5",
           )}
         >
@@ -75,13 +75,19 @@ export function DefinitionList({
             className={cn(
               "text-xs font-semibold",
               item.missing ? "text-status-warn" : "text-charcoal",
-              layout === "inline" ? "w-32 shrink-0" : undefined,
+              layout === "inline" ? "w-32 shrink-0 tone-app:text-sm tone-app:font-normal" : undefined,
+              layout === "inline" && !item.missing ? "tone-app:text-muted-foreground" : undefined,
             )}
           >
             {item.term}
           </dt>
 
-          <dd className="min-w-0 flex-1 text-base break-words text-foreground">
+          <dd
+            className={cn(
+              "min-w-0 flex-1 text-base break-words text-foreground",
+              layout === "inline" ? "tone-app:text-sm tone-app:font-medium" : undefined,
+            )}
+          >
             {item.description}
           </dd>
 

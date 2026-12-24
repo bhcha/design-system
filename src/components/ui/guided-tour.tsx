@@ -7,8 +7,8 @@
  * 대상 밖 조작을 막을지는 앱이 정한다. JSX 는 캔버스 요소 밖(형제)에 둔다 — 카드는 document.body 로 포털된다.
  *
  * 해부도
- *   GuidedTour(포털 → 어두운 띠 넷(위 · 오른쪽 · 아래 · 왼쪽) · 카드(dialog) · status)
- *     카드 = 진행 · 건너뛰기 / 제목 / 설명 / 할 일(action 단계) / 대상 없음 안내 / 이전 · 다음(마지막은 완료)
+ *   GuidedTour(포털 → 어두운 띠 넷(위 · 오른쪽 · 아래 · 왼쪽) · 강조 선(앱 톤에서만 보인다) · 카드(dialog) · status)
+ *     카드 = 진행 · 건너뛰기 / 제목 / 설명 / content(준 단계만) / 할 일(action 단계) / 대상 없음 안내 / 이전 · 다음(마지막은 완료)
  *
  * 토큰
  *   카드 bg-popover · rounded-container · ring-border · shadow-popover(팝오버와 같은 떠 있는 면).
@@ -56,6 +56,8 @@ type GuidedTourStepBase = {
   description: string
   /** 이 단계에서 먼저 시도할 쪽. 없으면 GuidedTour 의 side. */
   side?: GuidedTourSide
+  /** 설명과 할 일 사이에 그린다. 예시 그림이나 짧은 목록. 보조 기술은 카드 안에서 차례대로 읽는다. */
+  content?: React.ReactNode
 }
 
 type GuidedTourStep =
@@ -480,6 +482,7 @@ function GuidedTourPanel({
   }
 
   const stop = (event: React.SyntheticEvent) => event.stopPropagation()
+  const panels = layout?.panels
   const targetState = layout?.target ?? (step.target ? "found" : "none")
 
   return createPortal(
@@ -498,6 +501,20 @@ function GuidedTourPanel({
         )
       })}
 
+      {panels && panels.left.height > 0 ? (
+        <div
+          aria-hidden="true"
+          data-slot="guided-tour-ring"
+          className="pointer-events-none fixed z-30 hidden rounded-lg border-2 border-charcoal tone-app:block"
+          style={{
+            left: panels.left.width,
+            top: panels.left.y,
+            width: panels.right.x - panels.left.width,
+            height: panels.left.height,
+          }}
+        />
+      ) : null}
+
       <div
         ref={cardRef}
         role="dialog"
@@ -511,7 +528,7 @@ function GuidedTourPanel({
         data-side={layout?.side}
         data-target={targetState}
         className={cn(
-          "fixed z-40 flex w-72 max-w-[calc(100vw-1rem)] flex-col gap-3 rounded-container bg-popover p-4 text-sm text-popover-foreground ring-1 ring-border shadow-popover ui-focus",
+          "fixed z-40 flex w-72 max-w-[calc(100vw-1rem)] flex-col gap-3 rounded-container bg-popover p-4 text-sm text-popover-foreground ring-1 ring-border shadow-popover ui-focus tone-app:w-86",
           className
         )}
         style={{
@@ -554,12 +571,14 @@ function GuidedTourPanel({
           {step.description}
         </p>
 
+        {step.content ? <div data-slot="guided-tour-content">{step.content}</div> : null}
+
         {step.kind === "action" ? (
           step.completed ? (
             <p
               data-slot="guided-tour-task"
               data-state="done"
-              className="flex items-start gap-2 font-medium text-status-ok"
+              className="flex items-start gap-2 font-medium text-status-ok tone-app:rounded-control tone-app:bg-muted tone-app:px-2.5 tone-app:py-2"
             >
               <CheckIcon aria-hidden="true" data-marker="done" className="mt-0.5 size-4 shrink-0" />
               <span>
@@ -571,7 +590,7 @@ function GuidedTourPanel({
             <p
               data-slot="guided-tour-task"
               data-state="todo"
-              className="flex items-start gap-2 text-foreground"
+              className="flex items-start gap-2 text-foreground tone-app:rounded-control tone-app:bg-muted tone-app:px-2.5 tone-app:py-2"
             >
               <SquareIcon aria-hidden="true" data-marker="todo" className="mt-0.5 size-4 shrink-0" />
               <span>

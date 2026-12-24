@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
@@ -139,7 +140,7 @@ test("ghost 단추는 쉬는 동안 흐리고, 올리면 진해진다. 비활성
 
 test("한 줄 입력기는 높이 40 의 알약이고 안의 단추는 28 원이다", async ({ page }) => {
   await page.goto(PAGE);
-  const composer = page.locator('[data-slot="chat-composer"]');
+  const composer = page.getByTestId("composer").locator('[data-slot="chat-composer"]');
   const shell = composer.locator('[data-slot="input-group"]');
   await expect(shell).toHaveCSS("height", "40px");
   await expect(shell).toHaveCSS("border-radius", "20px");
@@ -187,3 +188,95 @@ test("알림이 톤의 글꼴 · 곡률 · 그림자를 쓴다", async ({ page }
   await expect(toast).toHaveCSS("background-color", "rgb(38, 38, 38)");
   await expect(toast).toHaveCSS("box-shadow", /rgba\(0, 0, 0, 0\.4\) 0px 4px 12px 0px/);
 });
+
+test("고르는 목록은 첫 행 높이 52 이고, 고른 행에 면이 없다", async ({ page }) => {
+  await page.goto(PAGE);
+  const rows = page.locator('[data-slot="radio-list-row"]');
+  await expect(rows.first()).toHaveCSS("height", "52px");
+  await expect(rows.first().getByRole("radio")).toBeChecked();
+  // 면이 없으면 카드의 면이 그대로 보인다.
+  await expect(rows.first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(page.locator('[data-slot="radio-list"] [data-slot="card"]')).toHaveCSS("box-shadow", /^([a-z]+\([^)]*\) 0px 0px 0px 0px(, )?)+$/);
+});
+
+test("요약 행은 높이 46 이고 이름과 값이 13px 이다", async ({ page }) => {
+  await page.goto(PAGE);
+  const summary = page.getByTestId("summary");
+  await expect(summary.locator("dl > div").first()).toHaveCSS("height", "46px");
+  await expect(summary.locator("dt").first()).toHaveCSS("font-size", "13px");
+  await expect(summary.locator("dd").first()).toHaveCSS("font-weight", "500");
+});
+
+test("떠 있는 패널은 332 폭으로 오른쪽 아래 16 에 뜨고 자리를 차지하지 않는다", async ({ page }) => {
+  for (const height of [900, 600]) {
+    await page.setViewportSize({ width: 1280, height });
+    await page.goto(PAGE);
+    const heading = page.getByRole("heading", { level: 1 });
+    const before = await heading.boundingBox();
+    await page.getByRole("button", { name: "빈 대화 열기" }).click();
+    const panel = page.getByRole("complementary", { name: "새 대화" });
+    const box = (await panel.boundingBox())!;
+    expect(box.width).toBe(332);
+    expect(box.height).toBe(Math.min(720, height - 32));
+    expect(await panel.evaluate((node) => window.innerHeight - node.getBoundingClientRect().bottom)).toBe(16);
+    expect(await panel.evaluate((node) => document.documentElement.clientWidth - node.getBoundingClientRect().right)).toBe(16);
+    await expect(panel).toHaveCSS("border-radius", "16px");
+    await expect(panel).toHaveCSS("box-shadow", /rgba\(0, 0, 0, 0\.5\) 0px 16px 40px 0px/);
+    await expect(panel.locator('[data-slot="card-header"]')).toHaveCSS("border-bottom-width", "0px");
+    await expect(panel.locator('[data-slot="card-header"]')).toHaveCSS("height", "44px");
+    expect((await heading.boundingBox())!.x).toBe(before!.x);
+  }
+});
+
+test("대화상자와 확인 창의 아래 줄에 선과 띠가 없다", async ({ page }) => {
+  await page.goto(PAGE);
+  for (const [name, slot] of [["대화상자 열기", "dialog"], ["확인 창 열기", "alert-dialog"]]) {
+    await page.getByRole("button", { name }).click();
+    const footer = page.locator(`[data-slot="${slot}-footer"]`);
+    await expect(footer).toBeVisible();
+    await expect(footer).toHaveCSS("border-top-width", "0px");
+    await expect(footer).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(page.locator(`[data-slot="${slot}-title"]`)).toHaveCSS("font-size", "16px");
+    await page.keyboard.press("Escape");
+    await expect(footer).toBeHidden();
+  }
+});
+
+test("둘러보기 카드는 344 폭이고 대상 둘레에 선이 있으며, content 는 준 단계에만 있다", async ({ page }) => {
+  await page.goto(PAGE);
+  await page.getByRole("button", { name: "둘러보기" }).click();
+  const card = page.locator('[data-slot="guided-tour"]');
+  await expect(card).toHaveCSS("width", "344px");
+  const ring = page.locator('[data-slot="guided-tour-ring"]');
+  await expect(ring).toHaveCSS("border-top-width", "2px");
+  const target = (await page.getByRole("button", { name: "빈 대화 열기" }).boundingBox())!;
+  const around = (await ring.boundingBox())!;
+  expect(Math.abs(around.x - (target.x - 8))).toBeLessThanOrEqual(1);
+  expect(Math.abs(around.width - (target.width + 16))).toBeLessThanOrEqual(2);
+  const parts = () => card.locator("> *").evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset.slot ?? ""));
+  expect(await parts()).toEqual(["", "guided-tour-title", "guided-tour-description", "guided-tour-content", "guided-tour-task", ""]);
+
+  await page.getByRole("button", { name: "빈 대화 열기" }).click();
+  await page.getByRole("button", { name: "다음" }).click();
+  await expect(card).toHaveAttribute("data-step", "end");
+  expect(await parts()).toEqual(["", "guided-tour-title", "guided-tour-description", ""]);
+  await expect(ring).toHaveCount(0);
+});
+
+test("기본 톤의 둘러보기에는 대상 둘레의 선이 보이지 않는다", async ({ page }) => {
+  await page.goto("/design", { waitUntil: "networkidle" });
+  // 명령 목록 표본(cmdk)은 살아날 때 첫 항목을 고르며 문서를 스크롤한다. 그 전에 누르면 클릭이 다른 곳에 떨어진다.
+  await expect(page.locator('[data-slot="command-item"][aria-selected="true"]').first()).toBeVisible();
+  await page.locator('[data-specimen="guided-tour.tsx"]').getByRole("button").first().click();
+  await expect(page.locator('[data-slot="guided-tour"]')).toBeVisible();
+  await expect(page.locator('[data-slot="guided-tour-ring"]')).toBeHidden();
+});
+
+for (const [name, url] of [["어두운", PAGE], ["밝은", LIGHT]] as const) {
+  test(`${name} 표본에 접근성 위반이 없다`, async ({ page }) => {
+    await page.goto(url);
+    await page.getByRole("button", { name: "대화 열기", exact: true }).click();
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(" ")).join(" | ")}`)).toEqual([]);
+  });
+}

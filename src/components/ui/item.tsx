@@ -62,7 +62,7 @@ function ItemSeparator({
     <Separator
       data-slot="item-separator"
       orientation="horizontal"
-      className={cn("my-2", className)}
+      className={cn("my-2 tone-app:in-data-[slot=card]:bg-background", className)}
       {...props}
     />
   )
@@ -76,10 +76,10 @@ const itemVariants = cva(
         default: "border-transparent",
         outline: "border-border",
         muted:
-          "border-transparent bg-muted/50 [button]:min-h-control-sm [button]:content-center [button]:text-left [button]:text-secondary-foreground [button]:select-none [button]:hover:bg-accent [button]:active:bg-accent [button]:disabled:pointer-events-none [button]:disabled:bg-muted [button]:disabled:text-mute [button]:pointer-coarse:min-h-control-touch",
+          "border-transparent bg-muted/50 [button]:min-h-control-sm [button]:content-center [button]:text-left [button]:text-secondary-foreground [button]:select-none [button]:hover:bg-accent [button]:active:bg-accent [button]:disabled:pointer-events-none [button]:disabled:bg-muted [button]:disabled:text-mute [button]:pointer-coarse:min-h-control-touch tone-app:bg-muted tone-app:data-[size=xs]:py-1.5 tone-app:[button]:hover:bg-accent tone-app:[button]:active:bg-accent",
       },
       size: {
-        default: "gap-2.5 px-3 py-2.5",
+        default: "gap-2.5 px-3 py-2.5 tone-app:min-h-11.5 tone-app:px-3.75 tone-app:py-2.25",
         sm: "gap-2.5 px-3 py-2.5",
         xs: "gap-2 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0",
       },
@@ -116,7 +116,7 @@ function Item({
 }
 
 const itemMediaVariants = cva(
-  "flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start group-[button]/item:group-data-[variant=muted]/item:translate-y-0.5 group-[button]/item:group-data-[variant=muted]/item:self-start [&_svg]:pointer-events-none",
+  "flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start group-[button]/item:group-data-[variant=muted]/item:translate-y-0.5 group-[button]/item:group-data-[variant=muted]/item:self-start [&_svg]:pointer-events-none tone-app:group-data-[variant=muted]/item:text-muted-foreground",
   {
     variants: {
       variant: {
@@ -164,7 +164,7 @@ function ItemContent({
     props: mergeProps<"div">(
       {
         className: cn(
-          "flex flex-1 flex-col gap-1 group-data-[size=xs]/item:gap-0 [&+[data-slot=item-content]]:flex-none",
+          "flex flex-1 flex-col gap-1 group-data-[size=xs]/item:gap-0 [&+[data-slot=item-content]]:flex-none tone-app:group-data-[size=default]/item:gap-0",
           className
         ),
       },
@@ -182,7 +182,7 @@ function ItemTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="item-title"
       className={cn(
-        "line-clamp-1 flex w-fit items-center gap-2 text-sm font-medium underline-offset-4",
+        "line-clamp-1 flex w-fit items-center gap-2 text-sm font-medium underline-offset-4 tone-app:group-data-[size=default]/item:text-charcoal",
         className
       )}
       {...props}
@@ -195,7 +195,7 @@ function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="item-description"
       className={cn(
-        "line-clamp-2 text-left text-sm font-normal text-muted-foreground group-data-[size=xs]/item:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+        "line-clamp-2 text-left text-sm font-normal text-muted-foreground group-data-[size=xs]/item:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary tone-app:group-data-[size=default]/item:text-xs",
         className
       )}
       {...props}
