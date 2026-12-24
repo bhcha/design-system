@@ -3108,3 +3108,320 @@ test("Item — 링크로 그린 muted 행은 높이 · hover · 정렬 · 태그
   expect(hover.background).not.toBe(rest.background);
   expect(hover.background).not.toBe((await hoverColors(page, short)).background);
 });
+
+const ALERT_ACTION = '[data-specimen="alert.tsx"]';
+
+function actionAlert(page: Page, name: string) {
+  return page.locator(ALERT_ACTION).getByTestId(`alert-action-${name}`);
+}
+
+/** 감싸는 상자의 폭을 바꾼다. 표본 액자가 좁아도 그 폭이 되도록 max-width 를 푼다. */
+async function setAlertWidth(alert: Locator, width: number) {
+  await alert.evaluate((node, px) => {
+    // Density 가 끼우는 요소는 상자를 만들지 않으므로(display: contents) 폭을 가진 조상을 찾는다.
+    const wrapper = node.parentElement!.closest<HTMLElement>(".max-w-full")!;
+    wrapper.style.maxWidth = "none";
+    wrapper.style.width = `${px}px`;
+  }, width);
+}
+
+/** Alert 의 왼쪽 위를 원점으로 한 글(요소 상자 · 실제 줄) · 버튼 · 아이콘의 자리. */
+async function alertLayout(alert: Locator) {
+  return alert.evaluate((node) => {
+    const origin = node.getBoundingClientRect();
+    const place = (box: DOMRect) => ({
+      left: box.left - origin.left,
+      right: box.right - origin.left,
+      top: box.top - origin.top,
+      bottom: box.bottom - origin.top,
+      width: box.width,
+      height: box.height,
+      middle: (box.top + box.bottom) / 2 - origin.top,
+    });
+    const texts = [...node.querySelectorAll(':scope > [data-slot="alert-title"], :scope > [data-slot="alert-description"]')].map((text) => {
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const lines = [...range.getClientRects()].map(place);
+      return { box: place(text.getBoundingClientRect()), lines, lineCount: new Set(lines.map((line) => Math.round(line.top))).size };
+    });
+    const action = node.querySelector(':scope > [data-slot="alert-action"]')!;
+    const icon = node.querySelector(":scope > svg");
+    return {
+      width: origin.width,
+      height: origin.height,
+      overflows: node.scrollWidth > node.clientWidth,
+      texts,
+      action: place(action.getBoundingClientRect()),
+      buttons: [...action.querySelectorAll("button")].map((button) => place(button.getBoundingClientRect())),
+      icon: icon ? place(icon.getBoundingClientRect()) : null,
+    };
+  });
+}
+
+type AlertLayout = Awaited<ReturnType<typeof alertLayout>>;
+
+/** 동작의 위쪽이 마지막 글의 아래쪽보다 위면 옆, 아니면 아래다. */
+function actionPlace({ texts, action }: AlertLayout) {
+  return action.top < Math.max(...texts.at(-1)!.lines.map((line) => line.bottom)) ? "옆" : "아래";
+}
+
+/** 버튼의 네 변이 상자 안이고, 어느 글줄과도 겹치지 않고, 가로로 넘치지 않는다. */
+function expectActionFits(layout: AlertLayout, where = "") {
+  expect(layout.buttons.length, where).toBeGreaterThan(0);
+  expect(layout.overflows, where).toBe(false);
+  const lines = layout.texts.flatMap((text) => text.lines);
+  expect(lines.length, where).toBeGreaterThan(0);
+  for (const button of layout.buttons) {
+    expect(button.left, where).toBeGreaterThanOrEqual(0);
+    expect(button.top, where).toBeGreaterThanOrEqual(0);
+    expect(button.right, where).toBeLessThanOrEqual(layout.width);
+    expect(button.bottom, where).toBeLessThanOrEqual(layout.height);
+    const overlapped = lines.filter(
+      (line) => line.left < button.right && line.right > button.left && line.top < button.bottom && line.bottom > button.top,
+    );
+    expect(overlapped, where).toEqual([]);
+  }
+}
+
+/** 한 줄 글 옆에 선 버튼의 세로 가운데가 상자 · 글줄의 가운데와 같다. */
+function expectActionCentered({ height, texts, buttons }: AlertLayout) {
+  expect(texts.map((text) => text.lineCount)).toEqual([1]);
+  for (const button of buttons) {
+    expect(Math.abs(button.middle - height / 2)).toBeLessThanOrEqual(1);
+    expect(Math.abs(button.middle - texts[0].lines[0].middle)).toBeLessThanOrEqual(1);
+  }
+}
+
+/** 아이콘이 첫 글줄의 가운데에 있다. */
+function expectIconOnFirstLine({ icon, texts }: AlertLayout) {
+  expect(Math.abs(icon!.middle - texts[0].lines[0].middle)).toBeLessThanOrEqual(1);
+}
+
+test("AlertAction — 자리가 되면 글 오른쪽 · 세로 가운데에 서고 상자가 버튼만큼 자란다 (이슈 #45)", async ({ page }) => {
+  const layout = await alertLayout(actionAlert(page, "beside"));
+  expect(layout.width).toBeCloseTo(400, 1);
+  expect(actionPlace(layout)).toBe("옆");
+  expectActionFits(layout);
+  expectActionCentered(layout);
+  expect(layout.height).toBeCloseTo(50, 1);
+  expect(layout.buttons[0].left).toBeGreaterThan(layout.texts[0].lines[0].right);
+  expect(layout.width - layout.buttons[0].right).toBeCloseTo(11, 1);
+});
+
+test("AlertAction — 자리가 모자라면 글 아래 줄에 왼쪽을 맞춰 선다 (이슈 #45)", async ({ page }) => {
+  const layout = await alertLayout(actionAlert(page, "below"));
+  const [text] = layout.texts;
+  const [button] = layout.buttons;
+  expect(layout.width).toBeCloseTo(280, 1);
+  expect(text.lineCount).toBe(2);
+  expect(actionPlace(layout)).toBe("아래");
+  expectActionFits(layout);
+  expect(Math.abs(button.left - text.lines[0].left)).toBeLessThanOrEqual(0.5);
+  expect(button.top - text.box.bottom).toBeCloseTo(8, 1);
+  expect(layout.height - button.bottom).toBeCloseTo(9, 1);
+});
+
+test("AlertAction — 긴 영문 이름도 400px 에서는 옆, 280px 에서는 아래이고 겹치지 않는다 (이슈 #45)", async ({ page }) => {
+  for (const [name, width, place] of [["en", 400, "옆"], ["en-narrow", 280, "아래"]] as const) {
+    const layout = await alertLayout(actionAlert(page, name));
+    expect(layout.width).toBeCloseTo(width, 1);
+    expect(actionPlace(layout)).toBe(place);
+    expectActionFits(layout, name);
+  }
+});
+
+test("AlertAction — 폭을 200px 에서 480px 까지 바꿔도 나가거나 겹치지 않고, 아래에서 옆으로 한 번만 바뀐다 (이슈 #45)", async ({ page }) => {
+  const turns: number[] = [];
+  for (const name of ["beside", "en"]) {
+    const alert = actionAlert(page, name);
+    const places: { width: number; place: string }[] = [];
+    for (let width = 200; width <= 480; width += 8) {
+      await setAlertWidth(alert, width);
+      const layout = await alertLayout(alert);
+      expect(layout.width).toBeCloseTo(width, 1);
+      expectActionFits(layout, `${name} ${width}px`);
+      const place = actionPlace(layout);
+      if (place === "옆") expect(layout.texts[0].lineCount, `${name} ${width}px`).toBe(1);
+      places.push({ width, place });
+    }
+    expect(places[0].place).toBe("아래");
+    expect(places.at(-1)!.place).toBe("옆");
+    const changes = places.filter(({ place }, index) => index > 0 && place !== places[index - 1].place);
+    expect(changes).toHaveLength(1);
+    turns.push(changes[0].width);
+  }
+  // 이름이 긴 버튼은 더 넓어야 옆에 선다 — 분기 폭이 버튼의 실제 폭을 따른다.
+  expect(turns[1]).toBeGreaterThan(turns[0]);
+});
+
+test("AlertAction — 아이콘과 제목만 있으면 280px 에서도 옆이고 아이콘이 제목 줄 가운데에 있다 (이슈 #45)", async ({ page }) => {
+  const layout = await alertLayout(actionAlert(page, "icon-title"));
+  expect(layout.width).toBeCloseTo(280, 1);
+  expect(actionPlace(layout)).toBe("옆");
+  expectActionFits(layout);
+  expectActionCentered(layout);
+  expectIconOnFirstLine(layout);
+  expect(layout.icon!.left).toBeCloseTo(11, 1);
+  expect(layout.texts[0].lines[0].left - layout.icon!.right).toBeCloseTo(8, 1);
+});
+
+test("AlertAction — 제목과 설명이 둘 다 있으면 아래에 서고 글 열에 맞는다 (이슈 #45)", async ({ page }) => {
+  const layout = await alertLayout(actionAlert(page, "icon-both"));
+  const [title, description] = layout.texts;
+  const [button] = layout.buttons;
+  expect(layout.width).toBeCloseTo(400, 1);
+  expect(actionPlace(layout)).toBe("아래");
+  expectActionFits(layout);
+  expect(description.box.top - title.box.bottom).toBeCloseTo(2, 1);
+  expect(button.top - description.box.bottom).toBeCloseTo(8, 1);
+  for (const left of [description.lines[0].left, button.left]) {
+    expect(Math.abs(left - title.lines[0].left)).toBeLessThanOrEqual(0.5);
+  }
+  expectIconOnFirstLine(layout);
+});
+
+test("AlertAction — 버튼 둘은 8px 사이로 나란히 서고, 좁아지면 묶음이 통째로 내려간다 (이슈 #45)", async ({ page }) => {
+  const alert = actionAlert(page, "multi");
+  for (const [width, place] of [[400, "옆"], [280, "아래"]] as const) {
+    await setAlertWidth(alert, width);
+    const layout = await alertLayout(alert);
+    const [first, second] = layout.buttons;
+    expect(layout.width).toBeCloseTo(width, 1);
+    expect(layout.buttons).toHaveLength(2);
+    expect(actionPlace(layout)).toBe(place);
+    expectActionFits(layout);
+    expect(second.top).toBeCloseTo(first.top, 1);
+    expect(second.left - first.right).toBeCloseTo(8, 1);
+  }
+});
+
+test("AlertAction — 띄어쓰기 없는 긴 낱말은 상자 안에서 끊기고 버튼은 아래에 선다 (이슈 #45)", async ({ page }) => {
+  const layout = await alertLayout(actionAlert(page, "long-word"));
+  expect(layout.width).toBeCloseTo(280, 1);
+  expect(layout.texts[0].lineCount).toBeGreaterThan(1);
+  for (const line of layout.texts[0].lines) expect(line.right).toBeLessThanOrEqual(layout.width);
+  expect(actionPlace(layout)).toBe("아래");
+  expectActionFits(layout);
+});
+
+test("AlertAction — compact 에서도 글 열과 아이콘 자리를 지킨다 (이슈 #45)", async ({ page }) => {
+  const alert = actionAlert(page, "compact");
+  for (const [width, lineCount] of [[400, 1], [280, 2]] as const) {
+    await setAlertWidth(alert, width);
+    const layout = await alertLayout(alert);
+    const [title, description] = layout.texts;
+    expect(layout.width).toBeCloseTo(width, 1);
+    expect(description.lineCount).toBe(lineCount);
+    expect(actionPlace(layout)).toBe("아래");
+    expectActionFits(layout);
+    expectIconOnFirstLine(layout);
+    for (const left of [description.lines[0].left, layout.buttons[0].left]) {
+      expect(Math.abs(left - title.lines[0].left)).toBeLessThanOrEqual(0.5);
+    }
+  }
+});
+
+test("AlertAction — 어두운 범위에서도 옆 · 가운데이고 글자색은 그 범위의 destructive 다 (이슈 #45)", async ({ page }) => {
+  const alert = actionAlert(page, "dark");
+  const layout = await alertLayout(alert);
+  expect(layout.width).toBeCloseTo(400, 1);
+  expect(actionPlace(layout)).toBe("옆");
+  expectActionFits(layout);
+  expectActionCentered(layout);
+
+  const color = await tokenIn(alert, "--destructive");
+  await expect(alert).toHaveCSS("color", color);
+  expect(color).not.toBe(await tokenIn(actionAlert(page, "beside"), "--destructive"));
+});
+
+test("AlertAction — 터치에서 버튼이 44px 로 커지면 상자도 자라 버튼이 안에 남는다 (이슈 #45)", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto("/design", { waitUntil: "networkidle" });
+  expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+
+  const beside = await alertLayout(actionAlert(page, "beside"));
+  expect(beside.buttons[0].height).toBeGreaterThanOrEqual(44);
+  expect(beside.height).toBeCloseTo(beside.buttons[0].height + 18, 1);
+  expect(actionPlace(beside)).toBe("옆");
+  expectActionFits(beside);
+  expectActionCentered(beside);
+
+  const below = await alertLayout(actionAlert(page, "below"));
+  expect(below.buttons[0].height).toBeGreaterThanOrEqual(44);
+  expect(actionPlace(below)).toBe("아래");
+  expectActionFits(below);
+  await context.close();
+});
+
+test("AlertAction — 강제 색상에서 배치가 기본과 같다 (이슈 #45)", async ({ page }) => {
+  const alerts = ["beside", "below"].map((name) => actionAlert(page, name));
+  const before = await Promise.all(alerts.map(alertLayout));
+  await page.emulateMedia({ forcedColors: "active" });
+  expect(await page.evaluate(() => matchMedia("(forced-colors: active)").matches)).toBe(true);
+  expect(await Promise.all(alerts.map(alertLayout))).toEqual(before);
+});
+
+test("AlertAction — 포커스 링이 잘리지 않고 Tab 이 보이는 차례대로 간다 (이슈 #45)", async ({ page }) => {
+  const alert = actionAlert(page, "beside");
+  const ring = await tabOutline(page, alert.getByRole("button"));
+  expect(ring).toMatchObject({ outlineWidth: "2px", outlineStyle: "solid" });
+  await expect(alert).toHaveCSS("overflow", "visible");
+  await expect(alert.locator('[data-slot="alert-action"]')).toHaveCSS("overflow", "visible");
+
+  const order = [
+    ["beside", "다시 시도"],
+    ["below", "다시 연결"],
+    ["en", "Reconnect"],
+    ["en-narrow", "Reconnect"],
+    ["icon-title", "다시 연결"],
+    ["icon-both", "다시 연결"],
+    ["multi", "다시 시도"],
+    ["multi", "닫기"],
+    ["long-word", "다시 시도"],
+    ["compact", "다시 연결"],
+    ["dark", "다시 시도"],
+  ];
+  for (const [index, [name, label]] of order.entries()) {
+    if (index > 0) await page.keyboard.press("Tab");
+    await expect(actionAlert(page, name).getByRole("button", { name: label, exact: true })).toBeFocused();
+  }
+});
+
+test("AlertAction — 글을 읽은 뒤 버튼을 읽고, 기준선용 글자는 읽지 않는다 (이슈 #45)", async ({ page }) => {
+  const alert = actionAlert(page, "icon-both");
+  await expect(alert).toHaveAttribute("role", "alert");
+  expect((await alert.ariaSnapshot()).split("\n").map((line) => line.trim())).toEqual([
+    "- alert:",
+    "- text: 연결이 끊겼습니다 요청을 처리하지 못했습니다. 연결 상태를 확인하세요.",
+    '- button "다시 연결"',
+  ]);
+});
+
+test("AlertAction 이 없는 Alert 와 ResultCallout 의 배치는 그대로다 (이슈 #45)", async ({ page }) => {
+  const alerts = page.locator('[data-specimen="alert.tsx · empty.tsx"] [data-slot="alert"]');
+  await expect(alerts).toHaveCount(2);
+  for (const alert of await alerts.all()) {
+    await expect(alert).toHaveCSS("display", "grid");
+    await expect(alert).toHaveCSS("padding-right", "10px");
+    expect((await edges(alert)).height).toBeCloseTo(60, 1);
+    const title = await edges(alert.locator('[data-slot="alert-title"]'));
+    const description = await edges(alert.locator('[data-slot="alert-description"]'));
+    expect(description.top - title.bottom).toBeCloseTo(2, 1);
+  }
+
+  const callouts = page.locator('[data-specimen="result-callout.tsx"] [data-slot="alert"]');
+  expect(await callouts.count()).toBeGreaterThan(0);
+  for (const callout of await callouts.all()) {
+    await expect(callout).toHaveCSS("display", "flex");
+    await expect(callout).toHaveCSS("flex-direction", "column");
+    await expect(callout).toHaveCSS("flex-wrap", "nowrap");
+    await expect(callout).toHaveCSS("align-items", "normal");
+  }
+});
+
+test("AlertAction — 표본에 접근성 위반이 없다 (이슈 #45)", async ({ page }) => {
+  await expect(page.locator(ALERT_ACTION)).toHaveCount(1);
+  const axe = await new AxeBuilder({ page }).include(ALERT_ACTION).analyze();
+  expect(axe.violations).toEqual([]);
+});
