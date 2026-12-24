@@ -3623,9 +3623,13 @@ test("PromoBanner — 띠 폭 768px 이상은 한 줄, 미만은 동작이 글 �
           return box.left < 0 || box.right > 320;
         })
         .map((item) => item.outerHTML),
+      // 글자는 요소가 아니라 위 검사에 잡히지 않는다. 동작마다 글자가 자기 상자를 넘는 폭을 본다.
+      label: [...node.querySelectorAll('[data-slot="promo-banner-action"] :is(button, a)')].map((item) =>
+        Math.max(0, item.scrollWidth - item.clientWidth),
+      ),
     })),
   );
-  expect(overflow).toEqual(Array.from({ length: 4 }, () => ({ scroll: 0, outside: [] })));
+  expect(overflow).toEqual(Array.from({ length: 4 }, () => ({ scroll: 0, outside: [], label: [0] })));
 });
 
 test("PromoBanner — 그림은 60 × 40px 자리를 채우고 띠 높이를 바꾸지 않는다 (이슈 #52)", async ({ page }) => {

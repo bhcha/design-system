@@ -1016,7 +1016,7 @@ export function ShadcnMoreSection() {
                   labels={{ ad: "AD", close: "Dismiss" }}
                   title="Supercalifragilisticexpialidocious_plan_for_teams_and_personal_accounts_2026"
                   description="https://example.com/a/very/long/path/without/any/spaces/at/all/abcdefghijklmnopqrstuvwxyz"
-                  action={<Button size="sm" variant="outline">Compare every plan and switch right now</Button>}
+                  action={<Button size="sm" variant="outline">Compare plans</Button>}
                   onClose={() => undefined}
                 />
               </CardContent>
