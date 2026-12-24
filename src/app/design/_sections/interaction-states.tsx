@@ -9,6 +9,7 @@ import {
   FileTextIcon,
   LockIcon,
   Maximize2Icon,
+  PaperclipIcon,
   PencilIcon,
   PlayIcon,
   RefreshCwIcon,
@@ -23,7 +24,12 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ChatComposer, type ChatComposerAttachment, type ChatComposerStatus } from "@/components/ui/chat-composer";
+import {
+  ChatComposer,
+  type ChatComposerAttachment,
+  type ChatComposerLayout,
+  type ChatComposerStatus,
+} from "@/components/ui/chat-composer";
 import {
   ChatMessage,
   ChatMessageList,
@@ -92,7 +98,7 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     Button 알림 점(notice — 기본 · 어두운 범위 · 툴팁) / SideNav 동작 항목(주소 없이 앱 상태로 선택) / ContextMenu(누른 지점에서 열기 · 빈 곳과 기존 항목) /
  *     SelectionToolbar(선택을 따라가는 도구 모음) / VideoPlayer(재생 · 탐색) / GuidedTour(단계별 투어) /
  *     HelpOverlay(번호 도움말) / ChatMessage(대화 메시지 · 도구 승인) /
- *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부 / 그림 첨부 · 첨부만 보내기 / 보내기 막힘 · 보내는 중) /
+ *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부 / 그림 첨부 · 첨부만 보내기 / 보내기 막힘 · 보내는 중 / 한 줄 배치) /
  *     SidePanel(떠 있는 변형 · 머리 동작 · 채움 본문 — 기록만 스크롤하고 입력기는 바닥에) /
  *     SidePanel 제목(한 줄 줄임 — 긴 글 · 짧은 글 · 메뉴 버튼) /
  *     SidePanel 자리 지킴(꽉 찬 영역 옆 — spacer flush · 떠 있는 변형 · 레일) /
@@ -901,6 +907,78 @@ function ChatComposerGateSpecimen() {
   );
 }
 
+const COMPOSER_INLINE_ATTACHMENTS: ChatComposerAttachment[] = [
+  { id: "i1", name: "첨부 하나" },
+  { id: "i2", name: "첨부 둘" },
+];
+
+function ChatComposerInlineSpecimen() {
+  const [value, setValue] = useState("");
+  const [plainValue, setPlainValue] = useState("");
+  const [status, setStatus] = useState<ChatComposerStatus>("idle");
+  const [layout, setLayout] = useState<ChatComposerLayout>("inline");
+  const [attachments, setAttachments] = useState(COMPOSER_INLINE_ATTACHMENTS);
+  const [sent, setSent] = useState(0);
+  const [stopped, setStopped] = useState(0);
+
+  return (
+    <div className="flex w-full max-w-75 flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => setStatus("responding")}>
+          응답 시작
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setStatus("idle")}>
+          응답 끝내기
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-pressed={layout === "stacked"}
+          onClick={() => setLayout((current) => (current === "inline" ? "stacked" : "inline"))}
+        >
+          두 줄 배치로 보기
+        </Button>
+      </div>
+      <ChatComposer
+        label="한 줄 메시지 입력"
+        layout={layout}
+        placeholder="질문을 입력하세요"
+        value={value}
+        onValueChange={setValue}
+        status={status}
+        attachments={attachments}
+        onRemoveAttachment={(id) => setAttachments((list) => list.filter((item) => item.id !== id))}
+        actions={
+          <Button variant="ghost" size="icon-sm" aria-label="파일 첨부">
+            <PaperclipIcon aria-hidden="true" />
+          </Button>
+        }
+        onSubmit={() => {
+          setSent((count) => count + 1);
+          setValue("");
+          setStatus("sending");
+        }}
+        onStop={() => {
+          setStopped((count) => count + 1);
+          setStatus("idle");
+        }}
+      />
+      <ChatComposer
+        label="동작 없는 한 줄 입력"
+        layout="inline"
+        placeholder="아주 긴 안내 글자입니다 무엇이든 물어보세요 여러 줄로 넘어갈 만큼 길게 씁니다"
+        value={plainValue}
+        onValueChange={setPlainValue}
+        onSubmit={() => setPlainValue("")}
+      />
+      <p className="text-sm text-charcoal">
+        보냄 <span data-testid="composer-inline-sent">{sent}</span>회 · 중지{" "}
+        <span data-testid="composer-inline-stopped">{stopped}</span>회
+      </p>
+    </div>
+  );
+}
+
 const SIDE_PANEL_SPECIMEN_SEED = Array.from({ length: 12 }, (_, index) => ({
   id: `seed-${index + 1}`,
   text: `점검 기록 ${index + 1}`,
@@ -1361,6 +1439,15 @@ export function InteractionStatesSection() {
           note="연결을 끊으면 글은 계속 쓰고 보내기 버튼과 Enter 만 막힌다. 막힌 이유는 앱이 그리고 버튼의 설명으로 이어진다. 보내면 응답이 시작될 때까지 버튼이 보내는 중으로 남아 다시 눌리지 않고, 응답이 시작되면 같은 버튼이 중지가 된다."
         >
           <ChatComposerGateSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="chat-composer.tsx"
+          state="한 줄 배치"
+          span
+          note="좁은 패널에서 동작 · 입력 칸 · 아이콘 버튼을 한 줄에 둔다. 글이 여러 줄이 되면 입력 칸만 위로 자라고 버튼은 아래 끝에 남는다. 동작이 없으면 그 자리도 없다. 배치를 바꿔도 쓰던 글과 포커스가 남는다."
+        >
+          <ChatComposerInlineSpecimen />
         </Specimen>
 
         <Specimen

@@ -1,7 +1,9 @@
+import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import {
   chatComposerButton,
   chatComposerFocusAfterRemove,
+  chatComposerHasActions,
   chatComposerKeyAction,
   chatComposerModeAnnouncement,
   chatComposerPressGuard,
@@ -218,5 +220,19 @@ describe("chatComposerFocusAfterRemove", () => {
     expect(chatComposerFocusAfterRemove(2, 2)).toBe(1);
     expect(chatComposerFocusAfterRemove(0, 1)).toBe(0);
     expect(chatComposerFocusAfterRemove(0, 0)).toBe("input");
+  });
+});
+
+describe("chatComposerHasActions", () => {
+  it("React 가 아무것도 그리지 않는 값이면 자리가 없다", () => {
+    for (const actions of [undefined, null, false, true, ""]) {
+      expect(chatComposerHasActions(actions)).toBe(false);
+    }
+  });
+
+  it("그릴 것이 있으면 자리가 있다", () => {
+    for (const actions of ["글자", 0, createElement("button"), [createElement("button", { key: "a" })]]) {
+      expect(chatComposerHasActions(actions)).toBe(true);
+    }
   });
 });
