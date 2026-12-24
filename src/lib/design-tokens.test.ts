@@ -316,3 +316,40 @@ describe("어두운 테마 범위 (이슈 #24)", () => {
     expect(withDensity).toBe(14);
   });
 });
+
+/* 제목 서체 — 이슈 #46 · design.md 적용 차이 21 --------------------------------------------- */
+
+describe("제목 서체 (이슈 #46)", () => {
+  const LANG_OPEN = "\n  [lang] {";
+  const KO_OPEN = "\n  :root:lang(ko),\n  [lang]:lang(ko) {";
+  const heading = (block: string | undefined) =>
+    declarations(block ?? "").get("--font-heading")?.replace(/\s+/g, " ");
+
+  it("--font-heading 을 @theme inline 에 두지 않는다(유틸리티에 값이 박히면 언어별 덮어쓰기가 죽는다)", () => {
+    const inline = blocks("@theme inline {");
+    expect(inline.length).toBeGreaterThan(0);
+    for (const block of inline) expect(block).not.toContain("--font-heading");
+  });
+
+  it("@theme 의 기본값과 [lang] 규칙의 값이 같고 Nunito 가 먼저다", () => {
+    const base = blocks("@theme {").map(heading).filter(Boolean);
+    expect(base).toHaveLength(1);
+    expect(base[0]).toMatch(/^var\(--font-nunito\), "Pretendard Variable",/);
+    expect(blocks(LANG_OPEN)).toHaveLength(1);
+    expect(heading(blocks(LANG_OPEN)[0])).toBe(base[0]);
+  });
+
+  it("한국어 범위의 값은 기본값에서 Nunito 만 뺀 것이다", () => {
+    expect(blocks(KO_OPEN)).toHaveLength(1);
+    const korean = heading(blocks(KO_OPEN)[0]);
+    expect(korean).toMatch(/^"Pretendard Variable",/);
+    expect(korean).not.toContain("--font-nunito");
+    expect(korean).toBe(heading(blocks(LANG_OPEN)[0])?.replace("var(--font-nunito), ", ""));
+  });
+
+  it("두 규칙이 같은 @layer base 안에 있고 한국어 규칙이 뒤에 있다", () => {
+    const layer = blocks("@layer base {").find((block) => block.includes(LANG_OPEN));
+    expect(layer).toBeDefined();
+    expect(layer!.indexOf(KO_OPEN)).toBeGreaterThan(layer!.indexOf(LANG_OPEN));
+  });
+});

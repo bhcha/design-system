@@ -185,7 +185,7 @@ export default function DesignSystemPage() {
         <Section
           id="type"
           title="타입 스케일"
-          note="design.md typography 원문. 제목 3단계(display-xl · display-lg · heading-lg)는 Nunito, 나머지는 Inter. letter-spacing 0."
+          note='design.md typography 원문. 제목 3단계(display-xl · display-lg · heading-lg)는 한글 범위에서 Pretendard, 그 밖(lang="en" 등)에서 Nunito(적용 차이 21). 나머지는 Inter. letter-spacing 0.'
         >
           <Grid>
             <Specimen name="{typography.display-xl}" state="36 / 500 / 1.11">
@@ -196,6 +196,12 @@ export default function DesignSystemPage() {
             </Specimen>
             <Specimen name="{typography.heading-lg}" state="24 / 600 / 1.33">
               <span className="font-heading text-2xl font-semibold text-foreground">작업 흐름 정리</span>
+            </Specimen>
+            <Specimen name="font-heading" state="한글 문서 — 영문 · 숫자도 Pretendard">
+              <span data-testid="heading-font-ko" className="font-heading text-2xl font-semibold text-foreground">Claude Code 연결 2026</span>
+            </Specimen>
+            <Specimen name="font-heading" state='lang="en" 범위 — Nunito'>
+              <span lang="en" data-testid="heading-font-en" className="font-heading text-2xl font-semibold text-foreground">Choose your AI 2026</span>
             </Specimen>
             <Specimen name="{typography.heading-md}" state="20 / 500 / 1.4">
               <span className="text-xl font-medium text-foreground">작업 흐름 정리</span>

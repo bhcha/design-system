@@ -199,6 +199,10 @@ npx shadcn@latest add https://raw.githubusercontent.com/bhcha/design-system/main
 `theme` 이 넣은 `fontVariables` 를 `<html>` 에 단다(Inter·Nunito 를 `next/font` 로 불러온다).
 한글 Pretendard 는 `globals.css` 가 npm 패키지에서 불러오므로 따로 할 일이 없다.
 
+제목(`font-heading`)은 `<html lang="ko">` 에서 영문 · 숫자까지 Pretendard 로, 그 밖의 언어에서 Nunito 로 그린다(`design.md` 적용 차이 21).
+`lang` 이 없으면 한글 화면이어도 Nunito 가 먼저다.
+한글 화면만 있는 프로젝트는 쓰지 않는 파일을 미리 받지 않게 `fonts.ts` 의 Nunito 에 `preload: false` 를 줘도 된다.
+
 ```tsx
 // src/app/layout.tsx
 import { fontVariables } from "@/lib/fonts";
