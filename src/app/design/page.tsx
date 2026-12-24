@@ -25,6 +25,7 @@ import { CodeSection } from "./_sections/code";
 import { GraphSection } from "./_sections/graph";
 import { DensitySection } from "./_sections/density";
 import { ThemeScopeSection } from "./_sections/theme-scope";
+import { ToneSection } from "./_sections/tone";
 import { FormsSection } from "./_sections/forms";
 import { NarrativeSection } from "./_sections/narrative";
 import { PanelsSection } from "./_sections/panels";
@@ -147,6 +148,8 @@ export default function DesignSystemPage() {
             <Swatch name="sidebar-border" />
             <Swatch name="sidebar-ring" />
             <Swatch name="ring" contrast="포커스 링 3.7:1" />
+            <Swatch name="sunken" contrast="앱 톤 · 캔버스 바닥" />
+            <Swatch name="raised" contrast="앱 톤 · 카드 위 조각" />
             <Swatch name="overlay" contrast="모달 배경 · 검정 20%" />
             <Swatch name="black" contrast="오버레이 전용" />
             <Swatch name="white" />
@@ -423,6 +426,7 @@ export default function DesignSystemPage() {
         <GraphSection />
         <DensitySection />
         <ThemeScopeSection />
+        <ToneSection />
         <NarrativeSection />
 
         <Section

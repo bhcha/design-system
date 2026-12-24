@@ -8,6 +8,9 @@ const globals = readFileSync(
   "utf8",
 );
 
+/** 앱 톤이 걸리는 문서 뿌리(적용 차이 21). */
+const TONE_ROOT = `:root:is([data-ui-tone="app"], :has([data-ui-tone="app"]))`;
+
 function tokenValue(name: string): string | undefined {
   const match = new RegExp(`^\\s*${name}:\\s*([^;]+);`, "m").exec(globals);
   return match?.[1].trim();
@@ -91,8 +94,15 @@ describe("토큰 정본", () => {
   });
 
   it("떠 있는 면만 전용 그림자 토큰을 갖는다", () => {
-    const shadows = [...globals.matchAll(/^\s*(--shadow-[a-z-]+):/gm)].map(([, name]) => name);
-    expect(shadows).toEqual(["--shadow-popover", "--shadow-dialog"]);
+    const names = (css: string) => [...css.matchAll(/^\s*(--shadow-[a-z-]+):/gm)].map(([, name]) => name);
+    // 앱 톤의 어두운 블록은 같은 두 이름을 한 번씩 다시 정한다(적용 차이 21). 그 밖의 선언은 @theme 의 둘뿐이다.
+    const open = `${TONE_ROOT} [data-ui-theme="dark"] {`;
+    const start = globals.indexOf(open);
+    expect(start).toBeGreaterThan(-1);
+    expect(globals.indexOf(open, start + 1)).toBe(-1);
+    const end = globals.indexOf("}", start);
+    expect(names(globals.slice(start, end))).toEqual(["--shadow-popover", "--shadow-dialog"]);
+    expect(names(globals.slice(0, start) + globals.slice(end))).toEqual(["--shadow-popover", "--shadow-dialog"]);
     const card = readFileSync(join(process.cwd(), "src/components/ui/card.tsx"), "utf8");
     expect(card).not.toMatch(/shadow-(popover|dialog)/);
   });
@@ -295,8 +305,12 @@ describe("어두운 테마 범위 (이슈 #24)", () => {
     expect(rule).toHaveLength(1);
     expect(rule[0]).toMatch(/color-scheme:\s*dark;/);
     expect(code.indexOf(rule[0])).toBeGreaterThan(code.indexOf("color-scheme: light;"));
-    // 이 세 곳 말고는 표시를 보는 선택자가 없다.
-    expect(code.split("data-ui-theme-extent").length - 1).toBe(3);
+    // 이 세 곳과, 앱 톤의 어두운 문서 선택자 하나 말고는 표시를 보는 선택자가 없다.
+    expect(code).toContain(
+      `\n${TONE_ROOT}:is([data-ui-theme="dark"], :has([data-ui-theme="dark"][data-ui-theme-extent="page"])),\n${TONE_ROOT} ${DARK_OPEN}`,
+    );
+    expect(code.split("data-ui-theme-extent").length - 1).toBe(4);
+    // 톤의 선택자는 :root 와 :has 사이에 톤 조건이 끼어 page 글자와 겹치지 않는다. 그래서 셋 그대로다.
     expect(code.split(page).length - 1).toBe(3);
   });
 

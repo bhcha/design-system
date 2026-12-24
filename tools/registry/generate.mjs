@@ -109,7 +109,7 @@ export function buildRegistry(registryUrl = DEFAULT_REGISTRY_URL) {
     type: "registry:item",
     title: "theme",
     description:
-      "토큰(globals.css)·서체(Inter·Nunito·Pretendard)·theme-color 값. 컴포넌트보다 먼저 설치한다.",
+      "토큰(globals.css)·서체(Inter·Nunito·Geist·Pretendard)·theme-color 값. 컴포넌트보다 먼저 설치한다.",
     dependencies: [npm("tw-animate-css"), npm("shadcn"), npm("pretendard")].sort(),
     devDependencies: [npm("tailwindcss"), npm("@tailwindcss/postcss")].sort(),
     files: themeFiles,

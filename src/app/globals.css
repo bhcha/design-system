@@ -22,6 +22,7 @@
      @theme           — 타입·곡률·간격·브레이크포인트 + design.md 고유 색.
      [data-ui-theme="dark"] — 마지막 @theme 뒤 레이어 밖. 어두운 범위의 색 값(design.md 적용 차이 20).
        ThemeScope extent="page" 가 떠 있으면 :root 도 같은 값을 받는다.
+     data-ui-tone="app" — 그 뒤, 레이어 밖. 앱 톤의 값(design.md 적용 차이 21).
 
    design.md → shadcn 이름 대응
      colors.primary(#000)        → --primary        · on-primary → --primary-foreground
@@ -53,6 +54,9 @@
 
 /* 두 번째 선택자는 ThemeScope extent="page" 가 떠 있는 문서 전체다. :where 로 감싸 명시도를 올리지 않는다. */
 @custom-variant dark (&:is([data-ui-theme="dark"] *, :where(:root:has([data-ui-theme="dark"][data-ui-theme-extent="page"])) *));
+
+/* 앱 톤(적용 차이 21). 톤은 문서 단위라 뿌리만 본다. components/ui 안에서만 쓴다. */
+@custom-variant tone-app (&:is(:root:is([data-ui-tone="app"], :has([data-ui-tone="app"])) *));
 
 :root {
   --radius: 12px; /* design.md {rounded.lg} */
@@ -149,6 +153,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  /* 가라앉은 면(캔버스 바닥)과 카드 위 조각. 값은 앱 톤만 정하고, 기본 톤은 쓰는 자리의 바탕 · hover 면을 따른다. */
+  --color-sunken: var(--sunken, var(--background));
+  --color-raised: var(--raised, var(--accent));
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -229,6 +236,7 @@
 
   --font-weight-*: initial;
   --font-weight-normal: 400;
+  --font-weight-book: 450; /* 앱 톤의 큰 제목과 그 설명 */
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
 
@@ -236,6 +244,7 @@
 
   --leading-*: initial;
   --tracking-*: initial;
+  --tracking-heading: -0.01em; /* 앱 톤의 제목 */
 
   /* 곡률 — design.md rounded 원문. xl 이상은 shadcn 컴포넌트가 쓰는 이름이라
      카드 곡률(lg)로 묶는다. 4xl 은 shadcn 이 pill 자리에 쓰므로 full 과 같다. */
@@ -250,6 +259,7 @@
   --radius-control: 8px;
   --radius-container: 12px;
   --radius-inner: 4px;
+  --radius-panel: 12px; /* 떠 있는 패널 · 캔버스 카드 */
 
   /* 기본 Card는 평평하게 유지. 떠 있는 면만 명시적으로 사용한다. */
   --shadow-*: initial;
@@ -366,6 +376,154 @@
   --color-on-dark-mute: rgba(23, 23, 23, 0.7);
   --color-on-dark-border: #e5e5e5;
 }
+
+/* ===========================================================================
+   앱 톤 — design.md 적용 차이 21
+   `data-ui-tone="app"` 이 문서 어디에든 있으면 문서 전체의 토큰을 다시 정한다. 앱의 모든 화면이면
+   <html data-ui-tone="app">, 한 화면이면 components/ui 의 Tone 이 단다. 켜지 않은 문서에는 아무 규칙도 걸리지 않는다.
+   토큰으로 안 되는 것(클래스에 박힌 여백 · 글자 단계)은 컴포넌트가 tone-app: 변형으로 정한다.
+
+   자리 — 어두운 범위 블록 뒤, 레이어 밖. 명시도로 :root · next/font 변수 클래스 · 어두운 문서 · 밀도 범위를 이긴다.
+   값 — 어두운 쪽이 기준이다. 밝은 쪽은 같은 관계를 옮긴 값이다.
+   한글 — 같은 굵기에서 한글 획이 Geist 보다 가늘어 파일을 한 칸씩 올린다(400→Regular · 450→Medium · 500→SemiBold · 600→Bold).
+   여기 없는 글자는 뒤의 Pretendard Variable 이 그린다.
+   =========================================================================== */
+@font-face {
+  font-family: "Pretendard App";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Regular.subset.woff2") format("woff2");
+  unicode-range: U+1100-11FF, U+3000-303F, U+3130-318F, U+3200-32FF, U+A960-A97F, U+AC00-D7FF, U+FF00-FFEF;
+}
+@font-face {
+  font-family: "Pretendard App";
+  font-weight: 450;
+  font-display: swap;
+  src: url("../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Medium.subset.woff2") format("woff2");
+  unicode-range: U+1100-11FF, U+3000-303F, U+3130-318F, U+3200-32FF, U+A960-A97F, U+AC00-D7FF, U+FF00-FFEF;
+}
+@font-face {
+  font-family: "Pretendard App";
+  font-weight: 500;
+  font-display: swap;
+  src: url("../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-SemiBold.subset.woff2") format("woff2");
+  unicode-range: U+1100-11FF, U+3000-303F, U+3130-318F, U+3200-32FF, U+A960-A97F, U+AC00-D7FF, U+FF00-FFEF;
+}
+@font-face {
+  font-family: "Pretendard App";
+  font-weight: 600;
+  font-display: swap;
+  src: url("../../node_modules/pretendard/dist/web/static/woff2-subset/Pretendard-Bold.subset.woff2") format("woff2");
+  unicode-range: U+1100-11FF, U+3000-303F, U+3130-318F, U+3200-32FF, U+A960-A97F, U+AC00-D7FF, U+FF00-FFEF;
+}
+
+:root:is([data-ui-tone="app"], :has([data-ui-tone="app"])) {
+  /* 유틸리티는 --font-inter · --font-nunito 를 읽는다. --font-sans · --font-heading 은 @theme inline 이라 덮어도 닿지 않는다. */
+  --font-inter: var(--font-geist), "Pretendard App";
+  --font-nunito: var(--font-geist), "Pretendard App";
+
+  --control-sm: 28px;
+  --control-icon: 14px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-control: 10px;
+  --radius-lg: 10px;
+  --radius-container: 14px;
+  --radius-xl: 18px;
+  --radius-2xl: 18px;
+  --radius-panel: 16px;
+
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --card: oklch(14.5% 0 0 / 4%);
+  --card-foreground: #0a0a0a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
+  --primary: #2f2f2f;
+  --primary-foreground: #fafafa;
+  --primary-active: #0a0a0a;
+  --secondary: oklch(14.5% 0 0 / 6%);
+  --secondary-foreground: oklch(14.5% 0 0 / 85%);
+  --muted: oklch(14.5% 0 0 / 3%);
+  --muted-foreground: oklch(14.5% 0 0 / 62%);
+  --accent: oklch(14.5% 0 0 / 6%);
+  --accent-foreground: #0a0a0a;
+  --border: oklch(14.5% 0 0 / 10%);
+  --input: oklch(14.5% 0 0 / 48%);
+  --sidebar: #ffffff;
+  --sidebar-foreground: oklch(14.5% 0 0 / 85%);
+  --sidebar-primary: #2f2f2f;
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: oklch(14.5% 0 0 / 6%);
+  --sidebar-accent-foreground: #0a0a0a;
+  --sidebar-border: oklch(14.5% 0 0 / 10%);
+  --color-charcoal: oklch(14.5% 0 0 / 85%);
+  --color-hairline-strong: oklch(14.5% 0 0 / 15%);
+  --sunken: #f0f0f0;
+  --raised: oklch(14.5% 0 0 / 10%);
+}
+
+/* 어두운 문서와, 어두운 범위 요소 · 포털 */
+:root:is([data-ui-tone="app"], :has([data-ui-tone="app"])):is([data-ui-theme="dark"], :has([data-ui-theme="dark"][data-ui-theme-extent="page"])),
+:root:is([data-ui-tone="app"], :has([data-ui-tone="app"])) [data-ui-theme="dark"] {
+  --background: #171717;
+  --foreground: oklch(98.5% 0 0);
+  --card: oklch(98.5% 0 0 / 8%);
+  --card-foreground: oklch(98.5% 0 0);
+  --popover: #262626;
+  --popover-foreground: oklch(98.5% 0 0);
+  --primary: #d8d8d8;
+  --primary-foreground: #292929;
+  --primary-active: #c4c4c4;
+  --secondary: oklch(98.5% 0 0 / 8%);
+  --secondary-foreground: oklch(98.5% 0 0 / 85%);
+  --muted: oklch(98.5% 0 0 / 4%);
+  --muted-foreground: oklch(98.5% 0 0 / 55%);
+  --accent: oklch(98.5% 0 0 / 7.5%);
+  --accent-foreground: oklch(98.5% 0 0);
+  --border: oklch(98.5% 0 0 / 10%);
+  --input: oklch(98.5% 0 0 / 40%); /* 원본은 15%. 바탕 위 3:1 을 넘기려고 올렸다 */
+  --sidebar: #171717;
+  --sidebar-foreground: oklch(98.5% 0 0 / 85%);
+  --sidebar-primary: #d8d8d8;
+  --sidebar-primary-foreground: #292929;
+  --sidebar-accent: oklch(98.5% 0 0 / 8%);
+  --sidebar-accent-foreground: oklch(98.5% 0 0);
+  --sidebar-border: oklch(98.5% 0 0 / 10%);
+  --color-charcoal: oklch(98.5% 0 0 / 85%);
+  --color-hairline-strong: oklch(98.5% 0 0 / 15%);
+  --shadow-popover: 0 4px 12px rgb(0 0 0 / 40%);
+  --shadow-dialog: 0 16px 40px rgb(0 0 0 / 50%);
+  --sunken: #0e0e0e;
+  --raised: oklch(98.5% 0 0 / 12%);
+}
+
+/* 간격과 글자 단계. 밀도 범위와 포털이 자기 값을 다시 정하므로 같은 자리에서 덮는다 — 톤 안에서는 두 밀도가 같다. */
+:root:is([data-ui-tone="app"], :has([data-ui-tone="app"])),
+:root:is([data-ui-tone="app"], :has([data-ui-tone="app"])) [data-ui-density] {
+  --spacing: 4px;
+  --control-default: 36px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-base: 14px;
+  --text-base--line-height: 20px;
+  --text-lg: 15px;
+  --text-lg--line-height: 22px;
+  --text-xl: 16px;
+  --text-xl--line-height: 22px;
+  --text-2xl: 20px;
+  --text-2xl--line-height: 28px;
+  --text-3xl: 28px;
+  --text-3xl--line-height: 34px;
+  --text-4xl: 28px;
+  --text-4xl--line-height: 34px;
+}
+
+/* 그림자 유틸리티에는 빌드할 때 값이 박힌다. 다시 정한 토큰을 읽게 한다. */
+:root:is([data-ui-tone="app"], :has([data-ui-tone="app"])) .shadow-popover { --tw-shadow: var(--shadow-popover); }
+:root:is([data-ui-tone="app"], :has([data-ui-tone="app"])) .shadow-dialog { --tw-shadow: var(--shadow-dialog); }
 
 /* ===========================================================================
    층위(z-index) 사다리 — 이 파일이 유일한 정본이다.

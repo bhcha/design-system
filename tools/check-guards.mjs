@@ -79,11 +79,14 @@ const DS_EXPECTED = [
   "guards/ui-only-elements",
   "guards/density-via-component",
   "guards/theme-via-component",
+  "guards/tone-via-component",
 ];
 /** design-system.tsx 에서 이 표현이 든 줄은 해당 규칙으로 보고되면 안 된다. */
 const DS_ALLOWED = [
   ['<html lang="ko" data-ui-theme="dark">', "guards/theme-via-component"],
   ['<ThemeScope value="dark">', "guards/theme-via-component"],
+  ['<html lang="ko" data-ui-tone="app">', "guards/tone-via-component"],
+  ['<Tone value="app">', "guards/tone-via-component"],
 ];
 const [dsResult] = await eslint.lintFiles([DS_FIXTURE]);
 const dsCounts = new Map();
