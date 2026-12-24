@@ -708,7 +708,8 @@ const inputRef = useRef<HTMLTextAreaElement>(null); // 입력 칸 — 아래 "�
 | `attachments` | `{ id, name, meta?, media? }[]`(기본 `[]`). 비면 첨부 줄을 그리지 않는다. `media` 는 이름 앞의 작은 그림이나 아이콘 하나(`next/image` · `<img>` · 아이콘)이고, 없으면 자리를 그리지 않는다 |
 | `onRemoveAttachment(id)` | 삭제 버튼을 누를 때. 없으면 삭제 버튼을 그리지 않는다 |
 | `allowAttachmentOnly` | 첨부가 하나라도 있으면 빈 글(공백만 있는 글 포함)도 보낼 수 있게 한다. 기본 `false` |
-| `actions` | 아래 줄 왼쪽 자리(ReactNode). 앱의 "파일 첨부" 버튼 등 |
+| `layout` | `"stacked"`(기본, 입력 칸 아래에 동작과 버튼 줄) · `"inline"`(동작 · 입력 칸 · 아이콘 버튼이 한 줄). 주지 않으면 DOM 이 이전과 같다 |
+| `actions` | 앱의 "파일 첨부" 버튼 등을 넣는 자리(ReactNode). `stacked` 는 아래 줄 왼쪽, `inline` 은 입력 칸 왼쪽이다. `inline` 에서 비면(`null` · `undefined` · `boolean` · `""`) 자리가 없다 |
 | `labels` | 글자 바꾸기(`send` · `stop` · `sending` · `attachments` · `remove` · `removedAnnounce` · `toStopAnnounce` · `toSendAnnounce` · `blockedAnnounce`) |
 | `ref` | 입력 칸(textarea) 요소. `ChatToolCall` 의 `returnFocus` 로 그대로 넘긴다 |
 
@@ -758,6 +759,16 @@ const [status, setStatus] = useState<ChatComposerStatus>("idle");
   onStop={() => { cancel(); setStatus("idle"); }} />
 ```
 
+좁은 패널에서 한 줄로 둘 때:
+
+```tsx
+<ChatComposer layout="inline" label="메시지 입력" placeholder="질문을 입력하세요"
+  value={text} onValueChange={setText} status={status}
+  actions={<Button variant="ghost" size="icon-sm" aria-label="파일 첨부" onClick={pickFile}><PaperclipIcon aria-hidden="true" /></Button>}
+  onSubmit={(value) => { setText(""); setStatus("sending"); send(value); }}
+  onStop={() => { cancel(); setStatus("idle"); }} />
+```
+
 - **키(입력 칸)** — 위에서부터 처음 맞는 줄이 답이다.
 
   | 누른 것 | 하는 일 |
@@ -782,6 +793,7 @@ const [status, setStatus] = useState<ChatComposerStatus>("idle");
   보내는 중의 버튼은 `Button` 의 `loading` 그대로다 — 색과 크기가 그대로이고 스피너가 보이며, `aria-busy` · `aria-disabled` 에 설명 "보내는 중"(`labels.sending`)이 붙는다. 포커스를 받지만 다시 눌리지 않는다.
   값을 비우거나 앱이 막아도 `status` 가 `"sending"` 인 동안 그대로이고, `onStop` 이 있어도 중지가 되지 않는다. `disabled` 를 함께 주면 `disabled` 가 이긴다. 응답 중이 되면 같은 요소가 중지로 바뀐다.
   버튼의 반복 Enter · Space 는 무시하고, 연속 누름(`click` 의 `detail`)에서 뜻이 바뀐 바로 다음 누름은 버린다 — 두 번 누름이 보내고 곧바로 중지하지 않는다(반대도).
+  `layout="inline"` 의 버튼은 아이콘만 보인다. 이름은 `aria-label`(`labels.send` · `labels.stop`)이고 툴팁은 없다. 막힘 · 보내는 중 · 중지로의 전환은 위와 같다.
 - **첨부** — 목록(`ul`, 이름 "첨부")에 이름과 보조 글자가 보이고, 삭제 버튼 이름은 "{이름} 첨부 삭제" 다. 지운 뒤 포커스가 body 로 떨어졌으면
   다음 삭제 버튼 → 없으면 앞 삭제 버튼 → 목록이 비면 입력 칸으로 간다. 포커스가 이미 다른 곳에 있으면 건드리지 않는다.
   `media` 는 32px 자리에 잘려 들어가고 아이콘은 16px 이다. 이름이 옆에 글자로 있으므로 장식으로 보고 보조 기술에 숨긴다(`aria-hidden`). 그림의 `alt` 는 `""` 로 두고 버튼이나 링크는 넣지 않는다.
@@ -789,6 +801,16 @@ const [status, setStatus] = useState<ChatComposerStatus>("idle");
   "응답이 끝나면 보낼 수 있습니다", "README.md 첨부 삭제됨". 응답의 시작 · 완료 · 중단은 `ChatMessageList` 가 알린다.
   보내는 중의 Enter 도 응답 중과 같은 문장을 쓴다. 앱이 막은 Enter 와 보내는 중의 시작은 낭독하지 않는다.
 - **높이** — CSS(`field-sizing: content`)로만 자라고 `max-h-40` 에서 멈춰 안에서 스크롤한다. 듣지 않는 브라우저에서는 최소 높이에 스크롤이다.
+- **한 줄 배치(`layout="inline"`)** — 글이 여러 줄이 되면 입력 칸만 자라고 동작과 버튼은 아래 끝에 남는다. 최대 높이는 같은 `max-h-40` 이다. 첨부 줄은 입력 줄 위에 껍데기 폭으로 놓인다.
+
+  | 환경 | 빈 입력의 껍데기 높이 | 버튼 |
+  |---|---|---|
+  | 기본 밀도 · 정밀 포인터 | 38px | 32px |
+  | compact · 정밀 포인터 | 37.2px | 32px |
+  | 터치 | 50px | 44px |
+
+  터치에서는 버튼과 입력 칸이 44px 를 지키므로 껍데기가 그보다 높다.
+  실행 중에 `layout` 을 바꿔도 입력 칸은 같은 요소라 글 · 선택 · 포커스와 `ref` 가 그대로다.
 
 누가 무엇을 하나
 
@@ -804,21 +826,27 @@ const [status, setStatus] = useState<ChatComposerStatus>("idle");
   - `sendBlocked` 인 동안 막힌 이유를 적은 요소를 그려 두고 그 id 를 `sendBlockedDescribedBy` 로 준다.
   - `status` 를 `"sending"` 으로 바꿨으면 응답이 시작될 때 `"responding"`, 실패하면 `"idle"` 로 바꾼다. 컴포넌트는 스스로 되돌리지 않는다.
   - `actions` 에 넣는 버튼에는 이름을 준다. 입력기를 `disabled` 로 바꿀 때 포커스가 안에 있으면 앱이 옮긴다.
+  - `layout="inline"` 은 폭 200px 이상에서 쓴다(동작 버튼 하나 기준). 그보다 좁으면 터치에서 입력 칸과 버튼이 겹칠 수 있다.
+  - `inline` 에서 동작 자리를 없애려면 `actions` 를 넘기지 않는다. 아무것도 그리지 않는 컴포넌트를 넘기면 빈 것으로 알 수 없어 빈 자리가 남는다.
 - **하지 않는 것** — 파일을 다루는 일 전부(파일 고르기 · 끌어다 놓기 · 붙여넣기 · 업로드와 진행률 · 크기 · 형식 검사 · 미리보기 그림 만들기),
   실제 전송 · 중지(모델 호출 · 스트림 취소 · 재시도), 실패 전용 메시지 상태, Cmd/Ctrl+Enter · Escape 로 중지 · ↑ 로 직전 질문 같은 키 확장,
   비제어 값 · 글자 수 제한 · 서식 도구줄 · 초안 저장 · JS 로 재는 자동 높이, 입력기 낭독을 끄는 prop,
-  막힌 이유를 그리기 · 입력 칸에 이유 연결하기 · 앱이 막은 Enter 의 낭독, 보내는 중의 취소(중지) · 보내는 중의 시작 낭독, 버튼을 누른 뒤 입력 칸으로 포커스 옮기기 · 자동 포커스.
+  막힌 이유를 그리기 · 입력 칸에 이유 연결하기 · 앱이 막은 Enter 의 낭독, 보내는 중의 취소(중지) · 보내는 중의 시작 낭독, 버튼을 누른 뒤 입력 칸으로 포커스 옮기기 · 자동 포커스,
+  폭에 따라 배치를 스스로 바꾸기, 한 줄 배치의 툴팁 · 버튼 크기 고르기 · 전용 라벨, 껍데기의 빈 곳을 눌러 입력 칸에 포커스 주기.
 - **알려진 한계**
   - 한글 입력기의 실제 동작은 자동 검사로 재현하지 않는다. 규칙은 일본어 · 중국어 확정 Enter 자료에서 왔고, macOS 한글 입력기가 조합 중 Enter 에서 보내는 이벤트는 손으로 확인하지 않았다.
   - 연속 누름 거르기는 `event.detail` 에 기댄다. 터치 · 펜 · 보조 기술이 만든 `click` 의 값은 확인하지 않았다(`detail` 이 0 이나 1 이면 거르지 않을 뿐 동작은 한다). 세 번째 누름부터는 다시 듣는다.
   - 코드가 같은 태스크 안에서 `click()` 을 연달아 부르는 경우는 다루지 않는다. 막는 것은 "응답 중에는 보내지 않는다" 와 "연속 누름의 바로 다음 누름이 반대 동작을 일으키지 않는다" 까지다.
   - `field-sizing: content` 가 없는 브라우저(예: Firefox)에서는 입력 칸이 자라지 않고 최소 높이에서 스크롤한다.
   - 보내는 순간 입력기 낭독("보내기 버튼이 중지로 바뀌었습니다")과 목록 낭독("어시스턴트 응답 생성 중")이 거의 함께 바뀐다. 둘 다 읽히는지는 확인하지 않았다.
+  - `layout` 을 바꾸면 버튼은 다시 만들어진다. 그 순간 포커스가 버튼에 있었으면 잃는다.
+  - `inline` 에서 긴 `placeholder` 는 줄을 바꾸지 않고 말줄임한다.
   - 동작 표본은 `/design#interaction-states` 에 있다.
 - **확인 범위** — Playwright Chromium 에서 여러 줄 입력과 Enter · Shift+Enter · 빈 값과 공백 막기(Tab 으로 닿는 막힌 보내기 포함) · 한 버튼의 이름 전환과 같은 노드 ·
   응답 중 Enter 막기와 낭독 · 중지 뒤 `중단됨` 과 낭독 · 두 번 누름과 길게 누름 · 승인에서 넘어온 반복 Enter · 첨부 목록과 지운 뒤 포커스 · 비활성 · 높이 · 모양 토큰 · axe 를 검사했다.
   앱이 막은 보내기와 이유 연결 · 보내는 중의 색 · 크기 · 포커스 · 중복 방지 · 보내는 중에서 중지로의 전환은 카탈로그에서 검사했다
   (예제 `e2e/chat-composer.spec.ts`, 카탈로그 `e2e/interaction-states.spec.ts`).
+  한 줄 배치의 높이(기본 · compact · 터치) · 정렬 · 여러 줄 · 200px 폭 · 이름과 포커스 · 첨부 · 배치 전환도 카탈로그에서 Chromium 으로 쟀다. WKWebView 의 자리 글자 말줄임과 실제 입력기로 조합하는 도중의 배치 전환은 확인하지 않았다.
   조합 중 Enter 는 합성 이벤트(`isComposing` · `keyCode` 229)와 CDP 로 만든 조합으로 규칙의 연결을 확인했을 뿐이다.
   macOS Tauri WKWebView 에서는 손으로 확인하지 않았다(한글 입력기 · `field-sizing` 포함). 스크린 리더가 낭독 영역과 버튼 이름 변화를 실제로 읽는지도 확인하지 않았다.
 
