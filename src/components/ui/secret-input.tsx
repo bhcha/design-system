@@ -312,7 +312,7 @@ function SecretInput({
         disabled={disabled}
         placeholder={placeholder}
         className={cn(
-          "ui-control ui-text-entry h-control w-full min-w-0 rounded-control border border-input bg-background px-4 py-1 text-base text-foreground transition-colors duration-fast ui-focus placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-mute disabled:placeholder:text-mute aria-invalid:border-destructive dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 tone-app:px-3 tone-app:font-normal tone-app:dark:not-disabled:bg-muted",
+          "ui-control ui-text-entry h-control w-full min-w-0 rounded-control border border-input bg-background px-4 py-1 text-base text-foreground transition-colors duration-fast ui-focus placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-mute disabled:placeholder:text-mute aria-invalid:border-destructive dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 tone-app:px-3 tone-app:font-normal tone-app:dark:bg-muted",
         )}
       />
       {hasError ? <FieldError id={errorId}>{error}</FieldError> : null}

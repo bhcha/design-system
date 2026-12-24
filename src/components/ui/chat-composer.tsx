@@ -492,7 +492,7 @@ function ChatComposer({
           </InputGroupAddon>
         ) : null}
         {inline && hasActions ? (
-          <div data-slot="chat-composer-actions" className="col-start-1 flex min-h-control-sm items-center gap-1 tone-app:[&_button]:rounded-full tone-app:[&_button:not(:hover,:disabled,[data-disabled],[aria-expanded=true])]:bg-secondary">
+          <div data-slot="chat-composer-actions" className="col-start-1 flex min-h-control-sm items-center gap-1 tone-app:[&_button]:rounded-full tone-app:[&_button:not(:hover,:disabled,[data-disabled],[aria-expanded=true],.bg-primary,.bg-status-danger-soft,.bg-brand-google-fill)]:bg-secondary">
             {actions}
           </div>
         ) : null}

@@ -204,6 +204,7 @@ test("요약 행은 높이 46 이고 이름과 값이 13px 이다", async ({ pag
   const summary = page.getByTestId("summary");
   await expect(summary.locator("dl > div").first()).toHaveCSS("height", "46px");
   await expect(summary.locator("dt").first()).toHaveCSS("font-size", "13px");
+  await expect(summary.locator("dd").first()).toHaveCSS("font-size", "13px");
   await expect(summary.locator("dd").first()).toHaveCSS("font-weight", "500");
 });
 

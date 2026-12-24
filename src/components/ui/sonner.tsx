@@ -8,7 +8,7 @@
  *
  * 토큰
  *   --normal-bg popover · --normal-text popover-foreground · --normal-border border(hairline) · --border-radius radius(12px)
- *   그림자 없음(shadow-none!) · 테마 light 고정(이 앱은 어두운 테마가 없다)
+ *   그림자: 기본 톤은 없음(shadow-none!), 앱 톤은 --shadow-popover · 테마 light 고정(이 앱은 어두운 테마가 없다)
  *
  * 상태
  *   기본 / success / info / warning / error / loading
@@ -18,7 +18,7 @@
  *   액션 버튼에는 동작이 드러나는 라벨을 쓴다.
  *
  * 수용 기준
- *   - 토스트에 그림자가 없다.
+ *   - 기본 톤의 토스트에는 그림자가 없다. 앱 톤에서는 --shadow-popover 를 쓴다.
  *   - 알림은 스크린리더에 읽힌다.
  *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
  */
