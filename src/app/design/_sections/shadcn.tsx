@@ -1,6 +1,6 @@
 "use client";
 
-import { BellIcon, SearchIcon } from "lucide-react";
+import { BellIcon, CircleAlertIcon, SearchIcon } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,7 +12,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -39,6 +39,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import { Density } from "@/components/ui/density";
 import {
   Dialog,
   DialogContent,
@@ -95,6 +96,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { ThemeScope } from "@/components/ui/theme-scope";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
@@ -319,6 +321,107 @@ export function ShadcnSection() {
                 <EmptyDescription>프로젝트를 만들면 여기에 나타납니다.</EmptyDescription>
               </EmptyHeader>
             </Empty>
+          </div>
+        </Specimen>
+
+        <Specimen name="alert.tsx" state="동작 — 자리가 되면 옆 · 모자라면 아래">
+          <div className="flex w-full flex-col gap-3">
+            <div className="w-100 max-w-full">
+              <Alert variant="destructive" data-testid="alert-action-beside">
+                <AlertDescription>연결 목록을 불러오지 못했습니다.</AlertDescription>
+                <AlertAction>
+                  <Button variant="outline" size="sm">다시 시도</Button>
+                </AlertAction>
+              </Alert>
+            </div>
+            <div className="w-70 max-w-full">
+              <Alert variant="destructive" data-testid="alert-action-below">
+                <AlertDescription>요청을 처리하지 못했습니다. 연결 상태를 확인하세요.</AlertDescription>
+                <AlertAction>
+                  <Button variant="outline" size="sm">다시 연결</Button>
+                </AlertAction>
+              </Alert>
+            </div>
+            <div className="w-100 max-w-full">
+              <Alert variant="destructive" data-testid="alert-action-en">
+                <AlertDescription>연결 목록을 불러오지 못했습니다.</AlertDescription>
+                <AlertAction>
+                  <Button variant="outline" size="sm">Reconnect</Button>
+                </AlertAction>
+              </Alert>
+            </div>
+            <div className="w-70 max-w-full">
+              <Alert variant="destructive" data-testid="alert-action-en-narrow">
+                <AlertDescription>연결 목록을 불러오지 못했습니다.</AlertDescription>
+                <AlertAction>
+                  <Button variant="outline" size="sm">Reconnect</Button>
+                </AlertAction>
+              </Alert>
+            </div>
+            <div className="w-70 max-w-full">
+              <Alert data-testid="alert-action-icon-title">
+                <CircleAlertIcon />
+                <AlertTitle>연결이 끊겼습니다</AlertTitle>
+                <AlertAction>
+                  <Button variant="outline" size="sm">다시 연결</Button>
+                </AlertAction>
+              </Alert>
+            </div>
+            <div className="w-100 max-w-full">
+              <Alert data-testid="alert-action-icon-both">
+                <CircleAlertIcon />
+                <AlertTitle>연결이 끊겼습니다</AlertTitle>
+                <AlertDescription>요청을 처리하지 못했습니다. 연결 상태를 확인하세요.</AlertDescription>
+                <AlertAction>
+                  <Button variant="outline" size="sm">다시 연결</Button>
+                </AlertAction>
+              </Alert>
+            </div>
+            <div className="w-100 max-w-full">
+              <Alert data-testid="alert-action-multi">
+                <AlertDescription>연결 목록을 불러오지 못했습니다.</AlertDescription>
+                <AlertAction>
+                  <Button variant="outline" size="sm">다시 시도</Button>
+                  <Button variant="ghost" size="sm">닫기</Button>
+                </AlertAction>
+              </Alert>
+            </div>
+            <div className="w-70 max-w-full">
+              <Alert data-testid="alert-action-long-word">
+                <AlertDescription>
+                  https://example.com/a-very-long-address-without-any-break-opportunity-at-all-and-more
+                </AlertDescription>
+                <AlertAction>
+                  <Button variant="outline" size="sm">다시 시도</Button>
+                </AlertAction>
+              </Alert>
+            </div>
+            <Density value="compact">
+              <div className="w-100 max-w-full">
+                <Alert data-testid="alert-action-compact">
+                  <CircleAlertIcon />
+                  <AlertTitle>연결이 끊겼습니다</AlertTitle>
+                  <AlertDescription>요청을 처리하지 못했습니다. 연결 상태를 확인하세요.</AlertDescription>
+                  <AlertAction>
+                    <Button variant="outline" size="sm">다시 연결</Button>
+                  </AlertAction>
+                </Alert>
+              </div>
+            </Density>
+            <ThemeScope value="dark">
+              <Card size="sm">
+                <CardContent>
+                  <div className="w-100 max-w-full">
+                    <Alert variant="destructive" data-testid="alert-action-dark">
+                      <AlertDescription>연결 목록을 불러오지 못했습니다.</AlertDescription>
+                      <AlertAction>
+                        <Button variant="outline" size="sm">다시 시도</Button>
+                      </AlertAction>
+                    </Alert>
+                  </div>
+                </CardContent>
+              </Card>
+            </ThemeScope>
           </div>
         </Specimen>
 
