@@ -1186,6 +1186,342 @@ test("ChatComposer — 새 prop 을 쓰지 않는 입력기의 보내기 버튼�
   }
 });
 
+const COMPOSER_INLINE_STATE = "한 줄 배치";
+
+function composerInlineSample(page: Page) {
+  return specimen(page, "chat-composer.tsx", COMPOSER_INLINE_STATE);
+}
+
+/** 입력기 하나의 부분들. index 0 은 동작 · 첨부가 있는 입력기, 1 은 둘 다 없고 자리 글자가 긴 입력기다. */
+function composerInlineParts(sample: Locator, index: 0 | 1) {
+  const root = sample.locator('[data-slot="chat-composer"]').nth(index);
+  return {
+    root,
+    shell: root.locator('[data-slot="input-group"]'),
+    input: root.getByRole("textbox"),
+    submit: root.locator('[data-slot="chat-composer-submit"]'),
+    actions: root.locator('[data-slot="chat-composer-actions"]'),
+    attach: root.getByRole("button", { name: "파일 첨부", exact: true }),
+    row: root.locator('[data-slot="chat-composer-attachments-row"]'),
+    removes: root.locator('[data-slot="chat-composer-remove"]'),
+    region: root.locator('[data-slot="chat-composer-status"]'),
+  };
+}
+
+async function edges(locator: Locator) {
+  return locator.evaluate((node) => {
+    const { left, right, top, bottom, width, height } = node.getBoundingClientRect();
+    return { left, right, top, bottom, width, height };
+  });
+}
+
+/** 테두리와 안쪽 여백을 뺀 상자. */
+async function contentEdges(locator: Locator) {
+  return locator.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const style = getComputedStyle(node);
+    const left = box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+    const right = box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+    return { left, right, width: right - left };
+  });
+}
+
+async function removeInlineAttachments(parts: ReturnType<typeof composerInlineParts>) {
+  await expect(parts.removes).toHaveCount(2);
+  await parts.removes.first().click();
+  await expect(parts.removes).toHaveCount(1);
+  await parts.removes.first().click();
+  await expect(parts.row).toHaveCount(0);
+}
+
+async function scrollOverflow(input: Locator) {
+  return input.evaluate((node) => node.scrollHeight - node.clientHeight);
+}
+
+/** 두 줄 배치(layout 을 주지 않은 것과 같은)의 구조. */
+async function expectStackedStructure(root: Locator) {
+  await expect(root).not.toHaveAttribute("data-layout");
+  const shell = root.locator('[data-slot="input-group"]');
+  expect(await shell.evaluate((node) => node.classList.contains("grid"))).toBe(false);
+  await expect(root.locator('[data-slot="chat-composer-actions"]')).toHaveCount(1);
+  await expect(root.locator('[data-align="block-end"] > [data-slot="chat-composer-actions"]')).toHaveCount(1);
+  const submit = root.locator('[data-align="block-end"] > [data-slot="chat-composer-submit"]');
+  await expect(submit).toHaveCount(1);
+  await expect(submit).not.toHaveAttribute("aria-label");
+  await expect(submit).toHaveText("보내기");
+  await expect(submit.locator('[data-icon="inline-start"]')).toHaveCount(1);
+}
+
+async function composerInlineViolations(page: Page) {
+  const axe = await new AxeBuilder({ page })
+    .include(`[data-specimen="chat-composer.tsx"][data-specimen-state="${COMPOSER_INLINE_STATE}"]`)
+    .analyze();
+  return axe.violations;
+}
+
+test("ChatComposer — layout 을 주지 않거나 stacked 를 주면 두 줄 배치의 구조 그대로다", async ({ page }) => {
+  for (const sample of [composerSample(page), composerMediaSample(page), composerGateSample(page)]) {
+    await expectStackedStructure(sample.locator('[data-slot="chat-composer"]'));
+  }
+  const sample = composerInlineSample(page);
+  const { root } = composerInlineParts(sample, 0);
+  await expect(root).toHaveAttribute("data-layout", "inline");
+  await sample.getByRole("button", { name: "두 줄 배치로 보기", exact: true }).click();
+  await expectStackedStructure(root);
+});
+
+test("ChatComposer — 한 줄 배치: 빈 입력은 기본 밀도 44px · compact 40px 이하이고 입력 칸과 버튼의 세로 가운데가 맞는다", async ({ page }) => {
+  const sample = composerInlineSample(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const first = composerInlineParts(sample, 0);
+  const second = composerInlineParts(sample, 1);
+  await removeInlineAttachments(first);
+
+  for (const { density, limit, expected } of [
+    { density: "default", limit: 44, expected: 38 },
+    { density: "compact", limit: 40, expected: 37.2 },
+  ]) {
+    await sample.evaluate((node, value) => node.setAttribute("data-ui-density", value), density);
+    for (const parts of [first, second]) {
+      await expect(parts.root).toHaveAttribute("data-layout", "inline");
+      const shell = await edges(parts.shell);
+      expect(shell.height).toBeLessThanOrEqual(limit);
+      expect(shell.height).toBeCloseTo(expected, 0);
+      const input = await edges(parts.input);
+      const submit = await edges(parts.submit);
+      expect([submit.width, submit.height]).toEqual([32, 32]);
+      expect(Math.abs((input.top + input.bottom) / 2 - (submit.top + submit.bottom) / 2)).toBeLessThanOrEqual(0.5);
+    }
+    expect((await edges(first.attach)).bottom).toBeCloseTo((await edges(first.submit)).bottom, 1);
+  }
+});
+
+test("ChatComposer — 한 줄 배치: 터치에서 버튼 · 동작 · 입력 칸이 44px 이상이고 200px 폭에서도 겹치지 않는다", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 900, height: 900 }, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto("http://127.0.0.1:3210/design");
+  expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+  const sample = composerInlineSample(page);
+  const first = composerInlineParts(sample, 0);
+  await removeInlineAttachments(first);
+
+  for (const button of [first.submit, first.attach]) {
+    const box = await edges(button);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  expect((await edges(first.input)).height).toBeGreaterThanOrEqual(44);
+  const shell = await edges(first.shell);
+  const submit = await edges(first.submit);
+  expect(submit.top).toBeGreaterThanOrEqual(shell.top);
+  expect(submit.bottom).toBeLessThanOrEqual(shell.bottom);
+  expect(submit.right).toBeLessThanOrEqual(shell.right);
+
+  await expectNarrowInlineFits(sample);
+  await context.close();
+});
+
+/** 표본 폭을 200px 로 줄여도 빈 높이가 같고, 부분들이 겹치거나 껍데기 밖으로 나가지 않는다. 첨부는 미리 지운다. */
+async function expectNarrowInlineFits(sample: Locator) {
+  const first = composerInlineParts(sample, 0);
+  const second = composerInlineParts(sample, 1);
+  const height = (await edges(first.shell)).height;
+  expect((await edges(second.shell)).height).toBeCloseTo(height, 1);
+
+  await first.root.evaluate((node) => {
+    if (node.parentElement) node.parentElement.style.width = "200px";
+  });
+  for (const parts of [first, second]) {
+    const shell = await edges(parts.shell);
+    expect(shell.width).toBeCloseTo(200, 1);
+    expect(shell.height).toBeCloseTo(height, 1);
+    const inOrder = parts === first ? [parts.actions, parts.input, parts.submit] : [parts.input, parts.submit];
+    let left = shell.left;
+    for (const part of inOrder) {
+      const box = await edges(part);
+      expect(box.left).toBeGreaterThanOrEqual(left);
+      expect(box.top).toBeGreaterThanOrEqual(shell.top);
+      expect(box.bottom).toBeLessThanOrEqual(shell.bottom);
+      left = box.right;
+    }
+    expect(left).toBeLessThanOrEqual(shell.right);
+  }
+}
+
+test("ChatComposer — 한 줄 배치: 긴 자리 글자는 한 줄로 남고 200px 폭에서도 부분들이 겹치지 않는다", async ({ page }) => {
+  const sample = composerInlineSample(page);
+  await removeInlineAttachments(composerInlineParts(sample, 0));
+  await expectNarrowInlineFits(sample);
+});
+
+test("ChatComposer — 한 줄 배치: 여섯 줄이면 입력 칸만 자라고 버튼 · 동작은 아래 끝에 남으며, 열두 줄은 안에서 스크롤한다", async ({ page }) => {
+  const sample = composerInlineSample(page);
+  const parts = composerInlineParts(sample, 0);
+  await removeInlineAttachments(parts);
+  const empty = await edges(parts.input);
+
+  const expectAtBottom = async () => {
+    const input = await edges(parts.input);
+    for (const button of [parts.submit, parts.attach]) {
+      const box = await edges(button);
+      expect(Math.abs(box.bottom - input.bottom)).toBeLessThanOrEqual(0.5);
+      expect(box.height).toBe(32);
+    }
+  };
+
+  await parts.input.fill("1\n2\n3\n4\n5\n6");
+  const six = await edges(parts.input);
+  expect(six.height).toBeGreaterThan(empty.height);
+  expect(six.height).toBeCloseTo(152, 0);
+  expect(await scrollOverflow(parts.input)).toBeLessThanOrEqual(0);
+  await expectAtBottom();
+
+  await parts.input.fill("1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12");
+  expect((await edges(parts.input)).height).toBeLessThanOrEqual(160);
+  expect(await scrollOverflow(parts.input)).toBeGreaterThan(0);
+  await expectAtBottom();
+});
+
+test("ChatComposer — 한 줄 배치: 아이콘 버튼의 이름이 보내기에서 중지로 바뀌고, 같은 요소가 크기와 포커스를 지킨다", async ({ page }) => {
+  const sample = composerInlineSample(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const { root, input, submit, region } = composerInlineParts(sample, 0);
+  const sent = sample.getByTestId("composer-inline-sent");
+  const stopped = sample.getByTestId("composer-inline-stopped");
+
+  await input.fill("질문");
+  const node = await submit.elementHandle();
+  const isSameNode = (locator: Locator) => locator.evaluate((current, previous) => current === previous, node);
+  expect(await isSameNode(root.getByRole("button", { name: "보내기", exact: true }))).toBe(true);
+  expect(await submit.evaluate((button: HTMLElement) => button.innerText)).toBe("");
+
+  await submit.focus();
+  await page.keyboard.press("Enter");
+  await expect(sent).toHaveText("1");
+  await expect(submit).toHaveAttribute("aria-busy", "true");
+  await expect(submit).toHaveAttribute("aria-disabled", "true");
+  await expect(submit).toHaveAccessibleName("보내기");
+  await expect(submit).toHaveAccessibleDescription("보내는 중");
+  expect(await size(submit)).toEqual({ width: 32, height: 32 });
+  await page.keyboard.press("Enter");
+  await mouseClickCenter(page, submit);
+  await expect(sent).toHaveText("1");
+  await expect(submit).toBeFocused();
+
+  // 포커스를 옮기지 않고 응답을 시작한다.
+  await sample
+    .getByRole("button", { name: "응답 시작", exact: true })
+    .evaluate((button: HTMLElement) => button.click());
+  await expect(submit).toHaveAccessibleName("중지");
+  await expect(submit).toHaveAttribute("data-mode", "stop");
+  await expect(submit).not.toHaveAttribute("aria-busy");
+  expect(await isSameNode(submit)).toBe(true);
+  await expect(submit).toBeFocused();
+  expect(await size(submit)).toEqual({ width: 32, height: 32 });
+  await expect(region).toHaveText("보내기 버튼이 중지로 바뀌었습니다");
+  await submit.click();
+  await expect(stopped).toHaveText("1");
+  await expect(sent).toHaveText("1");
+});
+
+test("ChatComposer — 한 줄 배치: 빈 값의 보내기는 막힌 색이고 Tab 으로 닿지만 보내지 않는다", async ({ page }) => {
+  const sample = composerInlineSample(page);
+  const { input, submit } = composerInlineParts(sample, 0);
+  await expect(submit).toHaveAttribute("aria-disabled", "true");
+  await expect(submit).not.toHaveAttribute("disabled");
+  const blocked = await settledBackground(submit);
+  await input.focus();
+  await page.keyboard.press("Tab");
+  await expect(submit).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(sample.getByTestId("composer-inline-sent")).toHaveText("0");
+  await input.fill("질문");
+  await expect(submit).not.toHaveAttribute("aria-disabled", "true");
+  expect(await settledBackground(submit)).not.toBe(blocked);
+});
+
+test("ChatComposer — 한 줄 배치: Shift+Enter 는 줄을 바꾸고 Enter 는 보내며, 응답 중 Enter 는 낭독만 한다", async ({ page }) => {
+  const sample = composerInlineSample(page);
+  const { input, region } = composerInlineParts(sample, 0);
+  const sent = sample.getByTestId("composer-inline-sent");
+  await input.focus();
+  await page.keyboard.type("가");
+  await page.keyboard.press("Shift+Enter");
+  await page.keyboard.type("나");
+  await expect(input).toHaveValue("가\n나");
+  await expect(sent).toHaveText("0");
+  await page.keyboard.press("Enter");
+  await expect(sent).toHaveText("1");
+  await expect(input).toHaveValue("");
+
+  await sample.getByRole("button", { name: "응답 시작", exact: true }).click();
+  await input.fill("다음");
+  await input.press("Enter");
+  await expect(region).toHaveText("응답이 끝나면 보낼 수 있습니다");
+  await expect(input).toHaveValue("다음");
+  await expect(sent).toHaveText("1");
+});
+
+test("ChatComposer — 한 줄 배치: 동작은 입력 칸 왼쪽에 있고, 없으면 자리도 없다", async ({ page }) => {
+  const sample = composerInlineSample(page);
+  const first = composerInlineParts(sample, 0);
+  expect((await edges(first.actions)).right).toBeLessThanOrEqual((await edges(first.input)).left);
+  const second = composerInlineParts(sample, 1);
+  await expect(second.actions).toHaveCount(0);
+  expect((await edges(second.input)).left).toBeCloseTo((await contentEdges(second.shell)).left, 1);
+});
+
+test("ChatComposer — 한 줄 배치: 첨부 줄은 입력 줄 위에 껍데기 폭으로 놓이고, 지우면 포커스와 낭독이 이어진다", async ({ page }) => {
+  const sample = composerInlineSample(page);
+  const { shell, input, row, removes, region } = composerInlineParts(sample, 0);
+  const rowBox = await edges(row);
+  expect(rowBox.bottom).toBeLessThanOrEqual((await edges(input)).top);
+  expect(rowBox.width).toBeCloseTo((await contentEdges(shell)).width, 1);
+
+  await removes.first().click();
+  await expect(removes).toHaveCount(1);
+  await expect(removes.first()).toHaveAccessibleName("첨부 둘 첨부 삭제");
+  await expect(removes.first()).toBeFocused();
+  await expect(region).toHaveText("첨부 하나 첨부 삭제됨");
+  await removes.first().click();
+  await expect(row).toHaveCount(0);
+  await expect(input).toBeFocused();
+  await expect(region).toHaveText("첨부 둘 첨부 삭제됨");
+  expect((await edges(shell)).height).toBeCloseTo(38, 0);
+});
+
+test("ChatComposer — 쓰는 도중 배치를 바꿔도 입력 칸은 같은 요소이고 값 · 선택 · 포커스가 남는다", async ({ page }) => {
+  const sample = composerInlineSample(page);
+  const { root, input } = composerInlineParts(sample, 0);
+  const toggle = sample.getByRole("button", { name: "두 줄 배치로 보기", exact: true });
+  await input.fill("쓰던 글");
+  await input.focus();
+  await input.evaluate((node: HTMLTextAreaElement) => node.setSelectionRange(1, 3));
+  const node = await input.elementHandle();
+
+  for (const layout of ["stacked", "inline"]) {
+    await toggle.evaluate((button: HTMLElement) => button.click());
+    await expect(toggle).toHaveAttribute("aria-pressed", String(layout === "stacked"));
+    if (layout === "inline") await expect(root).toHaveAttribute("data-layout", "inline");
+    else await expect(root).not.toHaveAttribute("data-layout");
+    expect(await input.evaluate((current, previous) => current === previous, node)).toBe(true);
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue("쓰던 글");
+    expect(
+      await input.evaluate((current: HTMLTextAreaElement) => [current.selectionStart, current.selectionEnd]),
+    ).toEqual([1, 3]);
+  }
+});
+
+test("ChatComposer — 한 줄 배치: 빈 상태와 응답 중에 axe 위반이 없다", async ({ page }) => {
+  const sample = composerInlineSample(page);
+  await expect(sample).toHaveCount(1);
+  expect(await composerInlineViolations(page)).toEqual([]);
+  await sample.getByRole("button", { name: "응답 시작", exact: true }).click();
+  await expect(composerInlineParts(sample, 0).submit).toHaveAccessibleName("중지");
+  expect(await composerInlineViolations(page)).toEqual([]);
+});
+
 function floatingPanelSample(page: Page) {
   return specimen(page, "side-panel.tsx", "떠 있는 변형 · 머리 동작 · 채움 본문 (고정 해제)");
 }
