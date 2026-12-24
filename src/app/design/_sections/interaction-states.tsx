@@ -1,10 +1,12 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import {
   ChevronDownIcon,
+  CornerDownRightIcon,
   DownloadIcon,
   FileTextIcon,
   LockIcon,
@@ -45,6 +47,7 @@ import {
   ContextMenuSeparator,
   type ContextMenuPoint,
 } from "@/components/ui/context-menu";
+import { Density } from "@/components/ui/density";
 import {
   Dialog,
   DialogContent,
@@ -65,6 +68,7 @@ import { GoogleSignInButton } from "@/components/ui/google-sign-in-button";
 import { GuidedTour, type GuidedTourStep } from "@/components/ui/guided-tour";
 import { HelpOverlay, type HelpOverlayItem } from "@/components/ui/help-overlay";
 import { IconButton } from "@/components/ui/icon-button";
+import { Item, ItemButton, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
 import {
   SelectionToolbar,
   type SelectionToolbarCommand,
@@ -105,7 +109,8 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     ScrollArea 막대 자리(overlay · stable · 넘치지 않는 stable) /
  *     Dialog · Sheet 닫기 버튼 이름(closeLabel) /
  *     SecretInput(붙여넣기 전용 비밀 입력 · 읽고 비우기) /
- *     GoogleSignInButton(Google 로그인 — 브랜드 색 · 로고 · 처리 중)
+ *     GoogleSignInButton(Google 로그인 — 브랜드 색 · 로고 · 처리 중) /
+ *     ItemButton(문장이 들어가는 누르는 행 — 한 줄 · 두 줄 · 비활성 · 아이콘 없음 · compact · 견줄 버튼과 링크 행)
  *
  * 토큰
  *   새 시각 값이 없다. Button · FormField · TextInput · Select 와 카탈로그 액자만 조립한다.
@@ -1238,6 +1243,63 @@ function NoticeButtons({ prefix }: { prefix: string }) {
   );
 }
 
+const PRESS_SHORT = "회의 제목을 주간 회의로";
+const PRESS_LONG = "Rename the P2 meeting card to Weekly run";
+const PRESS_LONG_COMPACT = "P2의 회의 카드 제목을 주간 회의로 바꾸고 담당자도 나로 지정해 주세요";
+
+function ItemPressableSpecimen() {
+  const [count, setCount] = useState(0);
+  const [last, setLast] = useState("");
+
+  function press(text: string) {
+    setCount((value) => value + 1);
+    setLast(text);
+  }
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <div className="flex flex-wrap items-start gap-6">
+        <div data-testid="item-press-default" className="flex w-60 flex-col gap-2">
+          <ItemButton icon={<CornerDownRightIcon />} onClick={() => press(PRESS_SHORT)}>
+            {PRESS_SHORT}
+          </ItemButton>
+          <ItemButton icon={<CornerDownRightIcon />} onClick={() => press(PRESS_LONG)}>
+            {PRESS_LONG}
+          </ItemButton>
+          <ItemButton icon={<CornerDownRightIcon />} disabled onClick={() => press(PRESS_SHORT)}>
+            {PRESS_SHORT}
+          </ItemButton>
+          <ItemButton onClick={() => press("아이콘 없는 행")}>아이콘 없는 행</ItemButton>
+          <Button variant="secondary" size="sm">비교용 버튼</Button>
+          <Button variant="secondary" size="sm" disabled>비교용 비활성</Button>
+          <Item render={<Link href="/design" />} variant="muted" size="xs">
+            <ItemMedia variant="icon">
+              <CornerDownRightIcon aria-hidden="true" />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle>링크로 그린 행</ItemTitle>
+            </ItemContent>
+          </Item>
+        </div>
+        <Density value="compact">
+          <div data-testid="item-press-compact" className="flex w-75 flex-col gap-2">
+            <ItemButton icon={<CornerDownRightIcon />} onClick={() => press(PRESS_SHORT)}>
+              {PRESS_SHORT}
+            </ItemButton>
+            <ItemButton icon={<CornerDownRightIcon />} onClick={() => press(PRESS_LONG_COMPACT)}>
+              {PRESS_LONG_COMPACT}
+            </ItemButton>
+          </div>
+        </Density>
+      </div>
+      <p className="text-sm text-charcoal">
+        누른 횟수 <span data-testid="item-press-count">{count}</span> · 마지막 문장{" "}
+        <span data-testid="item-press-last">{last || "없음"}</span>
+      </p>
+    </div>
+  );
+}
+
 export function InteractionStatesSection() {
   return (
     <Section
@@ -1534,6 +1596,15 @@ export function InteractionStatesSection() {
             <GoogleSignInButton loading />
             <GoogleSignInButton action="continue" />
           </div>
+        </Specimen>
+
+        <Specimen
+          name="item.tsx"
+          state="누르는 행"
+          span
+          note="문장이 들어가는 버튼이다. 화면은 ItemButton 을 쓴다. 글이 길면 줄을 바꾸고 아이콘은 첫 줄에 남는다. hover · 누름 · 포커스 · 비활성의 색은 옆의 secondary 버튼과 같다. 링크로 그린 행은 바뀌지 않는다. 오른쪽은 compact 다."
+        >
+          <ItemPressableSpecimen />
         </Specimen>
       </Grid>
     </Section>

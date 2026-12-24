@@ -2838,3 +2838,273 @@ test("Progress — 이어진 막대는 값과 이름이 그대로다 (이슈 #41
     await expect(sample.getByRole("progressbar", { name, exact: true })).toHaveAttribute("aria-valuenow", value);
   }
 });
+
+/** #44 — 문장이 들어가는 누르는 행. 왼쪽은 기본 밀도 240px, 오른쪽은 compact 240px 이다. */
+const PRESS_SHORT = "회의 제목을 주간 회의로";
+const PRESS_LONG = "Rename the P2 meeting card to Weekly run";
+const PRESS_LONG_COMPACT = "P2의 회의 카드 제목을 주간 회의로 바꾸고 담당자도 나로 지정해 주세요";
+
+function pressParts(page: Page) {
+  const sample = specimen(page, "item.tsx", "누르는 행");
+  const base = sample.getByTestId("item-press-default");
+  const compact = sample.getByTestId("item-press-compact");
+  const row = (group: Locator, name: string) => group.getByRole("button", { name, exact: true });
+  return {
+    sample,
+    short: row(base, PRESS_SHORT).first(),
+    long: row(base, PRESS_LONG),
+    disabled: row(base, PRESS_SHORT).last(),
+    bare: row(base, "아이콘 없는 행"),
+    button: row(base, "비교용 버튼"),
+    buttonDisabled: row(base, "비교용 비활성"),
+    link: base.getByRole("link", { name: "링크로 그린 행", exact: true }),
+    compactShort: row(compact, PRESS_SHORT),
+    compactLong: row(compact, PRESS_LONG_COMPACT),
+    count: sample.getByTestId("item-press-count"),
+    last: sample.getByTestId("item-press-last"),
+  };
+}
+
+/** 행의 상자 · 글 상자 · 글의 줄(한 줄에 사각형 하나) · 아이콘을 행의 왼쪽 위에서 잰다. */
+async function pressBox(row: Locator) {
+  return row.evaluate((node) => {
+    const outer = node.getBoundingClientRect();
+    const content = node.querySelector('[data-slot="item-content"]')!;
+    const text = content.getBoundingClientRect();
+    const icon = node.querySelector("svg")!.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(content);
+    const lines: { left: number; top: number; bottom: number }[] = [];
+    for (const rect of range.getClientRects()) {
+      const line = lines.find((item) => Math.abs(item.top - (rect.top - outer.top)) < 2);
+      if (line) line.left = Math.min(line.left, rect.left - outer.left);
+      else lines.push({ left: rect.left - outer.left, top: rect.top - outer.top, bottom: rect.bottom - outer.top });
+    }
+    return {
+      width: outer.width,
+      height: outer.height,
+      textHeight: text.height,
+      lineHeight: parseFloat(getComputedStyle(content).lineHeight),
+      above: text.top - outer.top,
+      below: outer.bottom - text.bottom,
+      lines,
+      icon: { center: (icon.top + icon.bottom) / 2 - outer.top, bottom: icon.bottom - outer.top },
+    };
+  });
+}
+
+function iconOffset(box: Awaited<ReturnType<typeof pressBox>>) {
+  return Math.abs(box.icon.center - (box.lines[0].top + box.lines[0].bottom) / 2);
+}
+
+/** 색 전환이 끝난 뒤의 색. 전환 도중의 값을 견주지 않는다. */
+async function pressColors(locator: Locator) {
+  return locator.evaluate(async (node) => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await Promise.all(node.getAnimations().map((animation) => animation.finished.catch(() => null)));
+    const style = getComputedStyle(node);
+    return { background: style.backgroundColor, color: style.color, border: style.borderTopColor };
+  });
+}
+
+async function hoverColors(page: Page, locator: Locator) {
+  await locator.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await locator.hover();
+  expect(await locator.evaluate((node) => node.matches(":hover"))).toBe(true);
+  const colors = await pressColors(locator);
+  await page.mouse.move(0, 0);
+  return colors;
+}
+
+/** Tab 으로 닿았을 때의 포커스 링. 바로 앞에 포커스를 두고 Tab 을 눌러 :focus-visible 로 만든다. */
+async function tabOutline(page: Page, locator: Locator) {
+  await locator.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(locator).not.toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(locator).toBeFocused();
+  expect(await locator.evaluate((node) => node.matches(":focus-visible"))).toBe(true);
+  await pressColors(locator);
+  return locator.evaluate((node) => {
+    const { outlineWidth, outlineStyle, outlineColor, outlineOffset } = getComputedStyle(node);
+    return { outlineWidth, outlineStyle, outlineColor, outlineOffset };
+  });
+}
+
+test("ItemButton — button 이고 이름이 문장이며 안쪽은 span 뿐이다 (이슈 #44)", async ({ page }) => {
+  const { short, long, disabled, bare, compactShort, compactLong } = pressParts(page);
+  for (const row of [short, long, disabled, compactShort, compactLong]) {
+    await expect(row).toHaveCount(1);
+    await expect(row).toHaveAttribute("type", "button");
+    await expect(row).toHaveAttribute("data-slot", "item");
+    const inside = await row.evaluate((node) => ({
+      media: node.querySelector('[data-slot="item-media"]')?.tagName,
+      content: node.querySelector('[data-slot="item-content"]')?.tagName,
+      blocks: node.querySelectorAll("div, p").length,
+    }));
+    expect(inside).toEqual({ media: "SPAN", content: "SPAN", blocks: 0 });
+  }
+  await expect(disabled).toBeDisabled();
+  await expect(bare).toHaveAttribute("type", "button");
+  await expect(bare.locator("span")).toHaveCount(1);
+  await expect(bare.locator('[data-slot="item-media"]')).toHaveCount(0);
+
+  const axe = await new AxeBuilder({ page })
+    .include('[data-specimen="item.tsx"][data-specimen-state="누르는 행"]')
+    .analyze();
+  expect(axe.violations).toEqual([]);
+});
+
+test("ItemButton — 한 줄은 38px · compact 32px 이고, 두 줄이 되면 그만큼 자라며 위아래 여백이 같다 (이슈 #44)", async ({ page }) => {
+  const { short, long, compactShort, compactLong } = pressParts(page);
+  const one = await pressBox(short);
+  const two = await pressBox(long);
+  expect(one.width).toBeCloseTo(240, 1);
+  expect(two.width).toBeCloseTo(240, 1);
+  expect(one.lines).toHaveLength(1);
+  expect(two.lines).toHaveLength(2);
+  expect(one.height).toBeCloseTo(38, 1);
+  expect(two.height).toBeCloseTo(58, 1);
+  expect(two.textHeight).toBeCloseTo(two.lineHeight * 2, 1);
+  for (const side of ["above", "below"] as const) expect(Math.abs(two[side] - one[side])).toBeLessThanOrEqual(0.1);
+  expect(Math.abs(two.above - two.below)).toBeLessThanOrEqual(0.1);
+
+  const compactOne = await pressBox(compactShort);
+  const compactTwo = await pressBox(compactLong);
+  expect(compactOne.width).toBeCloseTo(240, 1);
+  expect(compactOne.lines).toHaveLength(1);
+  expect(compactTwo.lines).toHaveLength(2);
+  expect(compactOne.height).toBeCloseTo(32, 1);
+  expect(compactTwo.textHeight).toBeCloseTo(compactTwo.lineHeight * 2, 1);
+  for (const box of [compactOne, compactTwo]) expect(Math.abs(box.above - box.below)).toBeLessThanOrEqual(0.1);
+  expect(Math.abs(compactTwo.above - compactOne.above)).toBeLessThan(1);
+});
+
+test("ItemButton — 긴 글을 줄이지 않고 왼쪽에 맞추며, 아이콘은 첫 줄에 남는다 (이슈 #44)", async ({ page }) => {
+  const { short, long, compactShort, compactLong } = pressParts(page);
+  for (const row of [long, compactLong]) {
+    const text = await row.locator('[data-slot="item-content"]').evaluate((node) => ({
+      cut: node.scrollWidth > node.clientWidth || node.scrollHeight > node.clientHeight,
+      overflow: getComputedStyle(node).textOverflow,
+    }));
+    expect(text).toEqual({ cut: false, overflow: "clip" });
+    await expect(row).toHaveCSS("text-align", "left");
+
+    const box = await pressBox(row);
+    expect(box.lines).toHaveLength(2);
+    expect(Math.abs(box.lines[0].left - box.lines[1].left)).toBeLessThanOrEqual(0.5);
+    expect(box.icon.bottom).toBeLessThan(box.lines[1].top);
+  }
+  for (const row of [short, long, compactShort, compactLong]) {
+    expect(iconOffset(await pressBox(row))).toBeLessThanOrEqual(1);
+  }
+});
+
+for (const theme of ["밝은", "어두운"] as const) {
+  test(`ItemButton — ${theme} 테마에서 hover · 누름 · 비활성의 색이 Button secondary 와 같다 (이슈 #44)`, async ({ page }) => {
+    if (theme === "어두운") {
+      const light = await hoverColors(page, pressParts(page).short);
+      await page.evaluate(() => document.documentElement.setAttribute("data-ui-theme", "dark"));
+      expect(await hoverColors(page, pressParts(page).short)).not.toEqual(light);
+    }
+    const { short, button, disabled, buttonDisabled } = pressParts(page);
+    const rest = await pressColors(short);
+    const hover = await hoverColors(page, short);
+    expect(hover).toEqual(await hoverColors(page, button));
+    expect(hover.background).not.toBe(rest.background);
+
+    const pressed: unknown[] = [];
+    for (const target of [short, button]) {
+      await target.hover();
+      await page.mouse.down();
+      expect(await target.evaluate((node) => node.matches(":active"))).toBe(true);
+      pressed.push(await pressColors(target));
+      await expect(target).toHaveCSS("transform", "none");
+      await expect(target).toHaveCSS("scale", "none");
+      await page.mouse.up();
+    }
+    await page.mouse.move(0, 0);
+    expect(pressed[0]).toEqual(pressed[1]);
+    expect(pressed[0]).toEqual(hover);
+
+    const off = await pressColors(disabled);
+    expect(off).toEqual(await pressColors(buttonDisabled));
+    expect(off.color).not.toBe(rest.color);
+  });
+}
+
+test("ItemButton — Tab 으로 닿는 포커스 링이 Button secondary 와 같고 Enter · Space 로 눌린다 (이슈 #44)", async ({ page }) => {
+  const { short, long, button, count, last } = pressParts(page);
+  const ring = await tabOutline(page, button);
+  expect(ring.outlineStyle).toBe("solid");
+  expect(ring.outlineWidth).not.toBe("0px");
+  expect(await tabOutline(page, short)).toEqual(ring);
+
+  await page.keyboard.press("Enter");
+  await expect(count).toHaveText("1");
+  await expect(last).toHaveText(PRESS_SHORT);
+  await page.keyboard.press("Tab");
+  await expect(long).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(count).toHaveText("2");
+  await expect(last).toHaveText(PRESS_LONG);
+});
+
+test("ItemButton — 비활성은 Tab 이 건너뛰고 눌러도 아무 일이 없다 (이슈 #44)", async ({ page }) => {
+  const { short, long, disabled, bare, count } = pressParts(page);
+  await long.focus();
+  await page.keyboard.press("Tab");
+  await expect(bare).toBeFocused();
+
+  await disabled.click({ force: true });
+  await mouseClickCenter(page, disabled);
+  await expect(count).toHaveText("0");
+  // 같은 방법으로 활성 행을 누르면 오른다 — 위의 0 이 클릭이 빗나간 결과가 아니다.
+  await mouseClickCenter(page, short);
+  await expect(count).toHaveText("1");
+});
+
+test("ItemButton — 터치에서 한 줄도 44px 이상이고 아이콘이 첫 줄에 맞는다 (이슈 #44)", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 900, height: 900 }, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto("/design");
+  expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+  const { short, compactShort } = pressParts(page);
+  for (const row of [short, compactShort]) {
+    const box = await pressBox(row);
+    expect(box.lines).toHaveLength(1);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(iconOffset(box)).toBeLessThanOrEqual(1);
+  }
+  await context.close();
+});
+
+test("ItemButton — 강제 색상에서 테두리가 보이고 포커스 링이 버튼과 같다 (이슈 #44)", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  const { short, button } = pressParts(page);
+  const { border } = await pressColors(short);
+  expect(border).not.toMatch(/^(transparent|rgba\(.*, 0\))$/);
+  expect(border).toBe((await pressColors(button)).border);
+
+  const ring = await tabOutline(page, button);
+  expect(ring.outlineStyle).toBe("solid");
+  expect(await tabOutline(page, short)).toEqual(ring);
+});
+
+test("Item — 링크로 그린 muted 행은 높이 · hover · 정렬 · 태그가 그대로다 (이슈 #44)", async ({ page }) => {
+  const { short, link } = pressParts(page);
+  expect(await link.evaluate((node) => node.tagName)).toBe("A");
+  expect((await size(link)).height).toBeCloseTo(38, 1);
+  await expect(link).toHaveCSS("text-align", "start");
+  expect(
+    await link.evaluate((node) =>
+      ["item-media", "item-content", "item-title"].map((slot) => node.querySelector(`[data-slot="${slot}"]`)?.tagName),
+    ),
+  ).toEqual(["DIV", "DIV", "DIV"]);
+
+  const rest = await pressColors(link);
+  const hover = await hoverColors(page, link);
+  expect(hover.background).toBe(await tokenIn(link, "var(--muted)"));
+  expect(hover.background).not.toBe(rest.background);
+  expect(hover.background).not.toBe((await hoverColors(page, short)).background);
+});
