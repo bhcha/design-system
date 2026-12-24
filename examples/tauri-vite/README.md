@@ -37,6 +37,7 @@ Windows · Linux 묶음과 서명 · 배포는 검증하지 않았다. 화면은
 | `tw-animate-css` · `shadcn` | `globals.css` 가 `@import` 한다 |
 | `pretendard` | 한글 서체 (`globals.css` 가 불러온다) |
 | `@fontsource-variable/inter` · `@fontsource/nunito` | 본문 · 제목 서체 self-host (`fonts-static.css` 가 불러온다) |
+| `@fontsource-variable/geist` | 앱 톤의 영문 · 숫자 서체 self-host (`fonts-static.css` 가 불러온다) |
 | `sonner` | `sonner` 컴포넌트(알림)가 import 한다 |
 | `@vitejs/plugin-react` · `vite` · `typescript` | 번들 · 타입 검사 |
 | `@tauri-apps/cli` | `npm run tauri` |
@@ -164,6 +165,12 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
 - Playwright Chromium 에서 위 흐름을 모두 검사했다. macOS 27 의 Tauri WKWebView 에서는 번호 표시 · 줄 짚기 · 창 크기 · 낮은 창 ·
   `닫기` · Escape 복귀 · 대화 패널을 닫은 뒤의 3번 · 전체 열넷 · 방향키 · Tab · `투어 다시 보기` · 투어 중 열기를 손으로 확인했다.
   바깥 누름으로 닫기, 작업대 밖으로 나간 항목, 열린 채 대상이 사라지는 경우는 Chromium e2e 에서만 확인했다.
+
+## 앱 톤 화면
+
+`tone.html` 은 세 번째 진입점이다. `<html data-ui-tone="app" data-ui-theme="dark">` 로 앱 톤을 켠 작은 화면이다(`src/ToneScreen.tsx`).
+`npm run preview` 로 띄워 `/tone.html` 로 연다. `e2e/tone.spec.ts` 가 서체 파일(Geist · Pretendard)과 톤의 값을 Playwright Chromium 에서 검사한다.
+Tauri WKWebView 에서는 확인하지 않았다.
 
 ## 보증 목록 화면
 

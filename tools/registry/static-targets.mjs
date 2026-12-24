@@ -29,4 +29,6 @@ export const STATIC_TARGETS = [
   "radio-list",
   // #41 — 진행 막대와 단계 막대
   "progress",
+  // 앱 톤 — 데스크톱 앱 화면
+  "tone",
 ];

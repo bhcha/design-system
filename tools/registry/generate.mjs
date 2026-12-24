@@ -126,6 +126,7 @@ export function buildRegistry(registryUrl = DEFAULT_REGISTRY_URL) {
       npm("tw-animate-css"),
       npm("shadcn"),
       npm("pretendard"),
+      npm("@fontsource-variable/geist"),
       npm("@fontsource-variable/inter"),
       npm("@fontsource/nunito"),
     ].sort(),

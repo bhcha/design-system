@@ -24,11 +24,12 @@ export default defineConfig({
   server: { port: 1420, strictPort: true },
   build: {
     target: "es2022",
-    // 진입점 둘 — 캔버스 예제(index.html)와 보증 목록 화면(guarantee.html).
+    // 진입점 셋 — 캔버스 예제(index.html), 보증 목록 화면(guarantee.html), 앱 톤 화면(tone.html).
     rolldownOptions: {
       input: {
         index: fileURLToPath(new URL("./index.html", import.meta.url)),
         guarantee: fileURLToPath(new URL("./guarantee.html", import.meta.url)),
+        tone: fileURLToPath(new URL("./tone.html", import.meta.url)),
       },
     },
   },
