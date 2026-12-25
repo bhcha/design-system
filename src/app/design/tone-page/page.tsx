@@ -49,6 +49,7 @@ import {
   ItemButton,
   ItemContent,
   ItemDescription,
+  ItemMedia,
   ItemSeparator,
   ItemTitle,
 } from "@/components/ui/item";
@@ -113,9 +114,15 @@ function InlineComposer() {
   );
 }
 
-const ROWS = [
-  { title: "언어", description: "화면에 보이는 글의 언어입니다." },
-  { title: "저장 위치", description: "새 프로젝트를 만드는 폴더입니다." },
+const ROWS: { title: string; description?: string; icon?: ReactNode; actions: string[] }[] = [
+  { title: "언어", description: "화면에 보이는 글의 언어입니다.", actions: ["바꾸기"] },
+  { title: "저장 위치", icon: <FolderIcon />, actions: ["바꾸기"] },
+  {
+    title: "그림",
+    description:
+      "그림 콘티, 인물 시트, 낱장 그림을 만듭니다. 지금은 계정 로그인으로 쓰고 있으며 오늘 무료 그림은 서른 장 남았습니다. 자정에 다시 채워집니다. 다른 방법을 더하면 순서대로 이어서 씁니다.",
+    actions: ["키 넣기", "방법 더하기"],
+  },
 ];
 
 function RowsGroup() {
@@ -141,19 +148,26 @@ function RowsGroup() {
           ]}
         />
       </Card>
-      <Card variant="flat" className="gap-0 py-0">
+      <Card variant="flat" className="gap-0 py-0" data-testid="rows">
         {ROWS.map((row, index) => (
           <div key={row.title}>
             {index > 0 ? <ItemSeparator className="my-0" /> : null}
             <Item>
+              {row.icon ? (
+                <ItemMedia variant="icon" aria-hidden="true">
+                  {row.icon}
+                </ItemMedia>
+              ) : null}
               <ItemContent>
                 <ItemTitle>{row.title}</ItemTitle>
-                <ItemDescription>{row.description}</ItemDescription>
+                {row.description ? <ItemDescription>{row.description}</ItemDescription> : null}
               </ItemContent>
               <ItemActions>
-                <Button size="sm" variant="outline">
-                  바꾸기
-                </Button>
+                {row.actions.map((action) => (
+                  <Button key={action} size="sm" variant="outline">
+                    {action}
+                  </Button>
+                ))}
               </ItemActions>
             </Item>
           </div>
