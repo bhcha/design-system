@@ -1107,6 +1107,217 @@ test("ChatComposer — 그림 첨부: 그림과 아이콘은 32px 자리의 장�
   expect(axe.violations).toEqual([]);
 });
 
+const TILE_STATE = "그림 미리보기 타일";
+
+/** 타일 표본의 자리들. 앞의 셋이 타일이고 넷째는 PDF, 다섯째는 받지 못하는 그림이다. */
+function composerTileParts(page: Page) {
+  const sample = specimen(page, "chat-composer.tsx", TILE_STATE);
+  const items = sample.locator('[data-slot="chat-composer-attachment"]');
+  return {
+    sample,
+    items,
+    tiles: sample.locator('[data-media-display="tile"]'),
+    removes: sample.locator('[data-slot="chat-composer-remove"]'),
+    faces: sample.locator('[data-slot="chat-composer-remove-face"]'),
+    shell: sample.locator('[data-slot="input-group"]'),
+    toggle: async (name: string) => {
+      const button = sample.getByRole("button", { name, exact: true });
+      await hydrated(button);
+      await button.click();
+    },
+  };
+}
+
+test("ChatComposer — 그림 타일: 64px 정사각을 그림이 채우고, 패널 폭에서 세 장이 한 줄에 놓인다", async ({ page }) => {
+  const { sample, tiles, shell, toggle } = composerTileParts(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await expect(tiles).toHaveCount(3);
+  for (const tile of await tiles.all()) {
+    expect(await size(tile)).toEqual({ width: 64, height: 64 });
+    const image = tile.locator("img");
+    await expect(image).toHaveCSS("object-fit", "cover");
+    expect(await size(image)).toEqual({ width: 62, height: 62 });
+    await expect(tile.locator('[data-slot="chat-composer-attachment-preview"]')).toHaveCSS("border-radius", "12px");
+  }
+
+  const layout = async () => {
+    const { frame, boxes } = await shell.evaluate((node) => {
+      const box = (target: Element) => {
+        const { x, y, width } = target.getBoundingClientRect();
+        return { x, y, width };
+      };
+      return { frame: box(node), boxes: [...node.querySelectorAll('[data-media-display="tile"]')].map(box) };
+    });
+    expect(boxes).toHaveLength(3);
+    for (const box of boxes) {
+      expect(box.x).toBeGreaterThan(frame.x);
+      expect(box.x + box.width).toBeLessThan(frame.x + frame.width);
+    }
+    return boxes.map((box) => box.y);
+  };
+  let tops = await layout();
+  expect(new Set(tops).size).toBe(1);
+  await toggle("한 줄 배치로 보기");
+  await expect(sample.locator('[data-layout="inline"]')).toHaveCount(1);
+  tops = await layout();
+  expect(new Set(tops).size).toBe(1);
+  // 이름 버튼이 옆자리를 쓰는 배치에서는 두 장이고 셋째는 줄을 바꾼다.
+  await toggle("이름 버튼으로 보기");
+  await expect(sample.locator('[data-submit-display="label"]')).toHaveCount(1);
+  tops = await layout();
+  expect(tops[1]).toBe(tops[0]);
+  expect(tops[2]).toBeGreaterThan(tops[0]);
+});
+
+test("ChatComposer — 그림 타일: 이름은 읽어 주는 이름과 툴팁에 남고, 비활성이거나 지울 수 없어도 남는다", async ({ page }) => {
+  const { sample, tiles, removes, faces, toggle } = composerTileParts(page);
+  const names = async () => {
+    for (const [index, name] of ["등대.png, 1.2MB", "항구.png, 860KB", "지도.png"].entries()) {
+      const image = tiles.nth(index).getByRole("img", { name, exact: true });
+      await expect(image).toHaveCount(1);
+      await expect(image).toHaveAttribute("title", name);
+      await expect(tiles.nth(index)).toHaveText("");
+    }
+  };
+  await names();
+  await expect(sample.getByRole("button", { name: "등대.png 첨부 삭제", exact: true })).toBeVisible();
+  const axe = await new AxeBuilder({ page }).include(`[data-specimen-state="${TILE_STATE}"]`).analyze();
+  expect(axe.violations).toEqual([]);
+
+  await toggle("비활성으로 보기");
+  await expect(removes.first()).toBeDisabled();
+  await expect(removes.first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  // 비활성 면도 불투명해서 그림이 비치지 않는다.
+  await expect(faces.first()).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await names();
+  await toggle("지우기 없이 보기");
+  await expect(removes).toHaveCount(0);
+  await names();
+});
+
+test("ChatComposer — 그림 타일: 파일은 넓은 행 그대로고, 받지 못하는 그림도 이유 글이 보이는 넓은 행이다", async ({ page }) => {
+  const { items } = composerTileParts(page);
+  const media = '[data-slot="chat-composer-attachment-media"]';
+  const [file, broken] = [items.nth(3), items.nth(4)];
+  for (const item of [file, broken]) {
+    await expect(item).not.toHaveAttribute("data-media-display");
+    await expect(item.locator('[data-slot="item"]')).toHaveCount(1);
+    await expect(item.locator(media)).toHaveAttribute("aria-hidden", "true");
+    expect(await size(item.locator(media))).toEqual({ width: 32, height: 32 });
+  }
+  await expect(file).toContainText("계약서.pdf");
+  await expect(broken).toHaveAttribute("data-invalid", "true");
+  await expect(broken).toContainText("큰그림.png");
+  await expect(broken.locator('[data-slot="chat-composer-attachment-reason"]')).toHaveText("20MB 를 넘어 보낼 수 없습니다");
+  expect(await describedTexts(broken.getByRole("button"))).toEqual(["20MB 를 넘어 보낼 수 없습니다"]);
+});
+
+test("ChatComposer — 그림 타일: 지우면 포커스가 타일과 넓은 행을 차례로 옮겨 입력 칸까지 간다", async ({ page }) => {
+  const { sample } = composerTileParts(page);
+  const remove = (name: string) => sample.getByRole("button", { name: `${name} 첨부 삭제`, exact: true });
+  await hydrated(remove("등대.png"));
+  await remove("등대.png").focus();
+  await page.keyboard.press("Enter");
+  await expect(sample.locator('[data-slot="chat-composer-status"]')).toHaveText("등대.png 첨부 삭제됨");
+  for (const name of ["항구.png", "지도.png", "계약서.pdf", "큰그림.png"]) {
+    await expect(remove(name)).toBeFocused();
+    await page.keyboard.press("Enter");
+  }
+  await expect(sample.getByRole("textbox", { name: "타일 표본 메시지 입력" })).toBeFocused();
+});
+
+test("ChatComposer — 그림 타일: 삭제 면은 그림과 무관하게 불투명한 반전 면이고 포커스 표시가 타일 안에 든다", async ({ page }) => {
+  const { sample, removes, faces } = composerTileParts(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const face = faces.first();
+  const token = (name: string) =>
+    sample.evaluate((node, value) => {
+      const probe = document.createElement("span");
+      probe.style.color = `var(${value})`;
+      node.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    }, name);
+  const place = async () => {
+    const { width, height, top, right } = await face.evaluate((node) => {
+      const own = node.getBoundingClientRect();
+      const tile = node.closest("li")!.getBoundingClientRect();
+      return { width: own.width, height: own.height, top: own.top - tile.top, right: tile.right - own.right };
+    });
+    expect([width, height, top, right]).toEqual([24, 24, 4, 4]);
+  };
+  await place();
+  await expect(face).toHaveCSS("background-color", await token("--primary"));
+  await expect(face).toHaveCSS("border-top-color", await token("--background"));
+  await expect(face).toHaveCSS("border-top-width", "1px");
+
+  await removes.nth(1).focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(removes.first()).toBeFocused();
+  await expect(removes.first()).toHaveCSS("outline-style", "solid");
+  const inside = await removes.first().evaluate((node) => {
+    const style = getComputedStyle(node);
+    const reach = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    const own = node.getBoundingClientRect();
+    const tile = node.closest("li")!.getBoundingClientRect();
+    const clipped = [];
+    for (let at = node.parentElement; at && at.dataset.slot !== "chat-composer"; at = at.parentElement) {
+      if (getComputedStyle(at).overflow !== "visible") clipped.push(at.dataset.slot);
+    }
+    return { fits: reach > 0 && own.right + reach <= tile.right && own.top - reach >= tile.top, clipped };
+  });
+  expect(inside).toEqual({ fits: true, clipped: [] });
+
+  // 강제 색상에서도 그림이 비치지 않는다.
+  await page.emulateMedia({ forcedColors: "active" });
+  const forced = await face.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { background: style.backgroundColor, border: style.borderTopColor, icon: style.color };
+  });
+  expect(forced.background).toMatch(/^rgb\(/);
+  expect(forced.border).toMatch(/^rgb\(/);
+  expect(forced.border).not.toBe(forced.background);
+  expect(forced.icon).not.toBe(forced.background);
+});
+
+test("ChatComposer — 그림 타일: 터치에서 삭제 버튼이 44px 이상이고 자기 타일 안에 있으며 보이는 면은 그대로다", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ viewport: { width: 900, height: 900 }, hasTouch: true, baseURL });
+  const page = await context.newPage();
+  await page.goto("/design");
+  expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+  const { tiles, shell } = composerTileParts(page);
+  await expect(tiles).toHaveCount(3);
+  for (const tile of await tiles.all()) {
+    // 화면이 움직여도 어긋나지 않게 한 번에 잰다.
+    const { own, button, face } = await tile.evaluate((node) => {
+      const box = (target: Element) => {
+        const { left, right, top, bottom, width, height } = target.getBoundingClientRect();
+        return { left, right, top, bottom, width, height };
+      };
+      return {
+        own: box(node),
+        button: box(node.querySelector("button")!),
+        face: box(node.querySelector('[data-slot="chat-composer-remove-face"]')!),
+      };
+    });
+    expect([own.width, own.height]).toEqual([64, 64]);
+    expect(button.width).toBeGreaterThanOrEqual(44);
+    expect(button.height).toBeGreaterThanOrEqual(44);
+    expect(button.left).toBeGreaterThanOrEqual(own.left);
+    expect(button.right).toBeLessThanOrEqual(own.right);
+    expect(button.top).toBeGreaterThanOrEqual(own.top);
+    expect(button.bottom).toBeLessThanOrEqual(own.bottom);
+    expect([face.width, face.height, face.top - own.top, own.right - face.right]).toEqual([24, 24, 4, 4]);
+  }
+  const gap = await shell.evaluate((node) => {
+    const tile = node.querySelector('[data-media-display="tile"]')!;
+    return tile.getBoundingClientRect().top - node.getBoundingClientRect().top;
+  });
+  expect(gap).toBeGreaterThanOrEqual(8);
+  await context.close();
+});
+
 test("ChatComposer — 첨부만 보내기: 조합 중 · 반복 Enter 는 거르고 맨 Enter 만 보내며, 응답 중에는 막는다", async ({ page }) => {
   const sample = composerMediaSample(page);
   await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));

@@ -443,3 +443,16 @@ test("모양 — 토큰에서 나온다", async ({ page }) => {
   expect(await height(submit(page))).toBe(32);
   expect(problems).toEqual([]);
 });
+
+test("그림 타일 — 붙인 그림 셋이 64px 로 한 줄에 놓이고, 지우면 다음 타일로 포커스가 간다", async ({ page }) => {
+  for (let index = 0; index < 3; index += 1) await control(page, "그림 붙이기").click();
+  const tiles = attachmentList(page).locator('[data-media-display="tile"]');
+  await expect(attachmentList(page).getByRole("listitem")).toHaveCount(6);
+  await expect(tiles).toHaveCount(3);
+  const boxes = await Promise.all((await tiles.all()).map(async (tile) => (await tile.boundingBox())!));
+  for (const box of boxes) expect([box.width, box.height, box.y]).toEqual([64, 64, boxes[0].y]);
+  await expect(tiles.first().getByRole("img", { name: "photo-1.png, 1.2MB", exact: true })).toHaveCount(1);
+  await control(page, "photo-1.png 첨부 삭제").press("Enter");
+  await expect(control(page, "photo-2.png 첨부 삭제")).toBeFocused();
+  expect(problems).toEqual([]);
+});
