@@ -766,7 +766,7 @@ function MarkdownEditorTarget() {
         doc: "[참조] 를 보고\n토큰을 고친다",
         extensions: [
           EditorView.theme(markdownEditorTheme),
-          EditorView.contentAttributes.of({ "aria-label": "마크다운 원문" }),
+          EditorView.contentAttributes.of({ "aria-label": "마크다운 원문", tabindex: "0" }),
           EditorView.decorations.of(Decoration.set([Decoration.mark({ class: "cm-md-label" }).range(0, 4)])),
           search({ createPanel: () => ({ dom: document.createElement("div") }) }),
         ],

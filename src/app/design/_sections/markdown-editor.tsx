@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { SearchQuery, findNext, openSearchPanel, search, setSearchQuery } from "@codemirror/search";
 import { EditorState, type Extension } from "@codemirror/state";
-import { Decoration, EditorView, placeholder } from "@codemirror/view";
+import { Decoration, EditorView, highlightSpecialChars, placeholder } from "@codemirror/view";
 import { Card, CardContent } from "@/components/ui/card";
 import { MarkdownEditorSurface, markdownEditorTheme } from "@/components/ui/markdown-editor";
 import { ThemeScope } from "@/components/ui/theme-scope";
@@ -89,7 +89,8 @@ function Editor({
         extensions: [
           EditorView.theme(markdownEditorTheme),
           EditorView.lineWrapping,
-          EditorView.contentAttributes.of({ "aria-label": label }),
+          highlightSpecialChars(),
+          EditorView.contentAttributes.of({ "aria-label": label, tabindex: "0" }),
           EditorState.readOnly.of(readOnly),
           search({ createPanel: () => ({ dom: document.createElement("div") }) }),
           ...(text === TEXT ? [marks()] : []),

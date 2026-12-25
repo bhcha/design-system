@@ -23,7 +23,8 @@ import { cn } from "@/lib/utils"
  *   어두운 앱 톤에서는 읽기 전용의 면이 기본과 같다
  *
  * 키보드·ARIA
- *   엔진의 .cm-content 가 role=textbox · aria-multiline 이다. 이름은 쓰는 쪽이 EditorView.contentAttributes 로 준다.
+ *   엔진의 .cm-content 가 role=textbox · aria-multiline 이다. 이름과 tabindex="0" 은 쓰는 쪽이 EditorView.contentAttributes 로 준다
+ *   (EditorView.editable 을 끄면 글 칸이 Tab 순서에서 빠진다).
  *   글 안에 키보드 포커스가 있으면 틀에 포커스가 보인다. Tab 을 글에 넣을지는 엔진 설정이 정한다.
  *
  * 수용 기준

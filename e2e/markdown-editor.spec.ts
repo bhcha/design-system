@@ -11,6 +11,13 @@ const MAIN = "문법 색 전부 · 찾은 곳 · 부모 높이 채움";
 const surface = (page: Page, label: string) =>
   page.locator('[data-slot="markdown-editor"]').filter({ has: page.getByRole("textbox", { name: label, exact: true }) });
 
+/** 엔진은 effect 에서 붙는다. 느린 기계에서는 그려진 뒤에도 잠시 비어 있다. */
+async function visit(page: Page, url: string) {
+  await page.goto(url);
+  const surfaces = page.locator('[data-slot="markdown-editor"]');
+  await expect(surfaces.locator(".cm-editor")).toHaveCount(await surfaces.count(), { timeout: 20_000 });
+}
+
 /** 토큰을 그 자리에서 푼 값 — 어두운 범위와 앱 톤을 물려받는다. */
 const token = (at: Locator, value: string, property: "color" | "background-color" = "color") =>
   at.evaluate(
@@ -49,7 +56,7 @@ for (const [name, url, label] of [
   ["앱 톤 밝은 쪽", "/design/tone-page?theme=light", "앱 톤 원문"],
 ] as const) {
   test(`${name} — 문법 색과 찾은 곳이 그 자리의 토큰 값이다`, async ({ page }) => {
-    await page.goto(url);
+    await visit(page, url);
     const root = surface(page, label);
     await expect(root).toHaveCount(1);
     for (const [kind, value] of Object.entries(SYNTAX)) {
@@ -72,7 +79,7 @@ for (const [name, url, label] of [
 }
 
 test("서체와 여백이 토큰 값이고 줄에 margin 이 없다", async ({ page }) => {
-  await page.goto("/design");
+  await visit(page, "/design");
   const root = surface(page, "원문");
   await expect(root.locator(".cm-scroller")).toHaveCSS("font-size", "14px");
   await expect(root.locator(".cm-scroller")).toHaveCSS("line-height", "20px");
@@ -80,13 +87,13 @@ test("서체와 여백이 토큰 값이고 줄에 margin 이 없다", async ({ p
   const line = root.locator(".cm-line").first();
   await expect(line).toHaveCSS("padding-left", "16px");
   await expect(line).toHaveCSS("margin", "0px");
-  await page.goto("/design/tone-page");
+  await visit(page, "/design/tone-page");
   await expect(surface(page, "앱 톤 원문").locator(".cm-line").first()).toHaveCSS("padding-left", "12px");
   await expect(surface(page, "앱 톤 원문").locator(".cm-scroller")).toHaveCSS("font-size", "13px");
 });
 
 test("캐럿을 줄마다 옮겨도 줄 높이가 달라지지 않는다", async ({ page }) => {
-  await page.goto("/design");
+  await visit(page, "/design");
   const root = surface(page, "어두운 원문");
   const heights = () =>
     root.locator(".cm-line").evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
@@ -101,7 +108,7 @@ test("캐럿을 줄마다 옮겨도 줄 높이가 달라지지 않는다", async
 });
 
 test("키보드로 들어가면 틀에만 포커스가 보이고 나가면 없어진다", async ({ page }) => {
-  await page.goto("/design");
+  await visit(page, "/design");
   const root = surface(page, "원문");
   await expect(root).toHaveCSS("outline-style", "none");
   await root.getByRole("textbox").focus();
@@ -116,7 +123,7 @@ test("키보드로 들어가면 틀에만 포커스가 보이고 나가면 없�
 });
 
 test("부모에 높이가 있으면 채우고 안에서 스크롤하며, 없으면 글 높이만큼이다", async ({ page }) => {
-  await page.goto("/design");
+  await visit(page, "/design");
   const fit = (label: string) =>
     surface(page, label).evaluate((node) => {
       const scroller = node.querySelector(".cm-scroller")!;
@@ -145,26 +152,26 @@ test("읽기 전용은 테마마다 정한 면으로 바뀐다", async ({ page }
     // 전환이 끝난 값을 본다.
     await expect(root).toHaveCSS("background-color", await token(root, value, "background-color"));
   };
-  await page.goto("/design");
+  await visit(page, "/design");
   await expectFace("원문", "var(--background)");
   await expectFace("읽기 전용 원문", "var(--muted)");
   await expectFace("어두운 원문", "color-mix(in oklab, var(--input) 30%, transparent)");
   await expectFace("어두운 읽기 전용 원문", "color-mix(in oklab, var(--input) 80%, transparent)");
-  await page.goto("/design/tone-page");
+  await visit(page, "/design/tone-page");
   await expectFace("앱 톤 원문", "var(--muted)");
   await expectFace("앱 톤 읽기 전용 원문", "var(--muted)");
-  await page.goto("/design/tone-page?theme=light");
+  await visit(page, "/design/tone-page?theme=light");
   await expectFace("앱 톤 원문", "var(--background)");
   await expectFace("앱 톤 읽기 전용 원문", "var(--muted)");
 });
 
 test("글자 대비를 포함해 axe 위반이 없다", async ({ page }) => {
-  await page.goto("/design");
+  await visit(page, "/design");
   await expect(surface(page, "어두운 읽기 전용 원문")).toHaveCount(1);
   const catalog = await new AxeBuilder({ page }).include('[data-specimen="markdown-editor.tsx"]').analyze();
   expect(catalog.violations).toEqual([]);
   for (const theme of ["", "?theme=light"]) {
-    await page.goto(`/design/tone-page${theme}`);
+    await visit(page, `/design/tone-page${theme}`);
     await expect(surface(page, "앱 톤 읽기 전용 원문")).toHaveCount(1);
     const tone = await new AxeBuilder({ page }).include('[data-slot="markdown-editor"]').analyze();
     expect(tone.violations).toEqual([]);
@@ -175,7 +182,7 @@ test("터치에서는 글자가 16px 이상이다", async ({ browser, baseURL })
   const context = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 }, baseURL });
   const page = await context.newPage();
   for (const [url, label] of [["/design", "원문"], ["/design/tone-page", "앱 톤 원문"]]) {
-    await page.goto(url);
+    await visit(page, url);
     const size = await surface(page, label)
       .locator(".cm-scroller")
       .evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
@@ -185,7 +192,7 @@ test("터치에서는 글자가 16px 이상이다", async ({ browser, baseURL })
 });
 
 test("표본에 문법 클래스 열일곱이 모두 있다", async ({ page }) => {
-  await page.goto("/design");
+  await visit(page, "/design");
   const sample = page.locator(`[data-specimen-state="${MAIN}"]`);
   const kinds = await sample.locator("[class*='cm-md-']").evaluateAll((nodes) =>
     [...new Set(nodes.flatMap((node) => [...node.classList]))].filter((name) => name.startsWith("cm-md-") && !/-\d$/.test(name)),

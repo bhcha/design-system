@@ -1064,7 +1064,7 @@ useEffect(() => {
       doc,
       extensions: [
         EditorView.theme(markdownEditorTheme),
-        EditorView.contentAttributes.of({ "aria-label": "마크다운 원문" }),
+        EditorView.contentAttributes.of({ "aria-label": "마크다운 원문", tabindex: "0" }),
         // 문법 클래스를 붙이는 확장, 찾기, 기록 …
       ],
     }),
@@ -1082,7 +1082,7 @@ useEffect(() => {
   `mark` 는 문법 표식(`#` · `**`), `label` 은 참조 이름, `string` 은 링크 제목, `meta` 는 코드 울타리의 언어 이름으로 보고 칠했다. 한 글자에 여럿이 붙으면 `mark` 가 이긴다.
   제목은 굵기만 바꾸고 크기는 그대로다. `cm-md-heading-1` ~ `-6` 에는 모양이 없다.
 - **높이** — 틀이 부모의 높이를 채우고 안에서 스크롤한다. 부모에 높이가 없으면 글 높이만큼 자란다.
-- **읽기 전용** — `EditorState.readOnly` 나 `EditorView.editable` 로 정하면 틀의 면이 따라 바뀐다. 어두운 앱 톤에서는 면이 기본과 같다.
+- **읽기 전용** — `EditorState.readOnly` 나 `EditorView.editable` 로 정하면 틀의 면이 따라 바뀐다. `editable` 을 끄면 엔진이 글 칸을 Tab 순서에서 빼므로 위처럼 `tabindex: "0"` 을 준다. 어두운 앱 톤에서는 면이 기본과 같다.
 - **확인 범위** — Playwright Chromium 에서 검사했다(카탈로그 `e2e/markdown-editor.spec.ts`, 예제 `e2e/markdown-editor.spec.ts`). macOS Tauri WKWebView 와 한글 입력기의 조합은 확인하지 않았다.
 
 ### 떠 있는 대화 패널 — SidePanel 의 floating · headerActions · bodyLayout
