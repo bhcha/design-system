@@ -1,7 +1,7 @@
 "use client";
 
 import { use, useRef, useState, type ReactNode } from "react";
-import { FileIcon, FolderIcon, PaperclipIcon, PlusIcon, SearchIcon, SparklesIcon } from "lucide-react";
+import { EllipsisIcon, FileIcon, FolderIcon, PaperclipIcon, PlusIcon, SearchIcon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -47,6 +47,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { FormField } from "@/components/ui/form-field";
+import { GoogleSignInButton } from "@/components/ui/google-sign-in-button";
 import { GuidedTour, type GuidedTourStep } from "@/components/ui/guided-tour";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
@@ -56,6 +57,7 @@ import {
   ItemButton,
   ItemContent,
   ItemDescription,
+  ItemMedia,
   ItemSeparator,
   ItemTitle,
 } from "@/components/ui/item";
@@ -63,6 +65,7 @@ import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigg
 import { ProgressSteps } from "@/components/ui/progress";
 import { RadioList } from "@/components/ui/radio-list";
 import { SelectionToolbar, type SelectionToolbarCommand, type SelectionToolbarRect } from "@/components/ui/selection-toolbar";
+import { SearchInput } from "@/components/ui/search-input";
 import { SecretInput } from "@/components/ui/secret-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -119,9 +122,15 @@ function InlineComposer() {
   );
 }
 
-const ROWS = [
-  { title: "언어", description: "화면에 보이는 글의 언어입니다." },
-  { title: "저장 위치", description: "새 프로젝트를 만드는 폴더입니다." },
+const ROWS: { title: string; description?: string; icon?: ReactNode; actions: string[] }[] = [
+  { title: "언어", description: "화면에 보이는 글의 언어입니다.", actions: ["바꾸기"] },
+  { title: "저장 위치", icon: <FolderIcon />, actions: ["바꾸기"] },
+  {
+    title: "그림",
+    description:
+      "그림 콘티, 인물 시트, 낱장 그림을 만듭니다. 지금은 계정 로그인으로 쓰고 있으며 오늘 무료 그림은 서른 장 남았습니다. 자정에 다시 채워집니다. 다른 방법을 더하면 순서대로 이어서 씁니다.",
+    actions: ["키 넣기", "방법 더하기"],
+  },
 ];
 
 function RowsGroup() {
@@ -147,19 +156,26 @@ function RowsGroup() {
           ]}
         />
       </Card>
-      <Card variant="flat" className="gap-0 py-0">
+      <Card variant="flat" className="gap-0 py-0" data-testid="rows">
         {ROWS.map((row, index) => (
           <div key={row.title}>
             {index > 0 ? <ItemSeparator className="my-0" /> : null}
             <Item>
+              {row.icon ? (
+                <ItemMedia variant="icon" aria-hidden="true">
+                  {row.icon}
+                </ItemMedia>
+              ) : null}
               <ItemContent>
                 <ItemTitle>{row.title}</ItemTitle>
-                <ItemDescription>{row.description}</ItemDescription>
+                {row.description ? <ItemDescription>{row.description}</ItemDescription> : null}
               </ItemContent>
               <ItemActions>
-                <Button size="sm" variant="outline">
-                  바꾸기
-                </Button>
+                {row.actions.map((action) => (
+                  <Button key={action} size="sm" variant="outline">
+                    {action}
+                  </Button>
+                ))}
               </ItemActions>
             </Item>
           </div>
@@ -524,6 +540,19 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
             2 / 4 단계
           </ProgressSteps>
         </div>
+        <Card variant="flat" className="flex-row items-center gap-2 px-4" data-testid="card-buttons">
+          <Button size="md">적용</Button>
+          <Button size="md" variant="outline">
+            <FolderIcon aria-hidden="true" data-icon="inline-start" />
+            되돌리기
+          </Button>
+          <Button size="icon-md" variant="outline" aria-label="더 보기">
+            <EllipsisIcon aria-hidden="true" />
+          </Button>
+        </Card>
+        <div>
+          <GoogleSignInButton />
+        </div>
       </Group>
 
       <Group title="입력">
@@ -543,6 +572,7 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
             <InputGroupButton>찾기</InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
+        <SearchInput size="md" label="설정 검색" labelHidden placeholder="설정 검색" />
         <div data-testid="composer">
           <InlineComposer />
         </div>
