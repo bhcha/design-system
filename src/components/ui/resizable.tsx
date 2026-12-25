@@ -4,6 +4,8 @@ import * as ResizablePrimitive from "react-resizable-panels"
 import { cn } from "@/lib/utils"
 
 /**
+ * Resizable — 새 화면에서 쓰지 않는다. 지금 쓰는 제품 없음.
+ *
  * shadcn/ui resizable (react-resizable-panels v4) — Ollama 테마. 이슈 #2 의 SplitPane.
  *
  * 해부도

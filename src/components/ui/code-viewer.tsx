@@ -7,6 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
 /**
+ * CodeViewer — 새 화면에서 쓰지 않는다. 코드 블록이 필요하면 MarkdownBody 를 쓴다.
+ *
  * CodeViewer — 읽기 전용 코드 보기 (이슈 #3). 구문 강조는 Shiki 가 서버에서 한다.
  *
  * 서버 컴포넌트(async)다. 브라우저로 가는 JS 는 복사 버튼(CopyButton)뿐이다.

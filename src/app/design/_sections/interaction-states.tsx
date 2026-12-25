@@ -86,7 +86,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { SideNav, type SideNavActionItem } from "@/components/ui/side-nav";
-import { SidePanel } from "@/components/ui/side-panel";
+import { SidePanel, type SidePanelSize } from "@/components/ui/side-panel";
 import { Select, TextInput } from "@/components/ui/text-input";
 import { ThemeScope } from "@/components/ui/theme-scope";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -103,11 +103,12 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     Button 알림 점(notice — 기본 · 어두운 범위 · 툴팁) / SideNav 동작 항목(주소 없이 앱 상태로 선택) / ContextMenu(누른 지점에서 열기 · 빈 곳과 기존 항목) /
  *     SelectionToolbar(선택을 따라가는 도구 모음) / VideoPlayer(재생 · 탐색) / GuidedTour(단계별 투어) /
  *     HelpOverlay(번호 도움말) / ChatMessage(대화 메시지 · 도구 승인) /
- *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부 / 그림 첨부 · 첨부만 보내기 / 보내기 막힘 · 보내는 중 / 한 줄 배치 /
+ *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부 / 그림 첨부 · 첨부만 보내기 / 그림 미리보기 타일 / 보내기 막힘 · 보내는 중 / 한 줄 배치 /
  *       끌어 놓기 · 첨부 오류 · 맥락 이름표 / 이름이 보이는 실행 버튼) /
  *     SidePanel(떠 있는 변형 · 머리 동작 · 채움 본문 — 기록만 스크롤하고 입력기는 바닥에) /
  *     SidePanel 제목(한 줄 줄임 — 긴 글 · 짧은 글 · 메뉴 버튼) /
  *     SidePanel 자리 지킴(꽉 찬 영역 옆 — spacer flush · 떠 있는 변형 · 레일) /
+ *     SidePanel 크기 조절(왼쪽 · 위쪽 변 — 버튼으로 여는 실제 고정 배치) /
  *     ScrollArea 막대 자리(overlay · stable · 넘치지 않는 stable) /
  *     Dialog · Sheet 닫기 버튼 이름(closeLabel) /
  *     SecretInput(붙여넣기 전용 비밀 입력 · 읽고 비우기) /
@@ -898,6 +899,72 @@ function ChatComposerMediaSpecimen() {
   );
 }
 
+const COMPOSER_TILE_IMAGE = (
+  <Image src="/design-samples/figure-placeholder.svg" alt="" width={640} height={360} />
+);
+const COMPOSER_TILE_SEED: ChatComposerAttachment[] = [
+  { id: "p1", name: "등대.png", meta: "1.2MB", mediaDisplay: "tile", media: COMPOSER_TILE_IMAGE },
+  { id: "p2", name: "항구.png", meta: "860KB", mediaDisplay: "tile", media: COMPOSER_TILE_IMAGE },
+  { id: "p3", name: "지도.png", mediaDisplay: "tile", media: COMPOSER_TILE_IMAGE },
+  { id: "p4", name: "계약서.pdf", meta: "2MB", media: <FileTextIcon /> },
+  {
+    id: "p5",
+    name: "큰그림.png",
+    meta: "32MB",
+    mediaDisplay: "tile",
+    media: COMPOSER_TILE_IMAGE,
+    invalid: true,
+    invalidReason: "20MB 를 넘어 보낼 수 없습니다",
+  },
+];
+
+/** 폭은 앱 톤의 떠 있는 패널(332px) 안에서 입력기가 갖는 폭과 같다. */
+function ChatComposerTileSpecimen() {
+  const [attachments, setAttachments] = useState(COMPOSER_TILE_SEED);
+  const [value, setValue] = useState("");
+  const [inline, setInline] = useState(false);
+  const [labeled, setLabeled] = useState(false);
+  const [disabled, setDisabled] = useState(false);
+  const [locked, setLocked] = useState(false);
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" aria-pressed={inline} onClick={() => setInline((on) => !on)}>
+          한 줄 배치로 보기
+        </Button>
+        <Button variant="outline" size="sm" aria-pressed={labeled} onClick={() => setLabeled((on) => !on)}>
+          이름 버튼으로 보기
+        </Button>
+        <Button variant="outline" size="sm" aria-pressed={disabled} onClick={() => setDisabled((on) => !on)}>
+          비활성으로 보기
+        </Button>
+        <Button variant="outline" size="sm" aria-pressed={locked} onClick={() => setLocked((on) => !on)}>
+          지우기 없이 보기
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setAttachments(COMPOSER_TILE_SEED)}>
+          처음으로
+        </Button>
+      </div>
+      <div className="w-full max-w-77">
+        <ChatComposer
+          label="타일 표본 메시지 입력"
+          layout={inline || labeled ? "inline" : "stacked"}
+          submitDisplay={labeled ? "label" : "icon"}
+          value={value}
+          onValueChange={setValue}
+          onSubmit={() => setValue("")}
+          disabled={disabled}
+          attachments={attachments}
+          onRemoveAttachment={
+            locked ? undefined : (id) => setAttachments((list) => list.filter((item) => item.id !== id))
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
 function ChatComposerGateSpecimen() {
   const reasonId = useId();
   const [value, setValue] = useState("");
@@ -1390,6 +1457,48 @@ function SidePanelFlushSpecimen() {
   );
 }
 
+/** 고정을 풀지 않아 실제 자리에 뜬다. 처음에는 닫혀 있어 다른 표본을 덮지 않는다. */
+function SidePanelResizeSpecimen() {
+  const [open, setOpen] = useState(false);
+  const [size, setSize] = useState<SidePanelSize>({});
+  const [changes, setChanges] = useState(0);
+
+  return (
+    <div className="flex w-full flex-col items-start gap-3">
+      <Button variant="outline" size="sm" aria-pressed={open} onClick={() => setOpen((current) => !current)}>
+        크기 조절 패널 열기
+      </Button>
+      <p className="text-sm text-charcoal">
+        폭 <span data-testid="side-panel-resize-width">{size.width ?? "기본"}</span> · 높이{" "}
+        <span data-testid="side-panel-resize-height">{size.height ?? "기본"}</span> · 알림{" "}
+        <span data-testid="side-panel-resize-changes">{changes}</span>회
+      </p>
+      {open ? (
+        <SidePanel
+          id="design-side-panel-resize"
+          variant="floating"
+          spacer="none"
+          resizable
+          defaultSize={size}
+          onSizeChange={(next) => {
+            setSize(next);
+            setChanges((count) => count + 1);
+          }}
+          title="크기를 바꾸는 패널"
+          onClose={() => setOpen(false)}
+          headerActions={
+            <Button variant="ghost" size="icon-sm" aria-label="크기 조절 표본 새 대화">
+              <SquarePenIcon aria-hidden="true" />
+            </Button>
+          }
+        >
+          <p className="text-sm text-charcoal">왼쪽 변은 폭, 위쪽 변은 높이를 바꾼다.</p>
+        </SidePanel>
+      ) : null}
+    </div>
+  );
+}
+
 /** 자식을 div 하나로 감싼다 — e2e 가 그 폭을 내용 폭으로 잰다. */
 function ScrollAreaGutterSpecimen() {
   const longText =
@@ -1746,6 +1855,15 @@ export function InteractionStatesSection() {
 
         <Specimen
           name="chat-composer.tsx"
+          state="그림 미리보기 타일"
+          span
+          note="mediaDisplay 를 tile 로 준 그림은 64px 정사각 타일로 나란히 놓인다. 이름은 툴팁과 읽어 주는 이름에 남는다. 파일과 받지 못하는 그림은 넓은 행 그대로다."
+        >
+          <ChatComposerTileSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="chat-composer.tsx"
           state="보내기 막힘 · 보내는 중"
           span
           note="연결을 끊으면 글은 계속 쓰고 보내기 버튼과 Enter 만 막힌다. 막힌 이유는 앱이 그리고 버튼의 설명으로 이어진다. 보내면 응답이 시작될 때까지 버튼이 보내는 중으로 남아 다시 눌리지 않고, 응답이 시작되면 같은 버튼이 중지가 된다."
@@ -1805,6 +1923,15 @@ export function InteractionStatesSection() {
           note="패딩 없이 오른쪽 끝까지 차는 행에서 쓴다. 영역의 오른쪽 끝이 패널의 왼쪽 선에 닿고 패널 밑으로 들어가지 않는다."
         >
           <SidePanelFlushSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="side-panel.tsx"
+          state="크기 조절 · 왼쪽 변과 위쪽 변"
+          span
+          note="버튼을 누르면 화면 오른쪽에 뜬다. 변을 끌거나 손잡이에서 화살표를 누르면 크기가 바뀌고, 두 번 누르면 기본 크기로 돌아간다. 닫았다 열면 앱이 기억한 크기로 열린다."
+        >
+          <SidePanelResizeSpecimen />
         </Specimen>
 
         <Specimen

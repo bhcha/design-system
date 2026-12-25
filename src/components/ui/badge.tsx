@@ -13,7 +13,7 @@
  *   정적 / 링크로 렌더 시 hover
  *
  * 키보드·ARIA
- *   장식이 아니면 텍스트로 읽힌다. 상태는 lozenge 가 감싼다
+ *   장식이 아니면 텍스트로 읽힌다. 상태는 상태 variant(success · info · warning · danger · muted)로 나타낸다
  *
  * 수용 기준
  *   - 한 줄을 넘지 않는다

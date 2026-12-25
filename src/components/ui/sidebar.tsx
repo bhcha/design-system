@@ -14,7 +14,7 @@
  *   · 올린 면 accent · 행 곡률 rounded-control
  *   Sidebar 의 size 는 앱 톤에서만 치수를 바꾼다(색은 같다). 기본 톤에서 md 는 모양이 그대로다.
  *     default  행 control-sm · text-sm · 고른 행만 500 · 좌우 8 · 행 사이 2 · 묶음 이름 text-xs 500
- *     md       행 control-md · text-base · 모두 500 · 좌우 10 · 행 사이 0 · 묶음 이름 text-sm 450(설정 화면)
+ *     md       행 control-md · text-base · 모두 500 · 좌우 10 · 행 사이 4 · 묶음 이름 text-sm 450(설정 화면)
  *
  * 상태
  *   펼침 / 접힘(icon·offcanvas) / 모바일(Sheet) / 항목 활성(data-active) / 비활성(text-mute)
@@ -548,7 +548,7 @@ function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
     <ul
       data-slot="sidebar-menu"
       data-sidebar="menu"
-      className={cn("flex w-full min-w-0 flex-col gap-0 tone-app:gap-0.5 tone-app:group-data-[size=md]/sidebar:gap-0", className)}
+      className={cn("flex w-full min-w-0 flex-col gap-0 tone-app:gap-0.5 tone-app:group-data-[size=md]/sidebar:gap-1", className)}
       {...props}
     />
   )

@@ -33,6 +33,13 @@ async function mouseClickCenter(page: Page, locator: Locator, clickCount = 1) {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { clickCount });
 }
 
+/** 느린 기계에서는 그려진 뒤에도 잠시 누름이 듣지 않는다. React 가 그 요소에 붙을 때까지 기다린다. */
+async function hydrated(locator: Locator) {
+  await expect
+    .poll(() => locator.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps"))))
+    .toBe(true);
+}
+
 /** aria-describedby 가 가리키는 요소들의 글자. 없는 id 는 null 로 드러난다. */
 async function describedTexts(locator: Locator) {
   return locator.evaluate((node) =>
@@ -1098,6 +1105,217 @@ test("ChatComposer — 그림 첨부: 그림과 아이콘은 32px 자리의 장�
     .include('[data-specimen="chat-composer.tsx"][data-specimen-state="그림 첨부 · 첨부만 보내기"]')
     .analyze();
   expect(axe.violations).toEqual([]);
+});
+
+const TILE_STATE = "그림 미리보기 타일";
+
+/** 타일 표본의 자리들. 앞의 셋이 타일이고 넷째는 PDF, 다섯째는 받지 못하는 그림이다. */
+function composerTileParts(page: Page) {
+  const sample = specimen(page, "chat-composer.tsx", TILE_STATE);
+  const items = sample.locator('[data-slot="chat-composer-attachment"]');
+  return {
+    sample,
+    items,
+    tiles: sample.locator('[data-media-display="tile"]'),
+    removes: sample.locator('[data-slot="chat-composer-remove"]'),
+    faces: sample.locator('[data-slot="chat-composer-remove-face"]'),
+    shell: sample.locator('[data-slot="input-group"]'),
+    toggle: async (name: string) => {
+      const button = sample.getByRole("button", { name, exact: true });
+      await hydrated(button);
+      await button.click();
+    },
+  };
+}
+
+test("ChatComposer — 그림 타일: 64px 정사각을 그림이 채우고, 패널 폭에서 세 장이 한 줄에 놓인다", async ({ page }) => {
+  const { sample, tiles, shell, toggle } = composerTileParts(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await expect(tiles).toHaveCount(3);
+  for (const tile of await tiles.all()) {
+    expect(await size(tile)).toEqual({ width: 64, height: 64 });
+    const image = tile.locator("img");
+    await expect(image).toHaveCSS("object-fit", "cover");
+    expect(await size(image)).toEqual({ width: 62, height: 62 });
+    await expect(tile.locator('[data-slot="chat-composer-attachment-preview"]')).toHaveCSS("border-radius", "12px");
+  }
+
+  const layout = async () => {
+    const { frame, boxes } = await shell.evaluate((node) => {
+      const box = (target: Element) => {
+        const { x, y, width } = target.getBoundingClientRect();
+        return { x, y, width };
+      };
+      return { frame: box(node), boxes: [...node.querySelectorAll('[data-media-display="tile"]')].map(box) };
+    });
+    expect(boxes).toHaveLength(3);
+    for (const box of boxes) {
+      expect(box.x).toBeGreaterThan(frame.x);
+      expect(box.x + box.width).toBeLessThan(frame.x + frame.width);
+    }
+    return boxes.map((box) => box.y);
+  };
+  let tops = await layout();
+  expect(new Set(tops).size).toBe(1);
+  await toggle("한 줄 배치로 보기");
+  await expect(sample.locator('[data-layout="inline"]')).toHaveCount(1);
+  tops = await layout();
+  expect(new Set(tops).size).toBe(1);
+  // 이름 버튼이 옆자리를 쓰는 배치에서는 두 장이고 셋째는 줄을 바꾼다.
+  await toggle("이름 버튼으로 보기");
+  await expect(sample.locator('[data-submit-display="label"]')).toHaveCount(1);
+  tops = await layout();
+  expect(tops[1]).toBe(tops[0]);
+  expect(tops[2]).toBeGreaterThan(tops[0]);
+});
+
+test("ChatComposer — 그림 타일: 이름은 읽어 주는 이름과 툴팁에 남고, 비활성이거나 지울 수 없어도 남는다", async ({ page }) => {
+  const { sample, tiles, removes, faces, toggle } = composerTileParts(page);
+  const names = async () => {
+    for (const [index, name] of ["등대.png, 1.2MB", "항구.png, 860KB", "지도.png"].entries()) {
+      const image = tiles.nth(index).getByRole("img", { name, exact: true });
+      await expect(image).toHaveCount(1);
+      await expect(image).toHaveAttribute("title", name);
+      await expect(tiles.nth(index)).toHaveText("");
+    }
+  };
+  await names();
+  await expect(sample.getByRole("button", { name: "등대.png 첨부 삭제", exact: true })).toBeVisible();
+  const axe = await new AxeBuilder({ page }).include(`[data-specimen-state="${TILE_STATE}"]`).analyze();
+  expect(axe.violations).toEqual([]);
+
+  await toggle("비활성으로 보기");
+  await expect(removes.first()).toBeDisabled();
+  await expect(removes.first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  // 비활성 면도 불투명해서 그림이 비치지 않는다.
+  await expect(faces.first()).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await names();
+  await toggle("지우기 없이 보기");
+  await expect(removes).toHaveCount(0);
+  await names();
+});
+
+test("ChatComposer — 그림 타일: 파일은 넓은 행 그대로고, 받지 못하는 그림도 이유 글이 보이는 넓은 행이다", async ({ page }) => {
+  const { items } = composerTileParts(page);
+  const media = '[data-slot="chat-composer-attachment-media"]';
+  const [file, broken] = [items.nth(3), items.nth(4)];
+  for (const item of [file, broken]) {
+    await expect(item).not.toHaveAttribute("data-media-display");
+    await expect(item.locator('[data-slot="item"]')).toHaveCount(1);
+    await expect(item.locator(media)).toHaveAttribute("aria-hidden", "true");
+    expect(await size(item.locator(media))).toEqual({ width: 32, height: 32 });
+  }
+  await expect(file).toContainText("계약서.pdf");
+  await expect(broken).toHaveAttribute("data-invalid", "true");
+  await expect(broken).toContainText("큰그림.png");
+  await expect(broken.locator('[data-slot="chat-composer-attachment-reason"]')).toHaveText("20MB 를 넘어 보낼 수 없습니다");
+  expect(await describedTexts(broken.getByRole("button"))).toEqual(["20MB 를 넘어 보낼 수 없습니다"]);
+});
+
+test("ChatComposer — 그림 타일: 지우면 포커스가 타일과 넓은 행을 차례로 옮겨 입력 칸까지 간다", async ({ page }) => {
+  const { sample } = composerTileParts(page);
+  const remove = (name: string) => sample.getByRole("button", { name: `${name} 첨부 삭제`, exact: true });
+  await hydrated(remove("등대.png"));
+  await remove("등대.png").focus();
+  await page.keyboard.press("Enter");
+  await expect(sample.locator('[data-slot="chat-composer-status"]')).toHaveText("등대.png 첨부 삭제됨");
+  for (const name of ["항구.png", "지도.png", "계약서.pdf", "큰그림.png"]) {
+    await expect(remove(name)).toBeFocused();
+    await page.keyboard.press("Enter");
+  }
+  await expect(sample.getByRole("textbox", { name: "타일 표본 메시지 입력" })).toBeFocused();
+});
+
+test("ChatComposer — 그림 타일: 삭제 면은 그림과 무관하게 불투명한 반전 면이고 포커스 표시가 타일 안에 든다", async ({ page }) => {
+  const { sample, removes, faces } = composerTileParts(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  const face = faces.first();
+  const token = (name: string) =>
+    sample.evaluate((node, value) => {
+      const probe = document.createElement("span");
+      probe.style.color = `var(${value})`;
+      node.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    }, name);
+  const place = async () => {
+    const { width, height, top, right } = await face.evaluate((node) => {
+      const own = node.getBoundingClientRect();
+      const tile = node.closest("li")!.getBoundingClientRect();
+      return { width: own.width, height: own.height, top: own.top - tile.top, right: tile.right - own.right };
+    });
+    expect([width, height, top, right]).toEqual([24, 24, 4, 4]);
+  };
+  await place();
+  await expect(face).toHaveCSS("background-color", await token("--primary"));
+  await expect(face).toHaveCSS("border-top-color", await token("--background"));
+  await expect(face).toHaveCSS("border-top-width", "1px");
+
+  await removes.nth(1).focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(removes.first()).toBeFocused();
+  await expect(removes.first()).toHaveCSS("outline-style", "solid");
+  const inside = await removes.first().evaluate((node) => {
+    const style = getComputedStyle(node);
+    const reach = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+    const own = node.getBoundingClientRect();
+    const tile = node.closest("li")!.getBoundingClientRect();
+    const clipped = [];
+    for (let at = node.parentElement; at && at.dataset.slot !== "chat-composer"; at = at.parentElement) {
+      if (getComputedStyle(at).overflow !== "visible") clipped.push(at.dataset.slot);
+    }
+    return { fits: reach > 0 && own.right + reach <= tile.right && own.top - reach >= tile.top, clipped };
+  });
+  expect(inside).toEqual({ fits: true, clipped: [] });
+
+  // 강제 색상에서도 그림이 비치지 않는다.
+  await page.emulateMedia({ forcedColors: "active" });
+  const forced = await face.evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { background: style.backgroundColor, border: style.borderTopColor, icon: style.color };
+  });
+  expect(forced.background).toMatch(/^rgb\(/);
+  expect(forced.border).toMatch(/^rgb\(/);
+  expect(forced.border).not.toBe(forced.background);
+  expect(forced.icon).not.toBe(forced.background);
+});
+
+test("ChatComposer — 그림 타일: 터치에서 삭제 버튼이 44px 이상이고 자기 타일 안에 있으며 보이는 면은 그대로다", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ viewport: { width: 900, height: 900 }, hasTouch: true, baseURL });
+  const page = await context.newPage();
+  await page.goto("/design");
+  expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+  const { tiles, shell } = composerTileParts(page);
+  await expect(tiles).toHaveCount(3);
+  for (const tile of await tiles.all()) {
+    // 화면이 움직여도 어긋나지 않게 한 번에 잰다.
+    const { own, button, face } = await tile.evaluate((node) => {
+      const box = (target: Element) => {
+        const { left, right, top, bottom, width, height } = target.getBoundingClientRect();
+        return { left, right, top, bottom, width, height };
+      };
+      return {
+        own: box(node),
+        button: box(node.querySelector("button")!),
+        face: box(node.querySelector('[data-slot="chat-composer-remove-face"]')!),
+      };
+    });
+    expect([own.width, own.height]).toEqual([64, 64]);
+    expect(button.width).toBeGreaterThanOrEqual(44);
+    expect(button.height).toBeGreaterThanOrEqual(44);
+    expect(button.left).toBeGreaterThanOrEqual(own.left);
+    expect(button.right).toBeLessThanOrEqual(own.right);
+    expect(button.top).toBeGreaterThanOrEqual(own.top);
+    expect(button.bottom).toBeLessThanOrEqual(own.bottom);
+    expect([face.width, face.height, face.top - own.top, own.right - face.right]).toEqual([24, 24, 4, 4]);
+  }
+  const gap = await shell.evaluate((node) => {
+    const tile = node.querySelector('[data-media-display="tile"]')!;
+    return tile.getBoundingClientRect().top - node.getBoundingClientRect().top;
+  });
+  expect(gap).toBeGreaterThanOrEqual(8);
+  await context.close();
 });
 
 test("ChatComposer — 첨부만 보내기: 조합 중 · 반복 Enter 는 거르고 맨 Enter 만 보내며, 응답 중에는 막는다", async ({ page }) => {
@@ -4739,4 +4957,214 @@ test("PromoBanner — 표본에 접근성 위반이 없고 내용이 온 뒤에�
   await page.locator(PROMO_RESERVE).getByRole("button", { name: "내용 도착", exact: true }).click();
   await expect(promoBanner(page, PROMO_ARRIVED)).toBeVisible();
   expect(await violations()).toEqual([]);
+});
+
+/** 크기 조절 표본의 패널과 손잡이. 패널은 화면에 고정되어 표본 밖(오른쪽 아래)에 뜬다. */
+async function openResizePanel(page: Page) {
+  const sample = specimen(page, "side-panel.tsx", "크기 조절 · 왼쪽 변과 위쪽 변");
+  const toggle = sample.getByRole("button", { name: "크기 조절 패널 열기" });
+  await hydrated(toggle);
+  await toggle.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await toggle.click();
+  const panel = page.getByRole("complementary", { name: "크기를 바꾸는 패널" });
+  await expect(panel).toBeVisible();
+  const widthHandle = panel.getByRole("separator", { name: "패널 폭 조절" });
+  const heightHandle = panel.getByRole("separator", { name: "패널 높이 조절" });
+  await expect(widthHandle).toHaveAttribute("aria-valuenow", /^\d+$/);
+  return {
+    toggle,
+    panel,
+    widthHandle,
+    heightHandle,
+    width: sample.getByTestId("side-panel-resize-width"),
+    height: sample.getByTestId("side-panel-resize-height"),
+    changes: sample.getByTestId("side-panel-resize-changes"),
+    /** 화면 오른쪽 · 바닥까지의 여백과 크기. */
+    box: () =>
+      panel.evaluate((node) => {
+        const rect = node.getBoundingClientRect();
+        return {
+          x: rect.x,
+          y: rect.y,
+          width: rect.width,
+          height: rect.height,
+          right: document.documentElement.clientWidth - rect.right,
+          bottom: document.documentElement.clientHeight - rect.bottom,
+        };
+      }),
+  };
+}
+
+test("SidePanel — 크기 조절: 변을 끌면 오른쪽 아래에 붙은 채로 커지고, 놓을 때 한 번 알린다", async ({ page }) => {
+  const { panel, widthHandle, width, height, changes, box } = await openResizePanel(page);
+  const before = await box();
+  expect(before.width).toBe(384);
+  expect(before.right).toBe(12);
+  expect(before.bottom).toBe(12);
+
+  // 변에서 3px 안쪽 — 보이는 선이 아니라 잡는 자리다.
+  const middle = before.y + before.height / 2;
+  await page.mouse.move(before.x + 3, middle);
+  const line = () => widthHandle.evaluate((node) => getComputedStyle(node, "::before").backgroundColor);
+  const token = (name: string) =>
+    page.evaluate((value) => {
+      const probe = document.createElement("span");
+      probe.style.color = `var(${value})`;
+      document.body.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    }, name);
+  await expect.poll(line).toBe(await token("--color-hairline-strong"));
+  await expect(widthHandle).toHaveCSS("cursor", "col-resize");
+  await page.mouse.down();
+  await page.mouse.move(before.x - 40, middle, { steps: 4 });
+  await expect.poll(line).toBe(await token("--color-foreground"));
+  await page.mouse.move(before.x - 97, middle, { steps: 4 });
+  await expect.poll(async () => (await box()).width).toBe(484);
+  await expect(changes).toHaveText("0");
+  await page.mouse.up();
+  await expect(changes).toHaveText("1");
+  await expect(width).toHaveText("484");
+  await expect(widthHandle).toHaveAttribute("aria-valuenow", "484");
+  let now = await box();
+  expect([now.right, now.bottom, now.height]).toEqual([12, 12, before.height]);
+
+  // 위쪽 변 — 최소 360 과 최대(창 900 − 띠 56 − 여백 24)에서 멈춘다.
+  const x = now.x + now.width / 2;
+  await page.mouse.move(x, now.y + 3);
+  await page.mouse.down();
+  await page.mouse.move(x, 880, { steps: 5 });
+  await page.mouse.up();
+  await expect(height).toHaveText("360");
+  now = await box();
+  expect([now.right, now.bottom, now.width, now.height]).toEqual([12, 12, 484, 360]);
+  await page.mouse.move(x, now.y + 3);
+  await page.mouse.down();
+  await page.mouse.move(x, 1, { steps: 5 });
+  await page.mouse.up();
+  await expect(height).toHaveText("820");
+  expect((await box()).y).toBe(68);
+  await expect(changes).toHaveText("3");
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe("");
+  await expect(panel).toBeVisible();
+});
+
+test("SidePanel — 크기 조절: 두 번 누르면 그 변만 기본 크기로 돌아가고, 누르기만 하면 그대로다", async ({ page }) => {
+  const { widthHandle, heightHandle, width, height, changes, box } = await openResizePanel(page);
+  await widthHandle.press("ArrowLeft");
+  await heightHandle.press("ArrowDown");
+  await expect(width).toHaveText("400");
+  await expect(height).toHaveText("804");
+  await expect(changes).toHaveText("2");
+
+  const now = await box();
+  await page.mouse.click(now.x + 3, now.y + 200);
+  await expect(changes).toHaveText("2");
+  await page.waitForTimeout(600); // 앞의 누름이 두 번 누르기로 이어지지 않게 한다.
+  await page.mouse.dblclick(now.x + 3, now.y + 200);
+  await expect(width).toHaveText("기본");
+  await expect(height).toHaveText("804");
+  await expect(changes).toHaveText("3");
+  expect((await box()).width).toBe(384);
+
+  await heightHandle.press("Enter");
+  await expect(height).toHaveText("기본");
+  expect((await box()).height).toBe(820);
+  // 이미 기본 크기면 알리지 않는다.
+  await heightHandle.press("Enter");
+  await expect(changes).toHaveText("4");
+});
+
+test("SidePanel — 크기 조절: 화살표 · Home · End 로 옮기고, 포커스 표시가 패널 안에 있으며, Tab 은 폭 → 높이 → 머리다", async ({ page }) => {
+  const { panel, widthHandle, heightHandle, box } = await openResizePanel(page);
+  await expect(widthHandle).toHaveAttribute("aria-orientation", "vertical");
+  await expect(heightHandle).toHaveAttribute("aria-orientation", "horizontal");
+  await expect(widthHandle).toHaveAttribute("aria-valuemin", "384");
+  await expect(widthHandle).toHaveAttribute("aria-valuemax", "853");
+  await expect(heightHandle).toHaveAttribute("aria-valuemin", "360");
+  await expect(heightHandle).toHaveAttribute("aria-valuemax", "820");
+
+  await widthHandle.focus();
+  for (const [key, expected] of [["ArrowLeft", 400], ["ArrowRight", 384], ["End", 853], ["Home", 384], ["ArrowRight", 384]] as const) {
+    await page.keyboard.press(key);
+    await expect(widthHandle).toHaveAttribute("aria-valuenow", String(expected));
+    expect(Math.round((await box()).width)).toBe(expected);
+  }
+  await page.keyboard.press("Tab");
+  await expect(heightHandle).toBeFocused();
+  for (const [key, expected] of [["ArrowDown", 804], ["ArrowUp", 820], ["Home", 360], ["End", 820]] as const) {
+    await page.keyboard.press(key);
+    await expect(heightHandle).toHaveAttribute("aria-valuenow", String(expected));
+  }
+
+  // 포커스 표시(2px + 간격 2px)가 overflow-hidden 인 패널의 안쪽 상자를 넘지 않는다.
+  for (const handle of [widthHandle, heightHandle]) {
+    await handle.focus();
+    await expect(handle).toHaveCSS("outline-style", "solid");
+    const inside = await handle.evaluate((node) => {
+      const style = getComputedStyle(node);
+      const reach = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+      const own = node.getBoundingClientRect();
+      const frame = node.parentElement!.getBoundingClientRect();
+      return reach > 0 && own.left - reach >= frame.left + 1 && own.top - reach >= frame.top + 1;
+    });
+    expect(inside).toBe(true);
+  }
+  await page.keyboard.press("Tab");
+  await expect(panel.getByRole("button", { name: "크기 조절 표본 새 대화" })).toBeFocused();
+
+  const axe = await new AxeBuilder({ page }).include('aside[aria-labelledby="design-side-panel-resize-title"]').analyze();
+  expect(axe.violations).toEqual([]);
+});
+
+test("SidePanel — 크기 조절: 창이 줄면 안으로 줄었다가 돌아오고, 850px 미만에서는 손잡이가 없으며, 닫았다 열면 앱이 준 크기다", async ({ page }) => {
+  const { toggle, panel, widthHandle, width, box } = await openResizePanel(page);
+  const start = await box();
+  await page.mouse.move(start.x + 3, 400);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 3 - 316, 400, { steps: 4 });
+  await page.mouse.up();
+  await expect(width).toHaveText("700");
+
+  await page.setViewportSize({ width: 900, height: 900 });
+  await expect.poll(async () => (await box()).width).toBe(600);
+  await expect(widthHandle).toHaveAttribute("aria-valuemax", "600");
+  await expect(width).toHaveText("700");
+  await page.setViewportSize({ width: 800, height: 900 });
+  await expect(widthHandle).toBeHidden();
+  await expect(panel).toHaveCSS("position", "static");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect.poll(async () => (await box()).width).toBe(700);
+
+  // 최소 높이보다 낮은 창 — 창이 이겨서 머리와 닫기가 화면 안에 남는다.
+  await page.setViewportSize({ width: 1280, height: 400 });
+  await expect.poll(async () => (await box()).height).toBe(320);
+  expect((await box()).y).toBe(68);
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  await panel.getByRole("button", { name: "패널 닫기" }).click();
+  await expect(panel).toHaveCount(0);
+  await toggle.click();
+  await expect.poll(async () => (await box()).width).toBe(700);
+});
+
+test("SidePanel — 크기 조절: 끌었다가 제자리에서 놓으면 알리지 않고 기본 크기로 남아 창 폭을 따라간다", async ({ page }) => {
+  const { widthHandle, width, changes, box } = await openResizePanel(page);
+  const start = await box();
+  await page.mouse.move(start.x + 3, 400);
+  await page.mouse.down();
+  await page.mouse.move(start.x - 47, 400, { steps: 3 });
+  await expect.poll(async () => (await box()).width).toBe(434);
+  await page.mouse.move(start.x + 3, 400, { steps: 3 });
+  await expect.poll(async () => (await box()).width).toBe(384);
+  // 누른 채 누른 키는 듣지 않는다.
+  await page.keyboard.press("ArrowLeft");
+  await page.mouse.up();
+  await expect(changes).toHaveText("0");
+  await expect(width).toHaveText("기본");
+  // 기본 폭은 창 1280px 아래에서 320 이다. 384 로 굳었으면 따라가지 않는다.
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await expect.poll(async () => (await box()).width).toBe(320);
+  await expect(widthHandle).toHaveAttribute("aria-valuemin", "320");
 });

@@ -29,6 +29,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
 
 /**
+ * GraphView — 새 화면에서 쓰지 않는다. 지금 쓰는 제품 없음.
+ *
  * GraphView — 노드·간선 관계도, 읽기 전용 (이슈 #4).
  * 렌더러 React Flow(@xyflow/react) · 자동 배치 dagre(계층형).
  *

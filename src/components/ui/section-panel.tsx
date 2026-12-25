@@ -57,7 +57,7 @@ export type SectionPanelProps = React.ComponentProps<"section"> & {
   meta?: React.ReactNode;
   /** 제목 아래 부제. */
   description?: React.ReactNode;
-  /** 헤더 우측 슬롯(상태 lozenge·액션). */
+  /** 헤더 우측 슬롯(상태 Badge·액션). */
   actions?: React.ReactNode;
   /** 본문 아래 각주. */
   note?: React.ReactNode;
