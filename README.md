@@ -682,6 +682,7 @@ const items: HelpOverlayItem[] = [
   본문은 해석하지 않는다(마크다운 아님). 문자열의 줄바꿈은 그대로 보인다. 사용자 발화만 본문이 옅은 면(`Card variant="muted"`) 위에 놓이고, 모든 항목이 왼쪽에서 시작한다.
 - `ChatToolCall` — `name` · `args`(앱이 만든 문자열, 없으면 인자 칸이 없다) · `state`(`"approval"` · `"running"` · `"result"` · `"error"` · `"denied"`) ·
   `onDecision(decision)` · `returnFocus`(입력 칸 ref) · `children`(결과 · 오류의 내용, `result` · `error` 일 때만 그린다).
+  `onApproveAlways()`(선택)를 주면 승인 대기에 `이 대화에서 계속 허용` 버튼이 보이고, 누르면 `onDecision` 대신 이것이 한 번 불린다. 기본으로는 보이지 않는다.
   상태는 글자 · 아이콘 · 색 셋으로 다르다 — 승인 대기 · 승인됨 · 실행 중 · 결과 · 오류 · 거절됨.
 
 ```tsx
@@ -705,10 +706,20 @@ const inputRef = useRef<HTMLTextAreaElement>(null); // 입력 칸 — 아래 "�
 <ChatComposer ref={inputRef} label="메시지 입력" … /> {/* 아래 절 */}
 ```
 
+계속 허용은 도구마다 앱의 정책으로 켠다. 끄려면 `undefined` 를 넘긴다.
+
+```tsx
+<ChatToolCall key={m.id} name={m.name} args={m.args} state={m.state} returnFocus={inputRef}
+  onDecision={(decision) => answer(m.id, decision)}
+  onApproveAlways={policy.allowsAlways(m.name) ? () => answer(m.id, "approve-always") : undefined} />
+```
+
 - **낭독** — 목록 옆에 보이지 않는 `role="status"`(`aria-live="polite"`) 한 곳이 있고, 상태가 바뀔 때만 한 문장을 넣는다:
   생성 시작("어시스턴트 응답 생성 중") · 완료("어시스턴트 응답 완료") · 중단("어시스턴트 응답 중단됨") · 승인 요청 등장("도구 승인 요청 delete_file") · 결정("delete_file 승인됨" / "delete_file 거절됨").
   본문에 붙는 토큰과 처음부터 `complete` 로 그려진 과거 메시지는 낭독하지 않는다. 목록 자체는 live region 이 아니다. 생성 중인 항목에는 `aria-busy="true"` 와 보이는 글자 `생성 중` 이 있다.
-- **승인 요청** — 이름 · 인자 · `승인` · `거절` 이 한 묶음(`role="group"`, 이름 "도구 호출 {name}")이다. 두 버튼은 보통 버튼이라 Tab 으로 닿고 Enter · Space 로 누른다.
+- **승인 요청** — 이름 · 인자 · `승인` · `거절` 이 한 묶음(`role="group"`, 이름 "도구 호출 {name}")이다. 버튼은 모두 보통 버튼이라 Tab 으로 닿고 Enter · Space 로 누른다.
+  `onApproveAlways` 를 주면 순서는 `승인` · `거절` · `이 대화에서 계속 허용` 이다. 계속 허용은 면도 테두리도 없는 가장 약한 모양으로 맨 끝에 놓이고, 자리가 모자라면 아래 줄로 내려간다.
+  누른 뒤는 승인과 같다 — `승인됨` 이 보이고 "{name} 승인됨" 을 낭독하며 포커스 규칙도 같다.
   요청이 나타날 때 포커스와 스크롤을 옮기지 않는다. 누르면 그 요청의 `onDecision` 이 한 번만 불리고(같은 순간에 여러 번 눌러도) 버튼이 사라지며,
   앱이 `state` 를 바꾸기 전에도 `승인됨` / `거절됨` 이 보인다. 버튼이 사라진 뒤 포커스가 body 로 떨어졌으면 `returnFocus` 로,
   그것이 없거나 받지 못하면(비활성 입력 칸) 그 요청의 상태 줄로 보낸다. 포커스가 이미 다른 곳에 있으면 건드리지 않는다.
@@ -718,11 +729,14 @@ const inputRef = useRef<HTMLTextAreaElement>(null); // 입력 칸 — 아래 "�
 | 바뀌는 것 | 누가 | 어떻게 |
 |---|---|---|
 | 메시지 배열, `status`, 도구 `state`, 결정의 실제 처리(실행 · 취소), 스크롤, 입력 칸 | 앱 | 상태를 바꿔 다시 그린다. `onDecision` 에서 실행을 시작하거나 `state="denied"` 로 바꾼다 |
+| 계속 허용을 켤지(도구마다), 허용을 기억하는 일 | 앱 | 켤 요청에만 `onApproveAlways` 를 준다. 그 안에서 이번 실행을 시작하고 허용을 기억한다 |
 | 낭독 문장, `aria-busy`, 버튼 지우기, 결정 한 번만 전달, 결정 뒤 포커스 구제 | 컴포넌트 | 상태 전환과 누름에서 한다 |
 
 - **앱이 지킬 것**
   - 항목에 안정된 `key`(메시지 id)를 준다. 배열 index 를 쓰면 결정 잠금과 낭독 상태가 다른 항목에 붙는다.
   - `returnFocus` 에 입력 칸 ref 를 준다.
+  - `onApproveAlways` 에서도 이번 실행을 시작한다. 이때 `onDecision` 은 불리지 않는다.
+  - `labels.approveAlways` 를 바꿀 때는 카드 안 한 줄에 들어가는 길이로 준다. 버튼 글자는 줄을 바꾸지 않는다.
   - 결정한 항목을 그 자리에서 지우지 않는다. 지울 거면 `onDecision` 안에서 포커스를 직접 옮긴다.
   - 한 화면에 `ChatMessageList` 를 여럿 두면 낭독 영역도 그만큼 생긴다.
 - **하지 않는 것** — 입력기(보내기 · 중지 · 첨부는 `chat-composer`, 아래 절), 모델 호출 · 스트리밍 전송, 목록 스크롤과 새 메시지 따라 내려가기(높이를 가두려면 앱이 `ScrollArea` 로 감싼다),
@@ -735,6 +749,8 @@ const inputRef = useRef<HTMLTextAreaElement>(null); // 입력 칸 — 아래 "�
 - **확인 범위** — Playwright Chromium 에서 발화자 글자와 항목 구분 · 결과와 오류의 글자 · 아이콘 · 생성 시작과 완료의 낭독이 한 번씩이고 토큰은 낭독되지 않음 ·
   요청 묶음 · 키보드(Shift+Tab · Tab · Enter · Space) · 요청이 나타나도 입력 칸 포커스와 입력이 그대로 · 답한 뒤 입력 칸(잠겨 있으면 상태 줄)으로 포커스 ·
   같은 순간 여러 번 누름에도 결정 한 번 · 모양 토큰 · axe 를 검사했다(예제 `e2e/chat-message.spec.ts`, 카탈로그 `e2e/interaction-states.spec.ts`).
+  계속 허용은 카탈로그에서 버튼 순서 · 강조 · 셋 중 하나만 한 번 전달 · 누른 뒤의 상태 줄 · 낭독 · 포커스 · 카드 폭 332(한 줄)와 300(아래 줄) · 터치 44px · axe 를 검사했다.
+  어두운 화면 · 앱 톤 · 강제 색상에서의 모양은 Chromium 에서 한 번 재었고 자동 검사는 없다. 강제 색상에서는 세 버튼이 모두 같은 테두리로 그려져 강조 차이가 없다.
   macOS Tauri WKWebView 에서는 손으로 확인하지 않았다. 스크린 리더가 낭독 영역을 실제로 읽는지도 확인하지 않았다(역할 · 속성 · 글자의 변화만 검사한다).
 
 ### 대화 입력기 — ChatComposer
