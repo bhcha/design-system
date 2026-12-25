@@ -572,6 +572,7 @@ function PanelAndTour() {
           spacer="none"
           bodyLayout="fill"
           titleOverflow="truncate"
+          resizable
           onClose={() => setPanel("closed")}
         >
           {panel === "empty" ? (

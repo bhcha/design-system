@@ -269,6 +269,32 @@ test("떠 있는 패널은 332 폭으로 오른쪽 아래 16 에 뜨고 자리�
   }
 });
 
+test("떠 있는 패널의 크기 조절은 332×360 과 창의 2/3 · 위아래 16 사이다", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(PAGE);
+  await page.getByRole("button", { name: "빈 대화 열기" }).click();
+  const panel = page.getByRole("complementary", { name: "새 대화" });
+  const width = panel.getByRole("separator", { name: "패널 폭 조절" });
+  const height = panel.getByRole("separator", { name: "패널 높이 조절" });
+  await expect(width).toHaveAttribute("aria-valuenow", "332");
+  await expect(width).toHaveAttribute("aria-valuemin", "332");
+  await expect(width).toHaveAttribute("aria-valuemax", "853");
+  await expect(height).toHaveAttribute("aria-valuemin", "360");
+  await expect(height).toHaveAttribute("aria-valuemax", "868");
+  await width.press("ArrowLeft");
+  await expect(width).toHaveAttribute("aria-valuenow", "348");
+  await height.press("End");
+  await expect(height).toHaveAttribute("aria-valuenow", "868");
+  const box = (await panel.boundingBox())!;
+  expect([box.x + box.width, box.y, box.width, box.height]).toEqual([1264, 16, 348, 868]);
+  await height.press("Home");
+  await expect(height).toHaveAttribute("aria-valuenow", "360");
+
+  await page.setViewportSize({ width: 1280, height: 380 });
+  await expect(height).toHaveAttribute("aria-valuenow", "348");
+  expect((await panel.boundingBox())!.y).toBe(16);
+});
+
 test("대화상자와 확인 창의 아래 줄에 선과 띠가 없다", async ({ page }) => {
   await page.goto(PAGE);
   for (const [name, slot] of [["대화상자 열기", "dialog"], ["확인 창 열기", "alert-dialog"]]) {

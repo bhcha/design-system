@@ -328,6 +328,40 @@ test("채움 본문 — 기록만 스크롤하고 입력기는 바닥에 붙으�
   expect(problems).toEqual([]);
 });
 
+test("크기 조절 — 켜면 왼쪽 변을 끌어 폭이 바뀌고, 끄거나 레일이면 손잡이가 없다", async ({ page }) => {
+  await openPanel(page);
+  const handles = panel(page).getByRole("separator");
+  await expect(handles).toHaveCount(0);
+  await control(page, "크기 조절").click();
+  await expect(handles).toHaveCount(2);
+  const before = await box(panel(page));
+  await page.mouse.move(before.x + 3, before.y + before.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 3 - 80, before.y + before.height / 2, { steps: 4 });
+  await page.mouse.up();
+  const after = await box(panel(page));
+  close(after.width, before.width + 80);
+  close(after.right, before.right);
+  // 자리를 지키는 스페이서도 바뀐 폭을 따른다(여백 12 − 바깥 패딩 24).
+  close((await box(spacer(page))).width, after.width - 3 * (await unit(page)));
+  // 최소 폭은 처음 폭이다. 좁은 창에서 더 줄여 둔 폭도 넓은 창에서는 처음 폭으로 보이고, 스페이서도 거기서 멈춘다.
+  const wide = page.viewportSize()!;
+  await page.setViewportSize({ width: 1200, height: wide.height });
+  await handles.first().press("Home");
+  await handles.first().press("ArrowLeft");
+  await expect.poll(async () => (await box(panel(page))).width).toBeLessThan(before.width);
+  await page.setViewportSize(wide);
+  await expect.poll(async () => (await box(panel(page))).width).toBeCloseTo(before.width, 0);
+  close((await box(spacer(page))).width, before.width - 3 * (await unit(page)));
+  await control(page, "레일").click();
+  await expect(handles).toHaveCount(0);
+  await control(page, "레일").click();
+  await control(page, "크기 조절").click();
+  await expect(handles).toHaveCount(0);
+  close((await box(panel(page))).width, before.width);
+  expect(problems).toEqual([]);
+});
+
 test.describe("좁은 화면", () => {
   test.use({ viewport: { width: 800, height: 900 } });
 
