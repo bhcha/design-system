@@ -177,33 +177,67 @@ function RowsGroup() {
   );
 }
 
+const PROJECTS = ["봄 소개 영상", "제품 안내", "모임 초대"];
+const SETTINGS = ["일반 설정", "화면과 글자", "내 연결", "단축키 목록"];
+
 function SidebarSpecimen() {
   return (
     <Group title="사이드바">
-      <Card className="h-56 w-64 gap-0 overflow-hidden py-0">
-        <SidebarProvider className="h-full min-h-0">
-          <Sidebar collapsible="none" aria-label="표본 사이드바">
-            <SidebarContent>
-              <SidebarGroup>
-                <SidebarGroupLabel>프로젝트</SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {["봄 소개 영상", "제품 안내", "모임 초대"].map((name, index) => (
-                      <SidebarMenuItem key={name}>
-                        <SidebarMenuButton isActive={index === 0}>
+      <div className="flex flex-wrap items-start gap-6">
+        <Card className="h-56 w-64 gap-0 overflow-hidden py-0" data-testid="sidebar-default">
+          <SidebarProvider className="h-full min-h-0">
+            <Sidebar collapsible="none" aria-label="표본 사이드바">
+              <SidebarContent>
+                <SidebarGroup>
+                  <SidebarGroupLabel>프로젝트</SidebarGroupLabel>
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      {PROJECTS.map((name, index) => (
+                        <SidebarMenuItem key={name}>
+                          <SidebarMenuButton isActive={index === 0} aria-current={index === 0 ? "page" : undefined}>
+                            <FolderIcon aria-hidden="true" />
+                            <span>{name}</span>
+                          </SidebarMenuButton>
+                          <SidebarMenuBadge>{index + 2}</SidebarMenuBadge>
+                        </SidebarMenuItem>
+                      ))}
+                      <SidebarMenuItem>
+                        <SidebarMenuButton disabled>
                           <FolderIcon aria-hidden="true" />
-                          <span>{name}</span>
+                          <span>보관한 영상</span>
                         </SidebarMenuButton>
-                        <SidebarMenuBadge>{index + 2}</SidebarMenuBadge>
                       </SidebarMenuItem>
-                    ))}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            </SidebarContent>
-          </Sidebar>
-        </SidebarProvider>
-      </Card>
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+              </SidebarContent>
+            </Sidebar>
+          </SidebarProvider>
+        </Card>
+        <Card className="h-56 w-64 gap-0 overflow-hidden py-0" data-testid="sidebar-md">
+          <SidebarProvider className="h-full min-h-0">
+            <Sidebar collapsible="none" size="md" aria-label="표본 설정 사이드바">
+              <SidebarContent>
+                <SidebarGroup>
+                  <SidebarGroupLabel>설정</SidebarGroupLabel>
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      {SETTINGS.map((name, index) => (
+                        <SidebarMenuItem key={name}>
+                          <SidebarMenuButton isActive={index === 0} aria-current={index === 0 ? "page" : undefined}>
+                            <FileIcon aria-hidden="true" />
+                            <span>{name}</span>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      ))}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+              </SidebarContent>
+            </Sidebar>
+          </SidebarProvider>
+        </Card>
+      </div>
     </Group>
   );
 }
