@@ -584,52 +584,6 @@ export function ShadcnMoreSection() {
           </Select>
         </Specimen>
 
-        <Specimen name="select.tsx" state="긴 값 줄임">
-          <Select items={LONG_ITEMS} defaultValue="sheet">
-            <SelectTrigger aria-label="긴 값" className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {LONG_ITEMS.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select items={LONG_ITEMS} defaultValue="split">
-            <SelectTrigger aria-label="아이콘과 긴 값" className="w-40">
-              <SelectValue>
-                {(value: string) => (
-                  <>
-                    <FolderIcon aria-hidden="true" />
-                    {LONG_ITEMS.find((item) => item.value === value)?.label}
-                  </>
-                )}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {LONG_ITEMS.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select items={LONG_ITEMS}>
-            <SelectTrigger aria-label="긴 자리표시 글" className="w-40">
-              <SelectValue placeholder="내보낼 방식을 하나 골라 주세요" />
-            </SelectTrigger>
-            <SelectContent>
-              {LONG_ITEMS.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Specimen>
-
         <Specimen name="combobox.tsx" state="입력 pill · 지우기 / 다중 선택 칩">
           <Combobox items={PROJECTS}>
             <ComboboxInput aria-label="프로젝트 검색" placeholder="프로젝트 검색…" showClear className="w-72" />
@@ -1073,6 +1027,52 @@ export function ShadcnMoreSection() {
               </CardContent>
             </Card>
           </ThemeScope>
+        </Specimen>
+
+        <Specimen name="select.tsx" state="긴 값 줄임">
+          <Select items={LONG_ITEMS} defaultValue="sheet">
+            <SelectTrigger aria-label="긴 값" className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LONG_ITEMS.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select items={LONG_ITEMS} defaultValue="split">
+            <SelectTrigger aria-label="아이콘과 긴 값" className="w-40">
+              <SelectValue>
+                {(value: string) => (
+                  <>
+                    <FolderIcon aria-hidden="true" />
+                    {LONG_ITEMS.find((item) => item.value === value)?.label}
+                  </>
+                )}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {LONG_ITEMS.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select items={LONG_ITEMS}>
+            <SelectTrigger aria-label="긴 자리표시 글" className="w-40">
+              <SelectValue placeholder="내보낼 방식을 하나 골라 주세요" />
+            </SelectTrigger>
+            <SelectContent>
+              {LONG_ITEMS.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </Specimen>
       </Grid>
     </Section>
