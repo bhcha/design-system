@@ -15,6 +15,26 @@ const size = (target: Locator) =>
 
 const square = (side: number) => ({ width: side, height: side });
 
+for (const { name, url, scope } of [
+  { name: "앱 톤의 어두운 화면", url: TONE_PAGE, scope: '[data-testid="accounts"]' },
+  { name: "앱 톤의 밝은 화면", url: `${TONE_PAGE}?theme=light`, scope: '[data-testid="accounts"]' },
+  { name: "기본 톤", url: "/design", scope: NEW_SPECIMEN },
+]) {
+  test(`${name}에서 violet 은 #4c2fa2 면에 흰 글자이고 테두리 선이 없다`, async ({ page }) => {
+    await page.goto(url);
+    const avatar = page
+      .locator(`${scope} [data-slot="avatar"][data-size="xl"]`)
+      .filter({ has: page.locator('[data-tone="violet"]') })
+      .first();
+    const fallback = slot(avatar, "avatar-fallback");
+
+    await expect(fallback).toHaveText("G");
+    await expect(fallback).toHaveCSS("background-color", "rgb(76, 47, 162)");
+    await expect(fallback).toHaveCSS("color", "rgb(255, 255, 255)");
+    expect(await avatar.evaluate((node) => getComputedStyle(node, "::after").display)).toBe("none");
+  });
+}
+
 test.describe("앱 톤", () => {
   test("네모 xl 은 56px 에 곡률 14px 이고 대체 글자는 28px 이다", async ({ page }) => {
     await page.goto(TONE_PAGE);
