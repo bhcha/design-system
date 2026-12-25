@@ -502,6 +502,20 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     expect(css).toContain(`[data-ui-tone="app"]`);
   });
 
+  it("markdown-body 는 하나만 설치해도 파일이 모두 오고 marked · remend 를 npm 의존으로 적는다 (이슈 #66)", () => {
+    expect(STATIC_TARGETS).toContain("markdown-body");
+    expect(byName.get("markdown-body")?.dependencies).toEqual(["marked@^18.4.4", "remend@^1.5.3"]);
+    expect(filesOf("markdown-body")).toEqual([
+      "src/components/ui/button-variants.ts",
+      "src/components/ui/button.tsx",
+      "src/components/ui/card.tsx",
+      "src/components/ui/copy-button.tsx",
+      "src/components/ui/markdown-body.tsx",
+      "src/components/ui/table.tsx",
+      "src/lib/utils.ts",
+    ]);
+  });
+
   it("예제의 vite.config.ts 와 tsconfig.json 이 next/link 를 static-link 로 돌린다", () => {
     const vite = read("examples/tauri-vite/vite.config.ts");
     expect(vite).toMatch(/next\\\/link.*static-link\.tsx/);

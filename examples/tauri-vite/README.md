@@ -39,6 +39,7 @@ Windows · Linux 묶음과 서명 · 배포는 검증하지 않았다. 화면은
 | `@fontsource-variable/inter` · `@fontsource/nunito` | 본문 · 제목 서체 self-host (`fonts-static.css` 가 불러온다) |
 | `@fontsource-variable/geist` | 앱 톤의 영문 · 숫자 서체 self-host (`fonts-static.css` 가 불러온다) |
 | `sonner` | `sonner` 컴포넌트(알림)가 import 한다 |
+| `marked` · `remend` | `markdown-body` 가 import 한다(마크다운 해석 · 받는 중의 덜 닫힌 문법 고치기) |
 | `@vitejs/plugin-react` · `vite` · `typescript` | 번들 · 타입 검사 |
 | `@tauri-apps/cli` | `npm run tauri` |
 
@@ -177,9 +178,10 @@ Tauri WKWebView 에서는 확인하지 않았다.
 `guarantee.html` 은 두 번째 진입점이다. 저장소 README 의 지원 범위 중 온보딩 · 연결 · 대화 스물일곱과 대화 `chat-message` · `chat-composer` 둘, 비밀 입력 `secret-input`, Google 로그인 `google-sign-in-button`, 셸 · 연결 · 대화 열(`bullet-list` · `empty` · `input-group` · `density` · `sheet` · `sidebar` · `choice-card` · `count-badge` · `field` · `result-callout`)을 한 번씩 그린다(`src/GuaranteeScreen.tsx`).
 그 뒤에 떠 있는 대화 패널 `side-panel` 구역이 하나 더 있다 — 이 화면에는 상단 띠가 없어 `topOffset="none"` 을 그대로 본다.
 그 뒤에 어두운 테마 범위 `theme-scope` 구역이 있고, 그다음은 그림을 눌러 고르는 썸네일 `thumbnail-button` 구역, 데스크톱 창 상단 띠 `window-titlebar` 구역, 한 상자 안에서 하나를 고르는 행 목록 `radio-list` 구역, 진행 막대와 단계 막대 `progress` 구역, 안내 · 광고 띠 `promo-banner` 구역이 차례로 있다.
+대화 본문의 마크다운 `markdown-body` 구역은 `chat-message` 구역 바로 뒤에 있다.
 `npm run build` 뒤 `npm run preview` 로 띄워 `/guarantee.html` 로 연다. 캔버스 예제에서 가는 링크는 없다.
 
-- 구역이 마흔여덟이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 열셋은 캔버스 예제(`index.html`)가 쓴다.
+- 구역이 마흔아홉이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 열셋은 캔버스 예제(`index.html`)가 쓴다.
   그중 `side-panel` 만 이 화면에도 구역이 있다(캔버스 예제의 대화 패널은 레일, 이 화면의 구역은 떠 있는 변형).
 - Label 로 감싼 체크박스 · 스위치 — `<Label><Checkbox />…</Label>` · `<Label><Switch />…</Label>` 처럼 감싸면 라벨 글자 전체가 컨트롤의 이름이 된다
   (컨트롤에 `aria-label` · `id` 를 주지 않는다). 라벨 글자를 누르면 한 번 바뀌고, 컨트롤에 포커스를 두고 Space 를 눌러도 바뀐다. Tab 으로 닿는다.
@@ -292,5 +294,8 @@ Tauri WKWebView 에서는 확인하지 않았다.
   - **Tauri WKWebView 는 아직 확인하지 않았다.**
 - 안내 · 광고 띠 구역(`promo-banner`) — 처음에는 빈 자리와 그 아래 글만 있다. `내용 도착` 을 누르면 광고 띠 `팀 요금제 첫 달 무료`(그림 · `자세히 보기` · `닫기`)가 그 자리에 들어오고, `닫기` 를 누르면 다시 빈 자리가 된다.
   - `e2e/shell-targets.spec.ts` 가 Playwright Chromium 에서 검사한다 — 오기 전 · 온 뒤 · 닫은 뒤의 높이가 같음 · 빈 자리가 보조 기술에 보이지 않음 · 띠의 이름이 배지 글자와 제목임 · 그림이 60 × 40px 자리를 채움 · 알림으로 낭독하는 속성이 없음. 콘솔 오류 · 실패한 요청이 없다.
+  - **Tauri WKWebView 는 아직 확인하지 않았다.**
+- 대화 본문 구역(`markdown-body`) — 처음에는 비어 있다. `끝까지` 를 누르면 제목 · 굵게 · 링크 · 두 열 표 · `ts` 코드 블록 · 글자로 보이는 `<b>HTML</b>` 이 나온다. `처음부터` 뒤 `아홉 글자 더` 로 받는 중의 모습을 한 걸음씩 보고, 누른 링크는 아래 `누른 링크` 에 적힌다(이동하지 않는다).
+  - `e2e/markdown-body.spec.ts` 가 Playwright Chromium 에서 검사한다 — 제목 · 표 · 복사 버튼 · HTML 이 요소가 되지 않음 · 링크 클릭과 가운데 클릭이 콜백으로만 옴 · 글이 늘어도 코드 블록의 요소가 그대로임 · 화면 밖 주소로 가는 요청이 없음. 콘솔 오류 · 실패한 요청이 없다.
   - **Tauri WKWebView 는 아직 확인하지 않았다.**
 - 스크린 리더가 실제로 읽는 소리, Windows · Linux WebView 는 확인하지 않았다.

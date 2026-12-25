@@ -67,6 +67,7 @@ import {
 import { InstallSnippet } from "@/components/ui/install-snippet";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
+import { MarkdownBody } from "@/components/ui/markdown-body";
 import {
   Popover,
   PopoverContent,
@@ -135,7 +136,7 @@ import { WindowTitlebar } from "@/components/ui/window-titlebar";
  * #25 의 side-panel(떠 있는 변형 — 상단 띠가 없는 셸), #24 의 theme-scope(어두운 테마 범위),
  * #27 의 thumbnail-button(그림을 눌러 고르는 썸네일), #29 의 window-titlebar(데스크톱 창 상단 띠),
  * #40 의 radio-list(한 상자 안에서 하나를 고르는 행 목록), #41 의 progress(진행 막대와 단계 막대),
- * #52 의 promo-banner(안내 · 광고 띠)를 한 번씩 그린다.
+ * #52 의 promo-banner(안내 · 광고 띠), #66 의 markdown-body(대화 본문의 마크다운)를 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
  * 화면은 조립만 한다 — 배치 · 간격 · 글자 클래스 외의 모양은 컴포넌트가 정한다.
  */
@@ -750,6 +751,53 @@ function PromoBannerTarget() {
   );
 }
 
+const MARKDOWN = `## 요약
+
+**필요한 것만** 받는다. 자세한 내용은 [문서](https://example.com/docs)를 본다.
+
+| 항목 | 값 |
+| --- | ---: |
+| 간격 | 4 |
+
+\`\`\`ts
+const ready = true;
+\`\`\`
+
+<b>HTML</b> 은 글자로 보인다.`;
+
+/** #66 — 모델이 쓴 마크다운. 처음에는 비어 있고, 글을 아홉 글자씩 늘려 받는 중의 모습을 본다. */
+function MarkdownBodyTarget() {
+  const [length, setLength] = useState(0);
+  const [clicked, setClicked] = useState("");
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" onClick={() => setLength(0)}>
+          처음부터
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => setLength((value) => Math.min(MARKDOWN.length, value + 9))}
+        >
+          아홉 글자 더
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => setLength(MARKDOWN.length)}>
+          끝까지
+        </Button>
+      </div>
+      <MarkdownBody
+        text={MARKDOWN.slice(0, length)}
+        streaming={length < MARKDOWN.length}
+        onLinkClick={(href) => setClicked(href)}
+      />
+      <p className="text-sm">
+        누른 링크 <span data-testid="markdown-link">{clicked}</span>
+      </p>
+    </div>
+  );
+}
+
 function ResultCalloutTarget() {
   const [done, setDone] = useState(false);
   return (
@@ -1211,6 +1259,10 @@ export function GuaranteeScreen() {
 
         <Target name="chat-message">
           <ChatMessageTarget />
+        </Target>
+
+        <Target name="markdown-body">
+          <MarkdownBodyTarget />
         </Target>
 
         <Target name="chat-composer">

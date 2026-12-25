@@ -90,6 +90,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ThemeScope } from "@/components/ui/theme-scope";
 import { Tone } from "@/components/ui/tone";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { MarkdownToneSpecimen } from "../_sections/markdown";
 
 const PLACES = [
   { label: "내 컴퓨터", value: "local" },
@@ -745,6 +746,9 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
       <TabsSpecimen />
       <ToolbarSpecimen />
       <PanelAndTour />
+      <Group title="대화 본문">
+        <MarkdownToneSpecimen />
+      </Group>
       <Toaster />
     </main>
   );

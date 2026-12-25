@@ -33,4 +33,6 @@ export const STATIC_TARGETS = [
   "promo-banner",
   // 앱 톤 — 데스크톱 앱 화면
   "tone",
+  // #66 — 대화 본문의 마크다운
+  "markdown-body",
 ];
