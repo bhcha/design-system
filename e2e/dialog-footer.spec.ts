@@ -68,7 +68,8 @@ for (const target of CASES) {
     }
 
     await page.setViewportSize({ width: 1280, height: 120 });
-    expect(await dialog.evaluate((node) => node.scrollHeight > node.clientHeight)).toBe(true);
+    // 창 크기가 바뀐 뒤의 배치를 기다린다.
+    await expect.poll(() => dialog.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeGreaterThan(0);
     await dialog.evaluate((node) => node.scrollTo(0, 0));
     await dialog.hover({ position: { x: 20, y: 20 } });
     await page.mouse.wheel(0, 400);
