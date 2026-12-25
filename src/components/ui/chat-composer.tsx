@@ -78,6 +78,7 @@
  *   inline 버튼 Button icon-sm(size-control-sm). variant 와 막힘 색은 stacked 와 같다.
  *   이름 버튼 배치(submitDisplay=label) 루트 flex-wrap · items-end · justify-end · gap-2. 껍데기 flex-1 basis-40 + 줄 최소 높이
  *   --spacing-control-sm(안에 32px 버튼이 없어도 아이콘 배치와 같은 높이). 입력 칸 pr-3.5.
+ *   타일이 셋 이상이면 껍데기 basis-60 — 타일 석 장(52칸)과 테두리 · 여백이 들어가는 폭.
  *   이름 버튼 Button sm + box-content py-0.5(앱 톤 py-1.25) — 껍데기와 같은 식(테두리 + 여백 + 작은 컨트롤 높이)이라 높이가 같다.
  *   min-w-0 shrink(루트보다 길면 글자만 truncate). 얼굴은 같은 grid 칸에 겹쳐 폭이 넓은 쪽을 따른다. Enter 표시 CornerDownLeftIcon. 새 토큰 없음.
  *   끌어 놓기 틀 absolute -inset-px(껍데기 테두리 위) + border-2 border-dashed border-primary · rounded-[inherit] · pointer-events-none, 강제 색상은 Highlight. 전환 없음.
@@ -98,6 +99,7 @@
  *   inline 은 actions 가 비면 그 자리를 그리지 않는다. 글이 여러 줄이면 입력 칸만 자라고 actions 와 버튼은 아래 끝에 남는다.
  *   버튼 표시 icon(기본) / label(inline 에서만 듣는다. stacked 면 무시한다). label 은 버튼이 껍데기 밖 오른쪽에 있고,
  *   껍데기에 40칸이 남지 않으면 아래 줄 오른쪽 끝으로 내려간다. 글이 여러 줄이거나 첨부가 있어도 버튼은 한 줄 높이로 아래 끝에 남는다.
+ *   타일이 셋 이상이면 40칸이 아니라 60칸이다 — 332px 패널(입력기 308px)에서는 버튼이 내려가고 타일 세 장이 한 줄에 놓인다.
  *   첨부 있음 / 없음(없으면 첨부 줄을 그리지 않는다). 첨부마다 그림 있음 / 없음(없으면 그림 자리를 그리지 않는다).
  *   첨부마다 넓은 행(기본) / 그림 타일(mediaDisplay=tile). 타일은 옆으로 놓이고 넘치면 줄을 바꾼다. 순서는 배열 그대로다.
  *   타일은 간격 눈금을 따라 기본 톤 compact 에서 줄고(51.2px) 삭제 면은 24px 그대로다. invalid 는 이유 글이 들어가야 하므로 늘 넓은 행이다.
@@ -158,7 +160,7 @@
  *   - inline 의 버튼 이름은 labels.send 이고 응답 중에는 같은 요소가 labels.stop 이 된다.
  *   - submitDisplay 를 주지 않거나 layout 이 stacked 면 DOM 이 전과 같다.
  *   - 이름 버튼 배치에서 버튼은 껍데기 밖 오른쪽에 있고 빈 입력일 때 높이가 껍데기와 같다. 글이 늘면 버튼은 한 줄 높이로 아래 끝에 남는다.
- *   - 껍데기에 40칸이 남지 않으면 버튼이 아래 줄 오른쪽 끝으로 내려간다. 화면 폭이 아니라 컴포넌트 폭과 글자 길이가 정한다.
+ *   - 껍데기에 40칸(타일이 셋 이상이면 60칸)이 남지 않으면 버튼이 아래 줄 오른쪽 끝으로 내려간다. 화면 폭이 아니라 컴포넌트 폭과 글자 길이가 정한다.
  *   - 이름 버튼 배치의 보내기 · 보내는 중 · 중지에서 버튼의 폭과 자리가 같다.
  *   - 이름 버튼의 이름은 labels.send · labels.stop 뿐이고 Enter 표시는 이름에 없다. 응답 중에는 같은 요소가 중지가 된다.
  *   - 이름 버튼은 터치에서 44px 이상이다.
@@ -172,6 +174,7 @@
  *   - 타일의 누르는 자리는 터치에서 44px 원이고 타일 한가운데를 눌러도 지워지지 않는다. 이웃 타일의 삭제 자리 · 그림과 겹치지 않고 껍데기 밖으로 나가지 않는다.
  *   - 타일의 포커스 테두리는 안쪽과 바깥쪽 바로 옆이 바탕색이다 — 어떤 그림 위에서도 3:1 이상이고 강제 색상에서도 보인다.
  *   - 첨부의 모양이 바뀌어도 포커스가 같은 첨부의 삭제 버튼에 남는다.
+ *   - 이름 버튼 배치의 308px 폭에서 타일 세 장이 한 줄에 놓인다. 타일이 두 장 이하면 배치가 전과 같다.
  *   - 색 · 곡률 · 크기는 globals.css 의 시맨틱 토큰에서만 나온다.
  */
 
@@ -341,6 +344,13 @@ function chatComposerAttachmentShape(
   attachment: Pick<ChatComposerAttachment, "media" | "mediaDisplay" | "invalid">,
 ): ChatComposerAttachmentShape {
   return attachment.mediaDisplay === "tile" && Boolean(attachment.media) && !attachment.invalid ? "tile" : "row"
+}
+
+/** 이름 버튼 배치에서 껍데기를 타일 석 장이 한 줄에 놓이는 폭까지 넓힐지. 타일이 셋 이상일 때만이다(넓은 행은 세지 않는다). */
+function chatComposerWideTileRow(
+  attachments: Pick<ChatComposerAttachment, "media" | "mediaDisplay" | "invalid">[],
+): boolean {
+  return attachments.filter((attachment) => chatComposerAttachmentShape(attachment) === "tile").length >= 3
 }
 
 /** 타일의 읽어 주는 이름과 툴팁. */
@@ -633,6 +643,7 @@ function ChatComposer({
   const labeled = chatComposerSubmitPlacement(layout, submitDisplay) === "inline-label"
   const hasActions = chatComposerHasActions(actions)
   const hasTile = attachments.some((attachment) => chatComposerAttachmentShape(attachment) === "tile")
+  const wideTileRow = labeled && chatComposerWideTileRow(attachments)
   const submitLabel = mode === "send" ? merged.send : merged.stop
   const submit = (
     <Button
@@ -722,6 +733,8 @@ function ChatComposer({
         className={cn(
           inline && "grid grid-cols-[auto_minmax(0,1fr)_auto] items-end p-0.5 tone-app:rounded-[calc(var(--spacing)*5)] tone-app:p-1.25 tone-app:not-has-disabled:bg-card",
           labeled && "flex-1 basis-40 auto-rows-[minmax(var(--spacing-control-sm),auto)]",
+          // 타일 석 장(16 × 3 + 간격 2 × 2 = 52칸)과 껍데기의 테두리 · 여백이 들어가는 폭. 남지 않으면 버튼이 아래 줄로 내려간다.
+          wideTileRow && "basis-60",
         )}
       >
         {contextTags.length > 0 ? (
@@ -927,6 +940,7 @@ export {
   chatComposerPressGuard,
   chatComposerModeAnnouncement,
   chatComposerAttachmentShape,
+  chatComposerWideTileRow,
   chatComposerAttachmentLabel,
   chatComposerAttachmentReason,
   chatComposerInvalidAnnouncement,

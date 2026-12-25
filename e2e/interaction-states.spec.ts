@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { contrast, denseContext, expectRingOnBand, focusRingSamples, paint } from "./focus-ring";
+import { contrast, denseContext, expectRingOnBand, focusRingSamples, labelLayout, paint } from "./focus-ring";
 
 /**
  * /design#interaction-states — Button loading · FormField 연결을 실제 조작으로 검사한다.
@@ -1133,7 +1133,7 @@ function composerTileParts(page: Page) {
 }
 
 test("ChatComposer — 그림 타일: 64px 정사각을 그림이 채우고, 패널 폭에서 세 장이 한 줄에 놓인다", async ({ page }) => {
-  const { sample, tiles, shell, toggle } = composerTileParts(page);
+  const { sample, tiles, shell, toggle, remove } = composerTileParts(page);
   await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
   await expect(tiles).toHaveCount(3);
   for (const tile of await tiles.all()) {
@@ -1165,12 +1165,31 @@ test("ChatComposer — 그림 타일: 64px 정사각을 그림이 채우고, 패
   await expect(sample.locator('[data-layout="inline"]')).toHaveCount(1);
   tops = await layout();
   expect(new Set(tops).size).toBe(1);
-  // 이름 버튼이 옆자리를 쓰는 배치에서는 두 장이고 셋째는 줄을 바꾼다.
+  // 이름 버튼 배치에서도 세 장이 한 줄이다.
   await toggle("이름 버튼으로 보기");
-  await expect(sample.locator('[data-submit-display="label"]')).toHaveCount(1);
-  tops = await layout();
-  expect(tops[1]).toBe(tops[0]);
-  expect(tops[2]).toBeGreaterThan(tops[0]);
+  const root = sample.locator('[data-slot="chat-composer"][data-submit-display="label"]');
+  await expect(root).toHaveCount(1);
+  let boxes = await labelLayout(root);
+  expect(boxes.root.width).toBe(308);
+  expect(boxes.tiles).toHaveLength(3);
+  expect(new Set(boxes.tiles.map((tile) => tile.top)).size).toBe(1);
+  for (const tile of boxes.tiles) {
+    expect(tile.left).toBeGreaterThan(boxes.shell.left);
+    expect(tile.right).toBeLessThan(boxes.shell.right);
+  }
+  // 세 장이 들어가도록 껍데기가 줄을 다 쓰고, 버튼은 아래 줄 오른쪽 끝이다.
+  expect(boxes.shell.width).toBe(308);
+  expect(boxes.submit.top).toBeGreaterThanOrEqual(boxes.shell.bottom);
+  expect(boxes.submit.right).toBe(boxes.root.right);
+
+  // 두 장이면 전과 같다 — 버튼이 껍데기 오른쪽 옆, 아래 끝이 같다.
+  await remove("지도.png").click();
+  boxes = await labelLayout(root);
+  expect(boxes.tiles).toHaveLength(2);
+  expect(boxes.tiles[1].top).toBe(boxes.tiles[0].top);
+  expect(boxes.submit.left).toBe(boxes.shell.right + 8);
+  expect(boxes.submit.bottom).toBe(boxes.shell.bottom);
+  expect(boxes.shell.width + 8 + boxes.submit.width).toBeCloseTo(308, 1);
 });
 
 test("ChatComposer — 그림 타일: 이름은 읽어 주는 이름과 툴팁에 남고, 비활성이거나 지울 수 없어도 남는다", async ({ page }) => {
