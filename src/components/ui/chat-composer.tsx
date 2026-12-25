@@ -60,7 +60,7 @@
  *   첨부 Item variant=outline size=xs + text-foreground(InputGroupAddon 의 text-muted-foreground 를 끊는다) · 이름 ItemTitle · 보조 글자 ItemDescription. 삭제 Button ghost icon-xs + XIcon.
  *   첨부 그림 ItemMedia variant=image + size-8(기존 간격 눈금) · rounded-sm, 아이콘은 size-4. 그림이 있는 항목과 이름 버튼 배치의 글자만 wrap-anywhere(긴 이름이 그림 아래로 떨어지거나 좁은 껍데기 밖으로 넘치지 않는다).
  *   그림 타일 size-16 · rounded-lg(파일 행과 같은 곡률) · 1px border-border · bg-muted, 그림은 object-cover 로 채운다.
- *   타일의 삭제 면 size-control-xs 원 · bg-primary · 1px border-background · text-primary-foreground, 타일의 위 · 오른쪽에서 4px.
+ *   타일의 삭제 면 size-control-xs 원 · bg-primary · 1px border-background · text-primary-foreground, 타일의 위 · 오른쪽에서 한 칸(4px, 기본 톤 compact 3.2px).
  *   면과 고리가 서로 반대 밝기라 밝은 그림과 어두운 그림 위에서 모두 보인다. 눌림 bg-primary-active, 비활성 bg-background · border-border · text-mute. 새 토큰 없음.
  *   보내기 Button sm default + ArrowUpIcon, 막혔을 때 aria-disabled:bg-muted · aria-disabled:text-mute(Button 의 disabled 색과 같은 토큰).
  *   보내는 중 Button 의 loading 그대로 — 색은 default variant 그대로이고 막힘 색을 덮지 않는다. 새 토큰 없음.

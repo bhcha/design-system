@@ -1100,6 +1100,13 @@ test("ChatComposer — 그림 첨부: 그림과 아이콘은 32px 자리의 장�
   expect(axe.violations).toEqual([]);
 });
 
+/** 느린 기계에서는 그려진 뒤에도 잠시 누름이 듣지 않는다. React 가 그 요소에 붙을 때까지 기다린다. */
+async function hydrated(locator: Locator) {
+  await expect
+    .poll(() => locator.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps"))))
+    .toBe(true);
+}
+
 const TILE_STATE = "그림 미리보기 타일";
 
 /** 타일 표본의 자리들. 앞의 셋이 타일이고 넷째는 PDF, 다섯째는 받지 못하는 그림이다. */
@@ -1113,7 +1120,11 @@ function composerTileParts(page: Page) {
     removes: sample.locator('[data-slot="chat-composer-remove"]'),
     faces: sample.locator('[data-slot="chat-composer-remove-face"]'),
     shell: sample.locator('[data-slot="input-group"]'),
-    toggle: (name: string) => sample.getByRole("button", { name, exact: true }).click(),
+    toggle: async (name: string) => {
+      const button = sample.getByRole("button", { name, exact: true });
+      await hydrated(button);
+      await button.click();
+    },
   };
 }
 
@@ -1130,8 +1141,14 @@ test("ChatComposer — 그림 타일: 64px 정사각을 그림이 채우고, 패
   }
 
   const layout = async () => {
-    const frame = (await shell.boundingBox())!;
-    const boxes = await Promise.all((await tiles.all()).map(async (tile) => (await tile.boundingBox())!));
+    const { frame, boxes } = await shell.evaluate((node) => {
+      const box = (target: Element) => {
+        const { x, y, width } = target.getBoundingClientRect();
+        return { x, y, width };
+      };
+      return { frame: box(node), boxes: [...node.querySelectorAll('[data-media-display="tile"]')].map(box) };
+    });
+    expect(boxes).toHaveLength(3);
     for (const box of boxes) {
       expect(box.x).toBeGreaterThan(frame.x);
       expect(box.x + box.width).toBeLessThan(frame.x + frame.width);
@@ -1153,7 +1170,7 @@ test("ChatComposer — 그림 타일: 64px 정사각을 그림이 채우고, 패
 });
 
 test("ChatComposer — 그림 타일: 이름은 읽어 주는 이름과 툴팁에 남고, 비활성이거나 지울 수 없어도 남는다", async ({ page }) => {
-  const { sample, tiles, removes, toggle } = composerTileParts(page);
+  const { sample, tiles, removes, faces, toggle } = composerTileParts(page);
   const names = async () => {
     for (const [index, name] of ["등대.png, 1.2MB", "항구.png, 860KB", "지도.png"].entries()) {
       const image = tiles.nth(index).getByRole("img", { name, exact: true });
@@ -1169,6 +1186,9 @@ test("ChatComposer — 그림 타일: 이름은 읽어 주는 이름과 툴팁�
 
   await toggle("비활성으로 보기");
   await expect(removes.first()).toBeDisabled();
+  await expect(removes.first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  // 비활성 면도 불투명해서 그림이 비치지 않는다.
+  await expect(faces.first()).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await names();
   await toggle("지우기 없이 보기");
   await expect(removes).toHaveCount(0);
@@ -1195,6 +1215,7 @@ test("ChatComposer — 그림 타일: 파일은 넓은 행 그대로고, 받지 
 test("ChatComposer — 그림 타일: 지우면 포커스가 타일과 넓은 행을 차례로 옮겨 입력 칸까지 간다", async ({ page }) => {
   const { sample } = composerTileParts(page);
   const remove = (name: string) => sample.getByRole("button", { name: `${name} 첨부 삭제`, exact: true });
+  await hydrated(remove("등대.png"));
   await remove("등대.png").focus();
   await page.keyboard.press("Enter");
   await expect(sample.locator('[data-slot="chat-composer-status"]')).toHaveText("등대.png 첨부 삭제됨");
@@ -1206,7 +1227,7 @@ test("ChatComposer — 그림 타일: 지우면 포커스가 타일과 넓은 �
 });
 
 test("ChatComposer — 그림 타일: 삭제 면은 그림과 무관하게 불투명한 반전 면이고 포커스 표시가 타일 안에 든다", async ({ page }) => {
-  const { sample, tiles, removes, faces } = composerTileParts(page);
+  const { sample, removes, faces } = composerTileParts(page);
   await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
   const face = faces.first();
   const token = (name: string) =>
@@ -1219,9 +1240,12 @@ test("ChatComposer — 그림 타일: 삭제 면은 그림과 무관하게 불�
       return color;
     }, name);
   const place = async () => {
-    const [tile, own] = [(await tiles.first().boundingBox())!, (await face.boundingBox())!];
-    expect([own.width, own.height]).toEqual([24, 24]);
-    expect([own.y - tile.y, tile.x + tile.width - own.x - own.width]).toEqual([4, 4]);
+    const { width, height, top, right } = await face.evaluate((node) => {
+      const own = node.getBoundingClientRect();
+      const tile = node.closest("li")!.getBoundingClientRect();
+      return { width: own.width, height: own.height, top: own.top - tile.top, right: tile.right - own.right };
+    });
+    expect([width, height, top, right]).toEqual([24, 24, 4, 4]);
   };
   await place();
   await expect(face).toHaveCSS("background-color", await token("--primary"));
@@ -1265,9 +1289,18 @@ test("ChatComposer — 그림 타일: 터치에서 삭제 버튼이 44px 이상�
   const { tiles, shell } = composerTileParts(page);
   await expect(tiles).toHaveCount(3);
   for (const tile of await tiles.all()) {
-    const own = await edges(tile);
-    const button = await edges(tile.getByRole("button"));
-    const face = await edges(tile.locator('[data-slot="chat-composer-remove-face"]'));
+    // 화면이 움직여도 어긋나지 않게 한 번에 잰다.
+    const { own, button, face } = await tile.evaluate((node) => {
+      const box = (target: Element) => {
+        const { left, right, top, bottom, width, height } = target.getBoundingClientRect();
+        return { left, right, top, bottom, width, height };
+      };
+      return {
+        own: box(node),
+        button: box(node.querySelector("button")!),
+        face: box(node.querySelector('[data-slot="chat-composer-remove-face"]')!),
+      };
+    });
     expect([own.width, own.height]).toEqual([64, 64]);
     expect(button.width).toBeGreaterThanOrEqual(44);
     expect(button.height).toBeGreaterThanOrEqual(44);
@@ -1277,7 +1310,11 @@ test("ChatComposer — 그림 타일: 터치에서 삭제 버튼이 44px 이상�
     expect(button.bottom).toBeLessThanOrEqual(own.bottom);
     expect([face.width, face.height, face.top - own.top, own.right - face.right]).toEqual([24, 24, 4, 4]);
   }
-  expect((await edges(tiles.first())).top - (await edges(shell)).top).toBeGreaterThanOrEqual(8);
+  const gap = await shell.evaluate((node) => {
+    const tile = node.querySelector('[data-media-display="tile"]')!;
+    return tile.getBoundingClientRect().top - node.getBoundingClientRect().top;
+  });
+  expect(gap).toBeGreaterThanOrEqual(8);
   await context.close();
 });
 
