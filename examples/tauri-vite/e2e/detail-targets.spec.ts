@@ -79,7 +79,7 @@ test("command — 글자로 거르고 Enter 로 실행한다", async ({ page }) 
 test("code-viewer — SQL 이 색과 줄 번호와 함께 보이고 원문 그대로 복사된다", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const root = section(page, "code-viewer");
-  await expect(root.locator("figcaption")).toHaveText("revenue.sql");
+  await expect(root.locator('[data-slot="code-viewer"] figcaption')).toHaveText("revenue.sql");
   await expect(root.locator("#guarantee-code-L2")).toHaveAttribute("data-highlighted", /.*/);
   const keyword = root.locator("span", { hasText: /^SELECT$/ });
   const expected = await page.evaluate(() => {
@@ -107,12 +107,12 @@ test("code-viewer — YAML · Turtle 은 고를 때 그 문법만 불러오고, 
   expect(scripts.filter((path) => /\/(yaml|turtle|python|java)-/.test(path))).toEqual([]);
   for (const [button, file, chunk] of [["YAML", "revenue.yaml", /\/yaml-/], ["Turtle", "revenue.ttl", /\/turtle-/]] as const) {
     await root.getByRole("button", { name: button, exact: true }).click();
-    await expect(root.locator("figcaption")).toHaveText(file);
+    await expect(root.locator('[data-slot="code-viewer"] figcaption')).toHaveText(file);
     await expect(root.locator('[class*="text-syntax-"]').first()).toBeVisible();
     expect(scripts.filter((path) => chunk.test(path))).toHaveLength(1);
   }
   const before = scripts.length;
   await root.getByRole("button", { name: "SQL", exact: true }).click();
-  await expect(root.locator("figcaption")).toHaveText("revenue.sql");
+  await expect(root.locator('[data-slot="code-viewer"] figcaption')).toHaveText("revenue.sql");
   expect(scripts).toHaveLength(before);
 });
