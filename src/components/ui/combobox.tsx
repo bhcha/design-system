@@ -9,7 +9,7 @@
  *
  * 토큰
  *   입력 = input-group pill(h-control rounded-control border-input-strong) · 칩 rounded-full bg-accent text-xs
- *   칩 묶음은 여러 줄로 감길 수 있어 rounded-lg(적용 차이 6 과 같은 이유)
+ *   칩 묶음은 입력과 같은 border-input-strong 이고, 여러 줄로 감길 수 있어 rounded-lg(적용 차이 6 과 같은 이유)
  *   목록 bg-popover · rounded-lg · ring-1 ring-border shadow-popover · 그림자 없음 · 항목 highlight bg-accent
  *
  * 상태
@@ -252,7 +252,7 @@ function ComboboxChips({
     <ComboboxPrimitive.Chips
       data-slot="combobox-chips"
       className={cn(
-        "flex ui-control ui-group-focus min-h-control flex-wrap items-center gap-1 rounded-control border border-input bg-background bg-clip-padding px-2.5 py-1 text-sm transition-colors has-aria-invalid:border-destructive has-data-[slot=combobox-chip]:px-1 dark:bg-input/30 dark:has-aria-invalid:border-destructive/50",
+        "flex ui-control ui-group-focus min-h-control flex-wrap items-center gap-1 rounded-control border border-input-strong bg-background bg-clip-padding px-2.5 py-1 text-sm transition-colors has-aria-invalid:border-destructive has-data-[slot=combobox-chip]:px-1 dark:bg-input/30 dark:has-aria-invalid:border-destructive/50",
         className
       )}
       {...props}
