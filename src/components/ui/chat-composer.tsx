@@ -443,27 +443,44 @@ type ChatComposerProps = Omit<React.ComponentProps<"div">, "onSubmit" | "childre
 const NO_ATTACHMENTS: ChatComposerAttachment[] = []
 const NO_CONTEXT_TAGS: ChatComposerContextTag[] = []
 
-/** 이 폭과 글에서 스크롤 없이 다 보이는 테두리 상자의 높이. 화면에 없으면 null. */
-function measureInputHeight(input: HTMLTextAreaElement, text: string) {
-  if (input.clientWidth === 0) return null
-  // 입력 칸을 줄였다 재면 옆의 대화 목록이 그 사이 늘어나 스크롤 자리를 잃는다. 자리를 차지하지 않는 사본으로 잰다.
+/** jsdom 처럼 CSS 가 없는 곳은 재지 않는다. */
+function needsInputHeightFallback() {
+  return typeof CSS !== "undefined" && !CSS.supports("field-sizing", "content")
+}
+
+/**
+ * 글의 높이를 재는 사본. 입력 칸을 줄였다 재면 옆의 대화 목록이 그 사이 늘어나 스크롤 자리를 잃는다.
+ * 넣고 뺄 때마다 문서의 스타일을 다시 계산하므로 입력 칸 뒤에 붙여 둔다. 자리를 차지하지 않고 읽히지도 않는다.
+ */
+function createHeightProbe(input: HTMLTextAreaElement) {
   const probe = input.cloneNode(false) as HTMLTextAreaElement
   probe.setAttribute("aria-hidden", "true")
+  probe.removeAttribute("aria-label")
+  probe.removeAttribute("placeholder")
   probe.tabIndex = -1
+  // 껍데기가 비활성 입력이 있는지 본다. 사본은 늘 활성이다.
+  probe.disabled = false
   Object.assign(probe.style, {
     position: "absolute",
     visibility: "hidden",
-    width: getComputedStyle(input).width,
     height: "0",
     minHeight: "0",
     maxHeight: "none",
     flex: "none",
     overflow: "hidden",
   })
-  input.after(probe)
+  return probe
+}
+
+/** 이 폭과 글에서 스크롤 없이 다 보이는 테두리 상자의 높이. */
+function measureInputHeight(input: HTMLTextAreaElement, probe: HTMLTextAreaElement, text: string) {
+  if (probe.previousSibling !== input) input.after(probe)
+  probe.className = input.className
+  probe.style.width = getComputedStyle(input).width
   probe.value = text
   const height = probe.scrollHeight + probe.offsetHeight - probe.clientHeight
-  probe.remove()
+  // 쓰던 글을 문서에 두 벌 두지 않는다.
+  probe.value = ""
   return height
 }
 
@@ -477,16 +494,20 @@ function useInputHeightFallback(
   emptyText: string,
   layoutKey: string,
 ) {
+  const probeRef = React.useRef<HTMLTextAreaElement | null>(null)
+
   const fit = React.useCallback(() => {
     const input = inputRef.current
-    if (!input || CSS.supports("field-sizing", "content")) return
-    const height = measureInputHeight(input, input.value || emptyText)
-    if (height === null) return
-    const next = `${height}px`
-    if (input.style.height === next) return
-    input.style.height = next
+    // 숨어 있으면 폭이 없다. 다시 보일 때 잰다.
+    if (!input || input.clientWidth === 0 || !needsInputHeightFallback()) return
+    probeRef.current ??= createHeightProbe(input)
+    const height = measureInputHeight(input, probeRef.current, input.value || emptyText)
+    const limit = parseFloat(getComputedStyle(input).maxHeight)
+    input.style.height = `${height}px`
     // stacked 의 입력 칸은 세로 flex 의 flex-1 이라 height 대신 flex-basis 를 듣는다.
-    input.style.flexBasis = next
+    input.style.flexBasis = `${height}px`
+    // 폭을 차지하는 스크롤 막대가 옛 높이에서 잠깐 생기면 줄이 더 바뀌어 막대가 남는다. 한도를 넘을 때만 스크롤을 켠다.
+    input.style.overflowY = height > limit ? "" : "hidden"
   }, [inputRef, emptyText])
 
   React.useLayoutEffect(() => {
@@ -495,7 +516,7 @@ function useInputHeightFallback(
 
   React.useEffect(() => {
     const input = inputRef.current
-    if (!input || CSS.supports("field-sizing", "content")) return
+    if (!input || !needsInputHeightFallback()) return
     let width = -1
     let frame = 0
     const schedule = () => {
@@ -514,6 +535,8 @@ function useInputHeightFallback(
       cancelAnimationFrame(frame)
       observer.disconnect()
       document.fonts.removeEventListener("loadingdone", schedule)
+      probeRef.current?.remove()
+      probeRef.current = null
     }
   }, [inputRef, fit])
 }
