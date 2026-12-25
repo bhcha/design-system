@@ -26,6 +26,8 @@ describe("cn 충돌 해소", () => {
   it("역할 토큰을 기본 유틸리티나 다른 크기로 안전하게 덮어쓴다", () => {
     expect(cn("h-control", "h-auto")).toBe("h-auto");
     expect(cn("h-control", "h-control-sm")).toBe("h-control-sm");
+    expect(cn("h-control", "h-control-md")).toBe("h-control-md");
+    expect(cn("rounded-control", "rounded-search")).toBe("rounded-search");
     expect(cn("size-control", "size-8")).toBe("size-8");
     expect(cn("rounded-control", "rounded-full")).toBe("rounded-full");
     expect(cn("rounded-container", "rounded-inner")).toBe("rounded-inner");

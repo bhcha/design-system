@@ -203,6 +203,9 @@ npx shadcn@latest add https://raw.githubusercontent.com/bhcha/design-system/main
 `lang` 이 없으면 한글 화면이어도 Nunito 가 먼저다.
 한글 화면만 있는 프로젝트는 쓰지 않는 파일을 미리 받지 않게 `fonts.ts` 의 Nunito 에 `preload: false` 를 줘도 된다.
 
+`fontVariables` 에는 Geist 도 들어 있으며, 앱 톤을 켠 화면에서만 받는다(미리 불러오지 않는다).
+앱 톤에서는 제목과 본문 모두 Geist + Pretendard 이고, `lang="ko"` 의 제목 규칙(적용 차이 21)을 따르지 않는다(적용 차이 22).
+
 ```tsx
 // src/app/layout.tsx
 import { fontVariables } from "@/lib/fonts";
