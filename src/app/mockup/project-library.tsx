@@ -22,7 +22,8 @@ import { SearchInput } from "@/components/ui/search-input";
 import { Separator } from "@/components/ui/separator";
 import { SiteFooter } from "@/components/ui/site-footer";
 import { SkipLink } from "@/components/ui/skip-link";
-import { Textarea, TextInput } from "@/components/ui/text-input";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 type Project = {
   id: string;
@@ -138,7 +139,7 @@ export function ProjectLibrary() {
           >
             <form id="new-project" onSubmit={addProject} className="flex flex-col gap-5 py-2">
               <FormField label="프로젝트 이름" required error={formError}>
-                <TextInput name="title" required maxLength={60} placeholder="어떤 작업을 시작할까요?" invalid={Boolean(formError)} onChange={() => setFormError("")} />
+                <Input name="title" required maxLength={60} placeholder="어떤 작업을 시작할까요?" onChange={() => setFormError("")} />
               </FormField>
               <FormField label="분류"><NativeSelect name="category" className="w-full">{["프로덕트", "브랜딩", "웹사이트", "시스템", "리서치", "컬렉션"].map((category) => <NativeSelectOption key={category} value={category}>{category}</NativeSelectOption>)}</NativeSelect></FormField>
               <FormField label="한 줄 소개"><Textarea name="description" maxLength={240} rows={3} placeholder="프로젝트의 시작점이 될 생각을 적어주세요." /></FormField>

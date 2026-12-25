@@ -468,6 +468,11 @@ import { Density } from "@/components/ui/density";
 동작 표본은 `/design#interaction-states`에 있다. 스타일 함수를 서버에서 부르는 코드는
 `button-variants.ts`에서 `buttonVariants`를 가져온다.
 
+`text-input`(`TextInput` · `Textarea` · `Select`)은 새 화면에서 쓰지 않는다. `textarea` · `select` 와 내보내는 이름이 겹친다.
+한 줄 입력은 `input`, 여러 줄은 `textarea`, 고르기는 `select`(목록을 여는 칸)나 `native-select`(네이티브)를 쓴다.
+오류는 `aria-invalid` 로 준다(`FormField` 의 `error` 는 자동으로 단다). 작은 크기는 `className="h-control-sm"`, 큰 크기는
+`className="h-control-lg"` 이고 `NativeSelect` 는 `size="sm" | "lg"` 다.
+
 박힌 글자는 `labels` 로 바꾼다. 주지 않은 키 · 빈 글자는 한글 기본값을 쓴다.
 `InstallSnippet` 은 `copy` · `copied` · `failed`(복사 버튼의 이름과 낭독), `FormField` 는 `required`(라벨 옆의 "필수". 컨트롤 이름에도 붙는다),
 `SidebarTrigger` · `SidebarRail` 은 `toggle`(Trigger 의 숨은 글자, Rail 의 `aria-label` · `title`)이다.

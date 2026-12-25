@@ -4,7 +4,8 @@ import { Density } from "@/components/ui/density";
 import { FormField } from "@/components/ui/form-field";
 import { InstallSnippet } from "@/components/ui/install-snippet";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { Select, TextInput } from "@/components/ui/text-input";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { RadiusSample } from "@/components/ui/token-sample";
 import { Grid, Section, Specimen } from "../_catalog";
 
@@ -32,8 +33,18 @@ export function RefinementsSection() {
             {(["compact", "default", "roomy"] as const).map((size) => (
               <div key={size} data-control-size={size} className="flex flex-wrap items-center gap-3">
                 <Button size={size === "compact" ? "sm" : size === "roomy" ? "lg" : "default"}>{size} 실행</Button>
-                <TextInput size={size} aria-label={`${size} 입력`} placeholder="입력" className="w-44" />
-                <Select size={size} aria-label={`${size} 선택`} className="w-44"><option>선택</option></Select>
+                <Input
+                  aria-label={`${size} 입력`}
+                  placeholder="입력"
+                  className={size === "compact" ? "h-control-sm w-44" : size === "roomy" ? "h-control-lg w-44" : "w-44"}
+                />
+                <NativeSelect
+                  size={size === "compact" ? "sm" : size === "roomy" ? "lg" : "default"}
+                  aria-label={`${size} 선택`}
+                  className="w-44"
+                >
+                  <option>선택</option>
+                </NativeSelect>
               </div>
             ))}
           </div>
@@ -43,18 +54,18 @@ export function RefinementsSection() {
             <div className="flex flex-wrap items-center gap-3">
               <Button>밀도 기본</Button>
               <Button size="lg">명시적 roomy</Button>
-              <TextInput aria-label="밀도 입력" placeholder="간격과 크기를 분리" className="w-44" />
+              <Input aria-label="밀도 입력" placeholder="간격과 크기를 분리" className="w-44" />
             </div>
           </Density>
         </Specimen>
         <Specimen name="form-field.tsx" state="서버 조합">
           <div className="flex w-full flex-col gap-3">
             <FormField label="서버 조합 입력" hint="서버에서 연결한 도움말입니다." required>
-              <TextInput id="server-field-input" aria-describedby="server-field-external" required name="server-field" />
+              <Input id="server-field-input" aria-describedby="server-field-external" required name="server-field" />
             </FormField>
             <p id="server-field-external" className="text-sm text-charcoal">호출자의 설명도 보존합니다.</p>
             <FormField label="서버 조합 선택" error="항목을 선택해 주세요.">
-              <Select defaultValue=""><option value="">선택 전</option><option value="a">A</option></Select>
+              <NativeSelect className="w-full" defaultValue=""><option value="">선택 전</option><option value="a">A</option></NativeSelect>
             </FormField>
           </div>
         </Specimen>
@@ -70,7 +81,7 @@ export function RefinementsSection() {
               labels={{ copy: "Copy command", copied: "Copied", failed: "Copy failed" }}
             />
             <FormField label="Project name" required labels={{ required: "Required" }}>
-              <TextInput name="labels-field" />
+              <Input name="labels-field" />
             </FormField>
             <SidebarProvider className="min-h-0">
               <SidebarTrigger labels={{ toggle: "Toggle sidebar" }} />
