@@ -3,6 +3,8 @@ import { ItemGroup } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 
 /**
+ * DataGrid — 새 화면에서 쓰지 않는다. 대신 table · data-table 을 쓴다.
+ *
  * DataGrid — 행 클릭형 목록 (**이 저장소에서 유일하다**)
  *
  * 기반 primitive: shadcn Item 계열 — 목록 상자는 `ItemGroup` 에 `role="listbox"` 를

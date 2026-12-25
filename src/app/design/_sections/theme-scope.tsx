@@ -44,7 +44,6 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TextInput } from "@/components/ui/text-input";
 import { TextLink } from "@/components/ui/text-link";
 import { Textarea } from "@/components/ui/textarea";
 import { ThemeScope } from "@/components/ui/theme-scope";
@@ -182,7 +181,7 @@ export function ThemeScopeSection() {
               </Alert>
               <div data-theme-sample="field-error">
                 <FormField label="완료 기준" required error="입력되지 않았습니다. 확인 필요로 남깁니다.">
-                  <TextInput invalid defaultValue="" />
+                  <Input defaultValue="" />
                 </FormField>
               </div>
             </CardContent>

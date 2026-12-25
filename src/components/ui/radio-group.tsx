@@ -1,6 +1,8 @@
 "use client"
 
 /**
+ * RadioGroup — 새 화면에서 쓰지 않는다. 대신 radio-list · radio-card 를 쓴다.
+ *
  * shadcn/ui radio-group (base-nova, Base UI) — Ollama 테마. shadcn CLI 로 설치한 원본이다.
  *
  * 해부도

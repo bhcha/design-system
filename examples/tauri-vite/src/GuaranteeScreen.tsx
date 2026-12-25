@@ -17,6 +17,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { AppShell } from "@/components/ui/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { BulletList } from "@/components/ui/bullet-list";
 import { Button } from "@/components/ui/button";
@@ -95,6 +96,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { SideNav } from "@/components/ui/side-nav";
 import {
   Sheet,
   SheetContent,
@@ -140,7 +142,8 @@ import { WindowTitlebar } from "@/components/ui/window-titlebar";
  * #25 의 side-panel(떠 있는 변형 — 상단 띠가 없는 셸), #24 의 theme-scope(어두운 테마 범위),
  * #27 의 thumbnail-button(그림을 눌러 고르는 썸네일), #29 의 window-titlebar(데스크톱 창 상단 띠),
  * #40 의 radio-list(한 상자 안에서 하나를 고르는 행 목록), #41 의 progress(진행 막대와 단계 막대),
- * #52 의 promo-banner(안내 · 광고 띠), #66 의 markdown-body(대화 본문의 마크다운), #104 의 markdown-editor(마크다운 편집기 표면)를 한 번씩 그린다.
+ * #52 의 promo-banner(안내 · 광고 띠), #66 의 markdown-body(대화 본문의 마크다운), #104 의 markdown-editor(마크다운 편집기 표면),
+ * #85 로 캔버스 예제에서 옮긴 side-nav · app-shell 을 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
  * 화면은 조립만 한다 — 배치 · 간격 · 글자 클래스 외의 모양은 컴포넌트가 정한다.
  */
@@ -312,6 +315,7 @@ function ChatComposerTarget() {
   const [entries, setEntries] = useState<ComposerEntry[]>([]);
   const [attachments, setAttachments] = useState(COMPOSER_ATTACHMENTS);
   const [added, setAdded] = useState(0);
+  const [photos, setPhotos] = useState(0);
   const [requests, setRequests] = useState(0);
   const [log, setLog] = useState({ sent: 0, stopped: 0, removed: 0, last: "없음" });
 
@@ -336,6 +340,21 @@ function ChatComposerTarget() {
     setAttachments((list) => [...list, { id: `notes-${number}`, name: `notes-${number}.txt`, meta: "1KB" }]);
   }
 
+  function addPhoto() {
+    const number = photos + 1;
+    setPhotos(number);
+    setAttachments((list) => [
+      ...list,
+      {
+        id: `photo-${number}`,
+        name: `photo-${number}.png`,
+        meta: "1.2MB",
+        mediaDisplay: "tile",
+        media: <img src={THUMBNAIL_IMAGE} alt="" />,
+      },
+    ]);
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
@@ -347,6 +366,9 @@ function ChatComposerTarget() {
         </Button>
         <Button variant="outline" size="sm" aria-pressed={locked} onClick={() => setLocked((on) => !on)}>
           입력기 잠금
+        </Button>
+        <Button variant="outline" size="sm" onClick={addPhoto}>
+          그림 붙이기
         </Button>
       </div>
       <ChatMessageList label="입력기 예시 대화">
@@ -866,6 +888,7 @@ function SidePanelTarget() {
   const [open, setOpen] = useState(false);
   const [nav, setNav] = useState(false);
   const [rail, setRail] = useState(false);
+  const [resizable, setResizable] = useState(false);
   const [entries, setEntries] = useState(PANEL_SEED);
   const [value, setValue] = useState("");
   const [fresh, setFresh] = useState(0);
@@ -883,6 +906,14 @@ function SidePanelTarget() {
         <Button variant="outline" size="sm" aria-pressed={rail} onClick={() => setRail((current) => !current)}>
           레일
         </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-pressed={resizable}
+          onClick={() => setResizable((current) => !current)}
+        >
+          크기 조절
+        </Button>
       </div>
       <p className="text-sm text-charcoal">
         새 대화 <span data-testid="side-panel-new">{fresh}</span>회 · 보냄{" "}
@@ -893,6 +924,7 @@ function SidePanelTarget() {
           id="float-chat"
           variant={rail ? "rail" : "floating"}
           topOffset={nav ? "nav" : "none"}
+          resizable={resizable}
           bodyLayout="fill"
           overline="대화"
           title="떠 있는 패널"
@@ -1048,6 +1080,26 @@ function ThemeScopeTarget() {
         </Card>
       </ThemeScope>
     </div>
+  );
+}
+
+function SideNavTarget() {
+  const [current, setCurrent] = useState("draft");
+  return (
+    <SideNav
+      groups={[
+        {
+          id: "side-nav-target",
+          label: "문서함",
+          items: [
+            { id: "draft", label: "초안", count: 3, current: current === "draft" },
+            { id: "review", label: "검토", current: current === "review" },
+            { id: "closed", label: "마감", disabled: true },
+          ],
+        },
+      ]}
+      onItemSelect={(item) => setCurrent(item.id)}
+    />
   );
 }
 
@@ -1450,8 +1502,20 @@ export function GuaranteeScreen() {
         <Target name="promo-banner">
           <PromoBannerTarget />
         </Target>
+
         <Target name="markdown-editor">
           <MarkdownEditorTarget />
+        </Target>
+
+        {/* 새 화면에서는 sidebar 를 쓴다(#85). 보증 목록에 남아 있는 동안만 여기서 본다. */}
+        <Target name="side-nav">
+          <SideNavTarget />
+        </Target>
+
+        <Target name="app-shell">
+          <AppShell mainId="app-shell-main" sidebar={<p>옆 메뉴 자리</p>}>
+            <p>작업 영역 자리</p>
+          </AppShell>
         </Target>
       </main>
       <Toaster />

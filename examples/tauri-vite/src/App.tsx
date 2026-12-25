@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import {
   CircleHelp,
   Compass,
@@ -20,7 +20,6 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { AppShell } from "@/components/ui/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -47,8 +46,22 @@ import {
   SelectionToolbar,
   type SelectionToolbarCommand,
 } from "@/components/ui/selection-toolbar";
-import { SideNav, type SideNavActionItem } from "@/components/ui/side-nav";
 import { SidePanel } from "@/components/ui/side-panel";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar";
 import { Textarea } from "@/components/ui/textarea";
 import { VideoPlayer } from "@/components/ui/video-player";
 
@@ -58,6 +71,8 @@ import { VideoPlayer } from "@/components/ui/video-player";
  * 라우터가 없다. 메뉴 선택 · 패널 여닫기 · 도구 선택은 전부 앱 상태(useState)다.
  * 화면은 디자인 시스템 컴포넌트를 조립만 한다 — 배치 · 간격 · 글자만 정하고,
  * 배경 · 테두리 · 곡률을 직접 입히지 않는다.
+ * 옆 메뉴는 Sidebar 다. 상단의 버튼이나 Ctrl/⌘+B 로 접고, 개수는 SidebarMenuBadge 로 적는다.
+ * 창이 768px 보다 좁으면 서랍으로 열리고, 고른 뒤에는 앱이 닫는다.
  * 캔버스 그리기와 대화 전송은 이 예제의 범위가 아니다. 실제 앱은 캔버스 자리에 자기 캔버스를 넣는다.
  * 캔버스 메뉴(ContextMenu)는 고른 명령과 처음 누른 뷰포트 좌표를 글자로 보여 주기만 한다.
  * 항목을 실제로 만들어 놓는 일과 뷰포트 좌표를 캔버스 좌표로 바꾸는 일은 앱의 몫이라 여기서 하지 않는다.
@@ -71,12 +86,17 @@ import { VideoPlayer } from "@/components/ui/video-player";
  * `투어 다시 보기` 가 부르는 `startTour` 와 두 안내가 함께 뜨지 않게 하는 일은 앱의 몫이다.
  */
 
-const PROJECTS = [
-  { id: "poster", label: "포스터 초안" },
-  { id: "wireframe", label: "화면 설계" },
-  { id: "diagram", label: "구성도" },
+type Project = { id: string; label: string; count?: number; disabled?: boolean };
+
+const PROJECTS: readonly Project[] = [
+  { id: "poster", label: "포스터 초안", count: 3 },
+  { id: "wireframe", label: "화면 설계", count: 12 },
+  { id: "diagram", label: "구성도", count: 0 },
   { id: "archive", label: "보관함", disabled: true },
-] as const satisfies readonly SideNavActionItem[];
+];
+
+/** 옆 메뉴 폭 240px — 작업 영역이 창 폭 900 에서도 충분히 남게 기본(256px)보다 좁힌다. */
+const SIDEBAR_STYLE = { "--sidebar-width": "calc(var(--spacing) * 60)" } as CSSProperties;
 
 const SHAPES = { rect: "사각형", ellipse: "타원" } as const;
 
@@ -191,6 +211,33 @@ const PAN_STEP = 40;
 const ZOOM_STEP = 0.25;
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 2;
+
+/** 프로젝트 목록. 좁은 창의 서랍을 닫는 useSidebar 는 SidebarProvider 안에서만 부를 수 있어 따로 뺐다. */
+function ProjectMenu({ current, onSelect }: { current: string; onSelect: (id: string) => void }) {
+  const { setOpenMobile } = useSidebar();
+  return (
+    <SidebarMenu>
+      {PROJECTS.map((item) => (
+        <SidebarMenuItem key={item.id}>
+          <SidebarMenuButton
+            type="button"
+            isActive={item.id === current}
+            aria-current={item.id === current ? "page" : undefined}
+            disabled={item.disabled}
+            aria-disabled={item.disabled || undefined}
+            onClick={() => {
+              onSelect(item.id);
+              setOpenMobile(false);
+            }}
+          >
+            <span>{item.label}</span>
+          </SidebarMenuButton>
+          {item.count === undefined ? null : <SidebarMenuBadge>{item.count}</SidebarMenuBadge>}
+        </SidebarMenuItem>
+      ))}
+    </SidebarMenu>
+  );
+}
 
 export function App() {
   const [projectId, setProjectId] = useState<string>(PROJECTS[0].id);
@@ -403,11 +450,12 @@ export function App() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <SidebarProvider className="flex-col" style={SIDEBAR_STYLE}>
       <GlobalNav
         brand="Canvas 예제"
         actions={
           <>
+            <SidebarTrigger />
             <IconButton size="compact" aria-label="투어 시작" onClick={startTour}>
               <Compass aria-hidden="true" />
             </IconButton>
@@ -453,295 +501,298 @@ export function App() {
         }
       />
 
-      <AppShell
-        sidebar={
-          <SideNav
-            groups={[
-              {
-                id: "projects",
-                label: "프로젝트",
-                items: PROJECTS.map((item) => ({ ...item, current: item.id === projectId })),
-              },
-            ]}
-            onItemSelect={(item) => setProjectId(item.id)}
-          />
-        }
-      >
-        <div className="flex flex-col gap-6 lg:flex-row">
-          <section aria-labelledby="canvas-title" className="flex min-w-0 flex-1 flex-col gap-4">
-            <h1 id="canvas-title" className="font-heading text-2xl font-semibold">
-              {project.label}
-            </h1>
+      <div className="flex min-h-0 flex-1">
+        {/* 상단 띠(56px) 아래에서 시작해 창 바닥에서 끝난다. */}
+        <Sidebar className="top-14 h-auto">
+          <SidebarContent>
+            <SidebarGroup>
+              <SidebarGroupLabel id="projects">프로젝트</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <nav aria-labelledby="projects">
+                  <ProjectMenu current={projectId} onSelect={setProjectId} />
+                </nav>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </SidebarContent>
+        </Sidebar>
 
-            <div role="toolbar" aria-label="도구" className="flex items-center gap-2">
-              <IconButton
-                size="compact"
-                aria-label="선택"
-                aria-pressed={tool === "select"}
-                onClick={() => setTool("select")}
-              >
-                <MousePointer2 aria-hidden="true" />
-              </IconButton>
+        <SidebarInset id="main" tabIndex={-1} className="min-w-0 p-4 lg:p-6">
+          <div className="flex flex-col gap-6 lg:flex-row">
+            <section aria-labelledby="canvas-title" className="flex min-w-0 flex-1 flex-col gap-4">
+              <h1 id="canvas-title" className="font-heading text-2xl font-semibold">
+                {project.label}
+              </h1>
 
-              <Popover open={shapeMenuOpen} onOpenChange={setShapeMenuOpen}>
-                <PopoverTrigger
-                  render={
-                    <IconButton size="compact" aria-label="도형" aria-pressed={tool === "shape"}>
-                      <Shapes aria-hidden="true" />
-                    </IconButton>
-                  }
-                />
-                <PopoverContent align="start" className="w-auto">
-                  <PopoverTitle>도형</PopoverTitle>
-                  <div className="flex gap-2">
-                    {(Object.keys(SHAPES) as Shape[]).map((key) => (
-                      <Button
-                        key={key}
-                        size="sm"
-                        variant={shape === key ? "default" : "outline"}
-                        onClick={() => pickShape(key)}
-                      >
-                        {SHAPES[key]}
-                      </Button>
-                    ))}
-                  </div>
-                </PopoverContent>
-              </Popover>
+              <div role="toolbar" aria-label="도구" className="flex items-center gap-2">
+                <IconButton
+                  size="compact"
+                  aria-label="선택"
+                  aria-pressed={tool === "select"}
+                  onClick={() => setTool("select")}
+                >
+                  <MousePointer2 aria-hidden="true" />
+                </IconButton>
 
-              <IconButton size="compact" aria-label="지우기" disabled>
-                <Eraser aria-hidden="true" />
-              </IconButton>
-            </div>
-
-            <ContextMenuArea
-              ref={canvasRef}
-              aria-label="캔버스"
-              openOnDoubleClick
-              data-testid="canvas-area"
-              onKeyDown={onCanvasKeyDown}
-              onMenuRequest={({ point, source, target }) => {
-                const itemId =
-                  target.closest("[data-canvas-item]")?.getAttribute("data-canvas-item") ?? null;
-                // 두 번 클릭은 빈 곳에 추가하는 몸짓이다. 기존 항목 위에서는 무시한다.
-                if (source === "double-click" && itemId) return;
-                if (tourStep === 0 && itemId === null) setTourMenuOpened(true);
-                setMenu({ point, itemId });
-                setRequests((n) => n + 1);
-              }}
-            >
-              <Card data-testid="canvas" className="min-h-96">
-                <CardContent className="flex flex-col items-start gap-1">
-                  <p>캔버스 자리</p>
-                  <p className="text-sm text-charcoal">
-                    프로젝트: <span data-testid="canvas-project">{project.label}</span> · 도구:{" "}
-                    <span data-testid="canvas-tool">
-                      {tool === "select" ? "선택" : `도형(${SHAPES[shape]})`}
-                    </span>
-                  </p>
-                  <p className="text-sm text-charcoal">
-                    마지막 명령:{" "}
-                    <span data-testid="last-command">
-                      {lastCommand ? (COMMANDS[lastCommand.command] ?? lastCommand.command) : "없음"}
-                    </span>
-                    {lastCommand ? (
-                      <>
-                        {" "}
-                        · 위치{" "}
-                        <span data-testid="last-point">
-                          {lastCommand.point.x}, {lastCommand.point.y}
-                        </span>
-                      </>
-                    ) : null}{" "}
-                    · 메뉴 요청 <span data-testid="menu-requests">{requests}</span>
-                  </p>
-                  <p className="text-sm text-charcoal">
-                    선택: <span data-testid="selection">{selected?.label ?? "없음"}</span> · 이동{" "}
-                    <span data-testid="pan">
-                      {pan.x}, {pan.y}
-                    </span>{" "}
-                    · 확대 <span data-testid="zoom">{Math.round(zoom * 100)}%</span> · 캔버스 누름{" "}
-                    <span data-testid="canvas-presses">{canvasPresses}</span>
-                  </p>
-                  <p className="text-sm text-charcoal">
-                    도구 명령:{" "}
-                    <span data-testid="tool-command">
-                      {toolCommand
-                        ? `${toolCommand.command} → ${toolCommand.target} · ${toolCommand.count}회`
-                        : "없음"}
-                    </span>
-                  </p>
-                  <p className="text-sm text-charcoal">
-                    투어:{" "}
-                    <span data-testid="tour-status">
-                      {tourStep !== null ? `진행 중 · ${tourStep + 1} / ${tourSteps.length}` : tourStatus}
-                    </span>
-                  </p>
-                  <p className="text-sm text-charcoal">
-                    도움말:{" "}
-                    <span data-testid="help-status">
-                      {helpOpen ? (helpScope === "all" ? "열림 · 전체 14개" : "열림 · 기본 3개") : "닫힘"}
-                    </span>
-                  </p>
-                  <Badge data-canvas-item="sample" className="mt-3">
-                    기존 항목
-                  </Badge>
-                  <div
-                    ref={stageRef}
-                    data-testid="stage"
-                    className="relative h-96 w-full touch-none overflow-hidden"
-                    onPointerDown={onStagePointerDown}
-                    onPointerMove={onStagePointerMove}
-                    onPointerUp={onStagePointerUp}
-                    onPointerCancel={onStagePointerUp}
-                  >
-                    {STAGE_ITEMS.map((item) => (
-                      <Card
-                        key={item.id}
-                        size="sm"
-                        data-canvas-item={item.id}
-                        data-selected={item.id === selectedId ? "" : undefined}
-                        className="absolute"
-                        style={{
-                          left: item.x * zoom + pan.x,
-                          top: item.y * zoom + pan.y,
-                          width: item.width * zoom,
-                          height: item.height * zoom,
-                        }}
-                      >
-                        <CardContent className="flex flex-col items-start gap-1">
-                          <span>{item.label}</span>
-                          {item.id === selectedId ? <Badge>선택됨</Badge> : null}
-                        </CardContent>
-                      </Card>
-                    ))}
-                    <div
-                      data-testid="clip-preview"
-                      className="absolute flex flex-col gap-1"
-                      style={{
-                        left: CLIP_PREVIEW.x * zoom + pan.x,
-                        top: CLIP_PREVIEW.y * zoom + pan.y,
-                        width: CLIP_PREVIEW.width,
-                      }}
-                    >
-                      <p className="text-sm text-charcoal">영상 클립 · 15초</p>
-                      <VideoPlayer label="영상 클립 미리보기" src="/sample-clip.webm" />
-                    </div>
-                    {/* 컷 줄은 Tab 순서에서 영상 플레이어 뒤에 온다(DOM 순서). 자리는 작업대 왼쪽 위다. */}
-                    <div
-                      ref={cutsRef}
-                      role="group"
-                      aria-label="스토리보드 컷"
-                      data-testid="storyboard-cuts"
-                      className="absolute flex"
-                      style={{
-                        left: CUT_STRIP.x * zoom + pan.x,
-                        top: CUT_STRIP.y * zoom + pan.y,
-                        gap: CUT_STRIP.gap,
-                      }}
-                    >
-                      {CUTS.map((item) => (
+                <Popover open={shapeMenuOpen} onOpenChange={setShapeMenuOpen}>
+                  <PopoverTrigger
+                    render={
+                      <IconButton size="compact" aria-label="도형" aria-pressed={tool === "shape"}>
+                        <Shapes aria-hidden="true" />
+                      </IconButton>
+                    }
+                  />
+                  <PopoverContent align="start" className="w-auto">
+                    <PopoverTitle>도형</PopoverTitle>
+                    <div className="flex gap-2">
+                      {(Object.keys(SHAPES) as Shape[]).map((key) => (
                         <Button
-                          key={item.id}
-                          variant="outline"
+                          key={key}
                           size="sm"
-                          data-canvas-item={item.id}
-                          aria-label={item.label}
-                          aria-pressed={item.id === selectedId}
-                          style={{ width: CUT_STRIP.width, height: CUT_STRIP.height }}
-                          onClick={() => setSelectedId(item.id)}
+                          variant={shape === key ? "default" : "outline"}
+                          onClick={() => pickShape(key)}
                         >
-                          {item.short}
+                          {SHAPES[key]}
                         </Button>
                       ))}
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </ContextMenuArea>
+                  </PopoverContent>
+                </Popover>
 
-            <SelectionToolbar
-              label="선택 도구"
-              owner={canvasRef}
-              boundary={stageRef}
-              anchor={anchor}
-              commands={selected?.commands ?? []}
-              display={selected?.display}
-              onCommand={runTool}
-            />
-
-            <ContextMenu
-              label="캔버스 메뉴"
-              point={menu?.point ?? null}
-              finalFocus={canvasRef}
-              onClose={() => setMenu(null)}
-              onCommand={(command, point) => setLastCommand({ command, point })}
-            >
-              {menu?.itemId ? (
-                <>
-                  <ContextMenuItem command="edit">편집</ContextMenuItem>
-                  <ContextMenuItem command="duplicate">복제</ContextMenuItem>
-                  <ContextMenuItem command="paste" disabled>
-                    붙여넣기
-                  </ContextMenuItem>
-                  <ContextMenuSeparator />
-                  <ContextMenuItem command="delete" variant="destructive">
-                    삭제
-                  </ContextMenuItem>
-                </>
-              ) : (
-                <>
-                  <ContextMenuGroup>
-                    <ContextMenuLabel>항목 추가</ContextMenuLabel>
-                    <ContextMenuItem command="note">메모</ContextMenuItem>
-                    <ContextMenuItem command="image">이미지</ContextMenuItem>
-                    <ContextMenuItem command="video">영상</ContextMenuItem>
-                  </ContextMenuGroup>
-                  <ContextMenuSeparator />
-                  <ContextMenuItem command="import-reference">참고 자료 불러오기…</ContextMenuItem>
-                </>
-              )}
-            </ContextMenu>
-
-            <GuidedTour
-              open={tourStep !== null}
-              step={tourStep ?? 0}
-              steps={tourSteps}
-              finalFocus={canvasRef}
-              onStepChange={setTourStep}
-              onFinish={() => {
-                setTourStep(null);
-                setTourStatus("완료");
-              }}
-              onSkip={() => {
-                setTourStep(null);
-                setTourStatus("건너뜀");
-              }}
-            />
-
-            <HelpOverlay
-              open={helpOpen}
-              onOpenChange={setHelpOpen}
-              items={helpScope === "all" ? allHelp : basicHelp}
-              finalFocus={helpScope === "all" ? allHelpButtonRef : helpButtonRef}
-              onRestartTour={startTour}
-            />
-          </section>
-
-          {panelOpen ? (
-            <SidePanel
-              id="chat"
-              overline="대화"
-              title={project.label}
-              onClose={() => setPanelOpen(false)}
-            >
-              <div className="flex flex-col gap-3">
-                <Textarea aria-label="메시지" placeholder="메시지를 입력하세요" />
-                <Button className="self-end">보내기</Button>
+                <IconButton size="compact" aria-label="지우기" disabled>
+                  <Eraser aria-hidden="true" />
+                </IconButton>
               </div>
-            </SidePanel>
-          ) : null}
-        </div>
-      </AppShell>
-    </div>
+
+              <ContextMenuArea
+                ref={canvasRef}
+                aria-label="캔버스"
+                openOnDoubleClick
+                data-testid="canvas-area"
+                onKeyDown={onCanvasKeyDown}
+                onMenuRequest={({ point, source, target }) => {
+                  const itemId =
+                    target.closest("[data-canvas-item]")?.getAttribute("data-canvas-item") ?? null;
+                  // 두 번 클릭은 빈 곳에 추가하는 몸짓이다. 기존 항목 위에서는 무시한다.
+                  if (source === "double-click" && itemId) return;
+                  if (tourStep === 0 && itemId === null) setTourMenuOpened(true);
+                  setMenu({ point, itemId });
+                  setRequests((n) => n + 1);
+                }}
+              >
+                <Card data-testid="canvas" className="min-h-96">
+                  <CardContent className="flex flex-col items-start gap-1">
+                    <p>캔버스 자리</p>
+                    <p className="text-sm text-charcoal">
+                      프로젝트: <span data-testid="canvas-project">{project.label}</span> · 도구:{" "}
+                      <span data-testid="canvas-tool">
+                        {tool === "select" ? "선택" : `도형(${SHAPES[shape]})`}
+                      </span>
+                    </p>
+                    <p className="text-sm text-charcoal">
+                      마지막 명령:{" "}
+                      <span data-testid="last-command">
+                        {lastCommand ? (COMMANDS[lastCommand.command] ?? lastCommand.command) : "없음"}
+                      </span>
+                      {lastCommand ? (
+                        <>
+                          {" "}
+                          · 위치{" "}
+                          <span data-testid="last-point">
+                            {lastCommand.point.x}, {lastCommand.point.y}
+                          </span>
+                        </>
+                      ) : null}{" "}
+                      · 메뉴 요청 <span data-testid="menu-requests">{requests}</span>
+                    </p>
+                    <p className="text-sm text-charcoal">
+                      선택: <span data-testid="selection">{selected?.label ?? "없음"}</span> · 이동{" "}
+                      <span data-testid="pan">
+                        {pan.x}, {pan.y}
+                      </span>{" "}
+                      · 확대 <span data-testid="zoom">{Math.round(zoom * 100)}%</span> · 캔버스 누름{" "}
+                      <span data-testid="canvas-presses">{canvasPresses}</span>
+                    </p>
+                    <p className="text-sm text-charcoal">
+                      도구 명령:{" "}
+                      <span data-testid="tool-command">
+                        {toolCommand
+                          ? `${toolCommand.command} → ${toolCommand.target} · ${toolCommand.count}회`
+                          : "없음"}
+                      </span>
+                    </p>
+                    <p className="text-sm text-charcoal">
+                      투어:{" "}
+                      <span data-testid="tour-status">
+                        {tourStep !== null ? `진행 중 · ${tourStep + 1} / ${tourSteps.length}` : tourStatus}
+                      </span>
+                    </p>
+                    <p className="text-sm text-charcoal">
+                      도움말:{" "}
+                      <span data-testid="help-status">
+                        {helpOpen ? (helpScope === "all" ? "열림 · 전체 14개" : "열림 · 기본 3개") : "닫힘"}
+                      </span>
+                    </p>
+                    <Badge data-canvas-item="sample" className="mt-3">
+                      기존 항목
+                    </Badge>
+                    <div
+                      ref={stageRef}
+                      data-testid="stage"
+                      className="relative h-96 w-full touch-none overflow-hidden"
+                      onPointerDown={onStagePointerDown}
+                      onPointerMove={onStagePointerMove}
+                      onPointerUp={onStagePointerUp}
+                      onPointerCancel={onStagePointerUp}
+                    >
+                      {STAGE_ITEMS.map((item) => (
+                        <Card
+                          key={item.id}
+                          size="sm"
+                          data-canvas-item={item.id}
+                          data-selected={item.id === selectedId ? "" : undefined}
+                          className="absolute"
+                          style={{
+                            left: item.x * zoom + pan.x,
+                            top: item.y * zoom + pan.y,
+                            width: item.width * zoom,
+                            height: item.height * zoom,
+                          }}
+                        >
+                          <CardContent className="flex flex-col items-start gap-1">
+                            <span>{item.label}</span>
+                            {item.id === selectedId ? <Badge>선택됨</Badge> : null}
+                          </CardContent>
+                        </Card>
+                      ))}
+                      <div
+                        data-testid="clip-preview"
+                        className="absolute flex flex-col gap-1"
+                        style={{
+                          left: CLIP_PREVIEW.x * zoom + pan.x,
+                          top: CLIP_PREVIEW.y * zoom + pan.y,
+                          width: CLIP_PREVIEW.width,
+                        }}
+                      >
+                        <p className="text-sm text-charcoal">영상 클립 · 15초</p>
+                        <VideoPlayer label="영상 클립 미리보기" src="/sample-clip.webm" />
+                      </div>
+                      {/* 컷 줄은 Tab 순서에서 영상 플레이어 뒤에 온다(DOM 순서). 자리는 작업대 왼쪽 위다. */}
+                      <div
+                        ref={cutsRef}
+                        role="group"
+                        aria-label="스토리보드 컷"
+                        data-testid="storyboard-cuts"
+                        className="absolute flex"
+                        style={{
+                          left: CUT_STRIP.x * zoom + pan.x,
+                          top: CUT_STRIP.y * zoom + pan.y,
+                          gap: CUT_STRIP.gap,
+                        }}
+                      >
+                        {CUTS.map((item) => (
+                          <Button
+                            key={item.id}
+                            variant="outline"
+                            size="sm"
+                            data-canvas-item={item.id}
+                            aria-label={item.label}
+                            aria-pressed={item.id === selectedId}
+                            style={{ width: CUT_STRIP.width, height: CUT_STRIP.height }}
+                            onClick={() => setSelectedId(item.id)}
+                          >
+                            {item.short}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </ContextMenuArea>
+
+              <SelectionToolbar
+                label="선택 도구"
+                owner={canvasRef}
+                boundary={stageRef}
+                anchor={anchor}
+                commands={selected?.commands ?? []}
+                display={selected?.display}
+                onCommand={runTool}
+              />
+
+              <ContextMenu
+                label="캔버스 메뉴"
+                point={menu?.point ?? null}
+                finalFocus={canvasRef}
+                onClose={() => setMenu(null)}
+                onCommand={(command, point) => setLastCommand({ command, point })}
+              >
+                {menu?.itemId ? (
+                  <>
+                    <ContextMenuItem command="edit">편집</ContextMenuItem>
+                    <ContextMenuItem command="duplicate">복제</ContextMenuItem>
+                    <ContextMenuItem command="paste" disabled>
+                      붙여넣기
+                    </ContextMenuItem>
+                    <ContextMenuSeparator />
+                    <ContextMenuItem command="delete" variant="destructive">
+                      삭제
+                    </ContextMenuItem>
+                  </>
+                ) : (
+                  <>
+                    <ContextMenuGroup>
+                      <ContextMenuLabel>항목 추가</ContextMenuLabel>
+                      <ContextMenuItem command="note">메모</ContextMenuItem>
+                      <ContextMenuItem command="image">이미지</ContextMenuItem>
+                      <ContextMenuItem command="video">영상</ContextMenuItem>
+                    </ContextMenuGroup>
+                    <ContextMenuSeparator />
+                    <ContextMenuItem command="import-reference">참고 자료 불러오기…</ContextMenuItem>
+                  </>
+                )}
+              </ContextMenu>
+
+              <GuidedTour
+                open={tourStep !== null}
+                step={tourStep ?? 0}
+                steps={tourSteps}
+                finalFocus={canvasRef}
+                onStepChange={setTourStep}
+                onFinish={() => {
+                  setTourStep(null);
+                  setTourStatus("완료");
+                }}
+                onSkip={() => {
+                  setTourStep(null);
+                  setTourStatus("건너뜀");
+                }}
+              />
+
+              <HelpOverlay
+                open={helpOpen}
+                onOpenChange={setHelpOpen}
+                items={helpScope === "all" ? allHelp : basicHelp}
+                finalFocus={helpScope === "all" ? allHelpButtonRef : helpButtonRef}
+                onRestartTour={startTour}
+              />
+            </section>
+
+            {panelOpen ? (
+              <SidePanel
+                id="chat"
+                overline="대화"
+                title={project.label}
+                onClose={() => setPanelOpen(false)}
+              >
+                <div className="flex flex-col gap-3">
+                  <Textarea aria-label="메시지" placeholder="메시지를 입력하세요" />
+                  <Button className="self-end">보내기</Button>
+                </div>
+              </SidePanel>
+            ) : null}
+          </div>
+        </SidebarInset>
+      </div>
+    </SidebarProvider>
   );
 }

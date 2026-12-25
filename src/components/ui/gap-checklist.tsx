@@ -7,6 +7,8 @@ import {
 import { cn } from "@/lib/utils";
 
 /**
+ * GapChecklist — 새 화면에서 쓰지 않는다. 대신 item · progress · numbered-steps 를 쓴다.
+ *
  * GapChecklist — 빈 항목(확인 필요) 점검 목록
  *
  * 근거: ADS 목록 해부도(상태 표식 + 라벨 + 보조 설명). 시각 값은 design.md 토큰.

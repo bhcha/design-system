@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 /**
- * 앱 톤의 Sidebar(design.md 적용 차이 22, 이슈 #60) — 표본은 /design/tone-page 의 "사이드바" 묶음이다.
+ * 앱 톤의 Sidebar(design.md 적용 차이 22, 이슈 #60 · #99) — 표본은 /design/tone-page 의 "사이드바" 묶음이다.
  * 색과 강약은 두 크기에 같고, 치수는 size="md"(설정 화면)에서만 다르다.
  */
 
@@ -71,12 +71,12 @@ const expectColor = (actual: number[], expected: number, tolerance: number) => {
 const boxes = (list: Locator) =>
   list.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()).map(({ y, height }) => ({ y, height })));
 
-test("md — 행 높이는 32 이고 행 사이가 붙어 있다", async ({ page }) => {
+test("md — 행 높이는 32 이고 행 사이는 4 다", async ({ page }) => {
   await page.goto(PAGE);
   const list = await boxes(rows(page, "sidebar-md"));
   expect(list).toHaveLength(4);
   for (const { height } of list) expect(height).toBe(32);
-  for (const [index, { y }] of list.slice(1).entries()) expect(y - list[index].y).toBe(32);
+  for (const [index, { y }] of list.slice(1).entries()) expect(y - list[index].y).toBe(36);
 });
 
 test("md — 고른 행과 나머지 행의 글자가 모두 14px 500 이다", async ({ page }) => {
@@ -88,7 +88,7 @@ test("md — 고른 행과 나머지 행의 글자가 모두 14px 500 이다", a
   }
 });
 
-test("md — 행 좌우 여백 10, 아이콘 14, 아이콘과 글자 사이 8 이고 행 사이에 간격이 없다", async ({ page }) => {
+test("md — 행 좌우 여백 10, 아이콘 14, 아이콘과 글자 사이 8 이고 행 사이 간격은 4 다", async ({ page }) => {
   await page.goto(PAGE);
   for (const row of await rows(page, "sidebar-md").all()) {
     await expect(row).toHaveCSS("padding-left", "10px");
@@ -97,7 +97,7 @@ test("md — 행 좌우 여백 10, 아이콘 14, 아이콘과 글자 사이 8 �
     await expect(row.locator("svg")).toHaveCSS("width", "14px");
     await expect(row.locator("svg")).toHaveCSS("height", "14px");
   }
-  await expect(page.getByTestId("sidebar-md").locator('[data-slot="sidebar-menu"]')).toHaveCSS("row-gap", "0px");
+  await expect(page.getByTestId("sidebar-md").locator('[data-slot="sidebar-menu"]')).toHaveCSS("row-gap", "4px");
 });
 
 test("md — 묶음 이름은 13px 450, 높이 28, 왼쪽 여백 10 이다", async ({ page }) => {
@@ -259,11 +259,30 @@ test("md — Tab 으로 들어간 행에 2px 포커스 테두리가 보인다", 
   await expect(second).toHaveCSS("outline-color", await probe(page, "var(--ring)"));
 });
 
+test("md — 포커스 테두리가 옆 행의 면에 걸치지 않는다", async ({ page }) => {
+  await page.goto(PAGE);
+  const all = rows(page, "sidebar-md");
+  await all.first().focus();
+  await page.keyboard.press("Tab");
+  const second = all.nth(1);
+  await expect(second).toBeFocused();
+  await expect(second).toHaveCSS("outline-width", "2px");
+  const reach = await second.evaluate((node) => {
+    const { outlineWidth, outlineOffset } = getComputedStyle(node);
+    return parseFloat(outlineWidth) + parseFloat(outlineOffset);
+  });
+  expect(reach).toBeGreaterThan(0);
+  const list = await boxes(all);
+  expect(list[1].y - reach).toBeGreaterThanOrEqual(list[0].y + list[0].height);
+  expect(list[1].y + list[1].height + reach).toBeLessThanOrEqual(list[2].y);
+});
+
 test("밝은 화면 — 같은 규칙이고 고른 면은 검정 12% 다", async ({ page }) => {
   await page.goto(LIGHT);
   // 밝은 쪽 토큰의 값은 어두운 쪽을 고칠 때 함께 바뀌면 안 된다.
   expectColor(await painted(page, "var(--sidebar-accent)"), 0xe2, 1); // 흰 면 위 검정 12%
   expectColor(await painted(page, "var(--sidebar-foreground)"), 0x2f, 1); // 흰 면 위 검정 85%
+  await expect(page.getByTestId("sidebar-md").locator('[data-slot="sidebar-menu"]')).toHaveCSS("row-gap", "4px");
   const selected = rows(page, "sidebar-md").first();
   await expect(selected).toHaveCSS("box-shadow", "none");
   await expect(selected).toHaveCSS("background-color", await probe(page, "var(--sidebar-accent)"));

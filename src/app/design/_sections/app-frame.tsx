@@ -93,7 +93,7 @@ const READER_NAV_GROUPS = [
 /** 내비게이션 사용 기준 — 어떤 자리에 어떤 컴포넌트를 쓰나. */
 const NAV_GUIDE = [
   { place: "전역 상단", component: "GlobalNav", when: "제품 전체에 걸친 이동·위치(브레드크럼)" },
-  { place: "앱 좌측 탐색", component: "SideNav", when: "작업 화면 사이 이동. 촘촘한 도구 목록은 density=\"compact\"" },
+  { place: "앱 좌측 탐색", component: "Sidebar", when: "작업 화면 사이 이동. SideNav · AppShell 은 새 화면에서 쓰지 않는다" },
   { place: "문서 읽기 화면", component: "DocsShell · DocsSideNav · DocsToc", when: "3열 배치 + 카테고리별 문서 + 현재 본문 절. 상단은 docs 변형" },
   { place: "문서 모바일 탐색", component: "DocsMobileMenu", when: "1024px 미만에서 현재 카테고리의 문서를 서랍으로 탐색" },
   { place: "문서 본문·이동", component: "DocsSection · DocsPager", when: "고정 메뉴를 피하는 H2 앵커와 이전·다음 문서 이동" },
