@@ -14,6 +14,7 @@
  *   기본 바탕(bg-muted/50) · 곡률 · 여백은 다른 muted Item 과 같다.
  *   앱 톤의 Card 안 기본 크기(누르는 줄 · label 안 제외) — 최소 높이 52 · 왼쪽 14 · 오른쪽 10(테두리 1 포함) ·
  *   제목 base · 설명 자르지 않음 · 내용과 동작 사이 20
+ *   ItemGroup 간격 — 16 · Item 이 sm 이면 10 · xs 면 8. ItemSeparator 를 직접 자식으로 두면 0 이고 선의 위아래 여백도 0
  *
  * 상태
  *   기본 / hover(링크일 때 bg-muted · muted button 일 때 bg-accent) / active(muted button) / focus /
@@ -33,6 +34,8 @@
  *   - ItemButton 은 form 안에서 제출하지 않고, button 안에 div · p 가 없다
  *   - 링크 · div 로 그린 Item 과 default · outline 의 button 은 바뀌지 않는다
  *   - 앱 톤의 Card 안 기본 크기 줄은 설명을 자르지 않고, Card 밖 · button · a · label 안 · sm · xs · 기본 톤은 바뀌지 않는다
+ *   - 구분선으로 나눈 ItemGroup 은 행이 붙어 쌓이고, 구분선 없는 묶음과 묶음 밖 ItemSeparator(위아래 8)는 그대로다
+ *   - 행 안의 작은 Select 처럼 Item 이 아닌 것의 data-size 는 묶음 간격을 바꾸지 않는다
  *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
  */
 import * as React from "react"
@@ -49,7 +52,7 @@ function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
       role="list"
       data-slot="item-group"
       className={cn(
-        "group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-2.5 has-data-[size=xs]:gap-2",
+        "group/item-group flex w-full flex-col gap-4 not-has-[>[data-slot=item-separator]]:has-[[data-slot=item][data-size=sm]]:gap-2.5 not-has-[>[data-slot=item-separator]]:has-[[data-slot=item][data-size=xs]]:gap-2 has-[>[data-slot=item-separator]]:gap-0",
         className
       )}
       {...props}
@@ -65,7 +68,7 @@ function ItemSeparator({
     <Separator
       data-slot="item-separator"
       orientation="horizontal"
-      className={cn("my-2 tone-app:in-data-[slot=card]:bg-background", className)}
+      className={cn("my-2 tone-app:in-data-[slot=card]:bg-background [[data-slot=item-group]>&]:my-0", className)}
       {...props}
     />
   )
