@@ -142,17 +142,27 @@ test("compact 관계도의 노드 실측 크기가 배치와 같고 클릭 위�
   await expect(nodes).toHaveCount(3);
   for (const node of await nodes.all()) {
     await node.scrollIntoViewIfNeeded();
-    const wrapper = await box(node);
-    const button = await box(node.getByRole("button"));
+    // fitView 는 노드가 붙은 뒤에 적용된다. 따로 재면 배율이 바뀐 사이의 값이 섞인다(#89).
+    const { wrapper, button, hit, label } = await node.evaluate((element) => {
+      const inner = element.querySelector("button")!;
+      const outerRect = element.getBoundingClientRect();
+      const innerRect = inner.getBoundingClientRect();
+      return {
+        wrapper: { width: outerRect.width, height: outerRect.height },
+        button: { width: innerRect.width, height: innerRect.height },
+        hit: document
+          .elementFromPoint(innerRect.x + innerRect.width / 2, innerRect.y + innerRect.height / 2)
+          ?.closest("button")
+          ?.getAttribute("aria-label"),
+        label: inner.getAttribute("aria-label"),
+      };
+    });
     expect(button.width).toBeCloseTo(wrapper.width, 0);
     expect(button.height).toBeCloseTo(wrapper.height, 0);
     // 화면 배율(fitView)과 무관하게 노드 폭:높이 = 44:15(spacing 배수)
     expect(wrapper.width / wrapper.height).toBeCloseTo(44 / 15, 1);
-    const hit = await page.evaluate(
-      ({ x, y }) => document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label"),
-      { x: button.x + button.width / 2, y: button.y + button.height / 2 },
-    );
-    expect(hit).toBe(await node.getByRole("button").getAttribute("aria-label"));
+    expect(label).toBeTruthy();
+    expect(hit).toBe(label);
   }
   const unscaled = await root.locator(".react-flow__node").first().evaluate((node) => node.style.width);
   expect(Number.parseFloat(unscaled)).toBeCloseTo(140.8, 1);

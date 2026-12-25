@@ -1082,7 +1082,7 @@ useEffect(() => {
   `mark` 는 문법 표식(`#` · `**`), `label` 은 참조 이름, `string` 은 링크 제목, `meta` 는 코드 울타리의 언어 이름으로 보고 칠했다. 한 글자에 여럿이 붙으면 `mark` 가 이긴다.
   제목은 굵기만 바꾸고 크기는 그대로다. `cm-md-heading-1` ~ `-6` 에는 모양이 없다.
 - **높이** — 틀이 부모의 높이를 채우고 안에서 스크롤한다. 부모에 높이가 없으면 글 높이만큼 자란다.
-- **읽기 전용** — `EditorState.readOnly` 나 `EditorView.editable` 로 정하면 틀의 면이 따라 바뀐다. `editable` 을 끄면 엔진이 글 칸을 Tab 순서에서 빼므로 위처럼 `tabindex: "0"` 을 준다. 어두운 앱 톤에서는 면이 기본과 같다.
+- **읽기 전용** — `EditorState.readOnly` 나 `EditorView.editable` 로 정하면 틀의 면이 따라 바뀐다. `editable` 을 끄면 엔진이 글 칸을 Tab 순서에서 빼므로 위처럼 `tabindex: "0"` 을 준다.
 - **확인 범위** — Playwright Chromium 에서 검사했다(카탈로그 `e2e/markdown-editor.spec.ts`, 예제 `e2e/markdown-editor.spec.ts`). macOS Tauri WKWebView 와 한글 입력기의 조합은 확인하지 않았다.
 
 ### 떠 있는 대화 패널 — SidePanel 의 floating · headerActions · bodyLayout
@@ -1593,6 +1593,41 @@ import { ItemButton } from "@/components/ui/item";
 
 확인한 것 — Playwright Chromium 에서 높이 · 줄바꿈 · 아이콘 자리 · 상태 색 · 키보드 · 비활성 · 터치 흉내 · 어두운 테마 · 강제 색상 · axe.
 **Tauri WKWebView, 실제 터치 기기, 스크린 리더가 실제로 읽는 소리는 확인하지 않았다.**
+
+### 카드 안 설정 묶음 — Card · ItemGroup · ItemSeparator
+
+설정 행을 카드 하나에 선으로 나눠 쌓는다. 간격을 덮어쓰는 `className` 이 필요 없다.
+
+```tsx
+<Card variant="flat">
+  <ItemGroup>
+    <Item role="listitem">
+      <ItemContent>
+        <ItemTitle>화면 언어</ItemTitle>
+        <ItemDescription>메뉴와 안내에 쓰는 언어입니다.</ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        <Select items={LANGUAGES} defaultValue="ko">
+          <SelectTrigger size="sm" aria-label="화면 언어">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>…</SelectContent>
+        </Select>
+      </ItemActions>
+    </Item>
+    <ItemSeparator />
+    <Item role="listitem">…</Item>
+  </ItemGroup>
+</Card>
+```
+
+- 카드 높이는 행 높이의 합 + 선 1px 이다. 행 사이 간격과 카드 위아래 여백은 0 이다.
+- `ItemSeparator` 는 `ItemGroup` 의 직접 자식으로 둔다. `div` 로 감싸면 보통 간격이 된다.
+- `ItemGroup` 은 목록(`role="list"`)이라 `Item` 에 `role="listitem"` 을 준다. 안의 구분선은 낭독되지 않는다.
+- 카드에는 그 묶음 하나만 둔다. `CardHeader` 나 `CardFooter` 가 함께 있으면 보통 카드 여백이다.
+- 구분선 없는 `ItemGroup` 의 간격과 `ItemGroup` 밖 `ItemSeparator` 의 위아래 8px 은 그대로다.
+- 이 조립에서는 `className` 으로 준 간격(`gap-*` · `py-*` · `my-*`)이 듣지 않는다. 다른 간격이 필요하면 구분선 없이 쓴다.
+- 갱신한 뒤에는 이 조립에 쓰던 `gap-0 py-0` 과 `my-0` 덮어쓰기를 지울 수 있다.
 
 ### 안내 · 광고 띠 — PromoBanner
 

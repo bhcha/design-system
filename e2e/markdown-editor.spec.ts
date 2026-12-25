@@ -159,7 +159,7 @@ test("읽기 전용은 테마마다 정한 면으로 바뀐다", async ({ page }
   await expectFace("어두운 읽기 전용 원문", "color-mix(in oklab, var(--input) 80%, transparent)");
   await visit(page, "/design/tone-page");
   await expectFace("앱 톤 원문", "var(--muted)");
-  await expectFace("앱 톤 읽기 전용 원문", "var(--muted)");
+  await expectFace("앱 톤 읽기 전용 원문", "color-mix(in oklab, var(--input) 80%, transparent)");
   await visit(page, "/design/tone-page?theme=light");
   await expectFace("앱 톤 원문", "var(--background)");
   await expectFace("앱 톤 읽기 전용 원문", "var(--muted)");
@@ -176,6 +176,15 @@ test("글자 대비를 포함해 axe 위반이 없다", async ({ page }) => {
     const tone = await new AxeBuilder({ page }).include('[data-slot="markdown-editor"]').analyze();
     expect(tone.violations).toEqual([]);
   }
+});
+
+test("강제 색상에서 찾은 곳이 외곽선으로 보이고 고른 것은 더 굵다", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await visit(page, "/design");
+  const found = surface(page, "원문").locator(".cm-searchMatch");
+  await expect(found.nth(1)).toHaveCSS("outline-style", "solid");
+  await expect(found.nth(1)).toHaveCSS("outline-width", "1px");
+  await expect(found.first()).toHaveCSS("outline-width", "2px");
 });
 
 test("터치에서는 글자가 16px 이상이다", async ({ browser, baseURL }) => {

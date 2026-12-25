@@ -14,13 +14,12 @@ import { cn } from "@/lib/utils"
  *   여백 — 가로는 .cm-line(16px, 앱 톤 12px), 세로는 .cm-content(8px). 틀에 주면 스크롤 막대가 테두리에서 떨어진다
  *   글 — --font-mono · --text-sm, 터치에서는 16px 이상(적용 차이 12)
  *   문법 색 — --color-syntax-* 여섯 · --foreground · --color-charcoal
- *   찾은 곳 --color-status-warn-soft, 고른 찾은 곳 --color-status-info-soft + 2px 외곽선
+ *   찾은 곳 --color-status-warn-soft, 고른 찾은 곳 --color-status-info-soft + 2px 외곽선. 강제 색상에서는 둘 다 외곽선
  *   @theme inline 의 이름(--color-foreground 등)은 :root 에서 풀려 어두운 범위를 따라오지 못한다. 쓰지 않는다
  *
  * 상태
  *   기본 / 포커스(틀의 2px 외곽선) / 읽기 전용(EditorState.readOnly · EditorView.editable 을 보고 면이 바뀐다)
  *   높이 — 부모의 높이를 채운다. 부모에 높이가 없으면 글 높이만큼 자란다
- *   어두운 앱 톤에서는 읽기 전용의 면이 기본과 같다
  *
  * 키보드·ARIA
  *   엔진의 .cm-content 가 role=textbox · aria-multiline 이다. 이름과 tabindex="0" 은 쓰는 쪽이 EditorView.contentAttributes 로 준다
@@ -76,6 +75,7 @@ export const markdownEditorTheme = {
   ".cm-md-code": { color: "var(--color-syntax-constant)" },
   ".cm-md-link": { color: "var(--color-syntax-keyword)" },
   ".cm-md-url": { color: "var(--color-syntax-keyword)", textDecoration: "underline" },
+  ".cm-md-strikethrough.cm-md-url": { textDecoration: "line-through underline" },
   ".cm-md-label": { color: "var(--color-syntax-function)" },
   ".cm-md-string": { color: "var(--color-syntax-string)" },
   ".cm-md-escape": { color: "var(--color-syntax-constant)" },
@@ -86,6 +86,11 @@ export const markdownEditorTheme = {
   ".cm-md-meta": { color: "var(--color-syntax-punctuation)" },
   ".cm-md-mark": { color: "var(--color-syntax-comment)" },
 
+  // 강제 색상은 배경을 지운다. 찾은 곳을 테두리로 알린다.
+  "@media (forced-colors: active)": {
+    ".cm-searchMatch": { outline: "thin solid CanvasText" },
+    ".cm-searchMatch-selected": { outline: "var(--focus-width) solid Highlight" },
+  },
   "@media (pointer: coarse)": {
     ".cm-scroller": {
       fontSize: "max(var(--control-text-min), var(--text-base))",
@@ -105,7 +110,7 @@ function MarkdownEditorSurface({ className, ...props }: MarkdownEditorSurfacePro
         "[--markdown-editor-inset:--spacing(4)] tone-app:[--markdown-editor-inset:--spacing(3)]",
         "has-[.cm-content[aria-readonly=true]]:bg-muted has-[.cm-content[contenteditable=false]]:bg-muted",
         "dark:bg-input/30 dark:has-[.cm-content[aria-readonly=true]]:bg-input/80 dark:has-[.cm-content[contenteditable=false]]:bg-input/80",
-        "tone-app:dark:bg-muted tone-app:dark:has-[.cm-content[aria-readonly=true]]:bg-muted tone-app:dark:has-[.cm-content[contenteditable=false]]:bg-muted",
+        "tone-app:dark:bg-muted tone-app:dark:has-[.cm-content[aria-readonly=true]]:bg-input/80 tone-app:dark:has-[.cm-content[contenteditable=false]]:bg-input/80",
         className
       )}
       {...props}

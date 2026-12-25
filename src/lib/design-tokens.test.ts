@@ -266,7 +266,7 @@ describe("어두운 테마 범위 (이슈 #24)", () => {
       }
     }
     for (const syntax of ["keyword", "string", "constant", "function", "comment", "punctuation"]) {
-      for (const surface of ["--muted", "--color-status-info-soft"]) {
+      for (const surface of ["--muted", "--color-status-info-soft", "--color-status-warn-soft"]) {
         expect(contrast(value(`--color-syntax-${syntax}`), value(surface)), `syntax-${syntax} / ${surface}`).toBeGreaterThanOrEqual(4.5);
       }
     }
@@ -418,7 +418,7 @@ describe("앱 톤의 값 (이슈 #56 · #57 · #58)", () => {
     expect(values.get("--popover")).toBe("#262626");
   });
 
-  it("밝은 쪽의 색은 앱 톤을 처음 넣을 때와 같다", () => {
+  it("밝은 쪽의 색이 정한 값이다", () => {
     const black = (percent: string) => `oklch(14.5% 0 0 / ${percent})`;
     const colors = [...root()].filter(([, value]) => /^(#|oklch\()/.test(value));
     expect(Object.fromEntries(colors)).toEqual({
@@ -443,7 +443,7 @@ describe("앱 톤의 값 (이슈 #56 · #57 · #58)", () => {
       "--sidebar-foreground": black("85%"),
       "--sidebar-primary": "#2f2f2f",
       "--sidebar-primary-foreground": "#fafafa",
-      "--sidebar-accent": black("6%"),
+      "--sidebar-accent": black("12%"),
       "--sidebar-accent-foreground": "#0a0a0a",
       "--sidebar-border": black("10%"),
       "--color-charcoal": black("85%"),
@@ -451,6 +451,14 @@ describe("앱 톤의 값 (이슈 #56 · #57 · #58)", () => {
       "--sunken": "#f0f0f0",
       "--raised": black("10%"),
     });
+  });
+
+  it("옆 메뉴의 고른 면은 두 밝기 모두 올린 면의 두 배다", () => {
+    const percent = (values: Map<string, string>, name: string) => Number(values.get(name)?.match(/\/ ([\d.]+)%/)?.[1]);
+    for (const values of [root(), dark()]) {
+      expect(percent(values, "--accent")).toBeGreaterThan(0);
+      expect(percent(values, "--sidebar-accent")).toBe(percent(values, "--accent") * 2);
+    }
   });
 
   it("곡률은 카드 14 · 검색 칸 12 이고 나머지는 그대로다", () => {
@@ -480,6 +488,21 @@ describe("앱 톤의 값 (이슈 #56 · #57 · #58)", () => {
       expect(code.match(new RegExp(`^\\s*${name}:`, "gm")), name).toHaveLength(1);
       expect(dark().has(name), name).toBe(true);
     }
+  });
+
+  it("글을 적는 칸은 진한 입력 선을 쓰고, 고르기 칸은 입력 테두리 그대로다", () => {
+    const classes = (file: string) =>
+      readFileSync(join(process.cwd(), "src/components/ui", file), "utf8")
+        .replaceAll(/\/\*[\s\S]*?\*\//g, "")
+        .split(/[\s"'`]+/);
+    for (const file of ["input.tsx", "textarea.tsx", "input-group.tsx"]) {
+      expect(classes(file), file).toContain("border-input-strong");
+      expect(classes(file), file).not.toContain("border-input");
+    }
+    expect(classes("select.tsx")).toContain("border-input");
+    expect(classes("select.tsx")).not.toContain("border-input-strong");
+    // 껍데기의 테두리를 지우는 두 칸은 그대로 테두리가 없다.
+    for (const file of ["search-input.tsx", "command.tsx"]) expect(classes(file), file).toContain("border-transparent");
   });
 
   it("아바타의 두 색은 @theme 에만 있다", () => {

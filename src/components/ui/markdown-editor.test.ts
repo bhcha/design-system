@@ -35,8 +35,7 @@ describe("markdownEditorTheme", () => {
         expect(source).toContain(`[${name}:--spacing(4)]`);
         continue;
       }
-      // 굵기 이름은 Tailwind 기본 테마의 것이다.
-      if (!name.startsWith("--font-weight-")) expect(css, name).toMatch(new RegExp(`^\\s*${name}:`, "m"));
+      expect(css, name).toMatch(new RegExp(`^\\s*${name}:`, "m"));
       expect(inline, name).not.toMatch(new RegExp(`^\\s*${name}:`, "m"));
     }
   });
