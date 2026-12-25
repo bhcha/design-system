@@ -194,6 +194,29 @@ npx shadcn@latest add https://raw.githubusercontent.com/bhcha/design-system/main
 | `all` | `theme` 과 모든 컴포넌트 |
 | `lint` | `tools/design-system-lint/` · `tools/eslint-rules/` 와 ESLint 의존성 |
 
+### 새 화면에서 쓰지 않는 컴포넌트
+
+아래 컴포넌트는 다른 컴포넌트와 겹치거나 지금 쓰는 제품이 없다. 새 화면에서 쓰지 않는다. 파일과 레지스트리 항목은 남아 있고,
+지울지는 따로 정한다. 앱 톤 조정 대상에서도 뺀다(`design.md` 22번).
+
+| 컴포넌트 | 대신 쓸 것 |
+|---|---|
+| `lozenge` | Badge 의 상태 variant |
+| `radio-group` | radio-list · radio-card |
+| `drawer` | sheet · side-panel |
+| `order-list` | item · progress · numbered-steps |
+| `history-list` | item · progress · numbered-steps |
+| `gap-checklist` | item · progress · numbered-steps |
+| `flow-steps` | item · progress · numbered-steps |
+| `stage-flow` | item · progress · numbered-steps |
+| `miller-columns` | table · data-table |
+| `miller-navigator` | table · data-table |
+| `data-grid` | table · data-table |
+| `data-grid-selectable` | table · data-table |
+| `graph-view` | 지금 쓰는 제품 없음 |
+| `code-viewer` | 코드 블록은 MarkdownBody |
+| `resizable` | 지금 쓰는 제품 없음 |
+
 ### 3. 서체 연결
 
 `theme` 이 넣은 `fontVariables` 를 `<html>` 에 단다(Inter·Nunito 를 `next/font` 로 불러온다).
@@ -1504,7 +1527,8 @@ function Body() {
 ### 단계 수가 보이는 진행 막대 — ProgressSteps
 
 `progress` 는 이어진 막대 `Progress` 와 단계 수만큼 나뉜 막대 `ProgressSteps` 를 함께 낸다. 온보딩처럼 두세 단계에서 여덟 단계쯤까지인 흐름에서 지금 몇 번째인지 보일 때 `ProgressSteps` 를 쓴다.
-백분율처럼 이어진 값은 `Progress`, 단계마다 이름이 있으면 `FlowSteps` 를 쓴다. 여덟 단계보다 많으면 글자만 둔다.
+백분율처럼 이어진 값은 `Progress`, 단계마다 이름이 있으면 `NumberedSteps` 를 쓴다. 여덟 단계보다 많으면 글자만 둔다.
+`NumberedSteps` 는 번호 · 이름 · 설명을 세로로 적고 현재 단계를 따로 나타내지 않는다. 이름마다 상태를 붙여야 하면 `Item` 에 상태 `Badge` 를 함께 둔다.
 
 ```tsx
 {/* 글자와 함께 — 글자는 막대 앞에 보이고, 낭독기에는 "3단계 중 2단계" 한 번만 읽힌다 */}

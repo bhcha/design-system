@@ -1,6 +1,8 @@
 import { cn } from "@/lib/utils";
 
 /**
+ * HistoryList — 새 화면에서 쓰지 않는다. 대신 item · progress · numbered-steps 를 쓴다.
+ *
  * HistoryList — 변경 이력
  *
  * 근거: ADS 활동 로그 해부도(시각 + 행위자 + 내용). 시각 값은 design.md 토큰.

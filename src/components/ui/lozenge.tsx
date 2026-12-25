@@ -3,6 +3,8 @@ import { badgeVariants } from "@/components/ui/badge-variants";
 import { cn } from "@/lib/utils";
 
 /**
+ * Lozenge — 새 화면에서 쓰지 않는다. 대신 Badge 의 상태 variant 를 쓴다.
+ *
  * Lozenge — 상태 표시
  *
  * 기반 primitive: shadcn Badge (`@/components/ui/badge` 의 `badgeVariants`)

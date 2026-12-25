@@ -143,7 +143,7 @@ export function DiagramsSection() {
     <Section
       id="diagrams"
       title="흐름·계층 다이어그램"
-      note="순서가 있는 단계는 FlowSteps(한두 줄) · StageFlow(카드), 계층 탐색은 MillerColumns 다. 다이어그램은 좁은 폭에서 목록으로 접히지 않고 가로 스크롤한다."
+      note="순서가 있는 단계는 Item · Progress · NumberedSteps, 계층은 Table · DataTable 을 쓴다. 아래 FlowSteps · StageFlow · MillerColumns 는 새 화면에서 쓰지 않는다. 다이어그램은 좁은 폭에서 목록으로 접히지 않고 가로 스크롤한다."
     >
       <Specimen
         name="flow-steps.tsx"

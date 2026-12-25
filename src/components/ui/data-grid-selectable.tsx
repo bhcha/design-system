@@ -5,6 +5,8 @@ import { DataGrid, type DataGridProps } from "./data-grid";
 import { cn } from "@/lib/utils";
 
 /**
+ * SelectableDataGrid — 새 화면에서 쓰지 않는다. 대신 table · data-table 을 쓴다.
+ *
  * SelectableDataGrid — 이동하지 않고 **그 자리에서 고르는** 목록.
  *
  * 기반 primitive: 자체 시각 요소가 없다. DataGrid(shadcn `ItemGroup` 위의 listbox)를

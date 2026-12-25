@@ -5,6 +5,8 @@ import { Item } from "@/components/ui/item";
 import { CountBadge } from "./count-badge";
 
 /**
+ * MillerColumns — 새 화면에서 쓰지 않는다. 대신 table · data-table 을 쓴다.
+ *
  * MillerColumns — 계층 탐색기
  *
  * 근거: macOS Finder 형 다단 열 탐색 패턴. ADS 에 대응 패턴이 없다. 시각 값은 design.md 토큰.

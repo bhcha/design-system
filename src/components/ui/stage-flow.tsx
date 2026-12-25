@@ -3,6 +3,8 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Lozenge } from "./lozenge";
 
 /**
+ * StageFlow — 새 화면에서 쓰지 않는다. 대신 item · progress · numbered-steps 를 쓴다.
+ *
  * StageFlow — 단계 카드 흐름
  *
  * 근거: ADS 카드 흐름 해부도(가로 스크롤 + 동일 폭 카드 + 카드 안 요약).
