@@ -1505,7 +1505,8 @@ function Body() {
 ### 단계 수가 보이는 진행 막대 — ProgressSteps
 
 `progress` 는 이어진 막대 `Progress` 와 단계 수만큼 나뉜 막대 `ProgressSteps` 를 함께 낸다. 온보딩처럼 두세 단계에서 여덟 단계쯤까지인 흐름에서 지금 몇 번째인지 보일 때 `ProgressSteps` 를 쓴다.
-백분율처럼 이어진 값은 `Progress`, 단계마다 이름이 있으면 `FlowSteps` 를 쓴다. 여덟 단계보다 많으면 글자만 둔다.
+백분율처럼 이어진 값은 `Progress`, 단계마다 이름이 있으면 `NumberedSteps` 를 쓴다. 여덟 단계보다 많으면 글자만 둔다.
+`NumberedSteps` 는 번호 · 이름 · 설명을 세로로 적고 현재 단계를 따로 나타내지 않는다. 이름마다 상태를 붙여야 하면 `Item` 에 상태 `Badge` 를 함께 둔다.
 
 ```tsx
 {/* 글자와 함께 — 글자는 막대 앞에 보이고, 낭독기에는 "3단계 중 2단계" 한 번만 읽힌다 */}
