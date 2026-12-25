@@ -286,6 +286,22 @@ describe("링크의 주소와 이름", () => {
     }
   });
 
+  it("그리고 나면 보이는 글자가 없는 링크도 주소를 보인다", () => {
+    for (const empty of ["**&nbsp;**", "` `", "*\u200b*", "~~**&#8203;**~~"]) {
+      const html = linked(`[${empty}](https://a.example/?a=1&amp;b=2)`);
+      expect(hrefs(html), empty).toEqual(["https://a.example/?a=1&amp;b=2"]);
+      expect(visible(html), empty).toBe("https://a.example/?a=1&b=2");
+    }
+    for (const [label, seen] of [["**굵게**", "굵게"], ["`&nbsp;`", "&nbsp;"], ["\\*", "*"], ["<b>", "<b>"], ["![](x)", "그림"]]) {
+      expect(visible(linked(`[${label}](https://a.example/)`)), label).toBe(seen);
+    }
+  });
+
+  it("링크가 되지 못할 주소는 이름 대신 보이지 않는다", () => {
+    expect(visible(streamed("글 \\!["))).toBe("글 !");
+    expect(visible(linked("글 [](javascript:alert(1))"))).toBe("글 ");
+  });
+
   it("보이는 글자가 없는 링크는 주소를 이름으로 보인다", () => {
     for (const empty of ["", " ", "&nbsp;", "\u200b", "&#8203;", "\u3164"]) {
       const html = linked(`[${empty}](https://a.example/x)`);
@@ -367,6 +383,39 @@ describe("상한", () => {
         expect(visible(html)).toBe(`앞${text.trimEnd()}뒤`);
       }
     }
+  });
+
+  it("해석기가 행으로 세는 빈칸 줄도 상한에 든다", () => {
+    const head = table(200, 0);
+    for (const row of ["\u00a0", "\ufeff", "\u3000", "\v", "\f", "x|"]) {
+      const html = render(head + `${row}\n`.repeat(200));
+      expect(elements(html), JSON.stringify(row)).toEqual(["div", "p"]);
+      expect(render(table(10, 0) + `${row}\n`.repeat(1000)).match(/<td/g), JSON.stringify(row)).toHaveLength(10_000);
+    }
+  });
+
+  it("표 뒤의 빈 줄은 행으로 세지 않는다", () => {
+    for (const after of ["\n", "\n\n\n", "\n\n뒤", "\n# 뒤"]) {
+      expect(render(table(10, 1000) + after).match(/<td/g), JSON.stringify(after)).toHaveLength(10_000);
+    }
+  });
+
+  it("머리와 구분 줄의 칸 수가 달라 표가 아닌 글은 길어도 문단으로 그린다", () => {
+    const rest = `\n|${"-|".repeat(100)}\n${"x\n".repeat(101)}`;
+    const html = render(`**머리**${rest}`);
+    expect(html).toMatch(/<strong[^>]*>머리<\/strong>/);
+    expect(html).not.toContain("whitespace-pre-wrap");
+    expect(visible(render(`|a\\|b|${rest}`))).toMatch(/^\|a\|b\|/);
+  });
+
+  it("상한을 넘은 블록이 맨 끝이면 받는 중에도 글자를 고치지 않는다", () => {
+    for (const block of [table(100, 101), "- ".repeat(110)]) {
+      for (const before of ["", "[r]: https://r.example\n\n"]) {
+        const text = `${block}arr = [1,2 **굵`;
+        expect(visible(streamed(before + text))).toBe(text);
+      }
+    }
+    expect(visible(streamed("<div>\n앞 **굵"))).toBe("<div>\n앞 **굵**");
   });
 
   it("너무 깊은 중첩은 그 블록만 글자로 보이고 화면이 죽지 않는다", () => {

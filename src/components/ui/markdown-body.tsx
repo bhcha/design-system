@@ -44,7 +44,7 @@
  */
 
 import * as React from "react"
-import { Marked, type Token, type Tokens } from "marked"
+import { Marked, Tokenizer, type Token, type Tokens } from "marked"
 import remend from "remend"
 import { cn } from "@/lib/utils"
 import { Card } from "@/components/ui/card"
@@ -91,10 +91,13 @@ const markdown = new Marked({
     table(src) {
       const raw = src.includes("\n") ? this.rules.block.table.exec(src)?.[0] : undefined
       if (!raw) return false
-      const lines = raw.trimEnd().split("\n")
+      // 해석기와 같은 줄만 뗀다. trimEnd 는 해석기가 행으로 세는 NBSP · 전각 빈칸 줄까지 지운다.
+      const lines = raw.replace(/\n+[ \t]*$/, "").split("\n")
       const columns = lines[1].match(/-+/g)?.length ?? 0
       if (columns * (lines.length - 2) <= MAX_CELLS) return false
-      return { type: "html", raw, text: raw, pre: false, block: true } as unknown as Tokens.Table
+      // 머리와 구분 줄의 칸 수가 다르면 표가 아니다 — 해석기가 문단으로 읽게 둔다.
+      if (!Tokenizer.prototype.table.call(this, `${lines[0]}\n${lines[1]}\n`)) return false
+      return { type: "literal", raw, text: raw } as unknown as Tokens.Table
     },
   },
 })
@@ -146,7 +149,7 @@ function tooDeep(token: Token) {
 function lex(source: string): { tokens: Token[]; links: Record<string, unknown> } {
   try {
     const tokens = markdown.lexer(source)
-    const plain = (raw: string): Token => ({ type: "html", raw, text: raw, pre: false, block: true })
+    const plain = (raw: string): Token => ({ type: "literal", raw, text: raw })
     return { tokens: tokens.map((token) => (tooDeep(token) ? plain(token.raw) : token)), links: tokens.links }
   } catch {
     return { tokens: [{ type: "html", raw: source, text: source, pre: false, block: true }], links: {} }
@@ -154,6 +157,9 @@ function lex(source: string): { tokens: Token[]; links: Record<string, unknown> 
 }
 
 const isBlock = (token: Token) => token.type !== "space" && token.type !== "def"
+
+/** 받은 글자 그대로 보이는 블록 — 코드와 상한을 넘은 블록. 받는 중에도 끝을 고치지 않는다. */
+const isLiteral = (token?: Token) => token?.type === "code" || token?.type === "literal"
 
 function lexFrom(source: string, from: number) {
   const { tokens, links } = lex(source.slice(from))
@@ -212,8 +218,8 @@ function parseMarkdown(text: string, streaming: boolean, previous?: MarkdownPars
 
   if (tail.defs !== "" || !tail.exact) {
     // 참조 링크는 글 전체에서 풀린다 — 나눠 읽지 않는다.
-    const tailType = tail.blocks[tail.blocks.length - 1]?.tokens[0].type
-    const read = lex(streaming && tailType !== "code" ? remend(source, REPAIR) : source)
+    const tailToken = tail.blocks[tail.blocks.length - 1]?.tokens[0]
+    const read = lex(streaming && !isLiteral(tailToken) ? remend(source, REPAIR) : source)
     const blocks = read.tokens
       .filter(isBlock)
       .map((token) => ({ start: -1, lexed: token.raw, tokens: [token] }))
@@ -224,7 +230,7 @@ function parseMarkdown(text: string, streaming: boolean, previous?: MarkdownPars
   const openStart = reopenAt(source, blocks)
   const last = blocks[blocks.length - 1]
   // 코드의 글자는 고치지 않는다 — 복사 버튼의 값이기도 하다.
-  if (streaming && last && last.tokens[0].type !== "code") {
+  if (streaming && last && !isLiteral(last.tokens[0])) {
     const raw = source.slice(last.start)
     const repaired = remend(raw, REPAIR)
     if (repaired !== raw) {
@@ -297,6 +303,20 @@ const InsideLink = React.createContext(false)
 
 /** 빈칸과 보이지 않는 글자(폭 없는 빈칸 등) 말고 하나라도 있는가. 없는 링크는 이름이 없으므로 주소를 보인다. */
 const VISIBLE = /[^\s\p{C}\p{Default_Ignorable_Code_Point}]/u
+
+/** 토큰이 그리는 글자가 하나라도 보이는가. 그림은 늘 글자(대체 글자나 labels.image)를 그린다. */
+function named(tokens: Token[] = []): boolean {
+  return tokens.some((token) => {
+    if (token.type === "image") return true
+    if ("tokens" in token && token.tokens) return named(token.tokens)
+    if (token.type === "text") return VISIBLE.test(decodeEntities(token.text as string))
+    if (token.type === "codespan" || token.type === "escape") return VISIBLE.test(token.text as string)
+    return VISIBLE.test(token.raw)
+  })
+}
+
+/** 이름 없는 링크가 대신 보일 주소. 링크가 되지 못할 주소는 보이지 않는다. */
+const shownHref = (href: string) => (safeLinkHref(decodeEntities(href)) ? decodeEntities(href) : null)
 
 function MarkdownLink({ href, children }: { href: string; children: React.ReactNode }) {
   const { click } = React.useContext(MarkdownContext)
@@ -374,7 +394,7 @@ function inline(tokens: Token[] | undefined): React.ReactNode {
       case "link":
         return (
           <MarkdownLink key={index} href={token.href as string}>
-            {VISIBLE.test(decodeEntities(token.text as string)) ? inline(token.tokens) : decodeEntities(token.href as string)}
+            {(named(token.tokens) ? null : shownHref(token.href as string)) ?? inline(token.tokens)}
           </MarkdownLink>
         )
       case "image":
