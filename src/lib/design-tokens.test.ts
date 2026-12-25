@@ -456,6 +456,7 @@ describe("앱 톤의 값 (이슈 #56 · #57 · #58)", () => {
   it("옆 메뉴의 고른 면은 두 밝기 모두 올린 면의 두 배다", () => {
     const percent = (values: Map<string, string>, name: string) => Number(values.get(name)?.match(/\/ ([\d.]+)%/)?.[1]);
     for (const values of [root(), dark()]) {
+      expect(percent(values, "--accent")).toBeGreaterThan(0);
       expect(percent(values, "--sidebar-accent")).toBe(percent(values, "--accent") * 2);
     }
   });
