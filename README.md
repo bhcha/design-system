@@ -222,10 +222,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — 컴포넌트 예순 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
+- **지원 범위** — 컴포넌트 예순하나 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
   - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
   - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
   - 대화(둘) — `chat-message` · `chat-composer`
+  - 대화 본문(하나) — `markdown-body`. npm 패키지 `marked` · `remend` 를 함께 설치한다.
   - 비밀 입력(하나) — `secret-input`
   - Google 로그인(하나) — `google-sign-in-button`
   - 셸 · 연결 · 대화(열) — `bullet-list` · `empty` · `input-group` · `sidebar` · `density` · `sheet` · `choice-card` · `count-badge` · `field` · `result-callout`
@@ -236,7 +237,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
   - 진행 막대(하나) — `progress`
   - 안내 · 광고 띠(하나) — `promo-banner`
   - 앱 톤(하나) — `tone`. 쓰는 법은 아래 "앱 톤 — data-ui-tone".
-  - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `slider` · `use-mobile`. 이들은 목록의 항목을 거쳐서만 검사된다.
+  - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `slider` · `use-mobile` · `copy-button`. 이들은 목록의 항목을 거쳐서만 검사된다.
     `use-mobile` 은 `sidebar` 가 끌어오는 훅이고 `src/hooks/use-mobile.ts` 로 설치된다.
   - `badge-variants.ts` · `button-variants.ts` 는 따로 받는 이름이 없다. `badge` · `button` 에 담겨 함께 온다.
   - **밀도** — `Density value="compact"` 는 768px 이상 · fine pointer 에서만 값이 바뀐다. `Sheet` 를 비롯한 포털은 연 곳의 `data-ui-density` 를 이어받는다.
@@ -249,7 +250,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list @bhcha/progress @bhcha/promo-banner @bhcha/tone --overwrite
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list @bhcha/progress @bhcha/promo-banner @bhcha/tone --overwrite @bhcha/markdown-body
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -679,7 +680,7 @@ const items: HelpOverlayItem[] = [
 - `ChatMessageList` — `label`(목록 이름, 필수) · `labels`(안쪽 글자 바꾸기, 선택). 직계 자식은 `ChatMessage` · `ChatToolCall` 만 둔다.
 - `ChatMessage` — `sender`(`"user"` · `"assistant"` · `"notice"`) · `speaker`(보이는 발화자 이름) · `status`(`"streaming"` · `"complete"` · `"stopped"`, 기본 `"complete"`) · `children`(본문).
   `"stopped"` 는 끝까지 가지 못하고 멈춘 응답이다(사용자가 중지했든 전송이 실패했든 같다). 머리 줄에 정지 아이콘과 `중단됨` 이 보인다. 실패의 이유는 앱이 알림 메시지(`sender="notice"`)로 적는다.
-  본문은 해석하지 않는다(마크다운 아님). 문자열의 줄바꿈은 그대로 보인다. 사용자 발화만 본문이 옅은 면(`Card variant="muted"`) 위에 놓이고, 모든 항목이 왼쪽에서 시작한다.
+  본문은 해석하지 않는다(마크다운 아님). 마크다운은 `MarkdownBody` 를 `children` 으로 넣는다(아래 "대화 본문의 마크다운 — MarkdownBody"). 문자열의 줄바꿈은 그대로 보인다. 사용자 발화만 본문이 옅은 면(`Card variant="muted"`) 위에 놓이고, 모든 항목이 왼쪽에서 시작한다.
 - `ChatToolCall` — `name` · `args`(앱이 만든 문자열, 없으면 인자 칸이 없다) · `state`(`"approval"` · `"running"` · `"result"` · `"error"` · `"denied"`) ·
   `onDecision(decision)` · `returnFocus`(입력 칸 ref) · `children`(결과 · 오류의 내용, `result` · `error` 일 때만 그린다).
   상태는 글자 · 아이콘 · 색 셋으로 다르다 — 승인 대기 · 승인됨 · 실행 중 · 결과 · 오류 · 거절됨.
@@ -736,6 +737,52 @@ const inputRef = useRef<HTMLTextAreaElement>(null); // 입력 칸 — 아래 "�
   요청 묶음 · 키보드(Shift+Tab · Tab · Enter · Space) · 요청이 나타나도 입력 칸 포커스와 입력이 그대로 · 답한 뒤 입력 칸(잠겨 있으면 상태 줄)으로 포커스 ·
   같은 순간 여러 번 누름에도 결정 한 번 · 모양 토큰 · axe 를 검사했다(예제 `e2e/chat-message.spec.ts`, 카탈로그 `e2e/interaction-states.spec.ts`).
   macOS Tauri WKWebView 에서는 손으로 확인하지 않았다. 스크린 리더가 낭독 영역을 실제로 읽는지도 확인하지 않았다(역할 · 속성 · 글자의 변화만 검사한다).
+
+### 대화 본문의 마크다운 — MarkdownBody
+
+`markdown-body` 는 모델이 쓴 마크다운을 대화 본문으로 그리는 `MarkdownBody` 를 낸다. 브라우저에서 돌고 Next 가 필요 없다.
+글은 믿을 수 없는 입력으로 다룬다 — HTML 은 글자로 보이고, 그림은 부르지 않으며, 링크는 스스로 이동하지 않는다.
+
+```tsx
+<ChatMessageList label="대화">
+  <ChatMessage sender="user" speaker="나">{question}</ChatMessage>
+  <ChatMessage sender="assistant" speaker="어시스턴트" status={status}>
+    <MarkdownBody text={answer} streaming={status === "streaming"} onLinkClick={(href) => openExternal(href)} />
+  </ChatMessage>
+</ChatMessageList>
+```
+
+| prop | 뜻 |
+|---|---|
+| `text` | 마크다운 글(필수). 받는 중이면 지금까지 받은 글 전체를 준다 |
+| `streaming` | 글이 아직 늘어나는 중이면 `true`. 기본 `false` |
+| `onLinkClick(href, event)` | 링크를 눌렀을 때. 주지 않으면 링크가 글자로 보인다 |
+| `headingLevel` | 글의 `#` 이 될 제목 단계(1–6). 기본 3. `##` 은 그다음 단계이고 `h6` 에서 멈춘다 |
+| `labels` | 글자 바꾸기(`code` · `copy` · `copied` · `failed` · `table` · `image`). 주지 않은 키 · 빈 글자는 한글 기본값을 쓴다 |
+
+- **그리는 것** — 제목 · 문단 · 점 목록과 번호 목록 · 표 · 인용 · 가로줄 · 굵게 · 기울임 · 지움줄 · 글 안 코드 · 링크 · 코드 블록(언어 이름과 복사 버튼).
+  넓은 표와 긴 코드 줄은 자기 상자 안에서만 가로로 스크롤한다. 상자에 포커스를 두고 화살표 키로도 움직인다.
+- **그리지 않는 것** — HTML(글자로 보인다. `<br>` 도 같다) · 그림(대체 글자를 링크 규칙으로 그린다) · 구문 강조 · 수식 · 각주 · 작업 목록의 체크박스(`[ ]` · `[x]` 글자로 보인다).
+- **물결표 하나는 지움줄이 아니다** — `10~20명, 30~40명` 같은 범위가 지워져 보이지 않게 `~~둘~~` 만 지움줄로 읽는다.
+- **링크**
+  - `http` · `https` · `mailto` 만 링크가 된다. `javascript:` · `data:` · 상대 주소 · 앱 전용 스킴 · 아이디와 비밀번호가 든 주소는 글자로 보인다.
+  - 클릭 · Enter · 가운데 클릭 · Cmd/Ctrl 클릭이 모두 이동을 막고 `onLinkClick` 만 부른다.
+  - 보이는 글자와 실제 주소가 다를 수 있다. 열기 전에 주소를 보여 주고 확인받는 일은 앱이 한다.
+  - 주소 안의 글자 참조는 풀지 않는다. `?a=1&amp;b=2` 라고 쓴 주소는 `&amp;` 가 든 채로 콜백에 온다.
+  - Next 로 서버에서 먼저 그린 화면에서는 하이드레이션 전의 짧은 동안 보통 링크처럼 이동한다(허용된 주소만). Vite · Tauri 에는 이 구간이 없다.
+- **받는 중** — `streaming` 이면 끝에서 덜 닫힌 문법을 닫힌 것으로 그린다. 끄면 받은 글자 그대로 해석하므로, 중단된 답의 덜 닫힌 표식은 글자로 보인다.
+
+  | 문법 | 받는 중의 모습 |
+  |---|---|
+  | 코드 울타리 | 여는 울타리만 와도 코드 블록이다. 복사 버튼은 누른 순간까지 온 코드를 복사한다 |
+  | 표 | 머리 줄만 있으면 글자, 구분 줄이 오면 표가 된다. 덜 온 행은 빈 칸으로 채운다 |
+  | 굵게 · 기울임 · 지움줄 · 글 안 코드 | 닫힌 것으로 그린다 |
+  | 링크 · 그림 | 주소가 다 오기 전에는 글자만 보인다 |
+
+- **다시 그리는 양** — 글이 늘면 끝의 몇 블록만 다시 읽고, 바뀌지 않은 앞 블록은 다시 그리지 않는다. 포커스 · 고른 글자 · `복사됨` 상태가 남는다.
+  100KB 글에 다섯 글자씩 붙일 때 해석은 한 번에 평균 0.2ms 였다(Node, 그리는 시간 제외). 참조 링크 정의(`[1]: 주소`)가 있는 글은 매번 전체를 읽는다.
+- **확인 범위** — Playwright Chromium 에서 링크 · 복사 · 키보드 · 받는 중의 포커스와 선택 · 넘침 · 앱 톤 · axe 를 검사했다(카탈로그 `e2e/markdown-body.spec.ts`, 예제 `e2e/markdown-body.spec.ts`).
+  Tauri WKWebView · Safari · Firefox 와 스크린 리더의 낭독은 확인하지 않았다. 동작 표본은 `/design#markdown` 에 있다.
 
 ### 대화 입력기 — ChatComposer
 
