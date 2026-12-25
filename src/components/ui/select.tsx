@@ -54,7 +54,10 @@ function wrapValueText(children: React.ReactNode): React.ReactNode {
   const out: React.ReactNode[] = []
   let text = ""
   const flush = () => {
-    if (text !== "") {
+    // 요소 사이의 공백은 CSS 가 그리지 않는다. 감싸면 flex 항목이 되어 간격이 한 번 더 들어간다.
+    if (/^[ \t\r\n]+$/.test(text)) {
+      out.push(text)
+    } else if (text !== "") {
       out.push(
         <span key={`text-${out.length}`} data-slot="select-value-text">
           {text}
@@ -64,7 +67,7 @@ function wrapValueText(children: React.ReactNode): React.ReactNode {
     text = ""
   }
   const visit = (nodes: React.ReactNode, path: string) => {
-    React.Children.forEach(nodes, (child, index) => {
+    React.Children.toArray(nodes).forEach((child) => {
       if (child == null || typeof child === "boolean") return
       if (typeof child === "string" || typeof child === "number" || typeof child === "bigint") {
         text += child
@@ -75,10 +78,10 @@ function wrapValueText(children: React.ReactNode): React.ReactNode {
         out.push(child)
         return
       }
-      // 서로 다른 Fragment 에서 온 요소의 key 가 겹치지 않게 자리를 앞에 붙인다.
-      const key = `${path}${index}:${child.key ?? ""}`
+      // toArray 는 준 key 를 지키고 없으면 자리 번호를 준다. 서로 다른 Fragment 의 같은 key 는 path 가 가른다.
+      const key = `${path}${child.key}`
       if (child.type === React.Fragment) {
-        visit(child.props.children, `${key}/`)
+        visit(child.props.children, `${key}:`)
         return
       }
       flush()
@@ -122,7 +125,7 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "ui-control ui-text-entry ui-focus flex w-fit items-center justify-between gap-1.5 rounded-control border border-input bg-background py-1 pr-3 pl-4 text-sm whitespace-nowrap transition-colors duration-fast select-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-mute aria-invalid:border-destructive data-placeholder:text-muted-foreground data-[size=default]:h-control data-[size=sm]:h-control-sm data-[size=md]:h-control-md data-[size=lg]:h-control-lg data-[size=sm]:pl-3 data-[size=sm]:pr-2.5 *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:overflow-hidden [&_[data-slot=select-value]>span]:min-w-0 [&_[data-slot=select-value]>span]:truncate *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 hover:bg-muted dark:aria-invalid:border-destructive/50 tone-app:pr-3 tone-app:pl-2.5 tone-app:text-base tone-app:ui-text-entry tone-app:font-medium tone-app:dark:bg-input/30 tone-app:dark:disabled:bg-muted tone-app:dark:not-disabled:hover:bg-accent [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-control-icon",
+        "ui-control ui-text-entry ui-focus flex w-fit items-center justify-between gap-1.5 rounded-control border border-input bg-background py-1 pr-3 pl-4 text-sm whitespace-nowrap transition-colors duration-fast select-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-mute aria-invalid:border-destructive data-placeholder:text-muted-foreground data-[size=default]:h-control data-[size=sm]:h-control-sm data-[size=md]:h-control-md data-[size=lg]:h-control-lg data-[size=sm]:pl-3 data-[size=sm]:pr-2.5 *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:overflow-hidden [&_[data-slot=select-value]>span:not(:empty,[data-slot]:not([data-slot=select-value-text]))]:min-w-0 [&_[data-slot=select-value]>span:not(:empty,[data-slot]:not([data-slot=select-value-text]))]:truncate *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 hover:bg-muted dark:aria-invalid:border-destructive/50 tone-app:pr-3 tone-app:pl-2.5 tone-app:text-base tone-app:ui-text-entry tone-app:font-medium tone-app:dark:bg-input/30 tone-app:dark:disabled:bg-muted tone-app:dark:not-disabled:hover:bg-accent [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-control-icon",
         className
       )}
       {...props}
