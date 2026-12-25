@@ -135,7 +135,7 @@ function SelectSpecimens() {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select items={LAYOUTS} defaultValue="sheet">
-        <SelectTrigger aria-label="긴 영문 값" className="w-44">
+        <SelectTrigger size="md" aria-label="긴 영문 값" className="w-44">
           <SelectValue />
         </SelectTrigger>
         {options}

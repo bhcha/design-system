@@ -124,6 +124,48 @@ test("기본 톤에서도 줄고, 기본 톤의 글자와 여백은 그대로다
   }
 });
 
+test("앱 톤의 높이는 md 32 · default 36 · sm 28 이다", async ({ page }) => {
+  await page.goto(PAGE, { waitUntil: "networkidle" });
+  await expect(trigger(page, "긴 영문 값")).toHaveCSS("height", "32px");
+  const select = trigger(page, "긴 한글 값");
+  await expect(select).toHaveCSS("height", "36px");
+  // 표본에 없는 크기는 같은 트리거의 data-size 만 바꿔 잰다.
+  await select.evaluate((node) => node.setAttribute("data-size", "sm"));
+  await expect(select).toHaveCSS("height", "28px");
+});
+
+test("어두운 앱 톤의 면은 카드 위에서 #2b2b2b 이고 비활성은 muted 다", async ({ page }) => {
+  await page.goto(PAGE, { waitUntil: "networkidle" });
+  const select = trigger(page, "긴 영문 값");
+  await select.locator("..").evaluate((node) => node.classList.add("bg-card"));
+  // 반투명 면을 문서 바탕부터 차례로 칠한 화소. bg-muted 였다면 #2d2d2d 라 1 단계까지만 허용한다.
+  const off = () =>
+    select.evaluate((node) => {
+      const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+      const colors: string[] = [];
+      for (let at: Element | null = node; at; at = at.parentElement) colors.unshift(getComputedStyle(at).backgroundColor);
+      for (const color of colors) {
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+      }
+      return Math.max(...[...context.getImageData(0, 0, 1, 1).data].slice(0, 3).map((value) => Math.abs(value - 0x2b)));
+    });
+  await expect.poll(off).toBeLessThanOrEqual(1);
+
+  const muted = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.className = "bg-muted";
+    document.querySelector("main")!.append(probe);
+    const { backgroundColor } = getComputedStyle(probe);
+    probe.remove();
+    return backgroundColor;
+  });
+  await select.evaluate((node: HTMLButtonElement) => {
+    node.disabled = true;
+  });
+  await expect(select).toHaveCSS("background-color", muted);
+});
+
 test("터치 화면에서는 앱 톤의 글자도 16px, 높이 44px 이다", async ({ browser }) => {
   const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();

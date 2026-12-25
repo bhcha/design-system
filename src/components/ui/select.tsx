@@ -7,8 +7,8 @@
  *   Trigger(pill: Value(글자 상자 select-value-text) + ▾) → Content(Popup) ─ Group·Label·Item(✓)·Separator·ScrollUp/Down
  *
  * 토큰
- *   트리거 rounded-control · h-control(default) / h-control-sm(sm) / h-control-lg(lg) · 1px border-input · bg-background
- *   앱 톤 트리거는 단추와 같은 text-base · font-medium, 안쪽 여백 왼쪽 pl-2.5 · 오른쪽 pr-3
+ *   트리거 rounded-control · h-control(default) / h-control-sm(sm) / h-control-md(md) / h-control-lg(lg) · 1px border-input · bg-background
+ *   앱 톤 트리거는 단추와 같은 text-base · font-medium, 안쪽 여백 왼쪽 pl-2.5 · 오른쪽 pr-3, 어두운 면 bg-input/30
  *   목록 bg-popover · rounded-lg · ring-1 ring-border shadow-popover · 그림자 없음 · 항목 focus bg-accent
  *
  * 상태
@@ -115,14 +115,14 @@ function SelectTrigger({
   children,
   ...props
 }: SelectPrimitive.Trigger.Props & {
-  size?: "sm" | "default" | "lg"
+  size?: "sm" | "md" | "default" | "lg"
 }) {
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "ui-control ui-text-entry ui-focus flex w-fit items-center justify-between gap-1.5 rounded-control border border-input bg-background py-1 pr-3 pl-4 text-sm whitespace-nowrap transition-colors duration-fast select-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-mute aria-invalid:border-destructive data-placeholder:text-muted-foreground data-[size=default]:h-control data-[size=sm]:h-control-sm data-[size=lg]:h-control-lg data-[size=sm]:pl-3 data-[size=sm]:pr-2.5 *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:overflow-hidden [&_[data-slot=select-value]>span]:min-w-0 [&_[data-slot=select-value]>span]:truncate *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 hover:bg-muted dark:aria-invalid:border-destructive/50 tone-app:pr-3 tone-app:pl-2.5 tone-app:text-base tone-app:ui-text-entry tone-app:font-medium tone-app:dark:bg-muted tone-app:dark:not-disabled:hover:bg-accent [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-control-icon",
+        "ui-control ui-text-entry ui-focus flex w-fit items-center justify-between gap-1.5 rounded-control border border-input bg-background py-1 pr-3 pl-4 text-sm whitespace-nowrap transition-colors duration-fast select-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-mute aria-invalid:border-destructive data-placeholder:text-muted-foreground data-[size=default]:h-control data-[size=sm]:h-control-sm data-[size=md]:h-control-md data-[size=lg]:h-control-lg data-[size=sm]:pl-3 data-[size=sm]:pr-2.5 *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:overflow-hidden [&_[data-slot=select-value]>span]:min-w-0 [&_[data-slot=select-value]>span]:truncate *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 hover:bg-muted dark:aria-invalid:border-destructive/50 tone-app:pr-3 tone-app:pl-2.5 tone-app:text-base tone-app:ui-text-entry tone-app:font-medium tone-app:dark:bg-input/30 tone-app:dark:disabled:bg-muted tone-app:dark:not-disabled:hover:bg-accent [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-control-icon",
         className
       )}
       {...props}
