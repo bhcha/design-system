@@ -194,6 +194,29 @@ npx shadcn@latest add https://raw.githubusercontent.com/bhcha/design-system/main
 | `all` | `theme` 과 모든 컴포넌트 |
 | `lint` | `tools/design-system-lint/` · `tools/eslint-rules/` 와 ESLint 의존성 |
 
+### 새 화면에서 쓰지 않는 컴포넌트
+
+아래 컴포넌트는 다른 컴포넌트와 겹치거나 지금 쓰는 제품이 없다. 새 화면에서 쓰지 않는다. 파일과 레지스트리 항목은 남아 있고,
+지울지는 따로 정한다. 앱 톤 조정 대상에서도 뺀다(`design.md` 22번).
+
+| 컴포넌트 | 대신 쓸 것 |
+|---|---|
+| `lozenge` | Badge 의 상태 variant |
+| `radio-group` | radio-list · radio-card |
+| `drawer` | sheet · side-panel |
+| `order-list` | item · progress · numbered-steps |
+| `history-list` | item · progress · numbered-steps |
+| `gap-checklist` | item · progress · numbered-steps |
+| `flow-steps` | item · progress · numbered-steps |
+| `stage-flow` | item · progress · numbered-steps |
+| `miller-columns` | table · data-table |
+| `miller-navigator` | table · data-table |
+| `data-grid` | table · data-table |
+| `data-grid-selectable` | table · data-table |
+| `graph-view` | 지금 쓰는 제품 없음 |
+| `code-viewer` | 코드 블록은 MarkdownBody |
+| `resizable` | 지금 쓰는 제품 없음 |
+
 ### 3. 서체 연결
 
 `theme` 이 넣은 `fontVariables` 를 `<html>` 에 단다(Inter·Nunito 를 `next/font` 로 불러온다).

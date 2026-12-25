@@ -31,6 +31,33 @@ export function Section({
   );
 }
 
+/** 새 화면에서 쓰지 않는 컴포넌트(이슈 #86) — 파일 이름과 대신 쓸 것. 액자 제목에 표시한다. */
+const RETIRED: Record<string, string> = {
+  "lozenge": "Badge 의 상태 variant",
+  "radio-group": "radio-list · radio-card",
+  "drawer": "sheet · side-panel",
+  "order-list": "item · progress · numbered-steps",
+  "history-list": "item · progress · numbered-steps",
+  "gap-checklist": "item · progress · numbered-steps",
+  "flow-steps": "item · progress · numbered-steps",
+  "stage-flow": "item · progress · numbered-steps",
+  "miller-columns": "table · data-table",
+  "miller-navigator": "table · data-table",
+  "data-grid": "table · data-table",
+  "data-grid-selectable": "table · data-table",
+  "graph-view": "지금 쓰는 제품 없음",
+  "code-viewer": "코드 블록은 MarkdownBody",
+  "resizable": "지금 쓰는 제품 없음",
+};
+
+/** 액자 이름에 든 파일 가운데 새로 쓰지 않는 것. 여러 파일을 건 액자는 어느 파일인지 함께 적는다. */
+function retiredNotes(name: string) {
+  const files = [...name.matchAll(/([a-z0-9-]+)\.tsx/g)].map((match) => match[1]);
+  return files
+    .filter((file) => file in RETIRED)
+    .map((file) => ({ file, text: `${files.length > 1 ? `${file}: ` : ""}새 화면에서 쓰지 않음 · ${RETIRED[file]}` }));
+}
+
 export function Specimen({
   name,
   state,
@@ -61,6 +88,11 @@ export function Specimen({
           <p className="flex flex-wrap items-baseline gap-2">
             <code className="font-mono text-xs text-foreground">{name}</code>
             {state ? <span className="text-xs text-charcoal">{state}</span> : null}
+            {retiredNotes(name).map(({ file, text }) => (
+              <span key={file} data-specimen-retired={file} className="text-xs text-charcoal">
+                {text}
+              </span>
+            ))}
           </p>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-3">{children}</CardContent>
