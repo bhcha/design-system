@@ -51,7 +51,7 @@
  *   └─ div[role=status] …                                                                  (위와 같다)
  *
  * 토큰
- *   껍데기 InputGroup 그대로 — 1px border-input · rounded-control · bg-background, 포커스는 껍데기의 2px outline(ui-group-focus).
+ *   껍데기 InputGroup 그대로 — 1px border-input-strong · rounded-control · bg-background, 포커스는 껍데기의 2px outline(ui-group-focus).
  *   입력 칸 InputGroupTextarea + field-sizing-content · max-h-40 · overflow-y-auto(최소 높이 min-h-16 은 Textarea 의 것).
  *   첨부 Item variant=outline size=xs + text-foreground(InputGroupAddon 의 text-muted-foreground 를 끊는다) · 이름 ItemTitle · 보조 글자 ItemDescription. 삭제 Button ghost icon-xs + XIcon.
  *   첨부 그림 ItemMedia variant=image + size-8(기존 간격 눈금) · rounded-sm, 아이콘은 size-4. 그림이 있는 항목과 이름 버튼 배치의 글자만 wrap-anywhere(긴 이름이 그림 아래로 떨어지거나 좁은 껍데기 밖으로 넘치지 않는다).

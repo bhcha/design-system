@@ -51,13 +51,18 @@ test.describe("컴포넌트 스냅샷", () => {
       const specimen = specimens.nth(index);
       const name = await specimen.getAttribute("data-specimen");
       const state = await specimen.getAttribute("data-specimen-state");
-      expect(name).not.toBeNull();
+      // 첫 실패에서 멈추면 뒤의 어긋난 액자가 가려진다(#89). soft 로 모두 알리고 시험은 실패시킨다.
+      expect.soft(name, `${index}번째 액자에 data-specimen 이 없다`).not.toBeNull();
+      if (name === null) continue;
 
+      const label = [name, state].filter(Boolean).join(" — ");
       const fileName = slug([name, state].filter(Boolean).join(" "));
-      expect(seen.has(fileName), `중복된 액자 이름: ${name}`).toBe(false);
+      const duplicated = seen.has(fileName);
+      expect.soft(duplicated, `중복된 액자 이름: ${label}`).toBe(false);
+      if (duplicated) continue;
       seen.add(fileName);
 
-      await expect(specimen).toHaveScreenshot(`${fileName}.png`);
+      await expect.soft(specimen, `액자: ${label}`).toHaveScreenshot(`${fileName}.png`);
     }
   });
 });
