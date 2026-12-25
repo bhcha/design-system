@@ -256,3 +256,37 @@ test("기본 톤의 md 단추는 sm 과 같은 모양이다", async ({ page }) =
     await expect(plain, name).toHaveCSS(name, value);
   }
 });
+
+/* 검색 칸 — 이슈 #56 · #57 · #58 ---------------------------------------------------------------- */
+
+test("검색 칸은 면 #202020 · 안내 글 #757575 · 곡률 12 · 높이 32 이고 테두리가 보이지 않는다", async ({ page }) => {
+  await page.goto(PAGE);
+  const input = page.getByRole("searchbox", { name: "설정 검색" });
+  const group = page.locator('[data-slot="input-group"]').filter({ has: input });
+  expectGray(await group.evaluate(seen, "backgroundColor" as Channel), 0x20, "검색 칸 면");
+  await expect(group).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  await expect(group).toHaveCSS("border-radius", "12px");
+  await expect(group).toHaveCSS("height", "32px");
+  const faint = await (await probe(page, "text-faint")).evaluate((node) => getComputedStyle(node).color);
+  expect(await input.evaluate((node) => getComputedStyle(node, "::placeholder").color)).toBe(faint);
+
+  await input.focus();
+  await expect(group).toHaveCSS("background-color", "rgb(23, 23, 23)");
+});
+
+test("밝은 화면의 검색 칸 안내 글은 보조 글자 색이다", async ({ page }) => {
+  await page.goto(LIGHT);
+  const input = page.getByRole("searchbox", { name: "설정 검색" });
+  const muted = await (await probe(page, "text-muted-foreground")).evaluate((node) => getComputedStyle(node).color);
+  expect(await input.evaluate((node) => getComputedStyle(node, "::placeholder").color)).toBe(muted);
+});
+
+test("기본 톤의 검색 칸은 곡률 8 · 높이 36 이고 md 만 32 다", async ({ page }) => {
+  await page.goto("/design");
+  const group = (name: string) =>
+    page.locator('[data-slot="input-group"]').filter({ has: page.getByRole("searchbox", { name, exact: true }) });
+  await expect(group("프로젝트 검색")).toHaveCSS("height", "36px");
+  await expect(group("프로젝트 검색")).toHaveCSS("border-radius", "8px");
+  await expect(group("설정 검색")).toHaveCSS("height", "32px");
+  await expect(group("설정 검색")).toHaveCSS("border-radius", "8px");
+});

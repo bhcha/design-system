@@ -55,6 +55,7 @@ import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigg
 import { ProgressSteps } from "@/components/ui/progress";
 import { RadioList } from "@/components/ui/radio-list";
 import { SelectionToolbar, type SelectionToolbarCommand, type SelectionToolbarRect } from "@/components/ui/selection-toolbar";
+import { SearchInput } from "@/components/ui/search-input";
 import { SecretInput } from "@/components/ui/secret-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -499,6 +500,7 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
             <InputGroupButton>찾기</InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
+        <SearchInput size="md" label="설정 검색" labelHidden placeholder="설정 검색" />
         <div data-testid="composer">
           <InlineComposer />
         </div>

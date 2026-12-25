@@ -165,6 +165,10 @@ export function FormsSection() {
           />
         </Specimen>
 
+        <Specimen name="search-input.tsx" state="가운데 크기 md">
+          <SearchInput size="md" label="설정 검색" labelHidden placeholder="설정 검색…" className="w-64" />
+        </Specimen>
+
         <Specimen
           name="option-chip.tsx · {component.configurator-option-chip} · {component.configurator-option-chip-selected}"
           state="기본 / 선택 / compact + 카운트 / 비활성"
