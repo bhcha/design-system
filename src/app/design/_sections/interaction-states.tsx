@@ -104,7 +104,7 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     SelectionToolbar(선택을 따라가는 도구 모음) / VideoPlayer(재생 · 탐색) / GuidedTour(단계별 투어) /
  *     HelpOverlay(번호 도움말) / ChatMessage(대화 메시지 · 도구 승인) /
  *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부 / 그림 첨부 · 첨부만 보내기 / 보내기 막힘 · 보내는 중 / 한 줄 배치 /
- *       끌어 놓기 · 첨부 오류 · 맥락 이름표) /
+ *       끌어 놓기 · 첨부 오류 · 맥락 이름표 / 이름이 보이는 실행 버튼) /
  *     SidePanel(떠 있는 변형 · 머리 동작 · 채움 본문 — 기록만 스크롤하고 입력기는 바닥에) /
  *     SidePanel 제목(한 줄 줄임 — 긴 글 · 짧은 글 · 메뉴 버튼) /
  *     SidePanel 자리 지킴(꽉 찬 영역 옆 — spacer flush · 떠 있는 변형 · 레일) /
@@ -1098,6 +1098,98 @@ function ChatComposerDropSpecimen() {
   );
 }
 
+const COMPOSER_LABEL_ATTACHMENTS: ChatComposerAttachment[] = [{ id: "l1", name: "회의록.md", meta: "4KB" }];
+const COMPOSER_LABEL_LABELS = { send: "할 일 만들기" };
+const COMPOSER_LONG_LABELS = { send: "Aufgabe jetzt sofort erstellen und speichern" };
+
+function ChatComposerLabelSpecimen() {
+  const [value, setValue] = useState("");
+  const [narrowValue, setNarrowValue] = useState("");
+  const [longValue, setLongValue] = useState("");
+  const [status, setStatus] = useState<ChatComposerStatus>("idle");
+  const [icon, setIcon] = useState(false);
+  const [drop, setDrop] = useState(false);
+  const [attachments, setAttachments] = useState(COMPOSER_LABEL_ATTACHMENTS);
+  const [sent, setSent] = useState(0);
+  const [stopped, setStopped] = useState(0);
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => setStatus("responding")}>
+          응답 시작
+        </Button>
+        <Button variant="outline" size="sm" onClick={() => setStatus("idle")}>
+          응답 끝내기
+        </Button>
+        <Button variant="outline" size="sm" aria-pressed={icon} onClick={() => setIcon((on) => !on)}>
+          아이콘 버튼으로 보기
+        </Button>
+        <Button variant="outline" size="sm" aria-pressed={drop} onClick={() => setDrop((on) => !on)}>
+          끌어 온 상태로 보기
+        </Button>
+      </div>
+      <div className="w-full max-w-120">
+        <ChatComposer
+          label="할 일 메모 입력"
+          layout="inline"
+          submitDisplay={icon ? "icon" : "label"}
+          placeholder="메모를 적어 주세요"
+          labels={COMPOSER_LABEL_LABELS}
+          value={value}
+          onValueChange={setValue}
+          status={status}
+          dropActive={drop}
+          attachments={attachments}
+          onRemoveAttachment={(id) => setAttachments((list) => list.filter((item) => item.id !== id))}
+          actions={
+            <Button variant="ghost" size="icon-sm" aria-label="파일 첨부">
+              <PaperclipIcon aria-hidden="true" />
+            </Button>
+          }
+          onSubmit={() => {
+            setSent((count) => count + 1);
+            setValue("");
+            setStatus("sending");
+          }}
+          onStop={() => {
+            setStopped((count) => count + 1);
+            setStatus("idle");
+          }}
+        />
+      </div>
+      <div className="w-full max-w-60">
+        <ChatComposer
+          label="좁은 할 일 메모 입력"
+          layout="inline"
+          submitDisplay="label"
+          placeholder="메모를 적어 주세요"
+          labels={COMPOSER_LABEL_LABELS}
+          value={narrowValue}
+          onValueChange={setNarrowValue}
+          onSubmit={() => setNarrowValue("")}
+        />
+      </div>
+      <div className="w-full max-w-50">
+        <ChatComposer
+          label="긴 이름 메모 입력"
+          layout="inline"
+          submitDisplay="label"
+          placeholder="메모를 적어 주세요"
+          labels={COMPOSER_LONG_LABELS}
+          value={longValue}
+          onValueChange={setLongValue}
+          onSubmit={() => setLongValue("")}
+        />
+      </div>
+      <p className="text-sm text-charcoal">
+        보냄 <span data-testid="composer-label-sent">{sent}</span>회 · 중지{" "}
+        <span data-testid="composer-label-stopped">{stopped}</span>회
+      </p>
+    </div>
+  );
+}
+
 const SIDE_PANEL_SPECIMEN_SEED = Array.from({ length: 12 }, (_, index) => ({
   id: `seed-${index + 1}`,
   text: `점검 기록 ${index + 1}`,
@@ -1633,6 +1725,15 @@ export function InteractionStatesSection() {
           note="파일을 끌어 오면 껍데기에 점선 틀이 겹치고 높이는 그대로다. 받지 못하는 첨부는 항목 안에 이유가 보이고 삭제 버튼의 설명으로 이어진다. 보내기를 막을지는 앱이 정한다. 맥락 이름표는 첨부 줄 위에 놓이고, 지우면 포커스가 다음 이름표로, 모두 지우면 입력 칸으로 간다."
         >
           <ChatComposerDropSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="chat-composer.tsx"
+          state="이름이 보이는 실행 버튼"
+          span
+          note="한 줄 배치에서 버튼이 껍데기 밖 오른쪽으로 나가 이름과 Enter 표시를 보인다. 빈 입력에서는 껍데기와 높이가 같고, 글이 여러 줄이 되거나 첨부가 있으면 아래 끝에 남는다. 자리가 좁으면 버튼이 아래 줄 오른쪽으로 내려가고, 그보다 긴 이름은 말줄임한다. 응답 중에는 같은 버튼이 같은 폭으로 중지가 된다."
+        >
+          <ChatComposerLabelSpecimen />
         </Specimen>
 
         <Specimen

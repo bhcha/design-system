@@ -1900,6 +1900,369 @@ test("ChatComposer — 끌어 놓기 표본: 처음 · 끌어 온 상태 · 한 
   expect(await violations()).toEqual([]);
 });
 
+const COMPOSER_LABEL_STATE = "이름이 보이는 실행 버튼";
+
+function composerLabelSample(page: Page) {
+  return specimen(page, "chat-composer.tsx", COMPOSER_LABEL_STATE);
+}
+
+/** 입력기 하나의 부분들. index 0 은 480px(동작 · 첨부 있음), 1 은 240px, 2 는 200px 에 아주 긴 이름이다. */
+function composerLabelParts(sample: Locator, index: 0 | 1 | 2) {
+  const root = sample.locator('[data-slot="chat-composer"]').nth(index);
+  const submit = root.locator('[data-slot="chat-composer-submit"]');
+  return {
+    root,
+    shell: root.locator('[data-slot="input-group"]'),
+    input: root.getByRole("textbox"),
+    submit,
+    hint: submit.locator('[data-slot="chat-composer-submit-hint"]'),
+    row: root.locator('[data-slot="chat-composer-attachments-row"]'),
+    remove: root.getByRole("button", { name: "회의록.md 첨부 삭제", exact: true }),
+    region: root.locator('[data-slot="chat-composer-status"]'),
+  };
+}
+
+/** 표본의 조작 버튼을 포커스를 옮기지 않고 누른다. */
+async function pressLabelToggle(sample: Locator, name: string) {
+  await sample.getByRole("button", { name, exact: true }).evaluate((button: HTMLElement) => button.click());
+}
+
+async function removeLabelAttachment(parts: ReturnType<typeof composerLabelParts>) {
+  await parts.remove.click();
+  await expect(parts.row).toHaveCount(0);
+}
+
+function expectSameBox(actual: Awaited<ReturnType<typeof edges>>, expected: Awaited<ReturnType<typeof edges>>) {
+  for (const side of ["left", "right", "top", "bottom"] as const) {
+    expect(Math.abs(actual[side] - expected[side]), side).toBeLessThanOrEqual(0.5);
+  }
+}
+
+/** 버튼이 껍데기 오른쪽의 같은 줄에 있고 위 · 아래가 같다. */
+async function expectBesideShell(parts: ReturnType<typeof composerLabelParts>, height: number) {
+  const shell = await edges(parts.shell);
+  const submit = await edges(parts.submit);
+  expect(submit.left).toBeGreaterThanOrEqual(shell.right);
+  expect(Math.abs(submit.top - shell.top)).toBeLessThanOrEqual(0.5);
+  expect(Math.abs(submit.bottom - shell.bottom)).toBeLessThanOrEqual(0.5);
+  expect(shell.height).toBeCloseTo(height, 0);
+  expect(submit.height).toBeCloseTo(shell.height, 0);
+}
+
+/** 버튼이 껍데기 아래 줄의 오른쪽 끝에 있고 껍데기가 폭을 다 쓴다. */
+async function expectBelowShell(parts: ReturnType<typeof composerLabelParts>) {
+  const root = await edges(parts.root);
+  const shell = await edges(parts.shell);
+  const submit = await edges(parts.submit);
+  expect(submit.top).toBeGreaterThanOrEqual(shell.bottom);
+  expect(shell.width).toBeCloseTo(root.width, 1);
+  expect(submit.right).toBeCloseTo(root.right, 1);
+  expect(submit.left).toBeGreaterThanOrEqual(root.left - 0.5);
+}
+
+/** submitDisplay 를 주지 않은 입력기의 구조. */
+async function expectNoLabelStructure(root: Locator) {
+  await expect(root).not.toHaveAttribute("data-submit-display");
+  await expect(root.locator('[data-slot="chat-composer-submit-faces"]')).toHaveCount(0);
+  expect(
+    await root.evaluate((node) => Array.from(node.children, (child) => child.getAttribute("data-slot"))),
+  ).toEqual(["input-group", "chat-composer-status"]);
+}
+
+test("ChatComposer — submitDisplay 를 주지 않은 입력기에는 이름 버튼의 구조가 없다 (이슈 #68)", async ({ page }) => {
+  for (const state of [
+    "보내기 · 중지 · 첨부",
+    "그림 첨부 · 첨부만 보내기",
+    "보내기 막힘 · 보내는 중",
+    COMPOSER_INLINE_STATE,
+    COMPOSER_DROP_STATE,
+  ]) {
+    const roots = specimen(page, "chat-composer.tsx", state).locator('[data-slot="chat-composer"]');
+    const count = await roots.count();
+    expect(count, state).toBeGreaterThan(0);
+    for (let index = 0; index < count; index += 1) await expectNoLabelStructure(roots.nth(index));
+  }
+
+  const sample = composerLabelSample(page);
+  const { root, shell, submit } = composerLabelParts(sample, 0);
+  await expect(root).toHaveAttribute("data-submit-display", "label");
+  await pressLabelToggle(sample, "아이콘 버튼으로 보기");
+  await expectNoLabelStructure(root);
+  await expect(shell.locator('[data-slot="chat-composer-submit"]')).toHaveCount(1);
+  await expect(submit).toHaveAttribute("aria-label", "할 일 만들기");
+  expect(await size(submit)).toEqual({ width: 32, height: 32 });
+});
+
+test("ChatComposer — 이름 버튼: 글자와 Enter 표시가 보이고 이름은 글자뿐이다 (이슈 #68)", async ({ page }) => {
+  const { root, submit, hint } = composerLabelParts(composerLabelSample(page), 0);
+  await expect(root).toHaveAttribute("data-submit-display", "label");
+  expect(await submit.evaluate((node: HTMLElement) => node.innerText.trim())).toBe("할 일 만들기");
+  await expect(hint).toBeVisible();
+  await expect(hint).toHaveAttribute("aria-hidden", "true");
+  const named = root.getByRole("button", { name: "할 일 만들기", exact: true });
+  await expect(named).toHaveCount(1);
+  await expect(named).toHaveAttribute("data-slot", "chat-composer-submit");
+  await expect(submit).not.toHaveAttribute("aria-label");
+  await expect(submit).not.toHaveAttribute("aria-keyshortcuts");
+});
+
+test("ChatComposer — 이름 버튼: 껍데기 밖 오른쪽에 있고 빈 입력의 높이가 껍데기와 같다 (이슈 #68)", async ({ page }) => {
+  const sample = composerLabelSample(page);
+  const first = composerLabelParts(sample, 0);
+  const second = composerLabelParts(sample, 1);
+  await removeLabelAttachment(first);
+  await expect(first.shell.locator('[data-slot="chat-composer-submit"]')).toHaveCount(0);
+
+  for (const { density, height } of [
+    { density: "default", height: 38 },
+    { density: "compact", height: 37.2 },
+  ]) {
+    await sample.evaluate((node, value) => node.setAttribute("data-ui-density", value), density);
+    await expectBesideShell(first, height);
+    // 동작이 없어도 껍데기 높이가 같다.
+    expect((await edges(second.shell)).height).toBeCloseTo((await edges(first.shell)).height, 1);
+    expect((await edges(second.submit)).height).toBeCloseTo((await edges(first.submit)).height, 1);
+  }
+});
+
+test("ChatComposer — 이름 버튼: 터치에서 44px 이상이고 껍데기와 높이가 같다 (이슈 #68)", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 900, height: 900 }, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto("http://127.0.0.1:3210/design");
+  expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+  const first = composerLabelParts(composerLabelSample(page), 0);
+  await removeLabelAttachment(first);
+  await expectBesideShell(first, 50);
+  const box = await size(first.submit);
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  await context.close();
+});
+
+test("ChatComposer — 이름 버튼: 글이 늘거나 첨부가 있어도 한 줄 높이로 아래 끝에 남는다 (이슈 #68)", async ({ page }) => {
+  const parts = composerLabelParts(composerLabelSample(page), 0);
+  const { shell, input, submit, row, region } = parts;
+
+  // 첨부 줄은 껍데기 안에 있고, 버튼은 입력 줄 옆이다.
+  const middle = (box: { top: number; bottom: number }) => (box.top + box.bottom) / 2;
+  await expect(shell.locator('[data-slot="chat-composer-attachments-row"]')).toHaveCount(1);
+  expect(Math.abs(middle(await edges(submit)) - middle(await edges(input)))).toBeLessThanOrEqual(1);
+  expect((await edges(submit)).top).toBeGreaterThanOrEqual((await edges(row)).bottom - 3);
+
+  await parts.remove.focus();
+  await page.keyboard.press("Enter");
+  await expect(row).toHaveCount(0);
+  await expect(input).toBeFocused();
+  await expect(region).toHaveText("회의록.md 첨부 삭제됨");
+
+  const emptyShell = await edges(shell);
+  const height = (await edges(submit)).height;
+  for (const lines of [6, 12]) {
+    await input.fill(Array.from({ length: lines }, (_, index) => String(index + 1)).join("\n"));
+    const box = await edges(shell);
+    const button = await edges(submit);
+    expect(box.height).toBeGreaterThan(emptyShell.height + 100);
+    expect(button.height).toBeCloseTo(height, 1);
+    expect(Math.abs(button.bottom - box.bottom)).toBeLessThanOrEqual(0.5);
+    expect(button.left).toBeGreaterThanOrEqual(box.right);
+  }
+});
+
+test("ChatComposer — 이름 버튼: 컴포넌트가 좁으면 아래 줄 오른쪽 끝으로 내려가고, 넓히면 돌아온다 (이슈 #68)", async ({ page }) => {
+  const sample = composerLabelSample(page);
+  const first = composerLabelParts(sample, 0);
+  const second = composerLabelParts(sample, 1);
+  await removeLabelAttachment(first);
+  await expectBesideShell(first, 38);
+  await expectBelowShell(second);
+  expect((await edges(second.submit)).width).toBeLessThan((await edges(second.root)).width);
+
+  // 화면 폭은 그대로 두고 바깥 상자의 폭만 바꾼다.
+  const setWidth = (width: string) =>
+    first.root.evaluate((node, value) => {
+      if (node.parentElement) node.parentElement.style.width = value;
+    }, width);
+  const width = (await edges(first.submit)).width;
+  await setWidth("240px");
+  await expectBelowShell(first);
+  expect((await edges(first.submit)).width).toBeCloseTo(width, 1);
+  await setWidth("");
+  await expectBesideShell(first, 38);
+});
+
+test("ChatComposer — 이름 버튼: 컴포넌트보다 긴 이름은 버튼 안에서 말줄임되고 이름에는 전부 있다 (이슈 #68)", async ({ page }) => {
+  const parts = composerLabelParts(composerLabelSample(page), 2);
+  await expectBelowShell(parts);
+  const root = await edges(parts.root);
+  const submit = await edges(parts.submit);
+  expect(submit.width).toBeLessThanOrEqual(root.width + 0.5);
+  const text = parts.submit.locator('[data-face="send"] > span');
+  await expect(text).toHaveCSS("text-overflow", "ellipsis");
+  expect(await text.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+  await expect(parts.hint).toBeVisible();
+  const hint = await edges(parts.hint);
+  expect(hint.left).toBeGreaterThanOrEqual((await edges(text)).right);
+  expect(hint.right).toBeLessThanOrEqual(submit.right);
+  await expect(parts.submit).toHaveAccessibleName("Aufgabe jetzt sofort erstellen und speichern");
+});
+
+test("ChatComposer — 이름 버튼: 보내기 · 보내는 중 · 중지에서 같은 요소가 폭과 자리와 포커스를 지킨다 (이슈 #68)", async ({ page }) => {
+  const sample = composerLabelSample(page);
+  const parts = composerLabelParts(sample, 0);
+  const { input, submit, hint, region } = parts;
+  const sent = sample.getByTestId("composer-label-sent");
+  const stopped = sample.getByTestId("composer-label-stopped");
+  await removeLabelAttachment(parts);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await input.fill("질문");
+  const node = await submit.elementHandle();
+  const before = await edges(submit);
+
+  await submit.focus();
+  await page.keyboard.press("Enter");
+  await expect(sent).toHaveText("1");
+  await expect(submit).toHaveAttribute("aria-busy", "true");
+  await expect(submit).toHaveAttribute("aria-disabled", "true");
+  await expect(submit).toHaveAccessibleName("할 일 만들기");
+  await expect(submit).toHaveAccessibleDescription("보내는 중");
+  expectSameBox(await edges(submit), before);
+  await page.keyboard.press("Enter");
+  await mouseClickCenter(page, submit);
+  await expect(sent).toHaveText("1");
+  await expect(submit).toBeFocused();
+
+  const sending = await edges(submit);
+  await pressLabelToggle(sample, "응답 시작");
+  await expect(submit).toHaveAccessibleName("중지");
+  await expect(submit).toHaveAttribute("data-mode", "stop");
+  await expect(submit).not.toHaveAttribute("aria-busy");
+  expect(await submit.evaluate((current, previous) => current === previous, node)).toBe(true);
+  await expect(submit).toBeFocused();
+  expectSameBox(await edges(submit), sending);
+  await expect(hint).toBeHidden();
+  expect(await submit.evaluate((button: HTMLElement) => button.innerText.trim())).toBe("중지");
+  await expect(region).toHaveText("보내기 버튼이 중지로 바뀌었습니다");
+
+  await submit.click();
+  await expect(stopped).toHaveText("1");
+  await expect(sent).toHaveText("1");
+  await expect(submit).toHaveAccessibleName("할 일 만들기");
+  await expect(hint).toBeVisible();
+
+  // 중지가 될 수 없는 입력기는 중지 얼굴을 그리지 않는다.
+  await expect(composerLabelParts(sample, 1).submit.locator('[data-face="send"]')).toHaveCount(1);
+  await expect(composerLabelParts(sample, 1).submit.locator('[data-face="stop"]')).toHaveCount(0);
+});
+
+test("ChatComposer — 이름 버튼: 빈 값의 보내기는 막힌 색이고 Tab 으로 닿지만 보내지 않는다 (이슈 #68)", async ({ page }) => {
+  const sample = composerLabelSample(page);
+  const { input, submit } = composerLabelParts(sample, 0);
+  await expect(submit).toHaveAttribute("aria-disabled", "true");
+  await expect(submit).not.toHaveAttribute("disabled");
+  const blocked = await settledBackground(submit);
+  await input.focus();
+  await page.keyboard.press("Tab");
+  await expect(submit).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(sample.getByTestId("composer-label-sent")).toHaveText("0");
+  await input.fill("질문");
+  await expect(submit).not.toHaveAttribute("aria-disabled", "true");
+  expect(await settledBackground(submit)).not.toBe(blocked);
+});
+
+test("ChatComposer — 이름 버튼: Enter 는 보내고 Shift+Enter 는 줄을 바꾸며, 조합 중 · 응답 중 Enter 는 보내지 않는다 (이슈 #68)", async ({ page }) => {
+  const sample = composerLabelSample(page);
+  const { input, region } = composerLabelParts(sample, 0);
+  const sent = sample.getByTestId("composer-label-sent");
+  await input.focus();
+  await page.keyboard.type("a");
+  await page.keyboard.press("Shift+Enter");
+  await page.keyboard.type("b");
+  await expect(input).toHaveValue("a\nb");
+  // 손대지 않은 keydown 은 취소되지 않는다. dispatchEvent 는 취소되었으면 false 다.
+  expect(
+    await input.evaluate((node) =>
+      node.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, cancelable: true }),
+      ),
+    ),
+  ).toBe(true);
+  await expect(sent).toHaveText("0");
+  await page.keyboard.press("Enter");
+  await expect(sent).toHaveText("1");
+  await expect(input).toHaveValue("");
+
+  await pressLabelToggle(sample, "응답 시작");
+  await expect(region).toHaveText("보내기 버튼이 중지로 바뀌었습니다");
+  await input.fill("다음");
+  await input.press("Enter");
+  await expect(region).toHaveText("응답이 끝나면 보낼 수 있습니다");
+  await expect(input).toHaveValue("다음");
+  await expect(sent).toHaveText("1");
+});
+
+test("ChatComposer — 쓰는 도중 submitDisplay 를 바꿔도 입력 칸은 같은 요소이고 껍데기 높이가 같다 (이슈 #68)", async ({ page }) => {
+  const sample = composerLabelSample(page);
+  const parts = composerLabelParts(sample, 0);
+  const { root, shell, input } = parts;
+  await removeLabelAttachment(parts);
+  await input.fill("쓰던 글");
+  await input.focus();
+  const node = await input.elementHandle();
+  const height = (await edges(shell)).height;
+
+  for (const display of ["icon", "label"]) {
+    await pressLabelToggle(sample, "아이콘 버튼으로 보기");
+    if (display === "label") await expect(root).toHaveAttribute("data-submit-display", "label");
+    else await expect(root).not.toHaveAttribute("data-submit-display");
+    expect(await input.evaluate((current, previous) => current === previous, node)).toBe(true);
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue("쓰던 글");
+    expect((await edges(shell)).height).toBeCloseTo(height, 1);
+  }
+});
+
+test("ChatComposer — 이름 버튼: 끌어 놓기 틀은 껍데기만 감싸고 자리를 바꾸지 않는다 (이슈 #68)", async ({ page }) => {
+  const sample = composerLabelSample(page);
+  const { root, shell, submit } = composerLabelParts(sample, 0);
+  const indicator = root.locator('[data-slot="chat-composer-drop-indicator"]');
+  const boxes = async () => [await edges(root), await edges(shell), await edges(submit)];
+  const before = await boxes();
+  await pressLabelToggle(sample, "끌어 온 상태로 보기");
+  await expect(indicator).toHaveCount(1);
+  expect(await boxes()).toEqual(before);
+  const frame = await edges(indicator);
+  expectSameBox(frame, await edges(shell));
+  expect(frame.right).toBeLessThanOrEqual((await edges(submit)).left);
+});
+
+test("ChatComposer — 이름 버튼: 강제 색상에서도 높이가 껍데기와 같고 테두리가 보인다 (이슈 #68)", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  const parts = composerLabelParts(composerLabelSample(page), 0);
+  await removeLabelAttachment(parts);
+  await expectBesideShell(parts, 38);
+  const border = await parts.submit.evaluate((node) => {
+    const { borderTopWidth, borderTopStyle, borderTopColor } = getComputedStyle(node);
+    return { line: `${borderTopWidth} ${borderTopStyle}`, transparent: borderTopColor === "rgba(0, 0, 0, 0)" };
+  });
+  expect(border).toEqual({ line: "1px solid", transparent: false });
+});
+
+test("ChatComposer — 이름 버튼 표본: 빈 상태와 응답 중에 axe 위반이 없다 (이슈 #68)", async ({ page }) => {
+  const sample = composerLabelSample(page);
+  const violations = async () =>
+    (
+      await new AxeBuilder({ page })
+        .include(`[data-specimen="chat-composer.tsx"][data-specimen-state="${COMPOSER_LABEL_STATE}"]`)
+        .analyze()
+    ).violations;
+  await expect(sample).toHaveCount(1);
+  expect(await violations()).toEqual([]);
+  await pressLabelToggle(sample, "응답 시작");
+  await expect(composerLabelParts(sample, 0).submit).toHaveAccessibleName("중지");
+  expect(await violations()).toEqual([]);
+});
+
 function floatingPanelSample(page: Page) {
   return specimen(page, "side-panel.tsx", "떠 있는 변형 · 머리 동작 · 채움 본문 (고정 해제)");
 }
