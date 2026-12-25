@@ -402,6 +402,10 @@ export function FormsSection() {
             추가 {addCount}번
           </p>
         </Specimen>
+
+        <Specimen name="search-input.tsx" state="가운데 크기 md">
+          <SearchInput size="md" label="설정 검색" labelHidden placeholder="설정 검색…" className="w-64" />
+        </Specimen>
       </Grid>
 
       <Specimen

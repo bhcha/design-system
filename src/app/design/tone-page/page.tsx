@@ -1,7 +1,7 @@
 "use client";
 
 import { use, useRef, useState, type ReactNode } from "react";
-import { FileIcon, FolderIcon, PaperclipIcon, PlusIcon, SearchIcon, SparklesIcon } from "lucide-react";
+import { EllipsisIcon, FileIcon, FolderIcon, PaperclipIcon, PlusIcon, SearchIcon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { FormField } from "@/components/ui/form-field";
+import { GoogleSignInButton } from "@/components/ui/google-sign-in-button";
 import { GuidedTour, type GuidedTourStep } from "@/components/ui/guided-tour";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
@@ -56,6 +57,7 @@ import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigg
 import { ProgressSteps } from "@/components/ui/progress";
 import { RadioList } from "@/components/ui/radio-list";
 import { SelectionToolbar, type SelectionToolbarCommand, type SelectionToolbarRect } from "@/components/ui/selection-toolbar";
+import { SearchInput } from "@/components/ui/search-input";
 import { SecretInput } from "@/components/ui/secret-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -484,6 +486,19 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
             2 / 4 단계
           </ProgressSteps>
         </div>
+        <Card variant="flat" className="flex-row items-center gap-2 px-4" data-testid="card-buttons">
+          <Button size="md">적용</Button>
+          <Button size="md" variant="outline">
+            <FolderIcon aria-hidden="true" data-icon="inline-start" />
+            되돌리기
+          </Button>
+          <Button size="icon-md" variant="outline" aria-label="더 보기">
+            <EllipsisIcon aria-hidden="true" />
+          </Button>
+        </Card>
+        <div>
+          <GoogleSignInButton />
+        </div>
       </Group>
 
       <Group title="입력">
@@ -503,6 +518,7 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
             <InputGroupButton>찾기</InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
+        <SearchInput size="md" label="설정 검색" labelHidden placeholder="설정 검색" />
         <div data-testid="composer">
           <InlineComposer />
         </div>

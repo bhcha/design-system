@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { renderedFonts } from "./rendered-fonts";
 
 /**
  * 토큰이 "선언"이 아니라 실제 렌더링 값으로 살아 있는지 실측한다.
@@ -53,23 +54,8 @@ test("Tailwind 기본 팔레트 유틸리티가 존재하지 않는다", async (
 
 /**
  * 제목 서체 — 이슈 #46 · design.md 적용 차이 21.
- * computed font-family 는 후보 목록일 뿐이다. 글자를 실제로 그린 글꼴을 CDP 로 묻는다.
+ * computed font-family 는 후보 목록일 뿐이라 실제로 그린 글꼴(renderedFonts)로 확인한다.
  */
-async function renderedFonts(page: Page, selector: string) {
-  const cdp = await page.context().newCDPSession(page);
-  try {
-    await cdp.send("DOM.enable");
-    await cdp.send("CSS.enable");
-    const { root } = await cdp.send("DOM.getDocument", { depth: 0 });
-    const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector });
-    const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
-    return fonts
-      .map((font) => ({ family: font.familyName.split(" ")[0], custom: font.isCustomFont, glyphs: font.glyphCount }))
-      .sort((a, b) => a.family.localeCompare(b.family));
-  } finally {
-    await cdp.detach();
-  }
-}
 
 const MIXED = "Claude Code 연결 2026"; // 19자 = 영문 · 숫자 · 공백 17 + 한글 2
 const LATIN = "Choose your AI 2026"; // 19자

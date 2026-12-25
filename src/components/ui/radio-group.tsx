@@ -7,7 +7,7 @@
  *   RadioGroup·RadioGroupItem
  *
  * 토큰
- *   시각 상자 size-control-icon rounded-full · 타깃 size-control-xs / 터치 44px · 선택 점 bg-primary
+ *   시각 상자 size-control-icon rounded-full · 타깃 size-control-xs / 터치 44px · 1px border-input-strong · 선택 점 bg-primary
  *
  * 상태
  *   미선택 / 선택 / disabled / invalid
@@ -44,7 +44,7 @@ function RadioGroupItem({ className, ...props }: RadioPrimitive.Root.Props) {
       )}
       {...props}
     >
-      <span data-slot="radio-group-box" className="relative flex size-control-icon shrink-0 items-center justify-center rounded-full border border-input transition-colors duration-fast group-data-checked/radio-group-item:border-primary group-data-checked/radio-group-item:bg-primary group-aria-invalid/radio-group-item:border-destructive group-data-disabled/radio-group-item:bg-muted">
+      <span data-slot="radio-group-box" className="relative flex size-control-icon shrink-0 items-center justify-center rounded-full border border-input-strong transition-colors duration-fast group-data-checked/radio-group-item:border-primary group-data-checked/radio-group-item:bg-primary group-aria-invalid/radio-group-item:border-destructive group-data-disabled/radio-group-item:bg-muted">
         <RadioPrimitive.Indicator data-slot="radio-group-indicator" className="flex size-full items-center justify-center">
           <span className="ui-forced-dot size-2 rounded-full bg-primary-foreground group-data-disabled/radio-group-item:bg-mute" />
         </RadioPrimitive.Indicator>
