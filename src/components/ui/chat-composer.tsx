@@ -57,6 +57,7 @@
  * 토큰
  *   껍데기 InputGroup 그대로 — 1px border-input-strong · rounded-control · bg-background, 포커스는 껍데기의 2px outline(ui-group-focus).
  *   입력 칸 InputGroupTextarea + field-sizing-content · max-h-40 · overflow-y-auto(최소 높이 min-h-16 은 Textarea 의 것).
+ *   field-sizing 이 없는 웹뷰(Safari 26.2 미만)에서만 글의 높이를 재어 inline style 로 준다. 한도는 같은 클래스가 자른다.
  *   첨부 Item variant=outline size=xs + text-foreground(InputGroupAddon 의 text-muted-foreground 를 끊는다) · 이름 ItemTitle · 보조 글자 ItemDescription. 삭제 Button ghost icon-xs + XIcon.
  *   첨부 그림 ItemMedia variant=image + size-8(기존 간격 눈금) · rounded-sm, 아이콘은 size-4. 그림이 있는 항목과 이름 버튼 배치의 글자만 wrap-anywhere(긴 이름이 그림 아래로 떨어지거나 좁은 껍데기 밖으로 넘치지 않는다).
  *   그림 타일 size-16 · rounded-lg(파일 행과 같은 곡률) · 1px border-border · bg-muted, 그림은 object-cover 로 채운다.
@@ -145,6 +146,7 @@
  *   - layout 을 주지 않으면 DOM 이 전과 같다.
  *   - inline 의 빈 입력은 정밀 포인터에서 기본 밀도 44px · compact 40px 이하이고, 터치에서 버튼은 44px 다.
  *   - inline 에서 글이 늘면 입력 칸이 max-h-40 까지 자라고 버튼 · actions 는 아래 끝에 남는다.
+ *   - field-sizing 이 없어도 글 · 폭에 맞춰 자라고 줄며, 있는 브라우저에서는 입력 칸에 style 이 붙지 않는다.
  *   - inline 의 버튼 이름은 labels.send 이고 응답 중에는 같은 요소가 labels.stop 이 된다.
  *   - submitDisplay 를 주지 않거나 layout 이 stacked 면 DOM 이 전과 같다.
  *   - 이름 버튼 배치에서 버튼은 껍데기 밖 오른쪽에 있고 빈 입력일 때 높이가 껍데기와 같다. 글이 늘면 버튼은 한 줄 높이로 아래 끝에 남는다.
@@ -441,6 +443,81 @@ type ChatComposerProps = Omit<React.ComponentProps<"div">, "onSubmit" | "childre
 const NO_ATTACHMENTS: ChatComposerAttachment[] = []
 const NO_CONTEXT_TAGS: ChatComposerContextTag[] = []
 
+/** 이 폭과 글에서 스크롤 없이 다 보이는 테두리 상자의 높이. 화면에 없으면 null. */
+function measureInputHeight(input: HTMLTextAreaElement, text: string) {
+  if (input.clientWidth === 0) return null
+  // 입력 칸을 줄였다 재면 옆의 대화 목록이 그 사이 늘어나 스크롤 자리를 잃는다. 자리를 차지하지 않는 사본으로 잰다.
+  const probe = input.cloneNode(false) as HTMLTextAreaElement
+  probe.setAttribute("aria-hidden", "true")
+  probe.tabIndex = -1
+  Object.assign(probe.style, {
+    position: "absolute",
+    visibility: "hidden",
+    width: getComputedStyle(input).width,
+    height: "0",
+    minHeight: "0",
+    maxHeight: "none",
+    flex: "none",
+    overflow: "hidden",
+  })
+  input.after(probe)
+  probe.value = text
+  const height = probe.scrollHeight + probe.offsetHeight - probe.clientHeight
+  probe.remove()
+  return height
+}
+
+/**
+ * field-sizing 이 없는 웹뷰에서 입력 칸의 높이를 글에 맞춘다. 있으면 아무것도 하지 않는다.
+ * emptyText 는 빈 칸일 때 대신 재는 글(여러 줄 안내 글)이고, layoutKey 가 바뀌면 다시 잰다.
+ */
+function useInputHeightFallback(
+  inputRef: React.RefObject<HTMLTextAreaElement | null>,
+  value: string,
+  emptyText: string,
+  layoutKey: string,
+) {
+  const fit = React.useCallback(() => {
+    const input = inputRef.current
+    if (!input || CSS.supports("field-sizing", "content")) return
+    const height = measureInputHeight(input, input.value || emptyText)
+    if (height === null) return
+    const next = `${height}px`
+    if (input.style.height === next) return
+    input.style.height = next
+    // stacked 의 입력 칸은 세로 flex 의 flex-1 이라 height 대신 flex-basis 를 듣는다.
+    input.style.flexBasis = next
+  }, [inputRef, emptyText])
+
+  React.useLayoutEffect(() => {
+    fit()
+  }, [fit, value, layoutKey])
+
+  React.useEffect(() => {
+    const input = inputRef.current
+    if (!input || CSS.supports("field-sizing", "content")) return
+    let width = -1
+    let frame = 0
+    const schedule = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(fit)
+    }
+    // 여기서 바꾼 높이로 다시 불리면 폭이 같아 그친다. 숨었다 보이는 것은 0 에서 바뀐 폭으로 온다.
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width === width) return
+      width = entry.contentRect.width
+      schedule()
+    })
+    observer.observe(input)
+    document.fonts.addEventListener("loadingdone", schedule)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      document.fonts.removeEventListener("loadingdone", schedule)
+    }
+  }, [inputRef, fit])
+}
+
 function ChatComposer({
   label,
   value,
@@ -486,6 +563,8 @@ function ChatComposer({
     },
     [ref],
   )
+  // inline 의 안내 글은 한 줄로 잘리므로 재지 않는다.
+  useInputHeightFallback(inputRef, value, layout === "inline" ? "" : (placeholder ?? ""), `${layout} ${submitDisplay}`)
 
   const sendability = chatComposerSendability({
     value,
