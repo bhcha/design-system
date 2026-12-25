@@ -111,7 +111,7 @@ describe("토큰 정본", () => {
     expect(tokenValue("--radius-control")).toBe("8px");
     expect(tokenValue("--radius-container")).toBe("12px");
     expect(tokenValue("--radius-inner")).toBe("4px");
-    for (const [name, value] of Object.entries({xs: 24, sm: 32, default: 36, lg: 40, touch: 44, icon: 16})) {
+    for (const [name, value] of Object.entries({xs: 24, sm: 32, md: 32, default: 36, lg: 40, touch: 44, icon: 16})) {
       expect(tokenValue(`--control-${name}`)).toBe(`${value}px`);
     }
   });
@@ -178,6 +178,8 @@ const UNCHANGED_COLORS = [
   "--color-brand-google-stroke",
   "--color-brand-google-ink",
   "--color-brand-google-neutral",
+  "--color-avatar-violet",
+  "--color-avatar-violet-foreground",
 ];
 
 function luminance(hex: string): number {
@@ -371,5 +373,120 @@ describe("제목 서체 (이슈 #46)", () => {
     const tone = blocks(`\n${TONE_ROOT},\n${TONE_ROOT} [lang] {`);
     expect(tone).toHaveLength(1);
     expect(heading(tone[0])).toBe(heading(blocks(LANG_OPEN)[0]));
+  });
+});
+
+/* 앱 톤의 값 — 이슈 #56 · #57 · #58 · design.md 적용 차이 22 ---------------------------------- */
+
+describe("앱 톤의 값 (이슈 #56 · #57 · #58)", () => {
+  /** `open` 으로 시작하는 블록이 하나뿐인지 보고 그 선언을 돌려준다. */
+  const only = (open: string) => {
+    const found = blocks(open);
+    expect(found, open).toHaveLength(1);
+    return declarations(found[0]);
+  };
+  const root = () => only(`\n${TONE_ROOT} {`);
+  const dark = () => only(`\n${TONE_ROOT} ${DARK_OPEN}`);
+  const white = (percent: string) => `oklch(98.5% 0 0 / ${percent})`;
+
+  it("컨트롤 높이 32 는 :root 에 한 번만 있고 h-control-md 로 이어진다", () => {
+    expect(only("\n:root {").get("--control-md")).toBe("32px");
+    expect(code.match(/^\s*--control-md:/gm)).toHaveLength(1);
+    expect(tokenValue("--spacing-control-md")).toBe("var(--control-md)");
+  });
+
+  it("어두운 쪽의 면 · 선 · 글자가 정한 불투명도다", () => {
+    const values = dark();
+    for (const [name, percent] of Object.entries({
+      "--card": "6%",
+      "--input": "10%",
+      "--input-strong": "40%",
+      "--color-hairline-strong": "10%",
+      "--sidebar-accent": "15%",
+      "--faint": "41.5%",
+      // 그대로 두기로 한 값
+      "--sidebar-foreground": "85%",
+      "--secondary": "8%",
+      "--muted": "4%",
+      "--accent": "7.5%",
+      "--border": "10%",
+      "--muted-foreground": "55%",
+    })) {
+      expect(values.get(name), name).toBe(white(percent));
+    }
+    expect(values.get("--primary")).toBe("#d8d8d8");
+    expect(values.get("--popover")).toBe("#262626");
+  });
+
+  it("밝은 쪽의 색은 앱 톤을 처음 넣을 때와 같다", () => {
+    const black = (percent: string) => `oklch(14.5% 0 0 / ${percent})`;
+    const colors = [...root()].filter(([, value]) => /^(#|oklch\()/.test(value));
+    expect(Object.fromEntries(colors)).toEqual({
+      "--background": "#ffffff",
+      "--foreground": "#0a0a0a",
+      "--card": black("4%"),
+      "--card-foreground": "#0a0a0a",
+      "--popover": "#ffffff",
+      "--popover-foreground": "#0a0a0a",
+      "--primary": "#2f2f2f",
+      "--primary-foreground": "#fafafa",
+      "--primary-active": "#0a0a0a",
+      "--secondary": black("6%"),
+      "--secondary-foreground": black("85%"),
+      "--muted": black("3%"),
+      "--muted-foreground": black("62%"),
+      "--accent": black("6%"),
+      "--accent-foreground": "#0a0a0a",
+      "--border": black("10%"),
+      "--input": black("48%"),
+      "--sidebar": "#ffffff",
+      "--sidebar-foreground": black("85%"),
+      "--sidebar-primary": "#2f2f2f",
+      "--sidebar-primary-foreground": "#fafafa",
+      "--sidebar-accent": black("6%"),
+      "--sidebar-accent-foreground": "#0a0a0a",
+      "--sidebar-border": black("10%"),
+      "--color-charcoal": black("85%"),
+      "--color-hairline-strong": black("15%"),
+      "--sunken": "#f0f0f0",
+      "--raised": black("10%"),
+    });
+  });
+
+  it("곡률은 카드 14 · 검색 칸 12 이고 나머지는 그대로다", () => {
+    expect(tokenValue("--radius-search")).toBe("8px");
+    const values = root();
+    for (const [name, value] of Object.entries({
+      sm: 6, md: 8, control: 10, lg: 10, search: 12, container: 14, xl: 14, panel: 16, "2xl": 18,
+    })) {
+      expect(values.get(`--radius-${name}`), name).toBe(`${value}px`);
+    }
+  });
+
+  it("글자 단계는 2xl 이 24/32 이고 3xl · 4xl 은 28/34 다", () => {
+    const values = only(`\n${TONE_ROOT},\n${TONE_ROOT} [data-ui-density] {`);
+    for (const [name, size, lineHeight] of [["2xl", 24, 32], ["3xl", 28, 34], ["4xl", 28, 34]]) {
+      expect(values.get(`--text-${name}`)).toBe(`${size}px`);
+      expect(values.get(`--text-${name}--line-height`)).toBe(`${lineHeight}px`);
+    }
+  });
+
+  it("흐린 글자와 진한 입력 선은 값이 없는 곳에서 보조 글자 · 입력 테두리로 떨어진다", () => {
+    const inline = blocks("@theme inline {").join("\n");
+    expect(inline).toContain("--color-faint: var(--faint, var(--muted-foreground));");
+    expect(inline).toContain("--color-input-strong: var(--input-strong, var(--input));");
+    // 값은 앱 톤의 어두운 블록 하나만 정한다.
+    for (const name of ["--faint", "--input-strong"]) {
+      expect(code.match(new RegExp(`^\\s*${name}:`, "gm")), name).toHaveLength(1);
+      expect(dark().has(name), name).toBe(true);
+    }
+  });
+
+  it("아바타의 두 색은 @theme 에만 있다", () => {
+    for (const [name, value] of [["--color-avatar-violet", "#4c2fa2"], ["--color-avatar-violet-foreground", "#ffffff"]]) {
+      expect(tokenValue(name)).toBe(value);
+      expect(code.match(new RegExp(`^\\s*${name}:`, "gm")), name).toHaveLength(1);
+      expect(blocks("@theme {").some((block) => declarations(block).has(name)), name).toBe(true);
+    }
   });
 });
