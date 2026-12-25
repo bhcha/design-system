@@ -1,7 +1,7 @@
 "use client";
 
 import { use, useRef, useState, type ReactNode } from "react";
-import { FileIcon, FolderIcon, PaperclipIcon, PlusIcon, SearchIcon, SparklesIcon } from "lucide-react";
+import { EllipsisIcon, FileIcon, FolderIcon, PaperclipIcon, PlusIcon, SearchIcon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { FormField } from "@/components/ui/form-field";
+import { GoogleSignInButton } from "@/components/ui/google-sign-in-button";
 import { GuidedTour, type GuidedTourStep } from "@/components/ui/guided-tour";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
@@ -52,10 +53,12 @@ import {
   ItemSeparator,
   ItemTitle,
 } from "@/components/ui/item";
+import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { ProgressSteps } from "@/components/ui/progress";
 import { RadioList } from "@/components/ui/radio-list";
 import { SelectionToolbar, type SelectionToolbarCommand, type SelectionToolbarRect } from "@/components/ui/selection-toolbar";
+import { SearchInput } from "@/components/ui/search-input";
 import { SecretInput } from "@/components/ui/secret-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -78,6 +81,7 @@ import { TextLink } from "@/components/ui/text-link";
 import { Textarea } from "@/components/ui/textarea";
 import { ThemeScope } from "@/components/ui/theme-scope";
 import { Tone } from "@/components/ui/tone";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const PLACES = [
   { label: "내 컴퓨터", value: "local" },
@@ -123,9 +127,69 @@ const ROWS: { title: string; description?: string; icon?: ReactNode; actions: st
   },
 ];
 
+const LAYOUTS = [
+  { label: "All cuts on one sheet", value: "sheet" },
+  { label: "컷마다 한 장씩 나누어 저장하기", value: "split" },
+  { label: "한 장", value: "one" },
+];
+
+function SelectSpecimens() {
+  const options = (
+    <SelectContent>
+      {LAYOUTS.map((layout) => (
+        <SelectItem key={layout.value} value={layout.value}>
+          {layout.label}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  );
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Select items={LAYOUTS} defaultValue="sheet">
+        <SelectTrigger size="md" aria-label="긴 영문 값" className="w-44">
+          <SelectValue />
+        </SelectTrigger>
+        {options}
+      </Select>
+      <Select items={LAYOUTS} defaultValue="split">
+        <SelectTrigger aria-label="긴 한글 값" className="w-44">
+          <SelectValue />
+        </SelectTrigger>
+        {options}
+      </Select>
+      <Select items={LAYOUTS} defaultValue="split">
+        <SelectTrigger aria-label="아이콘과 긴 값" className="w-44">
+          <SelectValue>
+            {(value: string) => (
+              <>
+                <FileIcon aria-hidden="true" />
+                {LAYOUTS.find((layout) => layout.value === value)?.label}
+              </>
+            )}
+          </SelectValue>
+        </SelectTrigger>
+        {options}
+      </Select>
+      <Select items={LAYOUTS}>
+        <SelectTrigger aria-label="긴 자리표시 글" className="w-44">
+          <SelectValue placeholder="내보낼 방식을 하나 골라 주세요" />
+        </SelectTrigger>
+        {options}
+      </Select>
+      <Select items={LAYOUTS} defaultValue="one">
+        <SelectTrigger aria-label="짧은 값">
+          <SelectValue />
+        </SelectTrigger>
+        {options}
+      </Select>
+    </div>
+  );
+}
+
 function RowsGroup() {
   return (
     <Group title="고르기와 행">
+      <SelectSpecimens />
       <RadioList
         aria-label="작업 방식"
         name="tone-mode"
@@ -175,33 +239,118 @@ function RowsGroup() {
   );
 }
 
+const PROJECTS = ["봄 소개 영상", "제품 안내", "모임 초대"];
+const SETTINGS = ["일반 설정", "화면과 글자", "내 연결", "단축키 목록"];
+const KEYS = [
+  { title: "되돌리기", keys: "⌘Z" },
+  { title: "다시 하기", keys: "⇧⌘Z" },
+  { title: "확대 · 축소", keys: "⌘+ / ⌘−" },
+  { title: "화면 옮기기", keys: "Space + drag" },
+  { title: "입력 언어 바꾸기", keys: "한/영" },
+];
+
+function KeysGroup() {
+  return (
+    <Group title="키 표시">
+      <Card variant="flat" className="gap-0 py-0" data-testid="keys">
+        {KEYS.map((row, index) => (
+          <div key={row.title}>
+            {index > 0 ? <ItemSeparator className="my-0" /> : null}
+            <Item>
+              <ItemContent>
+                <ItemTitle>{row.title}</ItemTitle>
+              </ItemContent>
+              <ItemActions>
+                <Kbd>{row.keys}</Kbd>
+              </ItemActions>
+            </Item>
+          </div>
+        ))}
+        <ItemSeparator className="my-0" />
+        <Item>
+          <ItemContent>
+            <ItemTitle>묶음</ItemTitle>
+          </ItemContent>
+          <ItemActions>
+            <KbdGroup data-testid="key-group">
+              <Kbd>⌘+</Kbd>/<Kbd>⌘−</Kbd>
+            </KbdGroup>
+          </ItemActions>
+        </Item>
+      </Card>
+      <div data-testid="key-narrow" className="w-10">
+        <Kbd>Space + drag</Kbd>
+      </div>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger render={<Button size="sm" variant="outline" className="self-start" />}>단축키 보기</TooltipTrigger>
+          <TooltipContent>
+            저장 <Kbd>⌘S</Kbd>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    </Group>
+  );
+}
+
 function SidebarSpecimen() {
   return (
     <Group title="사이드바">
-      <Card className="h-56 w-64 gap-0 overflow-hidden py-0">
-        <SidebarProvider className="h-full min-h-0">
-          <Sidebar collapsible="none" aria-label="표본 사이드바">
-            <SidebarContent>
-              <SidebarGroup>
-                <SidebarGroupLabel>프로젝트</SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {["봄 소개 영상", "제품 안내", "모임 초대"].map((name, index) => (
-                      <SidebarMenuItem key={name}>
-                        <SidebarMenuButton isActive={index === 0}>
+      <div className="flex flex-wrap items-start gap-6">
+        <Card className="h-56 w-64 gap-0 overflow-hidden py-0" data-testid="sidebar-default">
+          <SidebarProvider className="h-full min-h-0">
+            <Sidebar collapsible="none" aria-label="표본 사이드바">
+              <SidebarContent>
+                <SidebarGroup>
+                  <SidebarGroupLabel>프로젝트</SidebarGroupLabel>
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      {PROJECTS.map((name, index) => (
+                        <SidebarMenuItem key={name}>
+                          <SidebarMenuButton isActive={index === 0} aria-current={index === 0 ? "page" : undefined}>
+                            <FolderIcon aria-hidden="true" />
+                            <span>{name}</span>
+                          </SidebarMenuButton>
+                          <SidebarMenuBadge>{index + 2}</SidebarMenuBadge>
+                        </SidebarMenuItem>
+                      ))}
+                      <SidebarMenuItem>
+                        <SidebarMenuButton disabled>
                           <FolderIcon aria-hidden="true" />
-                          <span>{name}</span>
+                          <span>보관한 영상</span>
                         </SidebarMenuButton>
-                        <SidebarMenuBadge>{index + 2}</SidebarMenuBadge>
                       </SidebarMenuItem>
-                    ))}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            </SidebarContent>
-          </Sidebar>
-        </SidebarProvider>
-      </Card>
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+              </SidebarContent>
+            </Sidebar>
+          </SidebarProvider>
+        </Card>
+        <Card className="h-56 w-64 gap-0 overflow-hidden py-0" data-testid="sidebar-md">
+          <SidebarProvider className="h-full min-h-0">
+            <Sidebar collapsible="none" size="md" aria-label="표본 설정 사이드바">
+              <SidebarContent>
+                <SidebarGroup>
+                  <SidebarGroupLabel>설정</SidebarGroupLabel>
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      {SETTINGS.map((name, index) => (
+                        <SidebarMenuItem key={name}>
+                          <SidebarMenuButton isActive={index === 0} aria-current={index === 0 ? "page" : undefined}>
+                            <FileIcon aria-hidden="true" />
+                            <span>{name}</span>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      ))}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+              </SidebarContent>
+            </Sidebar>
+          </SidebarProvider>
+        </Card>
+      </div>
     </Group>
   );
 }
@@ -484,6 +633,19 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
             2 / 4 단계
           </ProgressSteps>
         </div>
+        <Card variant="flat" className="flex-row items-center gap-2 px-4" data-testid="card-buttons">
+          <Button size="md">적용</Button>
+          <Button size="md" variant="outline">
+            <FolderIcon aria-hidden="true" data-icon="inline-start" />
+            되돌리기
+          </Button>
+          <Button size="icon-md" variant="outline" aria-label="더 보기">
+            <EllipsisIcon aria-hidden="true" />
+          </Button>
+        </Card>
+        <div>
+          <GoogleSignInButton />
+        </div>
       </Group>
 
       <Group title="입력">
@@ -503,6 +665,7 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
             <InputGroupButton>찾기</InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
+        <SearchInput size="md" label="설정 검색" labelHidden placeholder="설정 검색" />
         <div data-testid="composer">
           <InlineComposer />
         </div>
@@ -522,6 +685,7 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
       </Group>
 
       <RowsGroup />
+      <KeysGroup />
       <SidebarSpecimen />
       <TabsSpecimen />
       <ToolbarSpecimen />

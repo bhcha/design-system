@@ -14,7 +14,7 @@
  *   카드 bg-popover · rounded-container · ring-border · shadow-popover(팝오버와 같은 떠 있는 면).
  *   어두운 층 bg-overlay. 버튼 Button ghost xs · outline sm · default sm, 비활성 bg-muted · text-mute.
  *   완료 줄 text-status-ok. 포커스 ui-focus. 새 토큰 없음.
- *   앱 톤(적용 차이 22) — 카드 rounded-xl(18px) · 폭 w-86. 진행 text-muted-foreground, 제목 text-base semibold, 설명 · 할 일 text-xs.
+ *   앱 톤(적용 차이 22) — 카드 rounded-2xl(18px) · 폭 w-86. 진행 text-muted-foreground, 제목 text-base semibold, 설명 · 할 일 text-xs.
  *   할 일 상자 · 이전 버튼 bg-secondary. 완료 줄은 색이 아니라 체크 표시와 sr-only 글로 알린다.
  *   이전 · 다음은 오른쪽에 모은다(DOM 과 Tab 순서는 같다).
  *
@@ -279,7 +279,7 @@ const DISABLED_CLASS =
   "aria-disabled:cursor-default aria-disabled:border-transparent aria-disabled:bg-muted aria-disabled:text-mute aria-disabled:hover:bg-muted aria-disabled:active:bg-muted"
 
 /** 앱 톤 — 이전 버튼은 카드 위에 한 단 밝은 면으로 선다. 비활성은 DISABLED_CLASS 를 따른다.
-    dark 를 따로 적는 까닭: outline 의 tone-app:dark:bg-muted 가 명시도로 이긴다. */
+    dark 를 따로 적는 까닭: outline 의 tone-app:dark:bg-input/30 이 명시도로 이긴다. */
 const PREVIOUS_TONE_CLASS =
   "tone-app:not-disabled:not-data-disabled:bg-secondary tone-app:not-disabled:not-data-disabled:hover:bg-raised tone-app:dark:not-disabled:not-data-disabled:bg-secondary tone-app:dark:not-disabled:not-data-disabled:hover:bg-raised"
 
@@ -536,7 +536,7 @@ function GuidedTourPanel({
         data-side={layout?.side}
         data-target={targetState}
         className={cn(
-          "fixed z-40 flex w-72 max-w-[calc(100vw-1rem)] flex-col gap-3 rounded-container bg-popover p-4 text-sm text-popover-foreground ring-1 ring-border shadow-popover ui-focus tone-app:w-86 tone-app:rounded-xl",
+          "fixed z-40 flex w-72 max-w-[calc(100vw-1rem)] flex-col gap-3 rounded-container bg-popover p-4 text-sm text-popover-foreground ring-1 ring-border shadow-popover ui-focus tone-app:w-86 tone-app:rounded-2xl",
           className
         )}
         style={{
