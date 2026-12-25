@@ -344,9 +344,14 @@ test("크기 조절 — 켜면 왼쪽 변을 끌어 폭이 바뀌고, 끄거나 
   close(after.right, before.right);
   // 자리를 지키는 스페이서도 바뀐 폭을 따른다(여백 12 − 바깥 패딩 24).
   close((await box(spacer(page))).width, after.width - 3 * (await unit(page)));
-  // 최소 폭은 처음 폭이고, 스페이서도 거기서 멈춘다.
+  // 최소 폭은 처음 폭이다. 좁은 창에서 더 줄여 둔 폭도 넓은 창에서는 처음 폭으로 보이고, 스페이서도 거기서 멈춘다.
+  const wide = page.viewportSize()!;
+  await page.setViewportSize({ width: 1200, height: wide.height });
   await handles.first().press("Home");
-  close((await box(panel(page))).width, before.width);
+  await handles.first().press("ArrowLeft");
+  await expect.poll(async () => (await box(panel(page))).width).toBeLessThan(before.width);
+  await page.setViewportSize(wide);
+  await expect.poll(async () => (await box(panel(page))).width).toBeCloseTo(before.width, 0);
   close((await box(spacer(page))).width, before.width - 3 * (await unit(page)));
   await control(page, "레일").click();
   await expect(handles).toHaveCount(0);
