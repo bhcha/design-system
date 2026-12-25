@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { contrast, denseContext, expectRingOnBand, focusRingSamples, paint } from "./focus-ring";
 
 /**
  * /design#interaction-states — Button loading · FormField 연결을 실제 조작으로 검사한다.
@@ -1394,6 +1395,28 @@ test("ChatComposer — 그림 타일: 터치에서 한가운데를 눌러도 지
   await tap(tiles.first(), 48, 16, 16);
   await expect(status).toHaveText("등대.png 첨부 삭제됨");
   await expect(tiles).toHaveCount(2);
+  await context.close();
+});
+
+test("ChatComposer — 그림 타일: 포커스 테두리의 안쪽과 바깥쪽 바로 옆이 바탕색 띠라 어떤 그림 위에서도 3:1 이상이다", async ({ browser, baseURL }) => {
+  const context = await denseContext(browser, baseURL);
+  const page = await context.newPage();
+  await page.goto("/design", { waitUntil: "networkidle" });
+  const { sample, tiles, removes } = composerTileParts(page);
+  await hydrated(removes.first());
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await expectRingOnBand(page, sample, tiles.first(), removes.first(), removes.nth(1));
+
+  // 강제 색상에서도 띠가 남아 테두리가 그림에 묻히지 않는다.
+  await page.emulateMedia({ forcedColors: "active" });
+  await paint(tiles.first(), "#808080");
+  await expect(removes.first()).toBeFocused();
+  const { inner, line, outer } = await focusRingSamples(page, removes.first());
+  for (const band of [...inner, ...outer]) {
+    expect(band).toEqual(inner[0]);
+    expect(contrast(line[0], band)).toBeGreaterThanOrEqual(3);
+  }
+  for (const stroke of line) expect(stroke).toEqual(line[0]);
   await context.close();
 });
 

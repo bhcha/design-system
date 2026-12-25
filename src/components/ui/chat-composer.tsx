@@ -25,7 +25,7 @@
  *   │   │       └─ li[data-slot=chat-composer-attachment][data-media-display=tile] > Item outline xs(테두리 · 여백 없음)
  *   │   │           (mediaDisplay=tile · media 있음 · invalid 아님. 위와 같은 뼈대의 같은 자리라 모양이 바뀌어도 삭제 버튼이 같은 요소다)
  *   │   │           ├─ ItemMedia image [role=img][aria-label=이름, meta][title] [data-slot=chat-composer-attachment-preview] {media}
- *   │   │           └─ ItemActions(그림 위에 겹친 자리)
+ *   │   │           └─ ItemActions(그림 위에 겹친 자리. ::before 는 포커스 때의 바탕색 판)
  *   │   │               └─ Button icon-xs [data-slot=chat-composer-remove] aria-label="{이름} 첨부 삭제"   (onRemoveAttachment 가 있을 때만)
  *   │   │                     > span[data-slot=chat-composer-remove-face] > XIcon(장식). ::after 는 터치의 누르는 자리
  *   │   ├─ InputGroupTextarea [aria-label=label] rows=1 (data-slot=input-group-control)
@@ -66,6 +66,7 @@
  *   면과 고리가 서로 반대 밝기라 밝은 그림과 어두운 그림 위에서 모두 보인다. 눌림 bg-primary-active, 비활성 bg-background · border-border · text-mute. 새 토큰 없음.
  *   타일의 삭제 버튼 상자는 두 포인터에서 보이는 면과 같다(size-control-xs — ui-control 의 터치 최소 크기를 이 버튼에서만 되돌린다).
  *   터치의 누르는 자리는 버튼의 ::after — size-control-touch 원을 타일 사이 간격(2칸)만큼 위 · 오른쪽 밖으로 민다(-top-3 · -right-3).
+ *   포커스는 버튼의 ui-focus 그대로이고, 둘레에 bg-background 판을 깐다(ItemActions 의 ::before, 버튼 밖으로 --focus-offset × 2 + --focus-width).
  *   타일의 그림 자리는 쉬는 모습과 같은 active:bg-muted 를 갖는다(터치 보정이 그림을 누름의 후보로 보게 한다).
  *   보내기 Button sm default + ArrowUpIcon, 막혔을 때 aria-disabled:bg-muted · aria-disabled:text-mute(Button 의 disabled 색과 같은 토큰).
  *   보내는 중 Button 의 loading 그대로 — 색은 default variant 그대로이고 막힘 색을 덮지 않는다. 새 토큰 없음.
@@ -123,7 +124,8 @@
  *   버튼의 반복 Enter · Space 는 무시하고, 연속 누름(click 의 detail)에서 뜻이 바뀐 바로 다음 누름은 버린다.
  *   넓은 행의 첨부 그림은 aria-hidden 이다 — 이름이 바로 옆에 글자로 있다. 버튼이나 링크를 넣지 않는다.
  *   타일의 그림은 role=img 이고 이름과 title 이 "{이름}, {meta}"(meta 가 없으면 이름만)다. Tab 정지점을 더하지 않는다 — 키보드로는 삭제 버튼의 이름이 알린다.
- *   터치에서도 포커스 테두리는 누르는 자리가 아니라 보이는 면을 두른다.
+ *   타일의 포커스 테두리는 안쪽(면의 테두리 1 + 간격 2)과 바깥쪽 2px 가 바탕색이라 그림 색과 무관하다(밝은 쪽 3.68:1 · 어두운 쪽 4.87:1).
+ *   강제 색상에서는 판이 Canvas, 테두리가 Highlight 다. 터치에서도 테두리는 누르는 자리가 아니라 보이는 면을 두른다.
  *   타일 ↔ 넓은 행으로 모양이 바뀌어도 삭제 버튼이 같은 요소라 포커스와 포커스 표시가 남는다. 컴포넌트는 이때 포커스를 옮기지 않는다.
  *   첨부 목록은 ul + 이름 "첨부", 삭제 버튼 이름은 "{이름} 첨부 삭제". 지운 뒤 포커스가 body 로 떨어졌으면
  *   다음 삭제 버튼 → 없으면 앞 삭제 버튼 → 목록이 비면 입력 칸으로 보낸다. 포커스가 다른 곳에 있으면 건드리지 않는다.
@@ -168,6 +170,7 @@
  *   - mediaDisplay 를 쓰지 않으면 DOM 이 전과 같다.
  *   - 타일은 정사각이고 그림이 채운다. 삭제 버튼이 없거나 비활성이어도 이름이 남는다.
  *   - 타일의 누르는 자리는 터치에서 44px 원이고 타일 한가운데를 눌러도 지워지지 않는다. 이웃 타일의 삭제 자리 · 그림과 겹치지 않고 껍데기 밖으로 나가지 않는다.
+ *   - 타일의 포커스 테두리는 안쪽과 바깥쪽 바로 옆이 바탕색이다 — 어떤 그림 위에서도 3:1 이상이고 강제 색상에서도 보인다.
  *   - 첨부의 모양이 바뀌어도 포커스가 같은 첨부의 삭제 버튼에 남는다.
  *   - 색 · 곡률 · 크기는 globals.css 의 시맨틱 토큰에서만 나온다.
  */
@@ -447,9 +450,11 @@ type ChatComposerProps = Omit<React.ComponentProps<"div">, "onSubmit" | "childre
   ref?: React.Ref<HTMLTextAreaElement>
 }
 
-// 타일의 삭제 버튼 자리. 자리 자신은 누름을 받지 않는다 — 비활성 버튼 아래의 그림 툴팁이 전처럼 뜬다.
+// 타일의 삭제 버튼 자리. 버튼 둘레에 바탕색 판을 깔 자리(::before)를 갖는다 — 포커스 테두리(간격 2 + 두께 2)의 안쪽과
+// 바깥쪽 2px 가 그림이 아니라 바탕색이 된다. 판은 배경이라 강제 색상에서도 남는다(box-shadow 는 사라진다).
+// 자리 자신은 누름을 받지 않는다 — 비활성 버튼 아래의 그림 툴팁이 전처럼 뜬다.
 const TILE_REMOVE_SLOT =
-  "pointer-events-none absolute top-1 right-1"
+  "pointer-events-none absolute top-1 right-1 before:absolute before:-inset-[calc(var(--focus-width)+var(--focus-offset)*2)] before:rounded-full has-focus-visible:before:bg-background"
 // 버튼 상자는 두 포인터에서 보이는 면(24px)과 같다 — 포커스 테두리가 면을 두른다.
 // 터치에서는 누르는 자리(::after, 44px 원)만 넓히고 타일 사이 간격(8px)만큼 위 · 오른쪽 밖으로 민다. 타일 한가운데가 그 원 밖이다.
 const TILE_REMOVE =
