@@ -15,6 +15,14 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  Avatar,
+  AvatarBadge,
+  AvatarFallback,
+  AvatarGroup,
+  AvatarGroupCount,
+  AvatarImage,
+} from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -157,6 +165,52 @@ function RowsGroup() {
           </div>
         ))}
       </Card>
+    </Group>
+  );
+}
+
+function AvatarSpecimen() {
+  return (
+    <Group title="계정">
+      <Card variant="flat" className="gap-0 py-0" data-testid="accounts">
+        <Item>
+          <Avatar shape="square" size="xl" aria-hidden="true">
+            <AvatarFallback tone="violet">G</AvatarFallback>
+          </Avatar>
+          <ItemContent>
+            <ItemTitle>길동</ItemTitle>
+            <ItemDescription>사진이 없는 계정입니다.</ItemDescription>
+          </ItemContent>
+        </Item>
+        <ItemSeparator className="my-0" />
+        <Item>
+          <Avatar shape="square" size="xl" aria-hidden="true">
+            <AvatarImage src="/design-samples/figure-placeholder.svg" alt="" />
+            <AvatarFallback tone="violet">N</AvatarFallback>
+          </Avatar>
+          <ItemContent>
+            <ItemTitle>나래</ItemTitle>
+            <ItemDescription>사진이 있는 계정입니다.</ItemDescription>
+          </ItemContent>
+        </Item>
+      </Card>
+      <div className="flex flex-wrap items-center gap-4" data-testid="avatars">
+        {(["sm", "default", "lg"] as const).map((size) => (
+          <Avatar key={size} shape="square" size={size}>
+            <AvatarFallback>AT</AvatarFallback>
+          </Avatar>
+        ))}
+        <AvatarGroup>
+          <Avatar shape="square" size="xl">
+            <AvatarFallback tone="violet">G</AvatarFallback>
+          </Avatar>
+          <Avatar shape="square" size="xl">
+            <AvatarFallback>AT</AvatarFallback>
+            <AvatarBadge />
+          </Avatar>
+          <AvatarGroupCount>+3</AvatarGroupCount>
+        </AvatarGroup>
+      </div>
     </Group>
   );
 }
@@ -508,6 +562,7 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
       </Group>
 
       <RowsGroup />
+      <AvatarSpecimen />
       <SidebarSpecimen />
       <TabsSpecimen />
       <ToolbarSpecimen />

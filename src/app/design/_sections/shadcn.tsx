@@ -1,6 +1,6 @@
 "use client";
 
-import { BellIcon, CircleAlertIcon, SearchIcon } from "lucide-react";
+import { BellIcon, CheckIcon, CircleAlertIcon, SearchIcon } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,7 +13,14 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  Avatar,
+  AvatarBadge,
+  AvatarFallback,
+  AvatarGroup,
+  AvatarGroupCount,
+  AvatarImage,
+} from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import {
   Breadcrumb,
@@ -522,6 +529,44 @@ export function ShadcnSection() {
               <TooltipContent>보조 설명</TooltipContent>
             </Tooltip>
           </TooltipProvider>
+        </Specimen>
+
+        <Specimen name="avatar.tsx" state="네모 · xl · 채운 색 · 사진 · 뱃지 · 묶음" span>
+          {(["sm", "default", "lg", "xl"] as const).map((size) => (
+            <Avatar key={size} shape="square" size={size}>
+              <AvatarFallback tone="violet">G</AvatarFallback>
+            </Avatar>
+          ))}
+          <Avatar shape="square" size="xl">
+            <AvatarFallback>AT</AvatarFallback>
+          </Avatar>
+          <Avatar shape="square" size="xl">
+            <AvatarImage src="/design-samples/figure-placeholder.svg" alt="" />
+            <AvatarFallback>AT</AvatarFallback>
+          </Avatar>
+          <Avatar size="xl">
+            <AvatarImage src="/design-samples/figure-placeholder.svg" alt="" />
+            <AvatarFallback>AT</AvatarFallback>
+          </Avatar>
+          <Avatar size="xl">
+            <AvatarFallback tone="violet">G</AvatarFallback>
+            <AvatarBadge />
+          </Avatar>
+          <Avatar shape="square" size="xl">
+            <AvatarFallback tone="violet">G</AvatarFallback>
+            <AvatarBadge>
+              <CheckIcon aria-hidden="true" />
+            </AvatarBadge>
+          </Avatar>
+          <AvatarGroup>
+            <Avatar shape="square" size="xl">
+              <AvatarFallback tone="violet">G</AvatarFallback>
+            </Avatar>
+            <Avatar shape="square" size="xl">
+              <AvatarFallback>AT</AvatarFallback>
+            </Avatar>
+            <AvatarGroupCount>+3</AvatarGroupCount>
+          </AvatarGroup>
         </Specimen>
       </Grid>
     </Section>
