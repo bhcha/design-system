@@ -94,6 +94,28 @@ describe("SidebarTrigger · SidebarRail labels", () => {
   });
 });
 
+/** #85 — offcanvas 로 접히면 안의 컨트롤이 숨고 레일만 남는다. 실제 동작은 e2e 가 본다. */
+describe("Sidebar offcanvas 접힘", () => {
+  const html = renderToStaticMarkup(
+    createElement(
+      SidebarProvider,
+      { defaultOpen: false },
+      createElement(Sidebar, null, createElement(SidebarRail)),
+    ),
+  );
+  const classes = (slot: string) =>
+    html
+      .match(new RegExp(`<[^>]*data-slot="${slot}"[^>]*>`))![0]
+      .match(/class="([^"]*)"/)![1]
+      .split(" ");
+
+  it("컨테이너는 미끄러진 뒤 숨고, 레일은 보인다", () => {
+    expect(classes("sidebar-container")).toContain("group-data-[collapsible=offcanvas]:invisible");
+    expect(classes("sidebar-container")).toContain("transition-[left,right,width,visibility]");
+    expect(classes("sidebar-rail")).toContain("group-data-[collapsible=offcanvas]:visible");
+  });
+});
+
 /** #60 — 치수는 size 로, 색은 앱 톤 전체에. */
 describe("Sidebar size · SidebarMenuButton 의 고른 행", () => {
   const inProvider = (node: React.ReactNode) =>

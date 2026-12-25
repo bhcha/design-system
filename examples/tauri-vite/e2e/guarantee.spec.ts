@@ -7,10 +7,10 @@ import { STATIC_TARGETS } from "../../../tools/registry/static-targets.mjs";
  * 캔버스 예제(index.html)는 example.spec.ts 가 본다.
  */
 
-/** 캔버스 예제가 보는 것 — #23 이전의 STATIC_TARGETS 열다섯. `side-panel` 만 떠 있는 변형을 보이는 구역이 따로 있다(#25). */
+/** 캔버스 예제가 보는 것 — #23 이전의 STATIC_TARGETS 열다섯에서 이 화면으로 옮긴 `app-shell` · `side-nav` 를 뺀 것(#85). `side-panel` 만 떠 있는 변형을 보이는 구역이 따로 있다(#25). */
 const CANVAS_TARGETS = [
   "theme-static", "static-link",
-  "app-shell", "side-nav", "side-panel", "icon-button", "button-link", "popover", "textarea",
+  "side-panel", "icon-button", "button-link", "popover", "textarea",
   "global-nav", "context-menu", "selection-toolbar", "video-player", "guided-tour", "help-overlay",
 ];
 
@@ -313,5 +313,20 @@ test("그 밖 — InstallSnippet · ScrollArea · Button · 정적 항목", asyn
     const box = await target(page, slot).locator(`[data-slot="${slot}"]`).boundingBox();
     expect(box && box.width > 0 && box.height > 0, slot).toBe(true);
   }
+  expect(problems).toEqual([]);
+});
+
+test("side-nav · app-shell — 새 화면에서 쓰지 않지만 보증 목록에 있는 동안은 그대로 동작한다", async ({ page }) => {
+  const nav = target(page, "side-nav").getByRole("navigation", { name: "문서함" });
+  await expect(nav.locator('[aria-current="page"]')).toContainText("초안");
+  await nav.getByRole("button", { name: "검토" }).click();
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+  await expect(nav.locator('[aria-current="page"]')).toContainText("검토");
+  await expect(nav.locator('[aria-disabled="true"]')).toHaveText("마감");
+
+  const shell = target(page, "app-shell");
+  await expect(shell.locator("aside")).toHaveCSS("background-color", "rgb(250, 250, 250)");
+  await expect(shell.locator("aside")).toContainText("옆 메뉴 자리");
+  await expect(shell.locator("main")).toContainText("작업 영역 자리");
   expect(problems).toEqual([]);
 });

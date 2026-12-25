@@ -1,7 +1,9 @@
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import {
+  chatComposerAttachmentLabel,
   chatComposerAttachmentReason,
+  chatComposerAttachmentShape,
   chatComposerButton,
   chatComposerDropAnnouncement,
   chatComposerFocusAfterRemove,
@@ -313,6 +315,31 @@ describe("chatComposerDropAnnouncement", () => {
     expect(
       chatComposerDropAnnouncement({ previous: false, next: true, labels: { dropActiveAnnounce: "drop here" } }),
     ).toBe("drop here");
+  });
+});
+
+describe("chatComposerAttachmentShape", () => {
+  const media = createElement("img", { alt: "" });
+
+  it("mediaDisplay 가 tile 이고 그릴 그림이 있을 때만 타일이다", () => {
+    expect(chatComposerAttachmentShape({ media, mediaDisplay: "tile" })).toBe("tile");
+    expect(chatComposerAttachmentShape({ media })).toBe("row");
+    expect(chatComposerAttachmentShape({ media, mediaDisplay: "inline" })).toBe("row");
+    for (const empty of [undefined, null, false]) {
+      expect(chatComposerAttachmentShape({ media: empty, mediaDisplay: "tile" })).toBe("row");
+    }
+  });
+
+  it("받지 못하는 첨부는 이유 글이 들어가는 넓은 행이다", () => {
+    expect(chatComposerAttachmentShape({ media, mediaDisplay: "tile", invalid: true })).toBe("row");
+  });
+});
+
+describe("chatComposerAttachmentLabel", () => {
+  it("보조 글자가 있으면 이름 뒤에 붙이고 없으면 이름만이다", () => {
+    expect(chatComposerAttachmentLabel({ name: "a.png", meta: "2KB" })).toBe("a.png, 2KB");
+    expect(chatComposerAttachmentLabel({ name: "a.png", meta: "" })).toBe("a.png");
+    expect(chatComposerAttachmentLabel({ name: "a.png" })).toBe("a.png");
   });
 });
 

@@ -13,7 +13,7 @@ import { PricingCard } from "@/components/ui/pricing-card";
 import { SearchInput } from "@/components/ui/search-input";
 import { SiteFooter } from "@/components/ui/site-footer";
 import { TerminalCard, TerminalTrafficLights } from "@/components/ui/terminal-card";
-import { TextInput } from "@/components/ui/text-input";
+import { Input } from "@/components/ui/input";
 import { TextLink } from "@/components/ui/text-link";
 import { Grid, Section, Specimen, Swatch } from "./_catalog";
 import { AppFrameSection } from "./_sections/app-frame";
@@ -336,9 +336,9 @@ export default function DesignSystemPage() {
               <SearchInput label="모델 검색 (비활성)" labelHidden placeholder="Search models…" disabled className="w-72" />
             </Specimen>
             <Specimen name="{component.text-input}" state="기본 / 값 있음 / 비활성">
-              <TextInput aria-label="이메일" placeholder="Email address" className="w-72" />
-              <TextInput aria-label="이메일 (값 있음)" defaultValue="user@example.com" className="w-72" />
-              <TextInput aria-label="이메일 (비활성)" placeholder="Email address" disabled className="w-72" />
+              <Input aria-label="이메일" placeholder="Email address" className="w-72" />
+              <Input aria-label="이메일 (값 있음)" defaultValue="user@example.com" className="w-72" />
+              <Input aria-label="이메일 (비활성)" placeholder="Email address" disabled className="w-72" />
             </Specimen>
             <Specimen name="{component.install-snippet}" state="기본" span>
               <InstallSnippet command="curl -fsSL https://ollama.com/install.sh | sh" className="w-full max-w-reading" />

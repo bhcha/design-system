@@ -9,8 +9,9 @@ import { ChevronDownIcon } from "lucide-react"
  *   select + aria-hidden인 ▾ 표시자. className은 바깥 상자에 적용한다.
  * 토큰
  *   Input과 같은 rounded-control · h-control / sm / lg · ui-focus
+ *   글자색 text-foreground 는 바깥 상자에 두고 select 가 물려받는다(비활성 text-mute · className 의 글자색도 바깥 상자의 것이다)
  * 상태
- *   기본 / focus / invalid / disabled
+ *   기본 / focus / invalid(값 글자는 foreground 그대로) / disabled(text-mute)
  * 키보드·ARIA
  *   네이티브 select의 키보드·모바일·폼 제출 동작과 label/description을 보존한다.
  * 수용 기준
@@ -30,7 +31,7 @@ function NativeSelect({
   return (
     <div
       className={cn(
-        "group/native-select relative w-fit has-[select:disabled]:text-mute",
+        "group/native-select relative w-fit text-foreground has-[select:disabled]:text-mute",
         className
       )}
       data-slot="native-select-wrapper"
