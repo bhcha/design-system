@@ -1,7 +1,10 @@
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
+  Sidebar,
+  SidebarMenuButton,
   SidebarProvider,
   SidebarRail,
   SidebarSeparator,
@@ -88,5 +91,40 @@ describe("SidebarTrigger · SidebarRail labels", () => {
   ])("%s 는 labels 를 주지 않은 것과 마크업이 같다", (_, labels) => {
     expect(trigger({ labels })).toBe(trigger());
     expect(rail({ labels })).toBe(rail());
+  });
+});
+
+/** #60 — 치수는 size 로, 색은 앱 톤 전체에. */
+describe("Sidebar size · SidebarMenuButton 의 고른 행", () => {
+  const inProvider = (node: React.ReactNode) =>
+    renderToStaticMarkup(createElement(SidebarProvider, null, node));
+  const rootTag = (props: React.ComponentProps<typeof Sidebar>) =>
+    inProvider(createElement(Sidebar, props)).match(/<div[^>]*data-slot="sidebar"[^>]*>/)![0];
+  const button = (props: React.ComponentProps<typeof SidebarMenuButton>) =>
+    inProvider(createElement(SidebarMenuButton, props)).match(/<button[^>]*>/)![0];
+
+  it.each(["none", "offcanvas"] as const)("collapsible=%s 의 뿌리가 size 를 data-size 로 알린다", (collapsible) => {
+    expect(rootTag({ collapsible })).toContain('data-size="default"');
+    const md = rootTag({ collapsible, size: "md" });
+    expect(md).toContain('data-size="md"');
+    expect(md).toMatch(/class="[^"]*\bgroup\/sidebar[ "]/);
+  });
+
+  it("md 의 클래스는 모두 앱 톤에서만 듣는다", () => {
+    const source = readFileSync(new URL("./sidebar.tsx", import.meta.url), "utf8");
+    const classes = source.split(/[\s"`]+/).filter((name) => name.includes("group-data-[size=md]/sidebar:"));
+    expect(classes.length).toBeGreaterThan(0);
+    expect(classes.filter((name) => !name.startsWith("tone-app:"))).toEqual([]);
+  });
+
+  it("isActive 는 모양만 바꾸고 aria-current 는 호출자가 준 값 그대로다", () => {
+    const active = button({ isActive: true });
+    expect(active).toContain("data-active");
+    expect(active).not.toContain("aria-current");
+    expect(button({ isActive: true, "aria-current": "page" })).toContain('aria-current="page"');
+  });
+
+  it("고른 행에 안쪽 테두리 클래스가 없다", () => {
+    expect(button({ isActive: true })).not.toContain("inset-ring");
   });
 });

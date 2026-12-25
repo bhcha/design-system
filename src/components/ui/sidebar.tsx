@@ -10,14 +10,21 @@
  *   bg-sidebar(surface-soft) · text-sidebar-foreground · 항목 hover/활성 bg-sidebar-accent · 경계 sidebar-border(hairline)
  *   floating/inset 은 rounded-lg + ring-1 hairline — 그림자 없음 · 포커스 ring-2 ring-sidebar-ring(불투명)
  *   폭 spacing×64(256px) · 아이콘 spacing×12(48px) · 모바일 18rem(Sheet) — Density compact 에서 폭·아이콘 폭도 0.8배
+ *   앱 톤(적용 차이 22): 나머지 행의 글자·아이콘 muted-foreground · 고른 행 sidebar-accent 면에 sidebar-accent-foreground(선 없음)
+ *   · 올린 면 accent · 행 곡률 rounded-control
+ *   Sidebar 의 size 는 앱 톤에서만 치수를 바꾼다(색은 같다). 기본 톤에서 md 는 모양이 그대로다.
+ *     default  행 control-sm · text-sm · 고른 행만 500 · 좌우 8 · 행 사이 2 · 묶음 이름 text-xs 500
+ *     md       행 control-md · text-base · 모두 500 · 좌우 10 · 행 사이 0 · 묶음 이름 text-sm 450(설정 화면)
  *
  * 상태
  *   펼침 / 접힘(icon·offcanvas) / 모바일(Sheet) / 항목 활성(data-active) / 비활성(text-mute)
+ *   앱 톤에서 고른 행은 올리거나 눌러도 면이 그대로다. 강제 색상에서는 고른 행을 Highlight 면으로 구분한다.
  *
  * 키보드·ARIA
  *   Ctrl/⌘+B 로 열고 닫는다. SidebarTrigger 는 sr-only "사이드바 열기·닫기" 라벨을 가진다.
  *   이 숨은 글자와 SidebarRail 의 aria-label · title 은 `labels.toggle` 로 바꾼다(없거나 빈 글자면 기본값).
  *   호출자가 준 aria-label · title 이 이긴다: Trigger 는 aria-label 이 이름이 되고, Rail 은 그 값으로 바뀐다.
+ *   isActive 는 모양만 바꾼다. 현재 위치는 호출자가 aria-current 로 알린다(page 인지 true 인지는 화면이 안다).
  *   메뉴는 ul/li 다. 모바일에서는 Sheet(Dialog)라 포커스 가둠·Esc 가 있다.
  *   데스크톱 기본(collapsible=offcanvas/icon)은 fixed·h-svh 로 화면 전체에 붙는다. 상자 안에 담으려면 collapsible="none".
  *
@@ -26,6 +33,7 @@
  *   - 그림자가 없다(hairline 링만).
  *   - 가로 SidebarSeparator 는 좌우 spacing×2(8px) 여백을 두고 부모 안에 그려진다.
  *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
+ *   - size="md" 의 클래스는 모두 앱 톤 변형이다. 접힌 아이콘 모드의 정사각 칸은 md 에서도 그대로다.
  */
 import * as React from "react"
 import { mergeProps } from "@base-ui/react/merge-props"
@@ -181,6 +189,7 @@ function Sidebar({
   side = "left",
   variant = "sidebar",
   collapsible = "offcanvas",
+  size = "default",
   className,
   children,
   dir,
@@ -189,6 +198,8 @@ function Sidebar({
   side?: "left" | "right"
   variant?: "sidebar" | "floating" | "inset"
   collapsible?: "offcanvas" | "icon" | "none"
+  /** 메뉴의 치수. md 는 설정 화면용이고 앱 톤에서만 모양이 달라진다. */
+  size?: "default" | "md"
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
 
@@ -196,8 +207,9 @@ function Sidebar({
     return (
       <div
         data-slot="sidebar"
+        data-size={size}
         className={cn(
-          "flex h-full w-(--sidebar-width) flex-col bg-sidebar text-sidebar-foreground",
+          "group/sidebar flex h-full w-(--sidebar-width) flex-col bg-sidebar text-sidebar-foreground",
           className
         )}
         {...props}
@@ -215,7 +227,8 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+          data-size={size}
+          className="group/sidebar w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
@@ -235,11 +248,12 @@ function Sidebar({
 
   return (
     <div
-      className="group peer hidden text-sidebar-foreground md:block"
+      className="group group/sidebar peer hidden text-sidebar-foreground md:block"
       data-state={state}
       data-collapsible={state === "collapsed" ? collapsible : ""}
       data-variant={variant}
       data-side={side}
+      data-size={size}
       data-slot="sidebar"
     >
       {/* This is what handles the sidebar gap on desktop */}
@@ -448,7 +462,7 @@ function SidebarGroupLabel({
     props: mergeProps<"div">(
       {
         className: cn(
-          "flex h-control-sm pointer-coarse:min-h-control-touch pointer-coarse:pr-control-touch shrink-0 items-center rounded-md px-2 text-xs font-medium text-muted-foreground ring-sidebar-ring ui-focus transition-[margin,opacity] duration-medium ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 [&>svg]:size-control-icon [&>svg]:shrink-0 tone-app:**:data-[slot=badge]:bg-transparent tone-app:**:data-[slot=badge]:font-normal tone-app:**:data-[slot=badge]:text-muted-foreground",
+          "flex h-control-sm pointer-coarse:min-h-control-touch pointer-coarse:pr-control-touch shrink-0 items-center rounded-md px-2 text-xs font-medium text-muted-foreground ring-sidebar-ring ui-focus transition-[margin,opacity] duration-medium ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 [&>svg]:size-control-icon [&>svg]:shrink-0 tone-app:**:data-[slot=badge]:bg-transparent tone-app:**:data-[slot=badge]:font-normal tone-app:**:data-[slot=badge]:text-muted-foreground tone-app:group-data-[size=md]/sidebar:pl-2.5 tone-app:group-data-[size=md]/sidebar:pointer-fine:pr-2.5 tone-app:group-data-[size=md]/sidebar:text-sm tone-app:group-data-[size=md]/sidebar:font-book",
           className
         ),
       },
@@ -472,7 +486,7 @@ function SidebarGroupAction({
     props: mergeProps<"button">(
       {
         className: cn(
-          "ui-control absolute top-3 right-3 pointer-coarse:top-2 pointer-coarse:right-2 flex size-control-xs items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring ui-focus transition-transform group-data-[collapsible=icon]:hidden  hover:bg-sidebar-accent hover:text-sidebar-accent-foreground  [&>svg]:size-control-icon [&>svg]:shrink-0",
+          "ui-control absolute top-3 right-3 pointer-coarse:top-2 pointer-coarse:right-2 flex size-control-xs items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring ui-focus transition-transform group-data-[collapsible=icon]:hidden  hover:bg-sidebar-accent hover:text-sidebar-accent-foreground tone-app:hover:bg-accent [&>svg]:size-control-icon [&>svg]:shrink-0",
           className
         ),
       },
@@ -505,7 +519,7 @@ function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
     <ul
       data-slot="sidebar-menu"
       data-sidebar="menu"
-      className={cn("flex w-full min-w-0 flex-col gap-0 tone-app:gap-0.5", className)}
+      className={cn("flex w-full min-w-0 flex-col gap-0 tone-app:gap-0.5 tone-app:group-data-[size=md]/sidebar:gap-0", className)}
       {...props}
     />
   )
@@ -523,7 +537,7 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button group/menu-button ui-control flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-sidebar-ring ui-focus transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 pointer-coarse:group-has-data-[sidebar=menu-action]/menu-item:w-[calc(100%-var(--control-touch))] pointer-coarse:group-has-data-[sidebar=menu-action]/menu-item:pr-2 group-data-[collapsible=icon]:size-control-sm! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:text-mute aria-disabled:pointer-events-none aria-disabled:text-mute data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&_svg]:size-control-icon [&_svg]:shrink-0 [&>span:last-child]:truncate tone-app:data-active:inset-ring tone-app:data-active:inset-ring-sidebar-border tone-app:[&>svg]:text-muted-foreground",
+  "peer/menu-button group/menu-button ui-control flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-sidebar-ring ui-focus transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 pointer-coarse:group-has-data-[sidebar=menu-action]/menu-item:w-[calc(100%-var(--control-touch))] pointer-coarse:group-has-data-[sidebar=menu-action]/menu-item:pr-2 group-data-[collapsible=icon]:size-control-sm! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:text-mute aria-disabled:pointer-events-none aria-disabled:text-mute data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&_svg]:size-control-icon [&_svg]:shrink-0 [&>span:last-child]:truncate tone-app:rounded-control tone-app:not-data-active:not-disabled:not-aria-disabled:text-muted-foreground tone-app:not-data-active:not-disabled:not-aria-disabled:hover:text-sidebar-accent-foreground tone-app:not-data-active:not-disabled:not-aria-disabled:active:text-sidebar-accent-foreground tone-app:hover:bg-accent tone-app:active:bg-accent tone-app:data-active:hover:bg-sidebar-accent tone-app:data-active:active:bg-sidebar-accent tone-app:forced-colors:data-active:bg-[Highlight] tone-app:forced-colors:data-active:hover:bg-[Highlight] tone-app:forced-colors:data-active:active:bg-[Highlight] tone-app:forced-colors:data-active:text-[HighlightText]",
   {
     variants: {
       variant: {
@@ -532,7 +546,9 @@ const sidebarMenuButtonVariants = cva(
           "bg-background ring-1 ring-sidebar-border hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
       },
       size: {
-        default: "h-control-sm text-sm",
+        // 동작 단추가 있는 행은 md 에서도 오른쪽 32px 을 비운다.
+        default:
+          "h-control-sm text-sm tone-app:group-data-[size=md]/sidebar:h-control-md tone-app:group-data-[size=md]/sidebar:px-2.5 tone-app:group-data-[size=md]/sidebar:pointer-fine:group-has-data-[sidebar=menu-action]/menu-item:pr-8 tone-app:group-data-[size=md]/sidebar:text-base tone-app:group-data-[size=md]/sidebar:font-medium",
         sm: "h-control-sm text-xs",
         lg: "h-12 text-sm group-data-[collapsible=icon]:p-0!",
       },
@@ -615,7 +631,7 @@ function SidebarMenuAction({
     props: mergeProps<"button">(
       {
         className: cn(
-          "ui-control absolute top-1 right-1 pointer-coarse:top-0 pointer-coarse:right-0 flex size-control-xs items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring ui-focus transition-transform group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground pointer-fine:peer-data-[size=default]/menu-button:top-1 pointer-fine:peer-data-[size=lg]/menu-button:top-3 pointer-fine:peer-data-[size=sm]/menu-button:top-1  hover:bg-sidebar-accent hover:text-sidebar-accent-foreground  [&>svg]:size-control-icon [&>svg]:shrink-0",
+          "ui-control absolute top-1 right-1 pointer-coarse:top-0 pointer-coarse:right-0 flex size-control-xs items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring ui-focus transition-transform group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground pointer-fine:peer-data-[size=default]/menu-button:top-1 pointer-fine:peer-data-[size=lg]/menu-button:top-3 pointer-fine:peer-data-[size=sm]/menu-button:top-1  hover:bg-sidebar-accent hover:text-sidebar-accent-foreground tone-app:hover:bg-accent [&>svg]:size-control-icon [&>svg]:shrink-0",
           showOnHover &&
             "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 md:opacity-0",
           className
@@ -640,7 +656,7 @@ function SidebarMenuBadge({
       data-slot="sidebar-menu-badge"
       data-sidebar="menu-badge"
       className={cn(
-        "pointer-events-none absolute right-1 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium text-sidebar-foreground tabular-nums select-none group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 pointer-fine:peer-data-[size=lg]/menu-button:top-2.5 pointer-fine:peer-data-[size=sm]/menu-button:top-1 peer-data-active/menu-button:text-sidebar-accent-foreground tone-app:font-normal tone-app:text-muted-foreground tone-app:peer-data-[size=default]/menu-button:top-0 tone-app:peer-data-[size=default]/menu-button:h-control-sm",
+        "pointer-events-none absolute right-1 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium text-sidebar-foreground tabular-nums select-none group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 pointer-fine:peer-data-[size=lg]/menu-button:top-2.5 pointer-fine:peer-data-[size=sm]/menu-button:top-1 peer-data-active/menu-button:text-sidebar-accent-foreground tone-app:font-normal tone-app:text-muted-foreground tone-app:peer-data-[size=default]/menu-button:top-0 tone-app:peer-data-[size=default]/menu-button:h-control-sm tone-app:group-data-[size=md]/sidebar:peer-data-[size=default]/menu-button:h-control-md",
         className
       )}
       {...props}
@@ -664,7 +680,10 @@ function SidebarMenuSkeleton({
     <div
       data-slot="sidebar-menu-skeleton"
       data-sidebar="menu-skeleton"
-      className={cn("flex h-control-sm items-center gap-2 rounded-md px-2", className)}
+      className={cn(
+        "flex h-control-sm items-center gap-2 rounded-md px-2 tone-app:group-data-[size=md]/sidebar:h-control-md tone-app:group-data-[size=md]/sidebar:px-2.5",
+        className
+      )}
       {...props}
     >
       {showIcon && (
@@ -730,7 +749,7 @@ function SidebarMenuSubButton({
     props: mergeProps<"a">(
       {
         className: cn(
-          "ui-control flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground ring-sidebar-ring ui-focus group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:text-mute aria-disabled:pointer-events-none aria-disabled:text-mute data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-control-icon [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
+          "ui-control flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground ring-sidebar-ring ui-focus group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:text-mute aria-disabled:pointer-events-none aria-disabled:text-mute data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-control-icon [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground tone-app:rounded-control tone-app:[&>svg]:text-inherit tone-app:not-data-active:not-disabled:not-aria-disabled:text-muted-foreground tone-app:not-data-active:not-disabled:not-aria-disabled:hover:text-sidebar-accent-foreground tone-app:not-data-active:not-disabled:not-aria-disabled:active:text-sidebar-accent-foreground tone-app:hover:bg-accent tone-app:active:bg-accent tone-app:data-active:hover:bg-sidebar-accent tone-app:data-active:active:bg-sidebar-accent",
           className
         ),
       },
