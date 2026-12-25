@@ -6,6 +6,8 @@
  * 해부도
  *   Dialog·Trigger·Content·Header·Title·Description·Footer·Close
  *   Content 는 오른쪽 위 X 버튼을 기본으로 그리고, Footer 는 showCloseButton 일 때만 닫기 버튼을 그린다.
+ *   Footer 는 클래스 없는 칸(dialog-footer-wrapper) 안에 그린다. 창의 여백을 덮는 음수 여백이 창의 바로 아래 자식에
+ *   있으면 옛 WebKit(Safari 17–18)이 그만큼을 가로 스크롤 영역으로 더해 창이 옆으로 밀린다. className 은 안쪽 줄에 붙는다.
  *
  * 토큰
  *   bg-popover · ring-1 ring-border shadow-dialog · rounded-xl(12px) · 오버레이 bg-overlay · shadow-dialog
@@ -18,6 +20,7 @@
  *   닫기 버튼의 이름은 closeLabel(기본 "닫기")이다. Footer 에서는 보이는 글자이기도 하다.
  *
  * 수용 기준
+ *   - 버튼 줄이 있어도 창이 가로로 스크롤되지 않는다
  *   - 제목이 있어야 한다(접근 가능한 이름)
  *   - 닫기 버튼 둘을 함께 두면 closeLabel 로 이름을 구별할 수 있다
  *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
@@ -132,20 +135,22 @@ function DialogFooter({
   closeLabel?: string
 }) {
   return (
-    <div
-      data-slot="dialog-footer"
-      className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end tone-app:border-t-0 tone-app:bg-transparent tone-app:pt-1",
-        className
-      )}
-      {...props}
-    >
-      {children}
-      {showCloseButton && (
-        <DialogPrimitive.Close render={<Button variant="outline" />}>
-          {closeLabel}
-        </DialogPrimitive.Close>
-      )}
+    <div data-slot="dialog-footer-wrapper">
+      <div
+        data-slot="dialog-footer"
+        className={cn(
+          "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end tone-app:border-t-0 tone-app:bg-transparent tone-app:pt-1",
+          className
+        )}
+        {...props}
+      >
+        {children}
+        {showCloseButton && (
+          <DialogPrimitive.Close render={<Button variant="outline" />}>
+            {closeLabel}
+          </DialogPrimitive.Close>
+        )}
+      </div>
     </div>
   )
 }
