@@ -1284,40 +1284,116 @@ test("ChatComposer — 그림 타일: 삭제 면은 그림과 무관하게 불�
   expect(forced.icon).not.toBe(forced.background);
 });
 
-test("ChatComposer — 그림 타일: 터치에서 삭제 버튼이 44px 이상이고 자기 타일 안에 있으며 보이는 면은 그대로다", async ({ browser, baseURL }) => {
+test("ChatComposer — 그림 타일: 터치에서 한가운데를 눌러도 지워지지 않고, 삭제 자리는 44px 이상이며 이웃의 삭제 자리와 겹치지 않는다", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ viewport: { width: 900, height: 900 }, hasTouch: true, baseURL });
   const page = await context.newPage();
-  await page.goto("/design");
+  await page.goto("/design", { waitUntil: "networkidle" });
   expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
-  const { tiles, shell } = composerTileParts(page);
+  const { sample, tiles, items, shell, status, remove } = composerTileParts(page);
+  await hydrated(remove("등대.png"));
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
   await expect(tiles).toHaveCount(3);
+
   for (const tile of await tiles.all()) {
-    // 화면이 움직여도 어긋나지 않게 한 번에 잰다.
-    const { own, button, face } = await tile.evaluate((node) => {
-      const box = (target: Element) => {
-        const { left, right, top, bottom, width, height } = target.getBoundingClientRect();
-        return { left, right, top, bottom, width, height };
-      };
+    // 실제로 눌리는 자리를 1px 격자로 잰다(삭제 면 둘레 68px 네모 — 카탈로그가 커서 넓게 재면 느리다). 화면이 움직여도 어긋나지 않게 한 번에 잰다.
+    const hit = await tile.evaluate((node) => {
+      const slot = '[data-slot="chat-composer-remove"]';
+      // elementFromPoint 는 화면 밖에서 null 이다.
+      node.scrollIntoView({ block: "center" });
+      const own = node.getBoundingClientRect();
+      const button = node.querySelector(slot)!;
+      const buttonBox = button.getBoundingClientRect();
+      const face = node.querySelector('[data-slot="chat-composer-remove-face"]')!.getBoundingClientRect();
+      const shell = node.closest('[data-slot="input-group"]')!.getBoundingClientRect();
+      const owner = (x: number, y: number) => document.elementFromPoint(x, y)?.closest(slot) ?? null;
+      let [minX, maxX, minY, maxY] = [Infinity, -Infinity, Infinity, -Infinity];
+      let shared = 0;
+      let onNeighbor = 0;
+      for (let dy = -20; dy < 48; dy += 1) {
+        for (let dx = 16; dx < 84; dx += 1) {
+          const [x, y] = [own.left + dx, own.top + dy];
+          if (owner(x, y) !== button) continue;
+          [minX, maxX, minY, maxY] = [Math.min(minX, dx), Math.max(maxX, dx), Math.min(minY, dy), Math.max(maxY, dy)];
+          const stack = document.elementsFromPoint(x, y);
+          if (new Set(stack.map((element) => element.closest(slot)).filter(Boolean)).size > 1) shared += 1;
+          const other = stack.map((element) => element.closest('[data-media-display="tile"]')).find(Boolean);
+          if (other && other !== node) onNeighbor += 1;
+        }
+      }
+      const faceCenter = { x: face.left + face.width / 2, y: face.top + face.height / 2 };
+      let faceCovered = true;
+      for (let angle = 0; angle < 360; angle += 15) {
+        const radian = (angle * Math.PI) / 180;
+        if (owner(faceCenter.x + 11 * Math.cos(radian), faceCenter.y + 11 * Math.sin(radian)) !== button) faceCovered = false;
+      }
       return {
-        own: box(node),
-        button: box(node.querySelector("button")!),
-        face: box(node.querySelector('[data-slot="chat-composer-remove-face"]')!),
+        own: [own.width, own.height],
+        button: [buttonBox.width, buttonBox.height, buttonBox.top - own.top, own.right - buttonBox.right],
+        face: [face.width, face.height, face.top - own.top, own.right - face.right],
+        box: [minX, minY, maxX - minX + 1, maxY - minY + 1],
+        center: owner(own.left + own.width / 2, own.top + own.height / 2) === button,
+        faceCovered,
+        shared,
+        onNeighbor,
+        insideShell: own.top + minY >= shell.top && own.left + maxX < shell.right,
       };
     });
-    expect([own.width, own.height]).toEqual([64, 64]);
-    expect(button.width).toBeGreaterThanOrEqual(44);
-    expect(button.height).toBeGreaterThanOrEqual(44);
-    expect(button.left).toBeGreaterThanOrEqual(own.left);
-    expect(button.right).toBeLessThanOrEqual(own.right);
-    expect(button.top).toBeGreaterThanOrEqual(own.top);
-    expect(button.bottom).toBeLessThanOrEqual(own.bottom);
-    expect([face.width, face.height, face.top - own.top, own.right - face.right]).toEqual([24, 24, 4, 4]);
+    expect(hit.own).toEqual([64, 64]);
+    expect(hit.face).toEqual([24, 24, 4, 4]);
+    // 버튼은 보이는 면과 같은 상자라 포커스 테두리가 면을 두른다. 누르는 자리만 넓다.
+    expect(hit.button).toEqual([24, 24, 4, 4]);
+    // 타일의 위 · 오른쪽 밖으로 8px(타일 사이 간격) 나간 44px 원이다.
+    expect(hit.box).toEqual([28, -8, 44, 44]);
+    expect(hit.center).toBe(false);
+    expect(hit.faceCovered).toBe(true);
+    expect(hit.shared).toBe(0);
+    expect(hit.onNeighbor).toBe(0);
+    expect(hit.insideShell).toBe(true);
   }
+
   const gap = await shell.evaluate((node) => {
     const tile = node.querySelector('[data-media-display="tile"]')!;
     return tile.getBoundingClientRect().top - node.getBoundingClientRect().top;
   });
   expect(gap).toBeGreaterThanOrEqual(8);
+
+  // 손가락으로 두드린다. 반지름 1 은 Playwright 의 tap 과 같고 16 은 Chromium 이 보정에 쓰는 가장 큰 손가락이다.
+  const client = await context.newCDPSession(page);
+  await page.evaluate(() => addEventListener("touchstart", (event) => Object.assign(window, { touched: event.target }), true));
+  const tap = async (tile: Locator, dx: number, dy: number, radius: number) => {
+    // 카탈로그는 뜬 직후 스스로 움직인다. 누르기 직전에 자리를 다시 잡는다.
+    const point = await tile.evaluate((node, [x, y]) => {
+      node.scrollIntoView({ block: "center" });
+      const box = node.getBoundingClientRect();
+      return { x: box.left + x, y: box.top + y };
+    }, [dx, dy]);
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ ...point, radiusX: radius, radiusY: radius, force: 1, id: 1 }],
+    });
+    await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  // 그 사이에 화면이 움직였다면 다른 곳을 누른 것이다. 누른 자리가 그 타일 안이었는지 본다.
+  const landedOn = (tile: Locator) =>
+    tile.evaluate((node) => node.contains((window as unknown as { touched: Node }).touched));
+  for (const radius of [1, 16]) {
+    // 한가운데, 그리고 삭제 자리(가운데 (50, 14) · 반지름 22 인 원) 밖에서 손가락이 조금 어긋난 자리.
+    for (const [dx, dy] of [[32, 32], [38, 38], [26, 26], [26, 38], [32, 44], [20, 32]]) {
+      await tap(tiles.first(), dx, dy, radius);
+      expect(await landedOn(tiles.first())).toBe(true);
+    }
+    // 이웃 타일의 왼쪽 가장자리를 눌러도 앞 타일이 지워지지 않는다.
+    await tap(tiles.nth(1), 6, 14, radius);
+    expect(await landedOn(tiles.nth(1))).toBe(true);
+  }
+  await expect(status).toHaveText("");
+  await expect(tiles).toHaveCount(3);
+  await expect(items).toHaveCount(5);
+
+  // 보이는 면을 누르면 지워진다.
+  await tap(tiles.first(), 48, 16, 16);
+  await expect(status).toHaveText("등대.png 첨부 삭제됨");
+  await expect(tiles).toHaveCount(2);
   await context.close();
 });
 
