@@ -1052,7 +1052,7 @@ const blocked = files.some((f) => f.invalid);
 
 ### 떠 있는 대화 패널 — SidePanel 의 floating · headerActions · bodyLayout
 
-`side-panel` 의 `SidePanel` 에 선택 prop 여섯이 있다. 여섯 다 주지 않으면 이전과 같은 레일이다(DOM 이 같다).
+`side-panel` 의 `SidePanel` 에 선택 prop 열이 있다. 열 다 주지 않으면 이전과 같은 레일이다(DOM 이 같다).
 
 | prop | 값 | 뜻 |
 |---|---|---|
@@ -1062,6 +1062,10 @@ const blocked = files.some((f) => f.invalid);
 | `bodyLayout` | `"scroll"`(기본) · `"fill"` | `scroll` 은 본문 전체가 스크롤한다. `fill` 은 본문이 헤더 아래 남은 높이를 채우는 flex 열(간격 16px · 패딩 16px)이 되고, 스크롤은 자식이 맡는다 |
 | `titleOverflow` | `"wrap"`(기본) · `"truncate"` | `wrap` 은 긴 제목의 줄을 바꾼다. `truncate` 는 한 줄에 두고 넘치면 말줄임한다. 줄여도 패널의 접근 가능한 이름은 전체 제목이다 |
 | `spacer` | `"padded"`(기본) · `"flush"` | 흐름에서 빠진 패널의 자리를 지키는 폭(lg 이상). `padded` 는 행의 바깥에 오른쪽 패딩 24px(`p-6`)이 있다고 보고 그만큼 뺀다. `flush` 는 패널이 차지한 폭을 다 비운다. 두 변형 모두에 듣는다 |
+| `resizable` | `false`(기본) · `true` | 떠 있는 변형의 왼쪽 변으로 폭, 위쪽 변으로 높이를 조절한다(lg = 850px 이상). 레일에서는 무시한다 |
+| `defaultSize` | `{ width?, height? }`(px) | 처음 크기. 마운트 때 한 번만 읽는다. 없는 축은 기본 크기다 |
+| `onSizeChange(size)` | 함수 | 끌기를 놓았을 때, 키로 옮겼을 때, 되돌렸을 때 부른다. 끄는 중에는 부르지 않는다. 기본 크기인 축은 값에 없다 |
+| `resizeLabels` | `{ width, height }` | 손잡이의 이름(기본 "패널 폭 조절" · "패널 높이 조절") |
 
 폭은 두 변형이 같다(320px, 2xl 이상 384px). 흐름에서 빠진 자리를 지키는 스페이서는 떠 있는 변형에서 여백 12px 만큼 넓다.
 스페이서의 기본 폭은 패널을 둔 행의 바깥에 오른쪽 패딩 24px 이 있다는 전제로 그만큼 뺀 값이다(`AppShell` 의 본문이 그렇다).
@@ -1118,7 +1122,16 @@ const blocked = files.some((f) => f.invalid);
 - **채움 본문** — 스크롤할 자식에 `min-h-0 flex-1` 을 준다(위 예의 `ScrollArea`). 나머지 자식은 자기 높이로 바닥 패딩 위에 붙는다.
   `scrollbarGutter="stable"` 은 스크롤 막대가 내용 오른쪽을 덮지 않게 자리를 비우는 값이다. 내용에 따로 준 오른쪽 여백이 있으면 지운다.
   높이가 정해진 패널(lg 이상의 고정 배치)에서만 채운다. lg(850px) 미만에서는 두 변형 모두 흐름 안에 전폭으로 내려오고 높이가 내용만큼이다 — 그때 높이가 필요하면 `className` 으로 준다.
-- **다루지 않는 것** — 60px 상단 띠(`GlobalNav layout="docs"`) 아래 위치, 그림자 · 여백 · 폭을 고르는 prop, 본문을 덮는 패널. 닫은 뒤 포커스 되돌리기와 기록을 맨 아래로 따라가는 스크롤은 앱이 맡는다.
+- **크기 조절** — `resizable` 을 주면 패널이 오른쪽 아래에 붙은 채로 커진다. 기억하는 것은 앱이 한다.
+
+  ```tsx
+  <SidePanel id="chat" variant="floating" resizable defaultSize={saved} onSizeChange={save} title="대화">…</SidePanel>
+  ```
+
+  최소는 폭 320px(앱 톤 332px) · 높이 360px, 최대는 창 폭의 2/3 과 창 높이에서 띠와 위아래 여백(12px, 앱 톤 16px)을 뺀 값이다. 창이 줄면 그 안으로 줄고 다시 커지면 돌아온다. 창이 최소 높이보다 낮으면 창에 맞춘다.
+  변을 두 번 누르거나 손잡이에서 Enter 를 누르면 그 축이 컴포넌트의 기본 크기로 돌아간다(`defaultSize` 가 아니다). 키보드는 화살표로 16px 씩, Home · End 로 최소 · 최대다.
+  `resizable` 과 함께 폭 · 높이 · 위치를 `className` 으로 주지 않는다 — 준 클래스가 이겨 손잡이가 듣지 않는다.
+- **다루지 않는 것** — 60px 상단 띠(`GlobalNav layout="docs"`) 아래 위치, 그림자 · 여백을 고르는 prop, 본문을 덮는 패널. 닫은 뒤 포커스 되돌리기와 기록을 맨 아래로 따라가는 스크롤은 앱이 맡는다.
 - 동작 표본은 `/design#interaction-states` 에 있다.
 - **확인 범위** — Playwright Chromium 에서 떠 있는 변형의 위치(띠 없음 · 띠 자리 · 레일 전환) · 네 변 테두리 · 곡률 · 그림자 없음 · 둥근 모서리 밖이 패널이 아님 ·
   스페이서 폭 · 머리 동작의 순서 · 간격 · Tab 순서 · 채움 본문에서 기록만 스크롤하고 입력기가 바닥에 남음 · 800px 폭의 흐름 배치 ·
