@@ -53,6 +53,7 @@ import {
   ItemSeparator,
   ItemTitle,
 } from "@/components/ui/item";
+import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { ProgressSteps } from "@/components/ui/progress";
 import { RadioList } from "@/components/ui/radio-list";
@@ -80,6 +81,7 @@ import { TextLink } from "@/components/ui/text-link";
 import { Textarea } from "@/components/ui/textarea";
 import { ThemeScope } from "@/components/ui/theme-scope";
 import { Tone } from "@/components/ui/tone";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const PLACES = [
   { label: "내 컴퓨터", value: "local" },
@@ -239,6 +241,57 @@ function RowsGroup() {
 
 const PROJECTS = ["봄 소개 영상", "제품 안내", "모임 초대"];
 const SETTINGS = ["일반 설정", "화면과 글자", "내 연결", "단축키 목록"];
+const KEYS = [
+  { title: "되돌리기", keys: "⌘Z" },
+  { title: "다시 하기", keys: "⇧⌘Z" },
+  { title: "확대 · 축소", keys: "⌘+ / ⌘−" },
+  { title: "화면 옮기기", keys: "Space + drag" },
+  { title: "입력 언어 바꾸기", keys: "한/영" },
+];
+
+function KeysGroup() {
+  return (
+    <Group title="키 표시">
+      <Card variant="flat" className="gap-0 py-0" data-testid="keys">
+        {KEYS.map((row, index) => (
+          <div key={row.title}>
+            {index > 0 ? <ItemSeparator className="my-0" /> : null}
+            <Item>
+              <ItemContent>
+                <ItemTitle>{row.title}</ItemTitle>
+              </ItemContent>
+              <ItemActions>
+                <Kbd>{row.keys}</Kbd>
+              </ItemActions>
+            </Item>
+          </div>
+        ))}
+        <ItemSeparator className="my-0" />
+        <Item>
+          <ItemContent>
+            <ItemTitle>묶음</ItemTitle>
+          </ItemContent>
+          <ItemActions>
+            <KbdGroup data-testid="key-group">
+              <Kbd>⌘+</Kbd>/<Kbd>⌘−</Kbd>
+            </KbdGroup>
+          </ItemActions>
+        </Item>
+      </Card>
+      <div data-testid="key-narrow" className="w-10">
+        <Kbd>Space + drag</Kbd>
+      </div>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger render={<Button size="sm" variant="outline" className="self-start" />}>단축키 보기</TooltipTrigger>
+          <TooltipContent>
+            저장 <Kbd>⌘S</Kbd>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    </Group>
+  );
+}
 
 function SidebarSpecimen() {
   return (
@@ -632,6 +685,7 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
       </Group>
 
       <RowsGroup />
+      <KeysGroup />
       <SidebarSpecimen />
       <TabsSpecimen />
       <ToolbarSpecimen />
