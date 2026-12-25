@@ -127,9 +127,69 @@ const ROWS: { title: string; description?: string; icon?: ReactNode; actions: st
   },
 ];
 
+const LAYOUTS = [
+  { label: "All cuts on one sheet", value: "sheet" },
+  { label: "컷마다 한 장씩 나누어 저장하기", value: "split" },
+  { label: "한 장", value: "one" },
+];
+
+function SelectSpecimens() {
+  const options = (
+    <SelectContent>
+      {LAYOUTS.map((layout) => (
+        <SelectItem key={layout.value} value={layout.value}>
+          {layout.label}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  );
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Select items={LAYOUTS} defaultValue="sheet">
+        <SelectTrigger size="md" aria-label="긴 영문 값" className="w-44">
+          <SelectValue />
+        </SelectTrigger>
+        {options}
+      </Select>
+      <Select items={LAYOUTS} defaultValue="split">
+        <SelectTrigger aria-label="긴 한글 값" className="w-44">
+          <SelectValue />
+        </SelectTrigger>
+        {options}
+      </Select>
+      <Select items={LAYOUTS} defaultValue="split">
+        <SelectTrigger aria-label="아이콘과 긴 값" className="w-44">
+          <SelectValue>
+            {(value: string) => (
+              <>
+                <FileIcon aria-hidden="true" />
+                {LAYOUTS.find((layout) => layout.value === value)?.label}
+              </>
+            )}
+          </SelectValue>
+        </SelectTrigger>
+        {options}
+      </Select>
+      <Select items={LAYOUTS}>
+        <SelectTrigger aria-label="긴 자리표시 글" className="w-44">
+          <SelectValue placeholder="내보낼 방식을 하나 골라 주세요" />
+        </SelectTrigger>
+        {options}
+      </Select>
+      <Select items={LAYOUTS} defaultValue="one">
+        <SelectTrigger aria-label="짧은 값">
+          <SelectValue />
+        </SelectTrigger>
+        {options}
+      </Select>
+    </div>
+  );
+}
+
 function RowsGroup() {
   return (
     <Group title="고르기와 행">
+      <SelectSpecimens />
       <RadioList
         aria-label="작업 방식"
         name="tone-mode"
@@ -179,6 +239,8 @@ function RowsGroup() {
   );
 }
 
+const PROJECTS = ["봄 소개 영상", "제품 안내", "모임 초대"];
+const SETTINGS = ["일반 설정", "화면과 글자", "내 연결", "단축키 목록"];
 const KEYS = [
   { title: "되돌리기", keys: "⌘Z" },
   { title: "다시 하기", keys: "⇧⌘Z" },
@@ -234,30 +296,61 @@ function KeysGroup() {
 function SidebarSpecimen() {
   return (
     <Group title="사이드바">
-      <Card className="h-56 w-64 gap-0 overflow-hidden py-0">
-        <SidebarProvider className="h-full min-h-0">
-          <Sidebar collapsible="none" aria-label="표본 사이드바">
-            <SidebarContent>
-              <SidebarGroup>
-                <SidebarGroupLabel>프로젝트</SidebarGroupLabel>
-                <SidebarGroupContent>
-                  <SidebarMenu>
-                    {["봄 소개 영상", "제품 안내", "모임 초대"].map((name, index) => (
-                      <SidebarMenuItem key={name}>
-                        <SidebarMenuButton isActive={index === 0}>
+      <div className="flex flex-wrap items-start gap-6">
+        <Card className="h-56 w-64 gap-0 overflow-hidden py-0" data-testid="sidebar-default">
+          <SidebarProvider className="h-full min-h-0">
+            <Sidebar collapsible="none" aria-label="표본 사이드바">
+              <SidebarContent>
+                <SidebarGroup>
+                  <SidebarGroupLabel>프로젝트</SidebarGroupLabel>
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      {PROJECTS.map((name, index) => (
+                        <SidebarMenuItem key={name}>
+                          <SidebarMenuButton isActive={index === 0} aria-current={index === 0 ? "page" : undefined}>
+                            <FolderIcon aria-hidden="true" />
+                            <span>{name}</span>
+                          </SidebarMenuButton>
+                          <SidebarMenuBadge>{index + 2}</SidebarMenuBadge>
+                        </SidebarMenuItem>
+                      ))}
+                      <SidebarMenuItem>
+                        <SidebarMenuButton disabled>
                           <FolderIcon aria-hidden="true" />
-                          <span>{name}</span>
+                          <span>보관한 영상</span>
                         </SidebarMenuButton>
-                        <SidebarMenuBadge>{index + 2}</SidebarMenuBadge>
                       </SidebarMenuItem>
-                    ))}
-                  </SidebarMenu>
-                </SidebarGroupContent>
-              </SidebarGroup>
-            </SidebarContent>
-          </Sidebar>
-        </SidebarProvider>
-      </Card>
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+              </SidebarContent>
+            </Sidebar>
+          </SidebarProvider>
+        </Card>
+        <Card className="h-56 w-64 gap-0 overflow-hidden py-0" data-testid="sidebar-md">
+          <SidebarProvider className="h-full min-h-0">
+            <Sidebar collapsible="none" size="md" aria-label="표본 설정 사이드바">
+              <SidebarContent>
+                <SidebarGroup>
+                  <SidebarGroupLabel>설정</SidebarGroupLabel>
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      {SETTINGS.map((name, index) => (
+                        <SidebarMenuItem key={name}>
+                          <SidebarMenuButton isActive={index === 0} aria-current={index === 0 ? "page" : undefined}>
+                            <FileIcon aria-hidden="true" />
+                            <span>{name}</span>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      ))}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </SidebarGroup>
+              </SidebarContent>
+            </Sidebar>
+          </SidebarProvider>
+        </Card>
+      </div>
     </Group>
   );
 }

@@ -164,6 +164,11 @@ const STATUS_ITEMS = [
   { label: "확인 필요", value: "attention" },
 ];
 
+const LONG_ITEMS = [
+  { label: "All cuts on one sheet with captions", value: "sheet" },
+  { label: "컷마다 한 장씩 나누어 저장하기", value: "split" },
+];
+
 const PROJECTS = [
   "Sample 웹 개편",
   "Sample 모바일",
@@ -571,6 +576,52 @@ export function ShadcnMoreSection() {
             </SelectTrigger>
             <SelectContent>
               {STATUS_ITEMS.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Specimen>
+
+        <Specimen name="select.tsx" state="긴 값 줄임">
+          <Select items={LONG_ITEMS} defaultValue="sheet">
+            <SelectTrigger aria-label="긴 값" className="w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LONG_ITEMS.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select items={LONG_ITEMS} defaultValue="split">
+            <SelectTrigger aria-label="아이콘과 긴 값" className="w-40">
+              <SelectValue>
+                {(value: string) => (
+                  <>
+                    <FolderIcon aria-hidden="true" />
+                    {LONG_ITEMS.find((item) => item.value === value)?.label}
+                  </>
+                )}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {LONG_ITEMS.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select items={LONG_ITEMS}>
+            <SelectTrigger aria-label="긴 자리표시 글" className="w-40">
+              <SelectValue placeholder="내보낼 방식을 하나 골라 주세요" />
+            </SelectTrigger>
+            <SelectContent>
+              {LONG_ITEMS.map((item) => (
                 <SelectItem key={item.value} value={item.value}>
                   {item.label}
                 </SelectItem>
