@@ -47,9 +47,9 @@ const UNCHANGED = {
   clamp: "2",
 };
 
-/** "언어" 줄을 다른 태그 · 크기 · 자리로 복제한다. 아이콘 자리도 넣어 여백을 함께 잰다. */
-const cloneRow = (page: Page, options: { tag: "div" | "a" | "button"; size?: string; outside?: boolean }) =>
-  row(page, "언어").evaluate((source, { tag, size, outside }) => {
+/** "언어" 줄을 다른 태그 · 크기 · 자리로 복제한다. 아이콘 자리도 넣어 여백을 함께 잰다. label 은 RadioCard 처럼 감싼다. */
+const cloneRow = (page: Page, options: { tag: "div" | "span" | "a" | "button"; size?: string; outside?: boolean; label?: boolean }) =>
+  row(page, "언어").evaluate((source, { tag, size, outside, label }) => {
     const copy = document.createElement(tag);
     for (const { name, value } of source.attributes) copy.setAttribute(name, value);
     copy.innerHTML = source.innerHTML;
@@ -59,7 +59,10 @@ const cloneRow = (page: Page, options: { tag: "div" | "a" | "button"; size?: str
     if (!media) throw new Error("아이콘이 있는 줄이 표본에 없다");
     copy.prepend(media.cloneNode(true));
     const card = source.closest('[data-slot="card"]');
-    (outside ? card?.parentElement : card)?.append(copy);
+    const wrapper = document.createElement("label");
+    wrapper.className = "block cursor-pointer";
+    if (label) wrapper.append(copy);
+    (outside ? card?.parentElement : card)?.append(label ? wrapper : copy);
   }, options);
 
 test("여백은 위아래 10 · 왼쪽 14 · 오른쪽 10 이고, 높이는 제목만 52 · 한 줄 설명 56 이다", async ({ page }) => {
@@ -114,6 +117,15 @@ for (const tag of ["button", "a"] as const) {
   test(`카드 안에서 ${tag} 로 그린 누르는 줄은 바뀌지 않는다`, async ({ page }) => {
     await page.goto(PAGE);
     await cloneRow(page, { tag });
+    expect(await measure(page.getByTestId("copy"))).toMatchObject({ ...UNCHANGED, mediaMargin: "0px" });
+  });
+}
+
+for (const tag of ["span", "div"] as const) {
+  test(`카드 안에서 label 로 감싼 ${tag} 줄은 바뀌지 않는다`, async ({ page }) => {
+    await page.goto(PAGE);
+    await cloneRow(page, { tag, label: true });
+    await expect(page.locator('[data-slot="card"] > label > [data-testid="copy"][data-size="default"]')).toHaveCount(1);
     expect(await measure(page.getByTestId("copy"))).toMatchObject({ ...UNCHANGED, mediaMargin: "0px" });
   });
 }

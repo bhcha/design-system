@@ -34,9 +34,9 @@ const MEDIA_VARIANT = {
 const CONTENT =
   "flex flex-1 flex-col gap-1 group-data-[size=xs]/item:gap-0 [&+[data-slot=item-content]]:flex-none";
 
-/** Card 안의 기본 크기 줄에만 듣는 앞머리. 누르는 줄(a · button)은 class 가 있어도 선택자가 맞지 않는다. */
-const CARD_ROW = "tone-app:in-data-[slot=card]:not-[a,button]:";
-const CARD_PART = "tone-app:in-data-[slot=card]:group-[[data-size=default]:not(a,button)]/item:";
+/** Card 안의 기본 크기 줄에만 듣는 앞머리. 누르는 줄(a · button · label 안)은 class 가 있어도 선택자가 맞지 않는다. */
+const CARD_ROW = "tone-app:in-data-[slot=card]:not-[a,button,label_*]:";
+const CARD_PART = "tone-app:in-data-[slot=card]:group-[[data-size=default]:not(a,button,label_*)]/item:";
 /** 앱 톤(design.md 적용 차이 22)에서만 듣는 class. 이 목록 밖의 class 는 전과 같아야 한다. */
 const TONE_SIZE = {
   default: [
