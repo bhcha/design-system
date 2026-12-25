@@ -35,4 +35,6 @@ export const STATIC_TARGETS = [
   "tone",
   // #66 — 대화 본문의 마크다운
   "markdown-body",
+  // #103 — 상세 화면의 탭 · 고르기 · 코드 보기
+  "tabs", "combobox", "command", "code-viewer",
 ];

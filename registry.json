@@ -485,7 +485,7 @@
       "name": "code-viewer",
       "type": "registry:ui",
       "title": "code-viewer",
-      "description": "CodeViewer — 읽기 전용 코드 보기 (이슈 #3). 구문 강조는 Shiki 가 서버에서 한다.",
+      "description": "CodeViewer — 읽기 전용 코드 보기 (이슈 #3 · #103). 구문 강조는 Shiki 가 한다.",
       "dependencies": [
         "shiki@^4.5.0"
       ],
