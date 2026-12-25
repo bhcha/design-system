@@ -844,8 +844,11 @@ test("HelpOverlay — 투어 다시 보기는 도움말이 닫힌 뒤에 재시�
   await expect(restarts).toHaveText("1");
 });
 
+const CHAT_SAMPLE_STATE = "발화자 · 생성 중 · 도구 결과 · 오류 · 승인 요청";
+const CHAT_ALWAYS_STATE = "승인 요청 · 계속 허용";
+
 function chatSample(page: Page) {
-  return section(page).locator('[data-specimen="chat-message.tsx"]');
+  return specimen(page, "chat-message.tsx", CHAT_SAMPLE_STATE);
 }
 
 test("ChatMessage — 표본: 발화자 · 상태가 글자로 읽히고 생성 상태 전환을 한 번씩 알린다", async ({ page }) => {
@@ -868,7 +871,9 @@ test("ChatMessage — 표본: 발화자 · 상태가 글자로 읽히고 생성 
   await expect(assistant).not.toHaveAttribute("aria-busy", /.*/);
   await expect(region).toHaveText("어시스턴트 응답 완료");
 
-  const axe = await new AxeBuilder({ page }).include('[data-specimen="chat-message.tsx"]').analyze();
+  const axe = await new AxeBuilder({ page })
+    .include(`[data-specimen="chat-message.tsx"][data-specimen-state="${CHAT_SAMPLE_STATE}"]`)
+    .analyze();
   expect(axe.violations).toEqual([]);
 });
 
@@ -884,6 +889,143 @@ test("ChatMessage — 표본: 입력 칸이 없으면 답한 뒤 포커스가 �
   await expect(request.locator('[data-slot="chat-tool-state"]')).toBeFocused();
   await expect(request.locator('[data-slot="chat-tool-state"]')).toHaveText("승인됨");
   await expect(sample.getByTestId("chat-specimen-decisions")).toHaveText("1");
+});
+
+/** "승인 요청 · 계속 허용" 표본의 요청 하나와 그 버튼 셋. */
+function alwaysParts(page: Page) {
+  const sample = specimen(page, "chat-message.tsx", CHAT_ALWAYS_STATE);
+  const request = sample.getByRole("group", { name: "도구 호출 read_file", exact: true });
+  const button = (name: string) => request.getByRole("button", { name, exact: true });
+  return {
+    sample,
+    request,
+    root: sample.locator('[data-slot="chat-message-list-root"]'),
+    actions: request.locator('[data-slot="chat-tool-actions"]'),
+    approve: button("승인"),
+    deny: button("거절"),
+    always: button("이 대화에서 계속 허용"),
+    again: sample.getByRole("button", { name: "다시 요청", exact: true }),
+    last: sample.getByTestId("chat-always-last"),
+    count: sample.getByTestId("chat-always-count"),
+  };
+}
+
+test("ChatMessage — 계속 허용: 준 요청에만 세 번째 버튼이 맨 끝에 가장 약한 모양으로 보인다", async ({ page }) => {
+  // 주지 않은 기존 표본은 버튼이 둘 그대로다.
+  const plain = chatSample(page).getByRole("group", { name: "도구 호출 delete_file", exact: true });
+  await expect(plain.getByRole("button")).toHaveText(["승인", "거절"]);
+
+  const { sample, request, approve, deny, always } = alwaysParts(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await expect(request.getByRole("button")).toHaveText(["승인", "거절", "이 대화에서 계속 허용"]);
+  await expect(always).toHaveAccessibleDescription("read_file");
+
+  // Tab 순서
+  await approve.focus();
+  await page.keyboard.press("Tab");
+  await expect(deny).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(always).toBeFocused();
+
+  // 강조 — 채운 면은 승인 하나, 테두리는 거절까지, 계속 허용은 면도 테두리도 없다.
+  const primary = await sample.evaluate((node) => {
+    const probe = document.createElement("span");
+    probe.style.color = "var(--primary)";
+    node.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  });
+  const transparent = "rgba(0, 0, 0, 0)";
+  await expect(approve).toHaveCSS("background-color", primary);
+  await expect(deny).not.toHaveCSS("background-color", primary);
+  await expect(deny).not.toHaveCSS("border-top-color", transparent);
+  await expect(always).toHaveCSS("background-color", transparent);
+  await expect(always).toHaveCSS("border-top-color", transparent);
+
+  const axe = await new AxeBuilder({ page })
+    .include(`[data-specimen="chat-message.tsx"][data-specimen-state="${CHAT_ALWAYS_STATE}"]`)
+    .analyze();
+  expect(axe.violations).toEqual([]);
+});
+
+test("ChatMessage — 계속 허용: 연달아 눌러도 답은 하나이고 승인 · 거절은 따로 전달된다", async ({ page }) => {
+  const { sample, request, actions, approve, deny, always, again, last, count } = alwaysParts(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await expect(always).toBeVisible();
+
+  await actions.evaluate((node) => {
+    const [approveButton, denyButton, alwaysButton] = node.querySelectorAll("button");
+    for (const target of [alwaysButton, approveButton, denyButton, alwaysButton]) target.click();
+  });
+  await expect(last).toHaveText("계속 허용");
+  await expect(count).toHaveText("1");
+  await expect(request.getByRole("button")).toHaveCount(0);
+
+  await again.click();
+  await approve.click();
+  await expect(last).toHaveText("승인");
+  await expect(count).toHaveText("2");
+
+  await again.click();
+  await deny.click();
+  await expect(last).toHaveText("거절");
+  await expect(count).toHaveText("3");
+});
+
+test("ChatMessage — 계속 허용: 누른 뒤의 상태 줄 · 낭독 · 포커스가 승인과 같다", async ({ page }) => {
+  const { sample, request, always, last } = alwaysParts(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+
+  await always.focus();
+  await page.keyboard.press("Enter");
+  await expect(last).toHaveText("계속 허용");
+  await expect(request.getByRole("button")).toHaveCount(0);
+  const state = request.locator('[data-slot="chat-tool-state"]');
+  await expect(state).toHaveText("승인됨");
+  await expect(state).toBeFocused();
+  await expect(sample.locator('[data-slot="chat-tool-call"]')).toHaveAttribute("data-state", "approved");
+  await expect(sample.locator('[data-slot="chat-message-status"]')).toHaveText("read_file 승인됨");
+});
+
+test("ChatMessage — 계속 허용: 폭 332 에서는 한 줄이고 300 에서는 계속 허용만 아래 줄로 내려간다", async ({ page }) => {
+  const { sample, request, root, actions, approve, deny, always } = alwaysParts(page);
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+
+  for (const { width, wraps } of [
+    { width: 332, wraps: false },
+    { width: 300, wraps: true },
+  ]) {
+    await root.evaluate((node, value) => {
+      node.style.width = `${value}px`;
+    }, width);
+    const card = await edges(request);
+    expect(card.width).toBeCloseTo(width, 0);
+    const [first, second, third] = [await edges(approve), await edges(deny), await edges(always)];
+    expect(second.top).toBeCloseTo(first.top, 1);
+    if (wraps) expect(third.top).toBeGreaterThanOrEqual(first.bottom);
+    else expect(third.top).toBeCloseTo(first.top, 1);
+    for (const box of [first, second, third]) {
+      expect(box.left).toBeGreaterThanOrEqual(card.left);
+      expect(box.right).toBeLessThanOrEqual(card.right);
+      expect(box.bottom).toBeLessThanOrEqual(card.bottom);
+    }
+    expect(await actions.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+  }
+});
+
+test("ChatMessage — 계속 허용: 터치에서 세 버튼이 44px 이상이다", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 900, height: 900 }, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto("http://127.0.0.1:3210/design");
+  expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+  const { approve, deny, always } = alwaysParts(page);
+  for (const button of [approve, deny, always]) {
+    const box = await edges(button);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  await context.close();
 });
 
 function composerSample(page: Page) {

@@ -16,7 +16,7 @@
  *   │       └─ Card sm [role=group][aria-labelledby=머리]
  *   │           ├─ 머리  "도구 호출" + code[data-slot=chat-tool-name] · span[data-slot=chat-tool-state][tabindex=-1] > Badge
  *   │           ├─ 인자  "인자" + pre[data-slot=chat-tool-args]                   (args 가 있을 때)
- *   │           ├─ 버튼  div[data-slot=chat-tool-actions] 승인 · 거절               (승인 대기일 때만)
+ *   │           ├─ 버튼  div[data-slot=chat-tool-actions] 승인 · 거절 · 계속 허용(onApproveAlways 를 줄 때만)   (승인 대기일 때만)
  *   │           └─ 내용  div[data-slot=chat-tool-output] "결과" | "오류" + children (result · error 일 때만)
  *   └─ div[role=status][aria-live=polite][aria-atomic=true][data-slot=chat-message-status].sr-only > span(낭독 문장)
  *
@@ -26,7 +26,7 @@
  *   본문 어시스턴트 text-base text-foreground(면 없음) · 사용자 Card variant=muted size=sm · 알림 text-sm text-charcoal. 모두 whitespace-pre-wrap break-words.
  *   도구 카드 Card size=sm(1px hairline) · "도구 호출" text-xs text-charcoal · 이름 font-mono text-sm font-medium.
  *   인자 pre font-mono text-sm · rounded-inner · bg-muted · p-2(줄을 바꾸고 스크롤하지 않는다).
- *   버튼 Button sm(승인 default · 거절 outline). 내용 캡션 결과 text-charcoal · 오류 text-destructive.
+ *   버튼 Button sm(승인 default · 거절 outline · 계속 허용 ghost — 가장 약하게, 맨 끝에). 내용 캡션 결과 text-charcoal · 오류 text-destructive.
  *   상태 배지 — 승인 대기 warning + ShieldQuestion / 승인됨 muted + Check / 실행 중 muted + Loader2(회전) /
  *   결과 success + Check / 오류 danger + TriangleAlert / 거절됨 muted + Ban. 상태 줄 포커스 ui-focus.
  *   새 색 · 곡률 · 크기 없음.
@@ -39,8 +39,9 @@
  *   목록 role=list + 이름, 항목 role=listitem. 생성 중인 항목은 aria-busy="true".
  *   낭독은 목록의 형제 role=status 한 곳이 맡는다 — 생성 시작 · 완료 · 중단 · 승인 요청 등장 · 결정에 한 문장씩.
  *   붙는 토큰과 처음부터 완료로 그려진 메시지는 낭독하지 않는다. 목록과 그 조상에는 aria-live 가 없다.
- *   도구 카드는 role=group 이고 이름이 "도구 호출 {name}" 이다. 승인 · 거절은 보통 버튼이라 Tab 으로 닿고 Enter · Space 로 누른다.
- *   두 버튼은 aria-describedby 로 도구 이름을 설명으로 갖는다.
+ *   도구 카드는 role=group 이고 이름이 "도구 호출 {name}" 이다. 버튼은 모두 보통 버튼이라 Tab 으로 닿고(승인 → 거절 → 계속 허용) Enter · Space 로 누른다.
+ *   버튼은 모두 aria-describedby 로 도구 이름을 설명으로 갖는다.
+ *   계속 허용은 승인과 같은 낭독 · 상태 줄 · 포커스 규칙을 따른다.
  *   승인 요청이 나타날 때 포커스 · 스크롤을 옮기지 않는다. 결정 뒤 포커스가 body 로 떨어졌으면 returnFocus(입력 칸)로,
  *   그것이 없거나 받지 못하면 그 항목의 상태 줄로 보낸다. 포커스가 다른 곳에 있으면 건드리지 않는다.
  *   앱이 줄 것 — returnFocus(입력 칸 ref), 항목마다 안정된 key(메시지 id).
@@ -50,6 +51,8 @@
  *   - 토큰이 붙는 동안 낭독 영역의 문장은 바뀌지 않는다. 생성 시작과 끝(완료 · 중단)에 각각 한 번 바뀐다.
  *   - 승인 요청이 나타나도 포커스가 있던 곳에 그대로 있다.
  *   - 한 요청의 결정은 한 번만 전달된다. 결정 뒤 그 요청의 버튼이 없다.
+ *   - onApproveAlways 를 주지 않으면 버튼은 승인 · 거절 둘이다.
+ *   - 한 요청에서 onDecision 과 onApproveAlways 를 합쳐 한 번만 불린다.
  *   - 결정 뒤 document.activeElement 가 body 가 아니다.
  *   - 색 · 곡률 · 크기는 globals.css 의 시맨틱 토큰에서만 나온다.
  */
@@ -94,6 +97,8 @@ type ChatMessageLabels = {
   approvalAnnounce: string
   approve: string
   deny: string
+  /** onApproveAlways 를 줄 때만 보이는 세 번째 버튼의 글자. */
+  approveAlways: string
   approved: string
   denied: string
   running: string
@@ -113,6 +118,7 @@ const DEFAULT_LABELS: ChatMessageLabels = {
   approvalAnnounce: "도구 승인 요청",
   approve: "승인",
   deny: "거절",
+  approveAlways: "이 대화에서 계속 허용",
   approved: "승인됨",
   denied: "거절됨",
   running: "실행 중",
@@ -301,6 +307,8 @@ type ChatToolCallProps = Omit<React.ComponentProps<"div">, "role"> & {
   state: ChatToolState
   /** state="approval" 에서 버튼을 누르면 요청 하나에 한 번 불린다. */
   onDecision?: (decision: ChatToolDecision) => void
+  /** 주면 승인 대기에 "계속 허용" 버튼이 보인다. 그 버튼을 누르면 onDecision 대신 이것이 한 번 불린다. */
+  onApproveAlways?: () => void
   /** 결정 뒤 포커스가 사라졌을 때 보낼 곳(입력 칸). */
   returnFocus?: React.RefObject<HTMLElement | null>
 }
@@ -310,6 +318,7 @@ function ChatToolCall({
   args,
   state,
   onDecision,
+  onApproveAlways,
   returnFocus,
   className,
   children,
@@ -357,12 +366,13 @@ function ChatToolCall({
     stateRef.current?.focus()
   })
 
-  function decide(decision: ChatToolDecision) {
+  function decide(decision: ChatToolDecision, always = false) {
     if (decidedRef.current !== null) return
     decidedRef.current = decision
     rescuePending.current = true
     setDecided(decision)
-    onDecision?.(decision)
+    if (always) onApproveAlways?.()
+    else onDecision?.(decision)
     announce?.(`${name} ${decision === "approve" ? labels.approved : labels.denied}`)
   }
 
@@ -428,6 +438,16 @@ function ChatToolCall({
             >
               {labels.deny}
             </Button>
+            {onApproveAlways ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-describedby={nameId}
+                onClick={() => decide("approve", true)}
+              >
+                {labels.approveAlways}
+              </Button>
+            ) : null}
           </CardContent>
         ) : null}
         {output ? (

@@ -722,6 +722,41 @@ function ChatMessageSpecimen() {
   );
 }
 
+function ChatToolAlwaysSpecimen() {
+  const [round, setRound] = useState(1);
+  const [last, setLast] = useState("없음");
+  const [count, setCount] = useState(0);
+
+  function answer(text: string) {
+    setLast(text);
+    setCount((n) => n + 1);
+  }
+
+  return (
+    <div className="flex w-full flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => setRound((n) => n + 1)}>
+          다시 요청
+        </Button>
+      </div>
+      <ChatMessageList label="계속 허용 표본" className="w-full">
+        <ChatToolCall
+          key={`always-${round}`}
+          name="read_file"
+          args='{ "path": "README.md" }'
+          state="approval"
+          onDecision={(decision) => answer(decision === "approve" ? "승인" : "거절")}
+          onApproveAlways={() => answer("계속 허용")}
+        />
+      </ChatMessageList>
+      <p className="text-sm text-charcoal">
+        마지막 답 <span data-testid="chat-always-last">{last}</span> ·{" "}
+        <span data-testid="chat-always-count">{count}</span>회
+      </p>
+    </div>
+  );
+}
+
 type ComposerSpecimenEntry =
   | { kind: "user"; id: string; text: string }
   | { kind: "assistant"; id: string; status: ChatMessageStatus };
@@ -1680,6 +1715,15 @@ export function InteractionStatesSection() {
           note="발화자는 글자로 적힌다. 생성 시작과 완료는 보조 기술에 한 번씩 알린다. 승인 요청은 포커스를 옮기지 않고 나타나고, 응답하면 버튼이 사라진다. 이 표본에는 입력 칸이 없어 응답 뒤 포커스가 상태 줄로 간다."
         >
           <ChatMessageSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="chat-message.tsx"
+          state="승인 요청 · 계속 허용"
+          span
+          note="앱이 켠 요청에만 세 번째 버튼이 보인다. 가장 약한 모양으로 맨 끝에 놓이고, 자리가 모자라면 아래 줄로 내려간다. 누르면 승인과 같게 버튼이 사라지고 승인됨이 된다."
+        >
+          <ChatToolAlwaysSpecimen />
         </Specimen>
 
         <Specimen

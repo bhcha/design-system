@@ -1,5 +1,9 @@
+import { createElement, type ComponentProps } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
+  ChatMessageList,
+  ChatToolCall,
   chatStatusAnnouncement,
   chatToolAnnouncement,
   chatToolDisplay,
@@ -132,5 +136,47 @@ describe("chatStatusAnnouncement — 중단됨(stopped)", () => {
     expect(
       chatStatusAnnouncement({ speaker, previous: "stopped", next: "streaming", labels: statusLabels }),
     ).toBe("어시스턴트 응답 생성 중");
+  });
+});
+
+describe("ChatToolCall — 계속 허용(onApproveAlways)", () => {
+  type ToolProps = ComponentProps<typeof ChatToolCall>;
+
+  function buttons(props: Partial<ToolProps>, labels?: ComponentProps<typeof ChatMessageList>["labels"]) {
+    const html = renderToStaticMarkup(
+      createElement(
+        ChatMessageList,
+        { label: "대화", labels },
+        createElement(ChatToolCall, { name: "read_file", state: "approval", ...props }),
+      ),
+    );
+    return [...html.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map((match) => match[1].replaceAll(/<[^>]*>/g, ""));
+  }
+
+  it("결정 타입은 두 값 그대로이고, 두 값만 받는 함수를 onDecision 에 넘길 수 있다(컴파일 검사)", () => {
+    const onlyTwo: Exclude<ChatToolDecision, "approve" | "deny"> extends never ? true : false = true;
+    const seen: string[] = [];
+    const narrow = (decision: "approve" | "deny") => void seen.push(decision);
+    const onDecision: ToolProps["onDecision"] = narrow;
+    onDecision?.("approve");
+    expect(onlyTwo).toBe(true);
+    expect(seen).toEqual(["approve"]);
+  });
+
+  it("주지 않으면 버튼이 승인 · 거절 둘이고, 글자만 줘도 보이지 않는다", () => {
+    expect(buttons({})).toEqual(["승인", "거절"]);
+    expect(buttons({}, { approveAlways: "항상 허용" })).toEqual(["승인", "거절"]);
+  });
+
+  it("주면 맨 끝에 기본 글자로 보이고 labels 로 글자를 바꾼다", () => {
+    const onApproveAlways = () => {};
+    expect(buttons({ onApproveAlways })).toEqual(["승인", "거절", "이 대화에서 계속 허용"]);
+    expect(buttons({ onApproveAlways }, { approveAlways: "항상 허용" })).toEqual(["승인", "거절", "항상 허용"]);
+  });
+
+  it("승인 대기가 아니면 버튼이 없다", () => {
+    for (const state of ["running", "result", "error", "denied"] as const) {
+      expect(buttons({ state, onApproveAlways: () => {} }), state).toEqual([]);
+    }
   });
 });
