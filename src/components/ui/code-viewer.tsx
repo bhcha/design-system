@@ -33,7 +33,7 @@ import { cn } from "@/lib/utils"
  * 상태
  *   기본 / 빈 값(code="") / 로딩(CodeViewerSkeleton — Suspense fallback) / 오류(error)
  *   언어가 한 번 준비되면 code 가 바뀌어도 다시 멈추지 않는다.
- *   문법을 불러오지 못하면(오프라인 · CSP) 색 없이 원문을 보이고 콘솔에 남긴다. 새로 고칠 때까지 다시 불러오지 않는다.
+ *   문법을 불러오지 못하면(오프라인 · CSP) 색 없이 원문을 보이고 콘솔에 남긴다. 브라우저는 새로 고칠 때까지, 서버는 다시 띄울 때까지 다시 불러오지 않는다.
  *   줄 바꿈 wrap(기본 끔 — 가로 스크롤) · 강조 범위 highlight · 시작 줄 startLine
  *   fill — 부모 높이를 채우고 본문만 스크롤한다(ResizablePanel 안에서 쓴다)
  *
