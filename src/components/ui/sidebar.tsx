@@ -20,6 +20,7 @@
  *   펼침 / 접힘(icon·offcanvas) / 모바일(Sheet) / 항목 활성(data-active) / 비활성(text-mute)
  *   앱 톤에서 고른 행은 올리거나 눌러도 면이 그대로다. 강제 색상에서는 고른 행을 Highlight 면으로 구분한다.
  *   이때 forced-color-adjust 를 꺼야 브라우저가 글자 뒤에 까는 바탕 상자가 HighlightText 글자를 가리지 않는다.
+ *   그 행의 MenuAction 은 ButtonFace 면을 깔고 포커스 테두리를 안쪽에 그려, 행 위에서도 행 밖(터치)에서도 보인다.
  *
  * 키보드·ARIA
  *   Ctrl/⌘+B 로 열고 닫는다. SidebarTrigger 는 sr-only "사이드바 열기·닫기" 라벨을 가진다.
@@ -633,6 +634,7 @@ function SidebarMenuAction({
       {
         className: cn(
           "ui-control absolute top-1 right-1 pointer-coarse:top-0 pointer-coarse:right-0 flex size-control-xs items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring ui-focus transition-transform group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground pointer-fine:peer-data-[size=default]/menu-button:top-1 pointer-fine:peer-data-[size=lg]/menu-button:top-3 pointer-fine:peer-data-[size=sm]/menu-button:top-1  hover:bg-sidebar-accent hover:text-sidebar-accent-foreground tone-app:hover:bg-accent [&>svg]:size-control-icon [&>svg]:shrink-0",
+          "tone-app:forced-colors:peer-data-active/menu-button:bg-[ButtonFace] tone-app:forced-colors:peer-data-active/menu-button:hover:bg-[ButtonFace] tone-app:forced-colors:peer-data-active/menu-button:focus-visible:-outline-offset-4",
           showOnHover &&
             "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 md:opacity-0",
           className

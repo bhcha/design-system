@@ -119,7 +119,8 @@ describe("Sidebar size · SidebarMenuButton 의 고른 행", () => {
 
   it("isActive 는 모양만 바꾸고 aria-current 는 호출자가 준 값 그대로다", () => {
     const active = button({ isActive: true });
-    expect(active).toContain("data-active");
+    expect(active).toMatch(/ data-active=/);
+    expect(button({})).not.toMatch(/ data-active=/);
     expect(active).not.toContain("aria-current");
     expect(button({ isActive: true, "aria-current": "page" })).toContain('aria-current="page"');
   });
