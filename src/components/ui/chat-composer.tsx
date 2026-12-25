@@ -485,19 +485,22 @@ function ChatComposer({
   }
 
   // 첨부 · 이름표 삭제 — 앱이 실제로 지운 커밋에서 한 번 낭독하고, 포커스가 body 로 떨어졌으면 같은 목록 안에서 옮긴다.
+  // 목록마다 하나만 두고, 나중에 누른 것이 뒤에 온다. 함께 반영되면 나중 것의 문장과 목록을 쓴다.
   const pendingRemove = React.useRef<{
     kind: "attachment" | "contextTag"
     id: string
     index: number
     name: string
-  } | null>(null)
+  }[]>([])
   React.useLayoutEffect(() => {
-    const pending = pendingRemove.current
+    const waiting = pendingRemove.current.filter(({ kind, id }) =>
+      (kind === "attachment" ? attachments : contextTags).some((item) => item.id === id),
+    )
+    const pending = pendingRemove.current.findLast((item) => !waiting.includes(item))
     if (!pending) return
+    pendingRemove.current = waiting
     const isAttachment = pending.kind === "attachment"
     const items: { id: string }[] = isAttachment ? attachments : contextTags
-    if (items.some((item) => item.id === pending.id)) return
-    pendingRemove.current = null
     announce(`${pending.name} ${isAttachment ? merged.removedAnnounce : merged.contextTagRemovedAnnounce}`)
     const active = document.activeElement
     if (active && active !== document.body && active.isConnected) return
@@ -508,16 +511,20 @@ function ChatComposer({
     }
     const slot = isAttachment ? "chat-composer-remove" : "chat-composer-context-remove"
     const buttons = rootRef.current?.querySelectorAll<HTMLElement>(`[data-slot="${slot}"]`)
-    buttons?.[target]?.focus()
+    // 항목은 남았는데 지우기 버튼이 없으면 입력 칸으로 보낸다.
+    const next = buttons?.[target] ?? inputRef.current
+    next?.focus()
   })
 
   function remove(attachment: ChatComposerAttachment, index: number) {
-    pendingRemove.current = { kind: "attachment", id: attachment.id, index, name: attachment.name }
+    const others = pendingRemove.current.filter((item) => item.kind !== "attachment")
+    pendingRemove.current = [...others, { kind: "attachment", id: attachment.id, index, name: attachment.name }]
     onRemoveAttachment?.(attachment.id)
   }
 
   function removeContextTag(tag: ChatComposerContextTag, index: number) {
-    pendingRemove.current = { kind: "contextTag", id: tag.id, index, name: tag.label }
+    const others = pendingRemove.current.filter((item) => item.kind !== "contextTag")
+    pendingRemove.current = [...others, { kind: "contextTag", id: tag.id, index, name: tag.label }]
     onRemoveContextTag?.(tag.id)
   }
 

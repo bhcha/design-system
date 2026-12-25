@@ -825,6 +825,7 @@ const [status, setStatus] = useState<ChatComposerStatus>("idle");
 ```tsx
 const reasonId = useId();
 const [over, setOver] = useState(false);
+const [tags, setTags] = useState([{ id: "doc-1", label: "견적서 2026" }]);
 const blocked = files.some((f) => f.invalid);
 
 {blocked ? <p id={reasonId}>보낼 수 없는 첨부가 있습니다</p> : null}
@@ -841,7 +842,7 @@ const blocked = files.some((f) => f.invalid);
   }}
   attachments={files} onRemoveAttachment={(id) => setFiles((list) => list.filter((f) => f.id !== id))}
   sendBlocked={blocked} sendBlockedDescribedBy={reasonId}
-  contextTags={[{ id: "doc-1", label: "견적서 2026" }]} onRemoveContextTag={removeContext} />
+  contextTags={tags} onRemoveContextTag={(id) => setTags((list) => list.filter((t) => t.id !== id))} />
 ```
 
 - **키(입력 칸)** — 위에서부터 처음 맞는 줄이 답이다.
