@@ -33,6 +33,13 @@ async function mouseClickCenter(page: Page, locator: Locator, clickCount = 1) {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { clickCount });
 }
 
+/** 느린 기계에서는 그려진 뒤에도 잠시 누름이 듣지 않는다. React 가 그 요소에 붙을 때까지 기다린다. */
+async function hydrated(locator: Locator) {
+  await expect
+    .poll(() => locator.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps"))))
+    .toBe(true);
+}
+
 /** aria-describedby 가 가리키는 요소들의 글자. 없는 id 는 null 로 드러난다. */
 async function describedTexts(locator: Locator) {
   return locator.evaluate((node) =>
@@ -4635,13 +4642,6 @@ test("PromoBanner — 표본에 접근성 위반이 없고 내용이 온 뒤에�
   await expect(promoBanner(page, PROMO_ARRIVED)).toBeVisible();
   expect(await violations()).toEqual([]);
 });
-
-/** 느린 기계에서는 그려진 뒤에도 잠시 누름이 듣지 않는다. React 가 그 요소에 붙을 때까지 기다린다. */
-async function hydrated(locator: Locator) {
-  await expect
-    .poll(() => locator.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps"))))
-    .toBe(true);
-}
 
 /** 크기 조절 표본의 패널과 손잡이. 패널은 화면에 고정되어 표본 밖(오른쪽 아래)에 뜬다. */
 async function openResizePanel(page: Page) {
