@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { FormField } from "@/components/ui/form-field";
+import { GoogleSignInButton } from "@/components/ui/google-sign-in-button";
 import { GuidedTour, type GuidedTourStep } from "@/components/ui/guided-tour";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
@@ -481,6 +482,9 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
             <EllipsisIcon aria-hidden="true" />
           </Button>
         </Card>
+        <div>
+          <GoogleSignInButton />
+        </div>
       </Group>
 
       <Group title="입력">

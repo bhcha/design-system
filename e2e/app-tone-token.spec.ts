@@ -290,3 +290,13 @@ test("기본 톤의 검색 칸은 곡률 8 · 높이 36 이고 md 만 32 다", a
   await expect(group("설정 검색")).toHaveCSS("height", "32px");
   await expect(group("설정 검색")).toHaveCSS("border-radius", "8px");
 });
+
+test("Google 로그인 버튼은 앱 톤에서도 글자 14/20 · 높이 40 이고 곡률은 톤의 10 이다", async ({ page }) => {
+  await page.goto(PAGE);
+  const button = page.locator('[data-brand="google"]');
+  await expect(button).toHaveCSS("font-size", "14px");
+  await expect(button).toHaveCSS("line-height", "20px");
+  await expect(button).toHaveCSS("height", "40px");
+  await expect(button).toHaveCSS("border-radius", "10px");
+  await expect(button).toHaveCSS("background-color", "rgb(255, 255, 255)");
+});

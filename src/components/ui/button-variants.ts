@@ -45,7 +45,7 @@ const buttonVariants = cva(
         "icon-sm": "size-control-sm",
         "icon-md": "size-control-md",
         "icon-lg": "size-control-touch",
-        google: "h-control-lg",
+        google: "h-control-lg tone-app:text-base",
       },
     },
     defaultVariants: {

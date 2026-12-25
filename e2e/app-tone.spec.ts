@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { renderedFonts } from "./rendered-fonts";
 
 /**
  * 앱 톤(design.md 적용 차이 22) — 표본 화면은 /design/tone-page 이고 카탈로그(/design)는 기본 톤이다.
@@ -94,14 +95,25 @@ test("제목은 언어 범위와 상관없이 Geist 와 Pretendard App 이 그�
   const families = await page.evaluate(() => {
     document.body.insertAdjacentHTML(
       "beforeend",
-      `<p data-lang-probe class="font-heading">가 A</p>
-       <p data-lang-probe lang="ko-KR" class="font-heading">가 A</p>
-       <div lang="en"><p data-lang-probe class="font-heading">A</p><p data-lang-probe lang="ko" class="font-heading">가 A</p></div>`,
+      `<p data-lang-probe="문서" class="font-heading">가 A</p>
+       <p data-lang-probe="ko-KR" lang="ko-KR" class="font-heading">가 A</p>
+       <div lang="en"><p data-lang-probe="en" class="font-heading">A</p><p data-lang-probe="en 안의 ko" lang="ko" class="font-heading">가 A</p></div>`,
     );
     return [...document.querySelectorAll("[data-lang-probe]")].map((node) => getComputedStyle(node).fontFamily);
   });
   expect(families).toHaveLength(4);
   for (const family of families) expect(family).toMatch(/^"?Geist"?, ("?Geist Fallback"?, )?"?Pretendard App"?, /);
+  // 후보 목록이 아니라 실제로 그린 글꼴 — 공백과 A 는 Geist, 한글은 Pretendard. 글꼴이 늦게 오므로 기다린다.
+  for (const name of ["문서", "ko-KR", "en", "en 안의 ko"]) {
+    const expected =
+      name === "en"
+        ? [{ family: "Geist", custom: true, glyphs: 1 }]
+        : [
+            { family: "Geist", custom: true, glyphs: 2 },
+            { family: "Pretendard", custom: true, glyphs: 1 },
+          ];
+    await expect.poll(() => renderedFonts(page, `[data-lang-probe="${name}"]`), name).toEqual(expected);
+  }
 });
 
 test("대화상자 · 메뉴 · 팝오버 · 선택 목록이 톤의 면 · 곡률 · 그림자를 쓴다", async ({ page }) => {
