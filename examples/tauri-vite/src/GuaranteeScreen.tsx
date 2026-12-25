@@ -308,6 +308,7 @@ function ChatComposerTarget() {
   const [entries, setEntries] = useState<ComposerEntry[]>([]);
   const [attachments, setAttachments] = useState(COMPOSER_ATTACHMENTS);
   const [added, setAdded] = useState(0);
+  const [photos, setPhotos] = useState(0);
   const [requests, setRequests] = useState(0);
   const [log, setLog] = useState({ sent: 0, stopped: 0, removed: 0, last: "없음" });
 
@@ -332,6 +333,21 @@ function ChatComposerTarget() {
     setAttachments((list) => [...list, { id: `notes-${number}`, name: `notes-${number}.txt`, meta: "1KB" }]);
   }
 
+  function addPhoto() {
+    const number = photos + 1;
+    setPhotos(number);
+    setAttachments((list) => [
+      ...list,
+      {
+        id: `photo-${number}`,
+        name: `photo-${number}.png`,
+        meta: "1.2MB",
+        mediaDisplay: "tile",
+        media: <img src={THUMBNAIL_IMAGE} alt="" />,
+      },
+    ]);
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
@@ -343,6 +359,9 @@ function ChatComposerTarget() {
         </Button>
         <Button variant="outline" size="sm" aria-pressed={locked} onClick={() => setLocked((on) => !on)}>
           입력기 잠금
+        </Button>
+        <Button variant="outline" size="sm" onClick={addPhoto}>
+          그림 붙이기
         </Button>
       </div>
       <ChatMessageList label="입력기 예시 대화">
@@ -833,6 +852,7 @@ function SidePanelTarget() {
   const [open, setOpen] = useState(false);
   const [nav, setNav] = useState(false);
   const [rail, setRail] = useState(false);
+  const [resizable, setResizable] = useState(false);
   const [entries, setEntries] = useState(PANEL_SEED);
   const [value, setValue] = useState("");
   const [fresh, setFresh] = useState(0);
@@ -850,6 +870,14 @@ function SidePanelTarget() {
         <Button variant="outline" size="sm" aria-pressed={rail} onClick={() => setRail((current) => !current)}>
           레일
         </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-pressed={resizable}
+          onClick={() => setResizable((current) => !current)}
+        >
+          크기 조절
+        </Button>
       </div>
       <p className="text-sm text-charcoal">
         새 대화 <span data-testid="side-panel-new">{fresh}</span>회 · 보냄{" "}
@@ -860,6 +888,7 @@ function SidePanelTarget() {
           id="float-chat"
           variant={rail ? "rail" : "floating"}
           topOffset={nav ? "nav" : "none"}
+          resizable={resizable}
           bodyLayout="fill"
           overline="대화"
           title="떠 있는 패널"

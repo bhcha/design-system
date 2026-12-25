@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
 /**
+ * MillerNavigator — 새 화면에서 쓰지 않는다. 대신 table · data-table 을 쓴다.
+ *
  * MillerNavigator — 계층 탐색기의 상호작용 껍데기
  *
  * `MillerColumns` 는 서버 컴포넌트로 두고 이 껍데기가 **이벤트만 위임한다.**

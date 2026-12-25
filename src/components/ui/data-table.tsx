@@ -21,10 +21,12 @@ import { cn } from "@/lib/utils";
  *   셀 · padding 8px · **세로선 없음** · 행 하단 1px 구분선
  * 시각 값은 전부 design.md 토큰. 본문은 design.md body-md(16px).
  *
- * DataGrid 와의 차이
- *   행을 클릭해 선택하지 않는 **표시 전용** 표다. 행 선택이 필요하면 DataGrid 를 쓴다.
- *   두 컴포넌트를 섞지 않는다. 그래서 TableRow 의 hover 배경을 끈다 — 클릭되지 않는
- *   행이 hover 에 반응하면 선택 가능한 것처럼 보인다.
+ * 행 선택
+ *   행을 클릭해 선택하지 않는 **표시 전용** 표다. 그래서 TableRow 의 hover 배경을 끈다 —
+ *   클릭되지 않는 행이 hover 에 반응하면 선택 가능한 것처럼 보인다.
+ *   행을 골라야 하면 Table 조각을 직접 조립한다. 고른 행은 TableRow 에
+ *   `data-state="selected"` 를 주면 --color-muted 로 칠해진다. 고르는 컨트롤(행 안의
+ *   Checkbox 등)과 고른 상태는 호출부가 맡는다 — Table 은 선택도 키보드 이동도 하지 않는다.
  *
  * 해부도
  *   [ TableCaption (선택 · 위쪽) ]

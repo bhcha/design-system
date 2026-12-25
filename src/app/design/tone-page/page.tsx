@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { use, useRef, useState, type ReactNode } from "react";
 import { EllipsisIcon, FileIcon, FolderIcon, PaperclipIcon, PlusIcon, SearchIcon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -122,6 +123,30 @@ function InlineComposer() {
           <PaperclipIcon aria-hidden="true" />
         </Button>
       }
+    />
+  );
+}
+
+const TILE_SEED = ["등대.png", "항구.png", "지도.png"].map((name) => ({
+  id: name,
+  name,
+  meta: "1.2MB",
+  mediaDisplay: "tile" as const,
+  media: <Image src="/design-samples/figure-placeholder.svg" alt="" width={640} height={360} />,
+}));
+
+function TileComposer() {
+  const [attachments, setAttachments] = useState(TILE_SEED);
+  const [value, setValue] = useState("");
+  return (
+    <ChatComposer
+      layout="inline"
+      label="그림을 붙인 메시지 입력"
+      value={value}
+      onValueChange={setValue}
+      onSubmit={() => setValue("")}
+      attachments={attachments}
+      onRemoveAttachment={(id) => setAttachments((list) => list.filter((item) => item.id !== id))}
     />
   );
 }
@@ -572,6 +597,7 @@ function PanelAndTour() {
           spacer="none"
           bodyLayout="fill"
           titleOverflow="truncate"
+          resizable
           onClose={() => setPanel("closed")}
         >
           {panel === "empty" ? (
@@ -759,6 +785,9 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
         <SearchInput size="md" label="설정 검색" labelHidden placeholder="설정 검색" />
         <div data-testid="composer">
           <InlineComposer />
+        </div>
+        <div data-testid="composer-tiles" className="w-77">
+          <TileComposer />
         </div>
         <div className="flex items-center gap-4 text-sm">
           <Switch aria-label="자동 저장" />
