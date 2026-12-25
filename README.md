@@ -1582,6 +1582,41 @@ import { ItemButton } from "@/components/ui/item";
 확인한 것 — Playwright Chromium 에서 높이 · 줄바꿈 · 아이콘 자리 · 상태 색 · 키보드 · 비활성 · 터치 흉내 · 어두운 테마 · 강제 색상 · axe.
 **Tauri WKWebView, 실제 터치 기기, 스크린 리더가 실제로 읽는 소리는 확인하지 않았다.**
 
+### 카드 안 설정 묶음 — Card · ItemGroup · ItemSeparator
+
+설정 행을 카드 하나에 선으로 나눠 쌓는다. 간격을 덮어쓰는 `className` 이 필요 없다.
+
+```tsx
+<Card variant="flat">
+  <ItemGroup>
+    <Item role="listitem">
+      <ItemContent>
+        <ItemTitle>화면 언어</ItemTitle>
+        <ItemDescription>메뉴와 안내에 쓰는 언어입니다.</ItemDescription>
+      </ItemContent>
+      <ItemActions>
+        <Select items={LANGUAGES} defaultValue="ko">
+          <SelectTrigger size="sm" aria-label="화면 언어">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>…</SelectContent>
+        </Select>
+      </ItemActions>
+    </Item>
+    <ItemSeparator />
+    <Item role="listitem">…</Item>
+  </ItemGroup>
+</Card>
+```
+
+- 카드 높이는 행 높이의 합 + 선 1px 이다. 행 사이 간격과 카드 위아래 여백은 0 이다.
+- `ItemSeparator` 는 `ItemGroup` 의 직접 자식으로 둔다. `div` 로 감싸면 보통 간격이 된다.
+- `ItemGroup` 은 목록(`role="list"`)이라 `Item` 에 `role="listitem"` 을 준다. 안의 구분선은 낭독되지 않는다.
+- 카드에는 그 묶음 하나만 둔다. `CardHeader` 나 `CardFooter` 가 함께 있으면 보통 카드 여백이다.
+- 구분선 없는 `ItemGroup` 의 간격과 `ItemGroup` 밖 `ItemSeparator` 의 위아래 8px 은 그대로다.
+- 이 조립에서는 `className` 으로 준 간격(`gap-*` · `py-*` · `my-*`)이 듣지 않는다. 다른 간격이 필요하면 구분선 없이 쓴다.
+- 갱신한 뒤에는 이 조립에 쓰던 `gap-0 py-0` 과 `my-0` 덮어쓰기를 지울 수 있다.
+
 ### 안내 · 광고 띠 — PromoBanner
 
 "안내" 나 "광고" 배지가 붙은 한 줄 띠다. 제목, 본문 한두 줄, 동작 하나, 그림 한 장, 닫기를 담고, 내용이 오기 전부터 자리를 잡아 둘 수 있다. 나타나도 알림으로 낭독되지 않는다.

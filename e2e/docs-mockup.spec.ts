@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { animationsSettled } from "./settled";
 
 test("docs navigation keeps document pages, categories, and section anchors distinct", async ({ page }) => {
   await page.goto("/mockup/docs");
@@ -45,6 +46,9 @@ test("docs search supports shortcuts, keyboard selection, and an empty result", 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("표와 코드 예시");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "문서 검색 열기" }).click();
+  await expect(page.getByRole("dialog", { name: "문서 검색", exact: true })).toBeVisible();
+  // 페이드 도중에는 axe 가 옅어진 글자색으로 대비를 잰다(#89).
+  await animationsSettled(page);
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "문서 검색 열기" })).toBeFocused();

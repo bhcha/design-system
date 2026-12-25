@@ -1,7 +1,7 @@
 import { createElement, type ComponentProps, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Item, ItemActions, ItemButton, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "./item";
+import { Item, ItemActions, ItemButton, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemSeparator, ItemTitle } from "./item";
 
 /** 그린 결과의 바깥 태그 이름 · 속성(적힌 차례대로) · class 낱말. */
 function root(element: ReactElement) {
@@ -190,6 +190,36 @@ describe("앱 톤의 Card 안 기본 크기 줄", () => {
 
     expect(words.length).toBeGreaterThan(0);
     expect(words.filter((word) => !word.startsWith(CARD_ROW) && !word.startsWith(CARD_PART))).toEqual([]);
+  });
+});
+
+describe("ItemGroup · ItemSeparator", () => {
+  const DIVIDED = "has-[>[data-slot=item-separator]]:";
+
+  it("크기 간격은 구분선이 없을 때 Item 의 크기만 보고, 구분선이 있으면 0 이다", () => {
+    const group = root(createElement(ItemGroup));
+    expect(group.values).toMatchObject({ role: "list", "data-slot": "item-group" });
+    expect(group.words.filter((word) => word.includes("gap-"))).toEqual([
+      "gap-4",
+      `not-${DIVIDED}has-[[data-slot=item][data-size=sm]]:gap-2.5`,
+      `not-${DIVIDED}has-[[data-slot=item][data-size=xs]]:gap-2`,
+      `${DIVIDED}gap-0`,
+    ]);
+  });
+
+  it("ItemSeparator 는 묶음의 직접 자식일 때만 여백이 0 이다", () => {
+    const separator = root(createElement(ItemSeparator));
+    // 묶음과 카드의 선택자가 이 이름을 본다.
+    expect(separator.values["data-slot"]).toBe("item-separator");
+    expect(separator.words.filter((word) => word.includes("my-"))).toEqual(["my-2", "[[data-slot=item-group]>&]:my-0"]);
+  });
+
+  it("list 의 자식이 될 수 없는 구분선은 묶음 안에서만 보조 기술에서 빠진다", () => {
+    const inside = renderToStaticMarkup(createElement(ItemGroup, null, createElement(ItemSeparator)));
+    expect(inside).toMatch(/<div(?=[^>]*data-slot="item-separator")(?=[^>]*aria-hidden="true")[^>]*>/);
+    const outside = root(createElement(ItemSeparator));
+    expect(outside.names).not.toContain("aria-hidden");
+    expect(outside.values.role).toBe("separator");
   });
 });
 
