@@ -322,6 +322,31 @@ test("떠 있는 패널의 크기 조절은 332×360 과 창의 2/3 · 위아래
   expect((await panel.boundingBox())!.y).toBe(16);
 });
 
+test("입력 칸에서 쓰다가 패널의 변을 마우스로 끌어도 이어 써지고, Enter 는 글을 보내고 폭은 그대로다 (이슈 #113)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(PAGE);
+  await page.getByRole("button", { name: "빈 대화 열기" }).click();
+  const panel = page.getByRole("complementary", { name: "새 대화" });
+  const input = panel.getByRole("textbox", { name: "메시지 입력" });
+  await input.click();
+  await page.keyboard.type("hello ");
+
+  const box = (await panel.boundingBox())!;
+  const middle = box.y + box.height / 2;
+  await page.mouse.move(box.x + 3, middle);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 3 - 100, middle, { steps: 4 });
+  await page.mouse.up();
+  expect((await panel.boundingBox())!.width).toBe(432);
+  await expect(input).toBeFocused();
+
+  await page.keyboard.type("abc");
+  await expect(input).toHaveValue("hello abc");
+  await page.keyboard.press("Enter");
+  await expect(input).toHaveValue("");
+  expect((await panel.boundingBox())!.width).toBe(432);
+});
+
 test("대화상자와 확인 창의 아래 줄에 선과 띠가 없다", async ({ page }) => {
   await page.goto(PAGE);
   for (const [name, slot] of [["대화상자 열기", "dialog"], ["확인 창 열기", "alert-dialog"]]) {
