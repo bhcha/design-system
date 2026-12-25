@@ -31,6 +31,12 @@ async function openWithoutFieldSizing(page: Page) {
 async function open(page: Page) {
   await page.goto("/design", { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
+  // 하이드레이션 전에 넣은 글은 앱이 모른다.
+  await expect
+    .poll(() =>
+      inputOf(page, "한 줄 배치").evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps"))),
+    )
+    .toBe(true);
 }
 
 function sample(page: Page, state: string) {
@@ -48,10 +54,10 @@ function inputOf(page: Page, state: string) {
   return sample(page, state).locator("textarea").first();
 }
 
-/** 잰 높이를 다음 프레임에 맞추는 경우가 있어 두 프레임을 기다린다. */
+/** 폭이 바뀌면 관찰자가 그다음 프레임에 맞춘다. 거기까지 넉넉히 네 프레임을 기다린다. */
 async function height(input: Locator) {
   return input.evaluate(async (node) => {
-    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    for (let frame = 0; frame < 4; frame += 1) await new Promise((done) => requestAnimationFrame(done));
     return node.getBoundingClientRect().height;
   });
 }
@@ -136,6 +142,7 @@ test("field-sizing 이 없을 때 숨은 동안 바뀐 글도 다시 보이면 �
   await input.fill(LINES(6));
   const six = await height(input);
   await input.fill("");
+  expect(six).toBeGreaterThan(await height(input));
   await root.evaluate((node) => (node.style.display = "none"));
   await input.evaluate((node: HTMLTextAreaElement, text) => {
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(node, text);
@@ -180,4 +187,34 @@ test("field-sizing 이 없을 때 한글을 조합하는 중에도 자라고 조
   await expect(input).toHaveValue(`${LINES(2)}\n한`);
   await session.send("Input.insertText", { text: "한" });
   await expect(input).toHaveValue(`${LINES(2)}\n한`);
+});
+
+test("field-sizing 이 없고 스크롤 막대가 폭을 차지해도 한도 아래에서는 막대가 생기지 않는다", async ({ playwright, baseURL }) => {
+  // Playwright 는 스크롤 막대를 숨기고 띄운다. 막대가 있는 브라우저를 따로 띄운다.
+  const browser = await playwright.chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
+  const page = await browser.newPage({ baseURL });
+  await openWithoutFieldSizing(page);
+  const input = inputOf(page, "한 줄 배치");
+  const bar = () => input.evaluate((node: HTMLTextAreaElement) => node.offsetWidth - node.clientWidth);
+  const hidden = () => input.evaluate((node) => node.scrollHeight - node.clientHeight);
+  await input.fill(LINES(12));
+  await expect.poll(bar).toBeGreaterThan(0);
+  // 막대가 폭을 줄여 줄이 더 바뀌면, 잰 높이에서도 넘쳐 막대가 남는다.
+  await input.fill("");
+  await input.pressSequentially("Please review the attached budget before Friday.");
+  await input.press("Shift+Enter");
+  expect([await height(input), await bar(), await hidden()], "줄바꿈").toEqual([80, 0, 0]);
+  await browser.close();
+});
+
+test("field-sizing 이 없을 때 재는 사본은 읽히지 않고 쓰던 글을 남기지 않는다", async ({ page }) => {
+  await openWithoutFieldSizing(page);
+  const root = sample(page, "한 줄 배치").locator('[data-slot="chat-composer"]').first();
+  await expect(root.getByRole("textbox")).toHaveCount(1);
+  await root.getByRole("textbox").fill(LINES(3));
+  const probe = root.locator("textarea[aria-hidden=true]");
+  await expect(probe).toHaveCount(1);
+  await expect(probe).toHaveValue("");
+  await expect(probe).toBeHidden();
+  expect(await probe.evaluate((node: HTMLTextAreaElement) => [node.tabIndex, node.disabled])).toEqual([-1, false]);
 });
