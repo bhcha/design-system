@@ -6,7 +6,7 @@
  * 해부도
  *   [addon][input/textarea][addon]
  * 토큰
- *   h-control · rounded-control · border-input · bg-background · ui-group-focus
+ *   h-control · rounded-control · border-input-strong · bg-background · ui-group-focus
  * 상태
  *   기본 / focus-visible / invalid / disabled
  * 키보드·ARIA
@@ -31,7 +31,7 @@ function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="input-group"
       role="group"
       className={cn(
-        "group/input-group relative flex ui-control ui-group-focus h-control pointer-coarse:h-auto w-full min-w-0 items-center rounded-control border border-input bg-background transition-colors duration-fast has-disabled:bg-muted has-disabled:text-mute has-[[data-slot][aria-invalid=true]]:border-destructive has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto dark:bg-input/30 dark:has-disabled:bg-input/80 has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pr-1.5 has-[>[data-align=inline-start]]:[&>input]:pl-1.5 tone-app:dark:has-disabled:bg-muted",
+        "group/input-group relative flex ui-control ui-group-focus h-control pointer-coarse:h-auto w-full min-w-0 items-center rounded-control border border-input-strong bg-background transition-colors duration-fast has-disabled:bg-muted has-disabled:text-mute has-[[data-slot][aria-invalid=true]]:border-destructive has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>textarea]:h-auto dark:bg-input/30 dark:has-disabled:bg-input/80 has-[>[data-align=block-end]]:[&>input]:pt-3 has-[>[data-align=block-start]]:[&>input]:pb-3 has-[>[data-align=inline-end]]:[&>input]:pr-1.5 has-[>[data-align=inline-start]]:[&>input]:pl-1.5 tone-app:dark:has-disabled:bg-muted",
         className
       )}
       {...props}

@@ -259,10 +259,10 @@ test("md — Tab 으로 들어간 행에 2px 포커스 테두리가 보인다", 
   await expect(second).toHaveCSS("outline-color", await probe(page, "var(--ring)"));
 });
 
-test("밝은 화면 — 같은 규칙이고 밝은 색 토큰은 그대로다", async ({ page }) => {
+test("밝은 화면 — 같은 규칙이고 고른 면은 검정 12% 다", async ({ page }) => {
   await page.goto(LIGHT);
   // 밝은 쪽 토큰의 값은 어두운 쪽을 고칠 때 함께 바뀌면 안 된다.
-  expectColor(await painted(page, "var(--sidebar-accent)"), 0xf0, 1); // 흰 면 위 검정 6%
+  expectColor(await painted(page, "var(--sidebar-accent)"), 0xe2, 1); // 흰 면 위 검정 12%
   expectColor(await painted(page, "var(--sidebar-foreground)"), 0x2f, 1); // 흰 면 위 검정 85%
   const selected = rows(page, "sidebar-md").first();
   await expect(selected).toHaveCSS("box-shadow", "none");
@@ -273,3 +273,16 @@ test("밝은 화면 — 같은 규칙이고 밝은 색 토큰은 그대로다", 
     await expect(row.locator("svg")).toHaveCSS("color", quiet);
   }
 });
+
+for (const id of SIZES) {
+  test(`${id} — 밝은 화면에서 고른 행의 면이 올린 행의 면보다 진하다`, async ({ page }) => {
+    await page.goto(LIGHT);
+    const raised = rows(page, id).nth(1);
+    await raised.hover();
+    await expect(raised).toHaveCSS("background-color", await probe(page, "var(--accent)"));
+    const hovered = await facePixel(page, raised);
+    const selected = await facePixel(page, rows(page, id).first());
+    expectColor(hovered, 0xf0, 1); // 흰 면 위 검정 6%
+    expectColor(selected, 0xe2, 1); // 흰 면 위 검정 12%
+  });
+}

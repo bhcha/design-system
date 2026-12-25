@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
+import { animationsSettled } from "./settled";
 
 /** 포커스 링 전체가 실제 스크롤 클리핑 영역 안에 있어야 한다. */
 async function expectUnclippedFocusRing(control: Locator) {
@@ -48,6 +49,8 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
       const select = dialog.getByRole("combobox", { name: "테이블" });
       const input = dialog.getByRole("textbox", { name: "메모" });
       await expect(dialog.getByRole("button", { name: "닫기", exact: true })).toBeFocused();
+      // 등장 배율(zoom-in-95) 도중에 재면 4px 여유가 배율만큼 작게 나온다(#89).
+      await animationsSettled(page);
       await page.keyboard.press("Tab");
       await expectUnclippedFocusRing(select);
 
