@@ -12,6 +12,8 @@
  *   muted 를 button 으로 그릴 때 — 글자 secondary-foreground · hover/누름 bg-accent ·
  *   비활성 bg-muted + text-mute · 최소 높이 min-h-control-sm(터치 min-h-control-touch).
  *   기본 바탕(bg-muted/50) · 곡률 · 여백은 다른 muted Item 과 같다.
+ *   앱 톤의 Card 안 기본 크기(누르는 줄 제외) — 최소 높이 52 · 왼쪽 14 · 오른쪽 10(테두리 1 포함) ·
+ *   제목 base · 설명 자르지 않음 · 내용과 동작 사이 20
  *
  * 상태
  *   기본 / hover(링크일 때 bg-muted · muted button 일 때 bg-accent) / active(muted button) / focus /
@@ -30,6 +32,7 @@
  *   - 누르는 행의 글이 길면 줄을 바꾸고 아이콘은 첫 줄에 남는다
  *   - ItemButton 은 form 안에서 제출하지 않고, button 안에 div · p 가 없다
  *   - 링크 · div 로 그린 Item 과 default · outline 의 button 은 바뀌지 않는다
+ *   - 앱 톤의 Card 안 기본 크기 줄은 설명을 자르지 않고, Card 밖 · button · a · sm · xs · 기본 톤은 바뀌지 않는다
  *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
  */
 import * as React from "react"
@@ -79,7 +82,7 @@ const itemVariants = cva(
           "border-transparent bg-muted/50 [button]:min-h-control-sm [button]:content-center [button]:text-left [button]:text-secondary-foreground [button]:select-none [button]:hover:bg-accent [button]:active:bg-accent [button]:disabled:pointer-events-none [button]:disabled:bg-muted [button]:disabled:text-mute [button]:pointer-coarse:min-h-control-touch tone-app:bg-muted tone-app:data-[size=xs]:py-1.5 tone-app:[button]:hover:bg-accent tone-app:[button]:active:bg-accent",
       },
       size: {
-        default: "gap-2.5 px-3 py-2.5 tone-app:min-h-11.5 tone-app:px-3.75 tone-app:py-2.25",
+        default: "gap-2.5 px-3 py-2.5 tone-app:min-h-11.5 tone-app:px-3.75 tone-app:py-2.25 tone-app:in-data-[slot=card]:not-[a,button]:min-h-13 tone-app:in-data-[slot=card]:not-[a,button]:gap-x-5 tone-app:in-data-[slot=card]:not-[a,button]:pr-2.25 tone-app:in-data-[slot=card]:not-[a,button]:pl-3.25",
         sm: "gap-2.5 px-3 py-2.5",
         xs: "gap-2 px-2.5 py-2 in-data-[slot=dropdown-menu-content]:p-0",
       },
@@ -116,7 +119,7 @@ function Item({
 }
 
 const itemMediaVariants = cva(
-  "flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start group-[button]/item:group-data-[variant=muted]/item:translate-y-0.5 group-[button]/item:group-data-[variant=muted]/item:self-start [&_svg]:pointer-events-none tone-app:group-data-[variant=muted]/item:text-muted-foreground",
+  "flex shrink-0 items-center justify-center gap-2 group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start group-[button]/item:group-data-[variant=muted]/item:translate-y-0.5 group-[button]/item:group-data-[variant=muted]/item:self-start [&_svg]:pointer-events-none tone-app:group-data-[variant=muted]/item:text-muted-foreground tone-app:in-data-[slot=card]:group-[[data-size=default]:not(a,button)]/item:-mr-2.5",
   {
     variants: {
       variant: {
@@ -182,7 +185,7 @@ function ItemTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="item-title"
       className={cn(
-        "line-clamp-1 flex w-fit items-center gap-2 text-sm font-medium underline-offset-4 tone-app:group-data-[size=default]/item:text-charcoal",
+        "line-clamp-1 flex w-fit items-center gap-2 text-sm font-medium underline-offset-4 tone-app:group-data-[size=default]/item:text-charcoal tone-app:in-data-[slot=card]:group-[[data-size=default]:not(a,button)]/item:text-base",
         className
       )}
       {...props}
@@ -195,7 +198,7 @@ function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="item-description"
       className={cn(
-        "line-clamp-2 text-left text-sm font-normal text-muted-foreground group-data-[size=xs]/item:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary tone-app:group-data-[size=default]/item:text-xs",
+        "line-clamp-2 text-left text-sm font-normal text-muted-foreground group-data-[size=xs]/item:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary tone-app:group-data-[size=default]/item:text-xs tone-app:in-data-[slot=card]:group-[[data-size=default]:not(a,button)]/item:line-clamp-none",
         className
       )}
       {...props}

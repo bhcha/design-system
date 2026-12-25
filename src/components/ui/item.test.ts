@@ -1,7 +1,7 @@
 import { createElement, type ComponentProps, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Item, ItemButton, ItemContent, ItemMedia } from "./item";
+import { Item, ItemActions, ItemButton, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "./item";
 
 /** 그린 결과의 바깥 태그 이름 · 속성(적힌 차례대로) · class 낱말. */
 function root(element: ReactElement) {
@@ -34,9 +34,20 @@ const MEDIA_VARIANT = {
 const CONTENT =
   "flex flex-1 flex-col gap-1 group-data-[size=xs]/item:gap-0 [&+[data-slot=item-content]]:flex-none";
 
+/** Card 안의 기본 크기 줄에만 듣는 앞머리. 누르는 줄(a · button)은 class 가 있어도 선택자가 맞지 않는다. */
+const CARD_ROW = "tone-app:in-data-[slot=card]:not-[a,button]:";
+const CARD_PART = "tone-app:in-data-[slot=card]:group-[[data-size=default]:not(a,button)]/item:";
 /** 앱 톤(design.md 적용 차이 22)에서만 듣는 class. 이 목록 밖의 class 는 전과 같아야 한다. */
 const TONE_SIZE = {
-  default: ["tone-app:min-h-11.5", "tone-app:px-3.75", "tone-app:py-2.25"],
+  default: [
+    "tone-app:min-h-11.5",
+    "tone-app:px-3.75",
+    "tone-app:py-2.25",
+    `${CARD_ROW}min-h-13`,
+    `${CARD_ROW}gap-x-5`,
+    `${CARD_ROW}pr-2.25`,
+    `${CARD_ROW}pl-3.25`,
+  ],
   xs: [],
 } as const;
 const TONE_MUTED = [
@@ -45,7 +56,7 @@ const TONE_MUTED = [
   "tone-app:[button]:hover:bg-accent",
   "tone-app:[button]:active:bg-accent",
 ];
-const TONE_MEDIA = ["tone-app:group-data-[variant=muted]/item:text-muted-foreground"];
+const TONE_MEDIA = ["tone-app:group-data-[variant=muted]/item:text-muted-foreground", `${CARD_PART}-mr-2.5`];
 const TONE_CONTENT = ["tone-app:group-data-[size=default]/item:gap-0"];
 const isTone = (word: string) => word.startsWith("tone-app:");
 const withoutTone = (words: string[]) => words.filter((word) => !isTone(word)).join(" ");
@@ -135,6 +146,50 @@ describe("ItemMedia · ItemContent", () => {
     );
     expect(passed.className).toBe(`${plain.className} mt-4`);
     expect(passed.values["aria-hidden"]).toBe("true");
+  });
+});
+
+describe("앱 톤의 Card 안 기본 크기 줄", () => {
+  it.each(ELEMENTS)("sm 을 $tag 로 그리면 앱 톤 class 가 하나도 없다", ({ render }) => {
+    expect(root(createElement(Item, { size: "sm", render })).words.filter(isTone)).toEqual([]);
+  });
+
+  it("ItemTitle 은 Card 안에서 base 글자가 되는 class 만 더 갖는다", () => {
+    const title = root(createElement(ItemTitle));
+
+    expect(title.words.filter(isTone)).toEqual(["tone-app:group-data-[size=default]/item:text-charcoal", `${CARD_PART}text-base`]);
+    expect(withoutTone(title.words)).toBe("line-clamp-1 flex w-fit items-center gap-2 text-sm font-medium underline-offset-4");
+  });
+
+  it("ItemDescription 은 Card 안에서 자르지 않는 class 만 더 갖는다", () => {
+    const description = root(createElement(ItemDescription));
+
+    expect(description.words.filter(isTone)).toEqual([
+      "tone-app:group-data-[size=default]/item:text-xs",
+      `${CARD_PART}line-clamp-none`,
+    ]);
+    expect(withoutTone(description.words)).toBe(
+      "line-clamp-2 text-left text-sm font-normal text-muted-foreground group-data-[size=xs]/item:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+    );
+  });
+
+  it("ItemActions 에는 앱 톤 class 가 없어 화면이 준 ml-auto 를 이기지 않는다", () => {
+    expect(root(createElement(ItemActions, { className: "ml-auto" })).words).toEqual(["flex", "items-center", "gap-2", "ml-auto"]);
+  });
+
+  it("Card 안에서만 듣는 class 는 모두 기본 크기 · 누르지 않는 줄이라는 조건을 함께 갖는다", () => {
+    const sizes = ["default", "sm", "xs"] as const;
+    const words = [
+      ...(["default", "outline", "muted"] as const).flatMap((variant) => sizes.map((size) => createElement(Item, { variant, size }))),
+      ...(["default", "icon", "image"] as const).map((variant) => createElement(ItemMedia, { variant })),
+      createElement(ItemTitle),
+      createElement(ItemDescription),
+    ]
+      .flatMap((element) => root(element).words)
+      .filter((word) => word.includes("in-data-[slot=card]"));
+
+    expect(words.length).toBeGreaterThan(0);
+    expect(words.filter((word) => !word.startsWith(CARD_ROW) && !word.startsWith(CARD_PART))).toEqual([]);
   });
 });
 
