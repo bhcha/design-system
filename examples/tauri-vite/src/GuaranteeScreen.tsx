@@ -14,6 +14,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { AppShell } from "@/components/ui/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { BulletList } from "@/components/ui/bullet-list";
 import { Button } from "@/components/ui/button";
@@ -91,6 +92,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { SideNav } from "@/components/ui/side-nav";
 import {
   Sheet,
   SheetContent,
@@ -136,7 +138,8 @@ import { WindowTitlebar } from "@/components/ui/window-titlebar";
  * #25 의 side-panel(떠 있는 변형 — 상단 띠가 없는 셸), #24 의 theme-scope(어두운 테마 범위),
  * #27 의 thumbnail-button(그림을 눌러 고르는 썸네일), #29 의 window-titlebar(데스크톱 창 상단 띠),
  * #40 의 radio-list(한 상자 안에서 하나를 고르는 행 목록), #41 의 progress(진행 막대와 단계 막대),
- * #52 의 promo-banner(안내 · 광고 띠), #66 의 markdown-body(대화 본문의 마크다운)를 한 번씩 그린다.
+ * #52 의 promo-banner(안내 · 광고 띠), #66 의 markdown-body(대화 본문의 마크다운),
+ * #85 로 캔버스 예제에서 옮긴 side-nav · app-shell 을 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
  * 화면은 조립만 한다 — 배치 · 간격 · 글자 클래스 외의 모양은 컴포넌트가 정한다.
  */
@@ -1047,6 +1050,26 @@ function ThemeScopeTarget() {
   );
 }
 
+function SideNavTarget() {
+  const [current, setCurrent] = useState("draft");
+  return (
+    <SideNav
+      groups={[
+        {
+          id: "side-nav-target",
+          label: "문서함",
+          items: [
+            { id: "draft", label: "초안", count: 3, current: current === "draft" },
+            { id: "review", label: "검토", current: current === "review" },
+            { id: "closed", label: "마감", disabled: true },
+          ],
+        },
+      ]}
+      onItemSelect={(item) => setCurrent(item.id)}
+    />
+  );
+}
+
 export function GuaranteeScreen() {
   const [menuCommand, setMenuCommand] = useState("없음");
   const [presses, setPresses] = useState(0);
@@ -1445,6 +1468,17 @@ export function GuaranteeScreen() {
 
         <Target name="promo-banner">
           <PromoBannerTarget />
+        </Target>
+
+        {/* 새 화면에서는 sidebar 를 쓴다(#85). 보증 목록에 남아 있는 동안만 여기서 본다. */}
+        <Target name="side-nav">
+          <SideNavTarget />
+        </Target>
+
+        <Target name="app-shell">
+          <AppShell mainId="app-shell-main" sidebar={<p>옆 메뉴 자리</p>}>
+            <p>작업 영역 자리</p>
+          </AppShell>
         </Target>
       </main>
       <Toaster />

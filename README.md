@@ -62,7 +62,8 @@ npm run mockup:export -- docs
 | 본문 절 | `DocsSection` | H2 제목과 앵커 여백, 고정 메뉴에 제목이 가리지 않도록 처리 |
 | 문서 이동 | `DocsPager` | 전체 카드 링크, 이전·다음 중 존재하는 방향만 전달 |
 
-작업 화면의 `AppShell`·`SideNav`와 문서 읽기 화면의 `DocsShell`·`DocsSideNav`를 구분한다.
+작업 화면의 옆 메뉴는 `Sidebar`로 만들고, 문서 읽기 화면은 `DocsShell`·`DocsSideNav`를 쓴다.
+`AppShell`·`SideNav`는 새 화면에서 쓰지 않는다. 대신 `sidebar`를 쓴다.
 색상·서체·버튼·카드는 기존 시스템을 공유한다. 문서 URL과 현재 위치의 출처는 호출하는 화면이 관리한다.
 `DocsToc`는 목차의 모양과 의미를 담당하며 스크롤 감지나 라우터를 내장하지 않는다.
 
@@ -250,6 +251,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
 
 - **지원 범위** — 컴포넌트 예순하나 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
   - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
+    - `app-shell` · `side-nav` 는 새 화면에서 쓰지 않는다. 대신 `sidebar` 를 쓴다(예제 캔버스가 그렇게 한다). 보증 목록에는 남아 있다.
   - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
   - 대화(둘) — `chat-message` · `chat-composer`
   - 대화 본문(하나) — `markdown-body`. npm 패키지 `marked` · `remend` 를 함께 설치한다.
@@ -315,7 +317,8 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
   @import "./lib/fonts-static.css";
   ```
 
-- **라우터가 없으면** — `SideNav` 는 `href` 없이 `id` 를 준 동작 항목 + `onItemSelect`, `SidePanel` 은 `onClose`,
+- **라우터가 없으면** — 옆 메뉴(`SidebarMenuButton`)는 `onClick` 으로 앱 상태를 바꾸고 `isActive` 와 `aria-current` 로 선택을 알린다.
+  좁은 창의 서랍은 고른 뒤 `useSidebar().setOpenMobile(false)` 로 닫고, 하위 메뉴를 여닫는 버튼에서는 부르지 않는다. `SidePanel` 은 `onClose`,
   `Popover` 는 `open` · `onOpenChange` 로 앱 상태에서 제어한다.
   주소를 바꾸는 `closeHref` · `ButtonLink` · `IconButtonLink` 는 쓰지 않거나 `#` 주소만 쓴다.
 - **예제** — [`examples/tauri-vite/`](examples/tauri-vite/README.md). 설치 · 실행 · Tauri 골격과 검증 범위가 거기 있다.

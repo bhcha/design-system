@@ -184,7 +184,7 @@
       "name": "app-shell",
       "type": "registry:ui",
       "title": "app-shell",
-      "description": "AppShell — 사이드바 + 작업 영역 2열 셸",
+      "description": "AppShell — 새 화면에서 쓰지 않는다. 대신 sidebar(SidebarProvider · Sidebar · SidebarInset)를 쓴다.",
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
@@ -1980,7 +1980,7 @@
       "name": "side-nav",
       "type": "registry:ui",
       "title": "side-nav",
-      "description": "SideNav — 사이드바 내비게이션",
+      "description": "SideNav — 새 화면에서 쓰지 않는다. 대신 sidebar 를 쓴다.",
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/count-badge.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/item.json",

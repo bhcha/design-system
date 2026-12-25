@@ -1,10 +1,12 @@
 import { cn } from "@/lib/utils";
 
 /**
- * AppShell — 사이드바 + 작업 영역 2열 셸
+ * AppShell — 새 화면에서 쓰지 않는다. 대신 sidebar(SidebarProvider · Sidebar · SidebarInset)를 쓴다.
+ *
+ * 사이드바 + 작업 영역 2열 셸(이슈 #85)
  *
  * shadcn 기반
- *   레이아웃 컨테이너다. 작업 화면의 고정 2열에는 AppShell, 접는 앱 탐색에는 Sidebar,
+ *   레이아웃 컨테이너다. 작업 화면의 옆 메뉴에는 Sidebar,
  *   카테고리·본문 목차가 있는 문서 읽기 화면에는 DocsShell을 쓴다.
  *   ScrollArea 는 **쓰지 않는다** — 다음 세 가지를 깨기 때문이다.
  *   1. e2e 가 `main` 의 바로 앞 형제(= <aside>)에서 배경(--color-muted)과 top 56px ·

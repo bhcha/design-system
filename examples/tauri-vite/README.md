@@ -47,7 +47,7 @@ Windows · Linux 묶음과 서명 · 배포는 검증하지 않았다. 화면은
 
 ## `next/link` 별칭 — 두 곳
 
-링크를 그리는 컴포넌트(`ButtonLink` · `IconButtonLink` · `SideNav` 링크 항목 · `GlobalNav` 링크)는
+링크를 그리는 컴포넌트(`ButtonLink` · `IconButtonLink` · `GlobalNav` 링크)는
 `import Link from "next/link"` 를 그대로 둔다. 번들러와 타입 검사기에서 `next/link` 를
 `<a>` 를 그리는 `src/lib/static-link.tsx` 로 돌린다. 하나라도 빠지면 "next/link 를 찾을 수 없다" 오류로 드러난다.
 
@@ -88,7 +88,8 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
 
 ## 라우터 없이 쓰기
 
-- `SideNav` — 항목에 `href` 대신 `id` 를 주면 `<button>` 동작 항목이 된다. 선택은 `current`, 누름은 `onItemSelect`.
+- `Sidebar` — `SidebarMenuButton` 의 `onClick` 으로 고르고 `isActive` · `aria-current` 로 선택을 알린다. 접기는 상단의 `SidebarTrigger`(Ctrl/⌘+B).
+  좁은 창의 서랍은 고른 뒤 `useSidebar().setOpenMobile(false)` 로 닫고, 하위 메뉴를 여닫는 버튼에서는 부르지 않는다.
 - `SidePanel` — `onClose` 로 닫고, 열림은 렌더 여부로 정한다. `closeHref` 는 쓰지 않는다.
 - `Popover` — `open` · `onOpenChange` 로 제어한다. Esc 로 닫으면 포커스가 트리거로 돌아온다.
 - `IconButton` 을 `PopoverTrigger` 의 `render` 로 쓸 때 아이콘은 `IconButton` 의 자식으로 넣는다.
@@ -177,11 +178,11 @@ Tauri WKWebView 에서는 확인하지 않았다.
 
 `guarantee.html` 은 두 번째 진입점이다. 저장소 README 의 지원 범위 중 온보딩 · 연결 · 대화 스물일곱과 대화 `chat-message` · `chat-composer` 둘, 비밀 입력 `secret-input`, Google 로그인 `google-sign-in-button`, 셸 · 연결 · 대화 열(`bullet-list` · `empty` · `input-group` · `density` · `sheet` · `sidebar` · `choice-card` · `count-badge` · `field` · `result-callout`)을 한 번씩 그린다(`src/GuaranteeScreen.tsx`).
 그 뒤에 떠 있는 대화 패널 `side-panel` 구역이 하나 더 있다 — 이 화면에는 상단 띠가 없어 `topOffset="none"` 을 그대로 본다.
-그 뒤에 어두운 테마 범위 `theme-scope` 구역이 있고, 그다음은 그림을 눌러 고르는 썸네일 `thumbnail-button` 구역, 데스크톱 창 상단 띠 `window-titlebar` 구역, 한 상자 안에서 하나를 고르는 행 목록 `radio-list` 구역, 진행 막대와 단계 막대 `progress` 구역, 안내 · 광고 띠 `promo-banner` 구역이 차례로 있다.
+그 뒤에 어두운 테마 범위 `theme-scope` 구역이 있고, 그다음은 그림을 눌러 고르는 썸네일 `thumbnail-button` 구역, 데스크톱 창 상단 띠 `window-titlebar` 구역, 한 상자 안에서 하나를 고르는 행 목록 `radio-list` 구역, 진행 막대와 단계 막대 `progress` 구역, 안내 · 광고 띠 `promo-banner` 구역이 차례로 있다. 맨 끝에 새 화면에서 쓰지 않는 `side-nav` · `app-shell` 구역이 있다.
 대화 본문의 마크다운 `markdown-body` 구역은 `chat-message` 구역 바로 뒤에 있다.
 `npm run build` 뒤 `npm run preview` 로 띄워 `/guarantee.html` 로 연다. 캔버스 예제에서 가는 링크는 없다.
 
-- 구역이 마흔아홉이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 열셋은 캔버스 예제(`index.html`)가 쓴다.
+- 구역이 쉰하나이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 가운데 나머지 열하나는 캔버스 예제(`index.html`)가 쓴다.
   그중 `side-panel` 만 이 화면에도 구역이 있다(캔버스 예제의 대화 패널은 레일, 이 화면의 구역은 떠 있는 변형).
 - Label 로 감싼 체크박스 · 스위치 — `<Label><Checkbox />…</Label>` · `<Label><Switch />…</Label>` 처럼 감싸면 라벨 글자 전체가 컨트롤의 이름이 된다
   (컨트롤에 `aria-label` · `id` 를 주지 않는다). 라벨 글자를 누르면 한 번 바뀌고, 컨트롤에 포커스를 두고 Space 를 눌러도 바뀐다. Tab 으로 닿는다.
