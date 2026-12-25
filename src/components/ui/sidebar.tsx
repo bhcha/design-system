@@ -387,7 +387,7 @@ function SidebarInput({
     <Input
       data-slot="sidebar-input"
       data-sidebar="input"
-      className={cn("h-control-sm w-full bg-background", className)}
+      className={cn("h-control-sm w-full bg-background text-sidebar-foreground", className)}
       {...props}
     />
   )

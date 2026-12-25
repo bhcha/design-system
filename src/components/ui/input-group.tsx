@@ -8,7 +8,7 @@
  * 토큰
  *   h-control · rounded-control · border-input-strong · bg-background · ui-group-focus
  * 상태
- *   기본 / focus-visible / invalid / disabled
+ *   기본 / focus-visible / invalid(값 글자는 foreground 그대로) / disabled(안의 하나라도 비활성이면 bg-muted · 값 글자까지 text-mute)
  * 키보드·ARIA
  *   role=group. addon 클릭은 입력으로 포커스. 내부 버튼은 독립적인 키보드 동작.
  * 수용 기준
@@ -141,7 +141,7 @@ function InputGroupInput({
     <Input
       data-slot="input-group-control"
       className={cn(
-        "h-full flex-1 rounded-none border-0 bg-transparent shadow-none disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent",
+        "h-full flex-1 rounded-none border-0 bg-transparent shadow-none group-has-disabled/input-group:text-mute disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent",
         className
       )}
       {...props}
@@ -157,7 +157,7 @@ function InputGroupTextarea({
     <Textarea
       data-slot="input-group-control"
       className={cn(
-        "flex-1 resize-none rounded-none border-0 bg-transparent py-2 shadow-none disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent",
+        "flex-1 resize-none rounded-none border-0 bg-transparent py-2 shadow-none group-has-disabled/input-group:text-mute disabled:bg-transparent dark:bg-transparent dark:disabled:bg-transparent",
         className
       )}
       {...props}
