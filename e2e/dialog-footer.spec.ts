@@ -16,7 +16,12 @@ const CASES = [
 
 async function openDialog(page: Page, target: (typeof CASES)[number]) {
   await page.goto(target.page, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: target.open, exact: true }).click();
+  const trigger = page.getByRole("button", { name: target.open, exact: true });
+  // 하이드레이션 전에 누르면 창이 열리지 않는다.
+  await expect
+    .poll(() => trigger.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps"))))
+    .toBe(true);
+  await trigger.click();
   const dialog = page.getByRole(target.role);
   await expect(dialog).toBeVisible();
   await animationsSettled(page);
