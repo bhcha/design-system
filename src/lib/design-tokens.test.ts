@@ -490,6 +490,21 @@ describe("앱 톤의 값 (이슈 #56 · #57 · #58)", () => {
     }
   });
 
+  it("글을 적는 칸은 진한 입력 선을 쓰고, 고르기 칸은 입력 테두리 그대로다", () => {
+    const classes = (file: string) =>
+      readFileSync(join(process.cwd(), "src/components/ui", file), "utf8")
+        .replaceAll(/\/\*[\s\S]*?\*\//g, "")
+        .split(/[\s"'`]+/);
+    for (const file of ["input.tsx", "textarea.tsx", "input-group.tsx"]) {
+      expect(classes(file), file).toContain("border-input-strong");
+      expect(classes(file), file).not.toContain("border-input");
+    }
+    expect(classes("select.tsx")).toContain("border-input");
+    expect(classes("select.tsx")).not.toContain("border-input-strong");
+    // 껍데기의 테두리를 지우는 두 칸은 그대로 테두리가 없다.
+    for (const file of ["search-input.tsx", "command.tsx"]) expect(classes(file), file).toContain("border-transparent");
+  });
+
   it("아바타의 두 색은 @theme 에만 있다", () => {
     for (const [name, value] of [["--color-avatar-violet", "#4c2fa2"], ["--color-avatar-violet-foreground", "#ffffff"]]) {
       expect(tokenValue(name)).toBe(value);

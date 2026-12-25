@@ -8,7 +8,7 @@
  *   다중 선택: Chips(칩 묶음) ─ Chip(pill) + ChipsInput
  *
  * 토큰
- *   입력 = input-group pill(h-control rounded-control border-input) · 칩 rounded-full bg-accent text-xs
+ *   입력 = input-group pill(h-control rounded-control border-input-strong) · 칩 rounded-full bg-accent text-xs
  *   칩 묶음은 여러 줄로 감길 수 있어 rounded-lg(적용 차이 6 과 같은 이유)
  *   목록 bg-popover · rounded-lg · ring-1 ring-border shadow-popover · 그림자 없음 · 항목 highlight bg-accent
  *
