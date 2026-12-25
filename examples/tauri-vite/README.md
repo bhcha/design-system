@@ -89,6 +89,7 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
 ## 라우터 없이 쓰기
 
 - `Sidebar` — `SidebarMenuButton` 의 `onClick` 으로 고르고 `isActive` · `aria-current` 로 선택을 알린다. 접기는 상단의 `SidebarTrigger`(Ctrl/⌘+B).
+  좁은 창의 서랍은 고른 뒤 `useSidebar().setOpenMobile(false)` 로 닫고, 하위 메뉴를 여닫는 버튼에서는 부르지 않는다.
 - `SidePanel` — `onClose` 로 닫고, 열림은 렌더 여부로 정한다. `closeHref` 는 쓰지 않는다.
 - `Popover` — `open` · `onOpenChange` 로 제어한다. Esc 로 닫으면 포커스가 트리거로 돌아온다.
 - `IconButton` 을 `PopoverTrigger` 의 `render` 로 쓸 때 아이콘은 `IconButton` 의 자식으로 넣는다.

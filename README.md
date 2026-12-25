@@ -294,7 +294,8 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
   @import "./lib/fonts-static.css";
   ```
 
-- **라우터가 없으면** — 옆 메뉴(`SidebarMenuButton`)는 `onClick` 으로 앱 상태를 바꾸고 `isActive` 와 `aria-current` 로 선택을 알린다. `SidePanel` 은 `onClose`,
+- **라우터가 없으면** — 옆 메뉴(`SidebarMenuButton`)는 `onClick` 으로 앱 상태를 바꾸고 `isActive` 와 `aria-current` 로 선택을 알린다.
+  좁은 창의 서랍은 고른 뒤 `useSidebar().setOpenMobile(false)` 로 닫고, 하위 메뉴를 여닫는 버튼에서는 부르지 않는다. `SidePanel` 은 `onClose`,
   `Popover` 는 `open` · `onOpenChange` 로 앱 상태에서 제어한다.
   주소를 바꾸는 `closeHref` · `ButtonLink` · `IconButtonLink` 는 쓰지 않거나 `#` 주소만 쓴다.
 - **예제** — [`examples/tauri-vite/`](examples/tauri-vite/README.md). 설치 · 실행 · Tauri 골격과 검증 범위가 거기 있다.

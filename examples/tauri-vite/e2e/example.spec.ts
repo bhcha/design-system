@@ -210,6 +210,95 @@ test("옆 메뉴 — 상단 버튼과 Ctrl+B 로 접고 펴면 작업 영역이 
   await expect.poll(left).toBe(240);
 });
 
+test("옆 메뉴 — 접으면 포커스가 상단 버튼으로 옮겨 가고, Tab 은 화면 밖의 메뉴를 건너뛴다", async ({ page }) => {
+  const toggle = page.getByRole("button", { name: "사이드바 열기·닫기" });
+  const chat = page.getByRole("button", { name: "대화 패널" });
+
+  await page.getByRole("button", { name: "화면 설계" }).focus();
+  await page.keyboard.press("Control+b");
+  await expect(toggle).toBeFocused();
+  await expect(sidebar(page).locator('[data-slot="sidebar-menu-button"]').first()).toHaveCSS("visibility", "hidden");
+  await expect(page.getByRole("navigation", { name: "프로젝트" })).toHaveCount(0);
+
+  await chat.focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "선택", exact: true })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(chat).toBeFocused();
+
+  await page.keyboard.press("Control+b");
+  await expect(page.getByRole("button", { name: "포스터 초안" })).toBeVisible();
+  await expect(chat).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "포스터 초안" })).toBeFocused();
+});
+
+test.describe("옆 메뉴 — 768px 보다 좁은 창", () => {
+  test.use({ viewport: { width: 600, height: 900 } });
+
+  test("서랍으로 열리고, 프로젝트를 고르면 닫히며 연 버튼으로 포커스가 돌아온다", async ({ page }) => {
+    const toggle = page.getByRole("button", { name: "사이드바 열기·닫기" });
+    const drawer = page.getByRole("dialog", { name: "사이드바" });
+    await expect(page.locator('[data-slot="sidebar-container"]')).toHaveCount(0);
+    expect((await page.locator("main").boundingBox())!.x).toBe(0);
+
+    await toggle.click();
+    await expect(drawer).toBeVisible();
+    await expect(drawer).toHaveAttribute("data-mobile", "true");
+    await expect(drawer.locator('[data-slot="sidebar-menu-badge"]')).toHaveText(["3", "12", "0"]);
+
+    const archive = drawer.getByRole("button", { name: "보관함" });
+    await expect(archive).toBeDisabled();
+    await archive.click({ force: true });
+    await expect(drawer).toBeVisible();
+
+    await drawer.getByRole("button", { name: "화면 설계" }).click();
+    await expect(drawer).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("화면 설계");
+    await expect(toggle).toBeFocused();
+
+    await toggle.click();
+    await expect(drawer.locator('[aria-current="page"]')).toHaveText("화면 설계");
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveCount(0);
+  });
+});
+
+for (const width of [768, 849]) {
+  test.describe(`옆 메뉴 — ${width}px 창`, () => {
+    test.use({ viewport: { width, height: 900 } });
+
+    test("작업 영역 옆에 놓이고, 상단 버튼은 서랍 대신 접는다", async ({ page }) => {
+      const container = page.locator('[data-slot="sidebar-container"]');
+      const main = page.locator("main");
+      const left = () => main.evaluate((node) => node.getBoundingClientRect().left);
+
+      const menuBox = (await container.boundingBox())!;
+      expect([menuBox.x, menuBox.y, menuBox.width]).toEqual([0, 56, 240]);
+      const mainBox = (await main.boundingBox())!;
+      expect([mainBox.x, mainBox.x + mainBox.width]).toEqual([240, width]);
+
+      const canvas = (await page.getByTestId("canvas").boundingBox())!;
+      const chat = (await chatPanel(page).boundingBox())!;
+      for (const box of [canvas, chat]) {
+        expect(box.x).toBeGreaterThanOrEqual(mainBox.x);
+        expect(box.x + box.width).toBeLessThanOrEqual(mainBox.x + mainBox.width);
+      }
+      expect(chat.y).toBeGreaterThanOrEqual(canvas.y + canvas.height);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+      ).toBe(0);
+
+      await page.getByRole("button", { name: "사이드바 열기·닫기" }).click();
+      await expect.poll(left).toBe(0);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+
+      await page.setViewportSize({ width: 767, height: 900 });
+      await expect(container).toHaveCount(0);
+    });
+  });
+}
+
 test("패널 — 닫기와 상단 버튼으로 여닫고 캔버스는 main 안에 남는다", async ({ page }) => {
   const canvas = page.getByTestId("canvas");
   const main = page.locator("main");
@@ -1652,6 +1741,29 @@ test("도움말 — 창 크기와 패널 여닫기를 따라가고, 사라진 �
   await expect(rows.locator('[data-slot="help-overlay-number"]')).toHaveText(
     Array.from({ length: 14 }, (_, i) => String(i + 1)),
   );
+  expect(problems).toEqual([]);
+});
+
+test("도움말 — 옆 메뉴가 접혔거나 서랍이면 프로젝트 목록은 번호를 지킨 채 화면에 없다고 적힌다", async ({ page }) => {
+  const { rows, badges } = helpParts(page);
+  const expectProjectsAbsent = async () => {
+    await helpButton(page).click();
+    await expect(rows).toHaveCount(3);
+    await expect(rows.first()).toHaveAttribute("data-present", "false");
+    await expect(rows.first().locator('[data-slot="help-overlay-absent"]')).toHaveText("지금 화면에 없음");
+    await expect(rows.first().locator('[data-slot="help-overlay-number"]')).toHaveText("1");
+    await expect(badges).toHaveText(["2", "3"]);
+    await page.keyboard.press("Escape");
+    await expect(help(page)).toHaveCount(0);
+  };
+
+  await page.keyboard.press("Control+b");
+  await expect.poll(() => page.locator("main").evaluate((node) => node.getBoundingClientRect().left)).toBe(0);
+  await expectProjectsAbsent();
+
+  await page.setViewportSize({ width: 600, height: 900 });
+  await expect(sidebar(page)).toHaveCount(0);
+  await expectProjectsAbsent();
   expect(problems).toEqual([]);
 });
 

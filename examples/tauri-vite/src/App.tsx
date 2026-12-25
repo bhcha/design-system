@@ -60,6 +60,7 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { Textarea } from "@/components/ui/textarea";
 import { VideoPlayer } from "@/components/ui/video-player";
@@ -71,6 +72,7 @@ import { VideoPlayer } from "@/components/ui/video-player";
  * 화면은 디자인 시스템 컴포넌트를 조립만 한다 — 배치 · 간격 · 글자만 정하고,
  * 배경 · 테두리 · 곡률을 직접 입히지 않는다.
  * 옆 메뉴는 Sidebar 다. 상단의 버튼이나 Ctrl/⌘+B 로 접고, 개수는 SidebarMenuBadge 로 적는다.
+ * 창이 768px 보다 좁으면 서랍으로 열리고, 고른 뒤에는 앱이 닫는다.
  * 캔버스 그리기와 대화 전송은 이 예제의 범위가 아니다. 실제 앱은 캔버스 자리에 자기 캔버스를 넣는다.
  * 캔버스 메뉴(ContextMenu)는 고른 명령과 처음 누른 뷰포트 좌표를 글자로 보여 주기만 한다.
  * 항목을 실제로 만들어 놓는 일과 뷰포트 좌표를 캔버스 좌표로 바꾸는 일은 앱의 몫이라 여기서 하지 않는다.
@@ -209,6 +211,33 @@ const PAN_STEP = 40;
 const ZOOM_STEP = 0.25;
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 2;
+
+/** 프로젝트 목록. 좁은 창의 서랍을 닫는 useSidebar 는 SidebarProvider 안에서만 부를 수 있어 따로 뺐다. */
+function ProjectMenu({ current, onSelect }: { current: string; onSelect: (id: string) => void }) {
+  const { setOpenMobile } = useSidebar();
+  return (
+    <SidebarMenu>
+      {PROJECTS.map((item) => (
+        <SidebarMenuItem key={item.id}>
+          <SidebarMenuButton
+            type="button"
+            isActive={item.id === current}
+            aria-current={item.id === current ? "page" : undefined}
+            disabled={item.disabled}
+            aria-disabled={item.disabled || undefined}
+            onClick={() => {
+              onSelect(item.id);
+              setOpenMobile(false);
+            }}
+          >
+            <span>{item.label}</span>
+          </SidebarMenuButton>
+          {item.count === undefined ? null : <SidebarMenuBadge>{item.count}</SidebarMenuBadge>}
+        </SidebarMenuItem>
+      ))}
+    </SidebarMenu>
+  );
+}
 
 export function App() {
   const [projectId, setProjectId] = useState<string>(PROJECTS[0].id);
@@ -480,26 +509,7 @@ export function App() {
               <SidebarGroupLabel id="projects">프로젝트</SidebarGroupLabel>
               <SidebarGroupContent>
                 <nav aria-labelledby="projects">
-                  <SidebarMenu>
-                    {PROJECTS.map((item) => {
-                      const current = item.id === projectId;
-                      return (
-                        <SidebarMenuItem key={item.id}>
-                          <SidebarMenuButton
-                            type="button"
-                            isActive={current}
-                            aria-current={current ? "page" : undefined}
-                            disabled={item.disabled}
-                            aria-disabled={item.disabled || undefined}
-                            onClick={() => setProjectId(item.id)}
-                          >
-                            <span>{item.label}</span>
-                          </SidebarMenuButton>
-                          {item.count === undefined ? null : <SidebarMenuBadge>{item.count}</SidebarMenuBadge>}
-                        </SidebarMenuItem>
-                      );
-                    })}
-                  </SidebarMenu>
+                  <ProjectMenu current={projectId} onSelect={setProjectId} />
                 </nav>
               </SidebarGroupContent>
             </SidebarGroup>
