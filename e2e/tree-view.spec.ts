@@ -183,6 +183,7 @@ test("위쪽이 접히거나 밀도 · 창 높이가 바뀌어도 맨 위 줄과
   await tree.evaluate((node) => {
     node.style.height = "640px";
   });
+  await tree.evaluate((node) => node.scrollIntoView({ block: "center" }));
   await expect(tree.getByRole("treeitem", { name: "t6.c12", exact: true })).toBeInViewport();
 
   // 화면 밖의 활성 줄에서 접으면 먼저 그 줄로 돌아와 부모로 간다. 한 번 더 누르면 접힌다.
@@ -203,6 +204,20 @@ test("올린 줄의 단추로 연 메뉴는 포인터가 떠나도 남고, 고�
   await item.click();
   await expect(page.getByTestId("tree-last")).toHaveText("이름 복사 blank");
   await expect(page.getByTestId("tree-selected")).toHaveText("없음");
+});
+
+test("활성 줄에 동작이 없으면 Tab 은 올린 줄의 단추에 걸리지 않고 트리를 떠난다", async ({ page }) => {
+  const tree = await open(page, LIVE);
+  await tree.getByRole("treeitem", { name: "blank" }).locator('[data-slot="tree-view-toggle"]').click();
+  const empty = tree.getByRole("treeitem", { name: "비었음" });
+  await expect(empty).toBeVisible();
+  await empty.click();
+  await expectActive(tree, "비었음");
+  await tree.getByRole("treeitem", { name: "public" }).hover();
+  await expect(tree.getByRole("button", { name: "public 동작" })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(tree).not.toBeFocused();
+  expect(await tree.evaluate((node) => node.contains(document.activeElement))).toBe(false);
 });
 
 test("강제 색상에서 고른 줄이 앞쪽 선으로 구분된다", async ({ page }) => {
