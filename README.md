@@ -62,7 +62,8 @@ npm run mockup:export -- docs
 | 본문 절 | `DocsSection` | H2 제목과 앵커 여백, 고정 메뉴에 제목이 가리지 않도록 처리 |
 | 문서 이동 | `DocsPager` | 전체 카드 링크, 이전·다음 중 존재하는 방향만 전달 |
 
-작업 화면의 `AppShell`·`SideNav`와 문서 읽기 화면의 `DocsShell`·`DocsSideNav`를 구분한다.
+작업 화면의 옆 메뉴는 `Sidebar`로 만들고, 문서 읽기 화면은 `DocsShell`·`DocsSideNav`를 쓴다.
+`AppShell`·`SideNav`는 새 화면에서 쓰지 않는다. 대신 `sidebar`를 쓴다.
 색상·서체·버튼·카드는 기존 시스템을 공유한다. 문서 URL과 현재 위치의 출처는 호출하는 화면이 관리한다.
 `DocsToc`는 목차의 모양과 의미를 담당하며 스크롤 감지나 라우터를 내장하지 않는다.
 
@@ -194,6 +195,29 @@ npx shadcn@latest add https://raw.githubusercontent.com/bhcha/design-system/main
 | `all` | `theme` 과 모든 컴포넌트 |
 | `lint` | `tools/design-system-lint/` · `tools/eslint-rules/` 와 ESLint 의존성 |
 
+### 새 화면에서 쓰지 않는 컴포넌트
+
+아래 컴포넌트는 다른 컴포넌트와 겹치거나 지금 쓰는 제품이 없다. 새 화면에서 쓰지 않는다. 파일과 레지스트리 항목은 남아 있고,
+지울지는 따로 정한다. 앱 톤 조정 대상에서도 뺀다(`design.md` 22번).
+
+| 컴포넌트 | 대신 쓸 것 |
+|---|---|
+| `lozenge` | Badge 의 상태 variant |
+| `radio-group` | radio-list · radio-card |
+| `drawer` | sheet · side-panel |
+| `order-list` | item · progress · numbered-steps |
+| `history-list` | item · progress · numbered-steps |
+| `gap-checklist` | item · progress · numbered-steps |
+| `flow-steps` | item · progress · numbered-steps |
+| `stage-flow` | item · progress · numbered-steps |
+| `miller-columns` | table · data-table |
+| `miller-navigator` | table · data-table |
+| `data-grid` | table · data-table |
+| `data-grid-selectable` | table · data-table |
+| `graph-view` | 지금 쓰는 제품 없음 |
+| `code-viewer` | 코드 블록은 MarkdownBody |
+| `resizable` | 지금 쓰는 제품 없음 |
+
 ### 3. 서체 연결
 
 `theme` 이 넣은 `fontVariables` 를 `<html>` 에 단다(Inter·Nunito 를 `next/font` 로 불러온다).
@@ -227,6 +251,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
 
 - **지원 범위** — 컴포넌트 예순셋 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
   - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
+    - `app-shell` · `side-nav` 는 새 화면에서 쓰지 않는다. 대신 `sidebar` 를 쓴다(예제 캔버스가 그렇게 한다). 보증 목록에는 남아 있다.
   - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
   - 대화(둘) — `chat-message` · `chat-composer`
   - 대화 본문(하나) — `markdown-body`. npm 패키지 `marked` · `remend` 를 함께 설치한다.
@@ -293,7 +318,8 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
   @import "./lib/fonts-static.css";
   ```
 
-- **라우터가 없으면** — `SideNav` 는 `href` 없이 `id` 를 준 동작 항목 + `onItemSelect`, `SidePanel` 은 `onClose`,
+- **라우터가 없으면** — 옆 메뉴(`SidebarMenuButton`)는 `onClick` 으로 앱 상태를 바꾸고 `isActive` 와 `aria-current` 로 선택을 알린다.
+  좁은 창의 서랍은 고른 뒤 `useSidebar().setOpenMobile(false)` 로 닫고, 하위 메뉴를 여닫는 버튼에서는 부르지 않는다. `SidePanel` 은 `onClose`,
   `Popover` 는 `open` · `onOpenChange` 로 앱 상태에서 제어한다.
   주소를 바꾸는 `closeHref` · `ButtonLink` · `IconButtonLink` 는 쓰지 않거나 `#` 주소만 쓴다.
 - **예제** — [`examples/tauri-vite/`](examples/tauri-vite/README.md). 설치 · 실행 · Tauri 골격과 검증 범위가 거기 있다.
@@ -442,6 +468,11 @@ import { Density } from "@/components/ui/density";
 함수 children으로 연결 속성을 실제 입력에 펼친다. 네이티브 `required`는 컨트롤에 직접 지정한다.
 동작 표본은 `/design#interaction-states`에 있다. 스타일 함수를 서버에서 부르는 코드는
 `button-variants.ts`에서 `buttonVariants`를 가져온다.
+
+`text-input`(`TextInput` · `Textarea` · `Select`)은 새 화면에서 쓰지 않는다. `textarea` · `select` 와 내보내는 이름이 겹친다.
+한 줄 입력은 `input`, 여러 줄은 `textarea`, 고르기는 `select`(목록을 여는 칸)나 `native-select`(네이티브)를 쓴다.
+오류는 `aria-invalid` 로 준다(`FormField` 의 `error` 는 자동으로 단다). 작은 크기는 `className="h-control-sm"`, 큰 크기는
+`className="h-control-lg"` 이고 `NativeSelect` 는 `size="sm" | "lg"` 다.
 
 박힌 글자는 `labels` 로 바꾼다. 주지 않은 키 · 빈 글자는 한글 기본값을 쓴다.
 `InstallSnippet` 은 `copy` · `copied` · `failed`(복사 버튼의 이름과 낭독), `FormField` 는 `required`(라벨 옆의 "필수". 컨트롤 이름에도 붙는다),
@@ -823,7 +854,7 @@ const inputRef = useRef<HTMLTextAreaElement>(null); // 입력 칸 — 아래 "�
 | `disabled` | 입력 칸 · 버튼 · 삭제 버튼을 모두 네이티브 `disabled` 로 한다 |
 | `dropActive` | 파일을 끌어 온 동안 껍데기에 점선 틀을 겹쳐 그린다. 표시만 한다(drag 이벤트는 앱이 받는다). `disabled` 면 무시한다. 기본 `false` |
 | `placeholder` | 입력 칸의 자리 글자 |
-| `attachments` | `{ id, name, meta?, media?, invalid?, invalidReason? }[]`(기본 `[]`). 비면 첨부 줄을 그리지 않는다. `media` 는 이름 앞의 작은 그림이나 아이콘 하나(`next/image` · `<img>` · 아이콘)이고, 없으면 자리를 그리지 않는다. `invalid` 는 받지 못하는 첨부, `invalidReason` 은 그 이유 글이다(없거나 공백뿐이면 `labels.invalidAttachment`) |
+| `attachments` | `{ id, name, meta?, media?, mediaDisplay?, invalid?, invalidReason? }[]`(기본 `[]`). 비면 첨부 줄을 그리지 않는다. `media` 는 이름 앞의 작은 그림이나 아이콘 하나(`next/image` · `<img>` · 아이콘)이고, 없으면 자리를 그리지 않는다. `mediaDisplay: "tile"` 은 그 그림을 이름 대신 64px 정사각 타일로 보인다(기본 `"inline"`). `invalid` 는 받지 못하는 첨부, `invalidReason` 은 그 이유 글이다(없거나 공백뿐이면 `labels.invalidAttachment`) |
 | `onRemoveAttachment(id)` | 삭제 버튼을 누를 때. 없으면 삭제 버튼을 그리지 않는다 |
 | `contextTags` | 맥락 이름표 `{ id, label }[]`(타입 `ChatComposerContextTag`, 기본 `[]`). 첨부 줄 위에 따로 한 줄로 그린다. 비면 그 줄이 없다 |
 | `onRemoveContextTag(id)` | 이름표의 지우기 버튼을 누를 때. 없으면 지우기 버튼을 그리지 않는다 |
@@ -955,6 +986,15 @@ const blocked = files.some((f) => f.invalid);
 - **첨부** — 목록(`ul`, 이름 "첨부")에 이름과 보조 글자가 보이고, 삭제 버튼 이름은 "{이름} 첨부 삭제" 다. 지운 뒤 포커스가 body 로 떨어졌으면
   다음 삭제 버튼 → 없으면 앞 삭제 버튼 → 목록이 비면 입력 칸으로 간다. 포커스가 이미 다른 곳에 있으면 건드리지 않는다.
   `media` 는 32px 자리에 잘려 들어가고 아이콘은 16px 이다. 이름이 옆에 글자로 있으므로 장식으로 보고 보조 기술에 숨긴다(`aria-hidden`). 그림의 `alt` 는 `""` 로 두고 버튼이나 링크는 넣지 않는다.
+  **그림 미리보기 타일** — `mediaDisplay: "tile"` 을 준 첨부는 64px 정사각 타일이 된다(기본 톤 compact 밀도에서는 51.2px). 그림이 타일을 채우고(`object-cover`) 옆으로 놓이며 넘치면 줄을 바꾼다.
+  이름과 `meta` 는 보이지 않고 읽어 주는 이름과 툴팁(`title`)에 "{이름}, {meta}" 로 남는다. 삭제 버튼은 타일 오른쪽 위에 겹치고 이름은 그대로 "{이름} 첨부 삭제" 다.
+  앱 톤의 떠 있는 패널(폭 332px)에서 한 줄에 기본 배치 네 장, `layout="inline"` 세 장, `submitDisplay="label"` 두 장이 들어간다.
+  `media` 는 그림 하나를 바로 준다 — 다른 요소로 감싸면 그 요소가 스스로 타일을 채워야 한다. `invalid` 면 이유 글이 보이도록 넓은 모양 그대로다. PDF · 글 파일과 아이콘에는 주지 않는다.
+
+  ```tsx
+  { id, name: "등대.png", meta: "1.2MB", mediaDisplay: "tile", media: <img src={previewUrl} alt="" /> }
+  ```
+
   `invalid` 인 첨부는 테두리가 오류 색이 되고, 이름 아래에 경고 아이콘과 이유 글이 줄임 없이 보인다. 이유 글은 그 첨부의 삭제 버튼에 설명(`aria-describedby`)으로 이어진다.
   껍데기의 테두리는 오류 색이 되지 않는다. 보내기도 스스로 막지 않는다 — 막으려면 앱이 `sendBlocked` 를 준다.
 - **맥락 이름표** — 목록(`ul`, 이름 "맥락")이 첨부 줄 위의 자기 줄에 놓인다. 자리가 모자라면 줄을 바꾸고, 줄보다 긴 이름은 한 줄로 말줄임한다. 이름표는 누를 수 없는 글자다.
@@ -1090,7 +1130,7 @@ const ROOTS = ["main"]; // 컴포넌트 밖에 두거나 useMemo 로 같은 배�
 
 ### 떠 있는 대화 패널 — SidePanel 의 floating · headerActions · bodyLayout
 
-`side-panel` 의 `SidePanel` 에 선택 prop 여섯이 있다. 여섯 다 주지 않으면 이전과 같은 레일이다(DOM 이 같다).
+`side-panel` 의 `SidePanel` 에 선택 prop 열이 있다. 열 다 주지 않으면 이전과 같은 레일이다(DOM 이 같다).
 
 | prop | 값 | 뜻 |
 |---|---|---|
@@ -1100,6 +1140,10 @@ const ROOTS = ["main"]; // 컴포넌트 밖에 두거나 useMemo 로 같은 배�
 | `bodyLayout` | `"scroll"`(기본) · `"fill"` | `scroll` 은 본문 전체가 스크롤한다. `fill` 은 본문이 헤더 아래 남은 높이를 채우는 flex 열(간격 16px · 패딩 16px)이 되고, 스크롤은 자식이 맡는다 |
 | `titleOverflow` | `"wrap"`(기본) · `"truncate"` | `wrap` 은 긴 제목의 줄을 바꾼다. `truncate` 는 한 줄에 두고 넘치면 말줄임한다. 줄여도 패널의 접근 가능한 이름은 전체 제목이다 |
 | `spacer` | `"padded"`(기본) · `"flush"` | 흐름에서 빠진 패널의 자리를 지키는 폭(lg 이상). `padded` 는 행의 바깥에 오른쪽 패딩 24px(`p-6`)이 있다고 보고 그만큼 뺀다. `flush` 는 패널이 차지한 폭을 다 비운다. 두 변형 모두에 듣는다 |
+| `resizable` | `false`(기본) · `true` | 떠 있는 변형의 왼쪽 변으로 폭, 위쪽 변으로 높이를 조절한다(lg = 850px 이상). 레일에서는 무시한다 |
+| `defaultSize` | `{ width?, height? }`(px) | 처음 크기. 마운트 때 한 번만 읽는다. 없는 축은 기본 크기다 |
+| `onSizeChange(size)` | 함수 | 끌기를 놓았을 때, 키로 옮겼을 때, 되돌렸을 때 부른다. 끄는 중에는 부르지 않는다. 기본 크기인 축은 값에 없다 |
+| `resizeLabels` | `{ width, height }` | 손잡이의 이름(기본 "패널 폭 조절" · "패널 높이 조절") |
 
 폭은 두 변형이 같다(320px, 2xl 이상 384px). 흐름에서 빠진 자리를 지키는 스페이서는 떠 있는 변형에서 여백 12px 만큼 넓다.
 스페이서의 기본 폭은 패널을 둔 행의 바깥에 오른쪽 패딩 24px 이 있다는 전제로 그만큼 뺀 값이다(`AppShell` 의 본문이 그렇다).
@@ -1156,7 +1200,16 @@ const ROOTS = ["main"]; // 컴포넌트 밖에 두거나 useMemo 로 같은 배�
 - **채움 본문** — 스크롤할 자식에 `min-h-0 flex-1` 을 준다(위 예의 `ScrollArea`). 나머지 자식은 자기 높이로 바닥 패딩 위에 붙는다.
   `scrollbarGutter="stable"` 은 스크롤 막대가 내용 오른쪽을 덮지 않게 자리를 비우는 값이다. 내용에 따로 준 오른쪽 여백이 있으면 지운다.
   높이가 정해진 패널(lg 이상의 고정 배치)에서만 채운다. lg(850px) 미만에서는 두 변형 모두 흐름 안에 전폭으로 내려오고 높이가 내용만큼이다 — 그때 높이가 필요하면 `className` 으로 준다.
-- **다루지 않는 것** — 60px 상단 띠(`GlobalNav layout="docs"`) 아래 위치, 그림자 · 여백 · 폭을 고르는 prop, 본문을 덮는 패널. 닫은 뒤 포커스 되돌리기와 기록을 맨 아래로 따라가는 스크롤은 앱이 맡는다.
+- **크기 조절** — `resizable` 을 주면 패널이 오른쪽 아래에 붙은 채로 커진다. 기억하는 것은 앱이 한다.
+
+  ```tsx
+  <SidePanel id="chat" variant="floating" resizable defaultSize={saved} onSizeChange={save} title="대화">…</SidePanel>
+  ```
+
+  최소는 폭 320px(2xl 이상 384px, 앱 톤 332px) · 높이 360px, 최대는 창 폭의 2/3 과 창 높이에서 띠와 위아래 여백(12px, 앱 톤 16px)을 뺀 값이다. 창이 줄면 그 안으로 줄고 다시 커지면 돌아온다. 창이 최소 높이보다 낮으면 창에 맞춘다.
+  변을 두 번 누르거나 손잡이에서 Enter 를 누르면 그 축이 컴포넌트의 기본 크기로 돌아간다(`defaultSize` 가 아니다). 키보드는 화살표로 16px 씩, Home · End 로 최소 · 최대다.
+  `resizable` 과 함께 폭 · 높이 · 위치를 `className` 으로 주지 않는다 — 준 클래스가 이겨 손잡이가 듣지 않는다.
+- **다루지 않는 것** — 60px 상단 띠(`GlobalNav layout="docs"`) 아래 위치, 그림자 · 여백을 고르는 prop, 본문을 덮는 패널. 닫은 뒤 포커스 되돌리기와 기록을 맨 아래로 따라가는 스크롤은 앱이 맡는다.
 - 동작 표본은 `/design#interaction-states` 에 있다.
 - **확인 범위** — Playwright Chromium 에서 떠 있는 변형의 위치(띠 없음 · 띠 자리 · 레일 전환) · 네 변 테두리 · 곡률 · 그림자 없음 · 둥근 모서리 밖이 패널이 아님 ·
   스페이서 폭 · 머리 동작의 순서 · 간격 · Tab 순서 · 채움 본문에서 기록만 스크롤하고 입력기가 바닥에 남음 · 800px 폭의 흐름 배치 ·
@@ -1520,7 +1573,8 @@ function Body() {
 ### 단계 수가 보이는 진행 막대 — ProgressSteps
 
 `progress` 는 이어진 막대 `Progress` 와 단계 수만큼 나뉜 막대 `ProgressSteps` 를 함께 낸다. 온보딩처럼 두세 단계에서 여덟 단계쯤까지인 흐름에서 지금 몇 번째인지 보일 때 `ProgressSteps` 를 쓴다.
-백분율처럼 이어진 값은 `Progress`, 단계마다 이름이 있으면 `FlowSteps` 를 쓴다. 여덟 단계보다 많으면 글자만 둔다.
+백분율처럼 이어진 값은 `Progress`, 단계마다 이름이 있으면 `NumberedSteps` 를 쓴다. 여덟 단계보다 많으면 글자만 둔다.
+`NumberedSteps` 는 번호 · 이름 · 설명을 세로로 적고 현재 단계를 따로 나타내지 않는다. 이름마다 상태를 붙여야 하면 `Item` 에 상태 `Badge` 를 함께 둔다.
 
 ```tsx
 {/* 글자와 함께 — 글자는 막대 앞에 보이고, 낭독기에는 "3단계 중 2단계" 한 번만 읽힌다 */}

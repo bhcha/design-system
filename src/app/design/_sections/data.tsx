@@ -97,7 +97,7 @@ export function DataSection() {
     <Section
       id="data"
       title="데이터 표시"
-      note="행 클릭형 목록은 DataGrid 하나뿐이다. 목록 행 · 카드 행 · 노드 버튼처럼 갈라지기 쉬운 구현을 하나로 모았다."
+      note="읽기 전용 표는 DataTable 을 쓰고, 행을 고르는 표는 Table 로 조립한다. 행 클릭형 목록 DataGrid 는 새 화면에서 쓰지 않는다."
     >
       <Specimen
         name="data-grid.tsx"

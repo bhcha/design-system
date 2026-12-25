@@ -4,7 +4,11 @@ import { Textarea as TextareaPrimitive } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
 /**
- * TextInput · Textarea · Select — 기본 폼 컨트롤
+ * TextInput · Textarea · Select — 새 화면에서 쓰지 않는다. 대신 input · textarea · select · native-select 를 쓴다.
+ *
+ * 이름이 textarea.tsx · select.tsx 와 겹친다(이슈 #84). 지울지 정하기 전까지 파일은 남긴다.
+ *
+ * 기본 폼 컨트롤
  *
  * 해부도
  *   Input / Textarea / NativeSelect 위에 invalid·compact·roomy API를 얹는다.
