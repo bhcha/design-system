@@ -1,7 +1,7 @@
 "use client";
 
 import { use, useRef, useState, type ReactNode } from "react";
-import { FileIcon, FolderIcon, PaperclipIcon, PlusIcon, SearchIcon, SparklesIcon } from "lucide-react";
+import { EllipsisIcon, FileIcon, FolderIcon, PaperclipIcon, PlusIcon, SearchIcon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -470,6 +470,16 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
             2 / 4 단계
           </ProgressSteps>
         </div>
+        <Card variant="flat" className="flex-row items-center gap-2 px-4" data-testid="card-buttons">
+          <Button size="md">적용</Button>
+          <Button size="md" variant="outline">
+            <FolderIcon aria-hidden="true" data-icon="inline-start" />
+            되돌리기
+          </Button>
+          <Button size="icon-md" variant="outline" aria-label="더 보기">
+            <EllipsisIcon aria-hidden="true" />
+          </Button>
+        </Card>
       </Group>
 
       <Group title="입력">

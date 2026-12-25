@@ -167,3 +167,92 @@ test("아바타의 채운 면은 두 톤 · 두 밝기에서 같다", async ({ p
     await expect(face, url).toHaveCSS("color", "rgb(255, 255, 255)");
   }
 });
+
+/* 단추 — 이슈 #56 · #57 · #58 ------------------------------------------------------------------ */
+
+test("카드 위 단추의 면과 테두리가 정한 색이고, 바탕 위 주 단추는 #d8d8d8 이다", async ({ page }) => {
+  await page.goto(PAGE);
+  const row = page.getByTestId("card-buttons");
+  const main = row.getByRole("button", { name: "적용" });
+  const outline = row.getByRole("button", { name: "되돌리기" });
+  expectGray(await main.evaluate(seen, "backgroundColor" as Channel), 0xda, "카드 위 주 단추");
+  expectGray(await outline.evaluate(seen, "backgroundColor" as Channel), 0x2b, "outline 면");
+  expectGray(await outline.evaluate(seen, "borderTopColor" as Channel), 0x3f, "outline 테두리");
+  // 테두리가 자기 면 위에 겹쳐야 위 값이 화면에 나온다.
+  await expect(outline).toHaveCSS("background-clip", "border-box");
+  const onGround = page.getByRole("button", { name: "계속", exact: true });
+  expectGray(await onGround.evaluate(seen, "backgroundColor" as Channel), 0xd8, "바탕 위 주 단추");
+
+  await main.hover();
+  await page.mouse.down();
+  await expect(main).toHaveCSS("background-color", "rgb(196, 196, 196)"); // --primary-active
+  await page.mouse.up();
+});
+
+test("비활성 단추는 앱 톤에서도 비활성 면이다", async ({ page }) => {
+  await page.goto(PAGE);
+  // 보내기는 aria-disabled 만 단다. 주 단추의 면이 비활성 면을 이기면 안 된다.
+  const send = page.getByTestId("composer").locator('[data-slot="chat-composer-submit"]');
+  await expect(send).toHaveAttribute("aria-disabled", "true");
+  const token = await (await probe(page, "bg-secondary")).evaluate((node) => getComputedStyle(node).backgroundColor);
+  await expect(send).toHaveCSS("background-color", token);
+
+  const muted = await (await probe(page, "bg-muted")).evaluate((node) => getComputedStyle(node).backgroundColor);
+  const row = page.getByTestId("card-buttons");
+  for (const name of ["적용", "되돌리기"]) {
+    const button = row.getByRole("button", { name });
+    await button.evaluate((node) => ((node as HTMLButtonElement).disabled = true));
+    await expect(button, name).toHaveCSS("background-color", muted);
+  }
+});
+
+test("md 단추는 높이 32 · 글자 14/20 500 · 좌우 12 · 곡률 10 이고 icon-md 는 32×32 다", async ({ page }) => {
+  await page.goto(PAGE);
+  const row = page.getByTestId("card-buttons");
+  const main = row.getByRole("button", { name: "적용" });
+  for (const [name, value] of Object.entries({
+    height: "32px",
+    "font-size": "14px",
+    "line-height": "20px",
+    "font-weight": "500",
+    "padding-left": "12px",
+    "padding-right": "12px",
+    "border-radius": "10px",
+  })) {
+    await expect(main, name).toHaveCSS(name, value);
+  }
+  const withIcon = row.getByRole("button", { name: "되돌리기" });
+  await expect(withIcon).toHaveCSS("padding-left", "8px");
+  await expect(withIcon.locator("svg")).toHaveCSS("width", "14px");
+  const icon = (await row.getByRole("button", { name: "더 보기" }).boundingBox())!;
+  expect([icon.width, icon.height]).toEqual([32, 32]);
+});
+
+test("밝은 화면의 단추 면과 테두리는 그대로다", async ({ page }) => {
+  await page.goto(LIGHT);
+  const row = page.getByTestId("card-buttons");
+  await expect(row.getByRole("button", { name: "적용" })).toHaveCSS("background-color", "rgb(47, 47, 47)");
+  const outline = row.getByRole("button", { name: "되돌리기" });
+  await expect(outline).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(outline).toHaveCSS("background-clip", "padding-box");
+  const strong = await (await probe(page, "border border-hairline-strong")).evaluate((node) => getComputedStyle(node).borderTopColor);
+  await expect(outline).toHaveCSS("border-top-color", strong);
+});
+
+test("기본 톤의 md 단추는 sm 과 같은 모양이다", async ({ page }) => {
+  await page.goto("/design");
+  const button = page.locator('[data-specimen-state="가운데 크기 md · icon-md"]').getByRole("button", { name: "Outline" });
+  const shape = () =>
+    button.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return [style.height, style.paddingLeft, style.paddingRight, style.fontSize, style.lineHeight, style.gap, style.borderRadius];
+    });
+  const medium = await shape();
+  const small = page.locator('[data-specimen="button-group.tsx"]').getByRole("button", { name: "이름" });
+  const plain = page.locator('[data-specimen-state="가운데 크기 md · icon-md"]').getByRole("button", { name: "Default" });
+  expect(medium).toEqual(["32px", "12px", "16px", "14px", "20px", "6px", "8px"]);
+  for (const name of ["height", "padding-left", "padding-right", "font-size", "line-height", "gap"]) {
+    const value = await small.evaluate((node, key) => getComputedStyle(node).getPropertyValue(key), name);
+    await expect(plain, name).toHaveCSS(name, value);
+  }
+});

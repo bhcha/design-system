@@ -13,6 +13,17 @@ const LIGHT = "/design/tone-page?theme=light";
 const rootToken = (page: Page, name: string) =>
   page.evaluate((token) => getComputedStyle(document.documentElement).getPropertyValue(token).trim(), name);
 
+/** 어두운 화면의 주 단추 면 — 전경 85%. 반투명이라 같은 식의 계산값과 견준다. */
+const primaryFace = (page: Page) =>
+  page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "color-mix(in oklab, var(--foreground) 85%, transparent)";
+    document.body.append(probe);
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  });
+
 test("표본 화면은 문서 전체가 톤이고, 카탈로그로 가면 돌아온다", async ({ page }) => {
   const problems: string[] = [];
   page.on("console", (message) => {
@@ -24,7 +35,7 @@ test("표본 화면은 문서 전체가 톤이고, 카탈로그로 가면 돌아
   expect(await rootToken(page, "--text-sm")).toBe("13px");
   expect(await rootToken(page, "--spacing")).toBe("4px");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(23, 23, 23)");
-  await expect(page.getByRole("button", { name: "대화상자 열기" })).toHaveCSS("background-color", "rgb(216, 216, 216)");
+  await expect(page.getByRole("button", { name: "대화상자 열기" })).toHaveCSS("background-color", await primaryFace(page));
   await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("font-weight", "450");
   await expect(page.locator("html")).not.toHaveAttribute("data-ui-tone");
 
@@ -52,7 +63,7 @@ test.describe("JS 를 끈 화면", () => {
 
   test("서버 HTML 만으로 톤이 걸린다", async ({ page }) => {
     await page.goto(PAGE);
-    await expect(page.getByRole("button", { name: "대화상자 열기" })).toHaveCSS("background-color", "rgb(216, 216, 216)");
+    await expect(page.getByRole("button", { name: "대화상자 열기" })).toHaveCSS("background-color", await primaryFace(page));
     await expect(page.getByRole("button", { name: "대화상자 열기" })).toHaveCSS("border-radius", "10px");
   });
 });

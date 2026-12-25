@@ -131,6 +131,17 @@ export function ShadcnSection() {
           </Button>
         </Specimen>
 
+        <Specimen name="button.tsx" state="가운데 크기 md · icon-md">
+          <Button size="md">Default</Button>
+          <Button size="md" variant="outline">
+            <BellIcon data-icon="inline-start" />
+            Outline
+          </Button>
+          <Button size="icon-md" variant="outline" aria-label="알림 설정">
+            <BellIcon />
+          </Button>
+        </Specimen>
+
         <Specimen name="button-group.tsx" state="이어 붙인 묶음">
           <ButtonGroup aria-label="정렬">
             <Button variant="outline" size="sm">

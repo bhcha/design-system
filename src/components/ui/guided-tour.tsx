@@ -279,7 +279,7 @@ const DISABLED_CLASS =
   "aria-disabled:cursor-default aria-disabled:border-transparent aria-disabled:bg-muted aria-disabled:text-mute aria-disabled:hover:bg-muted aria-disabled:active:bg-muted"
 
 /** 앱 톤 — 이전 버튼은 카드 위에 한 단 밝은 면으로 선다. 비활성은 DISABLED_CLASS 를 따른다.
-    dark 를 따로 적는 까닭: outline 의 tone-app:dark:bg-muted 가 명시도로 이긴다. */
+    dark 를 따로 적는 까닭: outline 의 tone-app:dark:bg-input/30 이 명시도로 이긴다. */
 const PREVIOUS_TONE_CLASS =
   "tone-app:not-disabled:not-data-disabled:bg-secondary tone-app:not-disabled:not-data-disabled:hover:bg-raised tone-app:dark:not-disabled:not-data-disabled:bg-secondary tone-app:dark:not-disabled:not-data-disabled:hover:bg-raised"
 
