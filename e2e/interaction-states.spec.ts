@@ -1402,7 +1402,8 @@ test("ChatComposer — 그림 타일: 터치에서 한가운데를 눌러도 지
       await tap(tiles.first(), dx, dy, radius);
       expect(await landedOn(tiles.first())).toBe(true);
     }
-    // 이웃 타일의 왼쪽 가장자리를 눌러도 앞 타일이 지워지지 않는다.
+    // 이웃 타일의 왼쪽 가장자리에서 6px 안쪽을 눌러도 앞 타일이 지워지지 않는다.
+    // 맞닿은 모서리의 2~3px 은 넓은 손가락에서 앞 타일의 삭제 자리로 갈 수 있어 여기서 보지 않는다.
     await tap(tiles.nth(1), 6, 14, radius);
     expect(await landedOn(tiles.nth(1))).toBe(true);
   }
