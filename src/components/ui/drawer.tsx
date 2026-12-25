@@ -1,6 +1,8 @@
 "use client"
 
 /**
+ * Drawer — 새 화면에서 쓰지 않는다. 대신 sheet · side-panel 을 쓴다.
+ *
  * shadcn/ui drawer (base-nova, Base UI Drawer) — Ollama 테마. shadcn CLI 로 설치한 원본이다.
  *
  * 해부도

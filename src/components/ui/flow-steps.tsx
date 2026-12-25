@@ -5,6 +5,8 @@ import { Item } from "@/components/ui/item";
 import { cn } from "@/lib/utils";
 
 /**
+ * FlowSteps — 새 화면에서 쓰지 않는다. 대신 item · progress · numbered-steps 를 쓴다.
+ *
  * FlowSteps — 구분자로 이어지는 가로 흐름
  *
  * 근거: ADS 진행 표시(단계 + 구분자 + 현재 단계 강조). 같은 위상의 여러 흐름

@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Item, ItemActions, ItemContent, ItemMedia } from "@/components/ui/item";
 
 /**
+ * OrderList — 새 화면에서 쓰지 않는다. 대신 item · progress · numbered-steps 를 쓴다.
+ *
  * OrderList — 순서 편집 목록 + 이음매 검사
  *
  * 근거: ADS 재정렬 목록 해부도(번호 + 이름 + 상하 이동 버튼). 드래그가 아니라
