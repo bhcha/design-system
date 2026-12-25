@@ -4842,6 +4842,8 @@ test("SidePanel — 크기 조절: 끌었다가 제자리에서 놓으면 알리
   await expect.poll(async () => (await box()).width).toBe(434);
   await page.mouse.move(start.x + 3, 400, { steps: 3 });
   await expect.poll(async () => (await box()).width).toBe(384);
+  // 누른 채 누른 키는 듣지 않는다.
+  await page.keyboard.press("ArrowLeft");
   await page.mouse.up();
   await expect(changes).toHaveText("0");
   await expect(width).toHaveText("기본");

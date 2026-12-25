@@ -454,7 +454,8 @@ function ResizeHandle({
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const aside = event.currentTarget.parentElement;
-    if (!aside || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    // 끄는 중의 키는 받지 않는다 — 놓을 때 정해지는 크기와 알린 크기가 어긋난다.
+    if (!aside || drag.current || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === "Enter") {
       event.preventDefault();
       onReset(axis);
