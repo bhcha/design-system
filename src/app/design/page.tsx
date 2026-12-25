@@ -151,6 +151,8 @@ export default function DesignSystemPage() {
             <Swatch name="ring" contrast="포커스 링 3.7:1" />
             <Swatch name="sunken" contrast="앱 톤 · 캔버스 바닥" />
             <Swatch name="raised" contrast="앱 톤 · 카드 위 조각" />
+            <Swatch name="faint" contrast="앱 톤 · 더 흐린 글자" />
+            <Swatch name="input-strong" contrast="앱 톤 · 체크박스 테두리" />
             <Swatch name="overlay" contrast="모달 배경 · 검정 20%" />
             <Swatch name="black" contrast="오버레이 전용" />
             <Swatch name="white" />
@@ -169,6 +171,8 @@ export default function DesignSystemPage() {
             <Swatch name="brand-google-stroke" contrast="흰 면 4.6:1" />
             <Swatch name="brand-google-ink" contrast="Google 버튼 전용" />
             <Swatch name="brand-google-neutral" contrast="Google 버튼 전용" />
+            <Swatch name="avatar-violet" contrast="아바타 전용" />
+            <Swatch name="avatar-violet-foreground" contrast="보라 면 9.4:1" />
             <Swatch name="status-ok" contrast="6.44:1" />
             <Swatch name="status-ok-soft" />
             <Swatch name="status-info" contrast="7.05:1" />
