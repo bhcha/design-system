@@ -4,8 +4,8 @@ import { extendTailwindMerge } from "tailwind-merge";
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      spacing: ["control", "control-xs", "control-sm", "control-lg", "control-touch", "control-icon", "control-icon-sm", "focus-clearance"],
-      radius: ["control", "container", "inner", "menu-item"],
+      spacing: ["control", "control-xs", "control-sm", "control-md", "control-lg", "control-touch", "control-icon", "control-icon-sm", "focus-clearance"],
+      radius: ["control", "container", "inner", "menu-item", "search"],
       shadow: ["popover", "dialog"],
     },
     classGroups: {
