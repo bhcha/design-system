@@ -22,8 +22,10 @@ import { cn } from "@/lib/utils"
  *   {component.button-pill-on-dark}   → variant="on-dark"  어두운 면 위의 흰 버튼(이름만 원문 키)
  *   {component.button-disabled}       → disabled           bg-muted · text-mute
  *   곡률 rounded-control(8px) · 라벨 {typography.button-md} 14px/500
- *   높이 h-control(기본 36px · compact 32px) · sm h-control-sm 32px · lg h-control-lg 40px · xs 24px
- *   아이콘 size-control-icon(16px) · xs 계열 size-control-icon-sm(12px) · icon-lg size-control-touch(44px)
+ *   높이 h-control(기본 36px · compact 32px) · sm h-control-sm 32px · md h-control-md 32px(톤 · 밀도와 상관없이) · lg h-control-lg 40px · xs 24px
+ *   아이콘 size-control-icon(16px) · xs 계열 size-control-icon-sm(12px) · icon-md size-control-md(32px) · icon-lg size-control-touch(44px)
+ *   앱 톤(적용 차이 22) — sm 은 28px 이고 md 는 기본 크기와 여백 · 글자가 같은 32px 이다. 어두운 쪽의 주 단추 면은 전경 85%,
+ *   outline 면은 bg-input/30(3%)이고 테두리를 그 면 위에 겹친다(bg-clip-border) — 옆에 놓인 Select 와 같은 색이 된다.
  *   포커스 ui-focus — 불투명 파랑 2px outline + 2px offset, forced-colors 에서는 시스템 색
  *   전환 duration-fast · ease-standard. 클래스 정의는 button-variants.ts(서버 호출 가능).
  *   알림 점 size-control-icon-sm(12px = 점 8 + 테두리 2×2) · bg-primary · border-background,
@@ -57,6 +59,7 @@ import { cn } from "@/lib/utils"
  *
  * 수용 기준
  *   - 기본 높이 36px · 곡률 8px · 14px/500. 일반 Button 은 pill 이 아니다.
+ *   - md · icon-md 는 두 톤에서 32px 이다. 기본 톤의 md 는 sm 과 같은 모양이다.
  *   - 비활성은 opacity 가 아니라 토큰(bg-muted · text-mute)이다.
  *   - loading 전후 폭·높이가 같고, 처리 중에도 포커스가 유지되며 중복 실행되지 않는다.
  *   - notice 가 있고 없음에 따라 버튼의 크기 · 위치가 같고, 뜻이 접근 가능한 이름에 있다.
