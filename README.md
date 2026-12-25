@@ -225,7 +225,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — 컴포넌트 예순하나 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
+- **지원 범위** — 컴포넌트 예순셋 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
   - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
   - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
   - 대화(둘) — `chat-message` · `chat-composer`
@@ -239,6 +239,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
   - 행 목록(하나) — `radio-list`
   - 진행 막대(하나) — `progress`
   - 안내 · 광고 띠(하나) — `promo-banner`
+  - 마크다운 편집기 표면(하나) — `markdown-editor`. 엔진(CodeMirror 6)은 쓰는 쪽이 설치한다. 쓰는 법은 아래 "마크다운 편집기 표면 — MarkdownEditorSurface".
   - 앱 톤(하나) — `tone`. 쓰는 법은 아래 "앱 톤 — data-ui-tone".
   - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `slider` · `use-mobile` · `copy-button`. 이들은 목록의 항목을 거쳐서만 검사된다.
     `use-mobile` 은 `sidebar` 가 끌어오는 훅이고 `src/hooks/use-mobile.ts` 로 설치된다.
@@ -253,7 +254,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list @bhcha/progress @bhcha/promo-banner @bhcha/tone --overwrite @bhcha/markdown-body
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list @bhcha/progress @bhcha/promo-banner @bhcha/tone --overwrite @bhcha/markdown-body @bhcha/markdown-editor
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -1049,6 +1050,40 @@ const blocked = files.some((f) => f.invalid);
   이 배치의 앱 톤(밝은 · 어두운 범위)과 동작 줄이기, 이름표를 지운 뒤 포커스는 Chromium 에서 손으로 한 번 쟀을 뿐 자동 검사가 없다. 실제 입력기로 조합하는 도중의 동작, 스크린 리더의 실제 낭독, 실제 고대비 환경(Windows), macOS Tauri WKWebView 에서의 줄바꿈과 높이는 확인하지 않았다.
   조합 중 Enter 는 합성 이벤트(`isComposing` · `keyCode` 229)와 CDP 로 만든 조합으로 규칙의 연결을 확인했을 뿐이다.
   macOS Tauri WKWebView 에서는 손으로 확인하지 않았다(한글 입력기 · `field-sizing` 포함). 스크린 리더가 낭독 영역과 버튼 이름 변화를 실제로 읽는지도 확인하지 않았다.
+
+### 마크다운 편집기 표면 — MarkdownEditorSurface
+
+`markdown-editor` 는 CodeMirror 6 을 붙일 틀(`MarkdownEditorSurface`)과 엔진 테마(`markdownEditorTheme`)를 낸다. 엔진과 문법 해석은 쓰는 쪽이 갖고, 이 항목은 CodeMirror 를 설치하지 않는다.
+
+```tsx
+const surface = useRef<HTMLDivElement>(null);
+useEffect(() => {
+  const view = new EditorView({
+    parent: surface.current!,
+    state: EditorState.create({
+      doc,
+      extensions: [
+        EditorView.theme(markdownEditorTheme),
+        EditorView.contentAttributes.of({ "aria-label": "마크다운 원문" }),
+        // 문법 클래스를 붙이는 확장, 찾기, 기록 …
+      ],
+    }),
+  });
+  return () => view.destroy();
+}, []);
+
+<MarkdownEditorSurface ref={surface} />
+```
+
+- **테마** — `EditorView.theme` 에 그대로 넘긴다. `{ dark: true }` 는 주지 않는다. 값이 토큰 변수라 밝기 · 앱 톤 · 밀도를 저절로 따라간다.
+- **덮는 것** — 포커스 외곽선(틀이 대신 보인다) · 서체와 줄 높이 · 글의 여백과 캐럿 색 · 안내 글(`.cm-placeholder`) · `.cm-specialChar` · 찾은 곳 · `.cm-panels`(숨김). 선택 영역은 전역 `::selection` 이 칠한다.
+  `drawSelection` 의 `.cm-cursor` · `.cm-selectionBackground`, 줄 번호, 자동 완성 창은 덮지 않는다.
+- **문법 클래스** — `cm-md-` 뒤에 `heading` · `strong` · `emphasis` · `strikethrough` · `code` · `link` · `url` · `quote` · `rule` · `mark` · `label` · `string` · `escape` · `entity` · `comment` · `task` · `meta`.
+  `mark` 는 문법 표식(`#` · `**`), `label` 은 참조 이름, `string` 은 링크 제목, `meta` 는 코드 울타리의 언어 이름으로 보고 칠했다. 한 글자에 여럿이 붙으면 `mark` 가 이긴다.
+  제목은 굵기만 바꾸고 크기는 그대로다. `cm-md-heading-1` ~ `-6` 에는 모양이 없다.
+- **높이** — 틀이 부모의 높이를 채우고 안에서 스크롤한다. 부모에 높이가 없으면 글 높이만큼 자란다.
+- **읽기 전용** — `EditorState.readOnly` 나 `EditorView.editable` 로 정하면 틀의 면이 따라 바뀐다. 어두운 앱 톤에서는 면이 기본과 같다.
+- **확인 범위** — Playwright Chromium 에서 검사했다(카탈로그 `e2e/markdown-editor.spec.ts`, 예제 `e2e/markdown-editor.spec.ts`). macOS Tauri WKWebView 와 한글 입력기의 조합은 확인하지 않았다.
 
 ### 떠 있는 대화 패널 — SidePanel 의 floating · headerActions · bodyLayout
 

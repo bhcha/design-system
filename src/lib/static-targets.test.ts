@@ -516,6 +516,12 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     ]);
   });
 
+  it("markdown-editor 는 하나만 설치해도 파일이 모두 오고 CodeMirror 를 의존으로 적지 않는다 (이슈 #104)", () => {
+    expect(STATIC_TARGETS).toContain("markdown-editor");
+    expect(byName.get("markdown-editor")?.dependencies ?? []).toEqual([]);
+    expect(filesOf("markdown-editor")).toEqual(["src/components/ui/markdown-editor.tsx", "src/lib/utils.ts"]);
+  });
+
   it("예제의 vite.config.ts 와 tsconfig.json 이 next/link 를 static-link 로 돌린다", () => {
     const vite = read("examples/tauri-vite/vite.config.ts");
     expect(vite).toMatch(/next\\\/link.*static-link\.tsx/);

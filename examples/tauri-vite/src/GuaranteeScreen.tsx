@@ -1,4 +1,7 @@
 import { Activity, useEffect, useRef, useState, type ReactNode } from "react";
+import { SearchQuery, findNext, openSearchPanel, search, setSearchQuery } from "@codemirror/search";
+import { EditorState } from "@codemirror/state";
+import { Decoration, EditorView } from "@codemirror/view";
 import { HistoryIcon, PaperclipIcon, SquarePenIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -68,6 +71,7 @@ import { InstallSnippet } from "@/components/ui/install-snippet";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
 import { MarkdownBody } from "@/components/ui/markdown-body";
+import { MarkdownEditorSurface, markdownEditorTheme } from "@/components/ui/markdown-editor";
 import {
   Popover,
   PopoverContent,
@@ -136,7 +140,7 @@ import { WindowTitlebar } from "@/components/ui/window-titlebar";
  * #25 의 side-panel(떠 있는 변형 — 상단 띠가 없는 셸), #24 의 theme-scope(어두운 테마 범위),
  * #27 의 thumbnail-button(그림을 눌러 고르는 썸네일), #29 의 window-titlebar(데스크톱 창 상단 띠),
  * #40 의 radio-list(한 상자 안에서 하나를 고르는 행 목록), #41 의 progress(진행 막대와 단계 막대),
- * #52 의 promo-banner(안내 · 광고 띠), #66 의 markdown-body(대화 본문의 마크다운)를 한 번씩 그린다.
+ * #52 의 promo-banner(안내 · 광고 띠), #66 의 markdown-body(대화 본문의 마크다운), #104 의 markdown-editor(마크다운 편집기 표면)를 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
  * 화면은 조립만 한다 — 배치 · 간격 · 글자 클래스 외의 모양은 컴포넌트가 정한다.
  */
@@ -747,6 +751,35 @@ function PromoBannerTarget() {
       <Button variant="outline" className="self-start" onClick={() => setArrived(true)}>
         내용 도착
       </Button>
+    </div>
+  );
+}
+
+/** #104 — 틀과 테마만 디자인 시스템의 것이다. 엔진과 문법 클래스는 화면(쓰는 쪽)이 붙인다. */
+function MarkdownEditorTarget() {
+  const surface = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!surface.current) return;
+    const view = new EditorView({
+      parent: surface.current,
+      state: EditorState.create({
+        doc: "[참조] 를 보고\n토큰을 고친다",
+        extensions: [
+          EditorView.theme(markdownEditorTheme),
+          EditorView.contentAttributes.of({ "aria-label": "마크다운 원문" }),
+          EditorView.decorations.of(Decoration.set([Decoration.mark({ class: "cm-md-label" }).range(0, 4)])),
+          search({ createPanel: () => ({ dom: document.createElement("div") }) }),
+        ],
+      }),
+    });
+    openSearchPanel(view);
+    view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: "토큰" })) });
+    findNext(view);
+    return () => view.destroy();
+  }, []);
+  return (
+    <div className="h-40">
+      <MarkdownEditorSurface ref={surface} />
     </div>
   );
 }
@@ -1416,6 +1449,9 @@ export function GuaranteeScreen() {
 
         <Target name="promo-banner">
           <PromoBannerTarget />
+        </Target>
+        <Target name="markdown-editor">
+          <MarkdownEditorTarget />
         </Target>
       </main>
       <Toaster />
