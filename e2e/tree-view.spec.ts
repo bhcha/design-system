@@ -211,7 +211,8 @@ test("활성 줄에 동작이 없으면 Tab 은 올린 줄의 단추에 걸리�
   await tree.getByRole("treeitem", { name: "blank" }).locator('[data-slot="tree-view-toggle"]').click();
   const empty = tree.getByRole("treeitem", { name: "비었음" });
   await expect(empty).toBeVisible();
-  await empty.click();
+  await tree.focus();
+  await page.keyboard.press("ArrowDown");
   await expectActive(tree, "비었음");
   await tree.getByRole("treeitem", { name: "public" }).hover();
   await expect(tree.getByRole("button", { name: "public 동작" })).toBeVisible();
