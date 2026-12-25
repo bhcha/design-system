@@ -116,9 +116,69 @@ const ROWS = [
   { title: "저장 위치", description: "새 프로젝트를 만드는 폴더입니다." },
 ];
 
+const LAYOUTS = [
+  { label: "All cuts on one sheet", value: "sheet" },
+  { label: "컷마다 한 장씩 나누어 저장하기", value: "split" },
+  { label: "한 장", value: "one" },
+];
+
+function SelectSpecimens() {
+  const options = (
+    <SelectContent>
+      {LAYOUTS.map((layout) => (
+        <SelectItem key={layout.value} value={layout.value}>
+          {layout.label}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  );
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Select items={LAYOUTS} defaultValue="sheet">
+        <SelectTrigger aria-label="긴 영문 값" className="w-44">
+          <SelectValue />
+        </SelectTrigger>
+        {options}
+      </Select>
+      <Select items={LAYOUTS} defaultValue="split">
+        <SelectTrigger aria-label="긴 한글 값" className="w-44">
+          <SelectValue />
+        </SelectTrigger>
+        {options}
+      </Select>
+      <Select items={LAYOUTS} defaultValue="split">
+        <SelectTrigger aria-label="아이콘과 긴 값" className="w-44">
+          <SelectValue>
+            {(value: string) => (
+              <>
+                <FileIcon aria-hidden="true" />
+                {LAYOUTS.find((layout) => layout.value === value)?.label}
+              </>
+            )}
+          </SelectValue>
+        </SelectTrigger>
+        {options}
+      </Select>
+      <Select items={LAYOUTS}>
+        <SelectTrigger aria-label="긴 자리표시 글" className="w-44">
+          <SelectValue placeholder="내보낼 방식을 하나 골라 주세요" />
+        </SelectTrigger>
+        {options}
+      </Select>
+      <Select items={LAYOUTS} defaultValue="one">
+        <SelectTrigger aria-label="짧은 값">
+          <SelectValue />
+        </SelectTrigger>
+        {options}
+      </Select>
+    </div>
+  );
+}
+
 function RowsGroup() {
   return (
     <Group title="고르기와 행">
+      <SelectSpecimens />
       <RadioList
         aria-label="작업 방식"
         name="tone-mode"
