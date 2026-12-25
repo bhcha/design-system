@@ -22,10 +22,12 @@
  *   │   │           │     · ItemDescription[id][data-slot=chat-composer-attachment-reason] CircleAlertIcon(장식) + 이유 글  (invalid 일 때만)
  *   │   │           └─ ItemActions: Button ghost icon-xs [data-slot=chat-composer-remove]
  *   │   │                 aria-label="{이름} 첨부 삭제" [aria-describedby=이유 줄](invalid 일 때만) > XIcon(장식)   (onRemoveAttachment 가 있을 때만)
- *   │   │       └─ li[data-slot=chat-composer-attachment][data-media-display=tile]        (mediaDisplay=tile · media 있음 · invalid 아님. 위의 Item 대신)
+ *   │   │       └─ li[data-slot=chat-composer-attachment][data-media-display=tile] > Item outline xs(테두리 · 여백 없음)
+ *   │   │           (mediaDisplay=tile · media 있음 · invalid 아님. 위와 같은 뼈대의 같은 자리라 모양이 바뀌어도 삭제 버튼이 같은 요소다)
  *   │   │           ├─ ItemMedia image [role=img][aria-label=이름, meta][title] [data-slot=chat-composer-attachment-preview] {media}
- *   │   │           └─ Button icon-xs [data-slot=chat-composer-remove] aria-label="{이름} 첨부 삭제"
- *   │   │                 > span[data-slot=chat-composer-remove-face] > XIcon(장식)           (onRemoveAttachment 가 있을 때만)
+ *   │   │           └─ ItemActions(그림 위에 겹친 자리)
+ *   │   │               └─ Button icon-xs [data-slot=chat-composer-remove] aria-label="{이름} 첨부 삭제"   (onRemoveAttachment 가 있을 때만)
+ *   │   │                     > span[data-slot=chat-composer-remove-face] > XIcon(장식)
  *   │   ├─ InputGroupTextarea [aria-label=label] rows=1 (data-slot=input-group-control)
  *   │   ├─ InputGroupAddon block-end
  *   │   │   ├─ div[data-slot=chat-composer-actions] {actions}                              (비어 있어도 그린다)
@@ -95,6 +97,7 @@
  *   첨부 있음 / 없음(없으면 첨부 줄을 그리지 않는다). 첨부마다 그림 있음 / 없음(없으면 그림 자리를 그리지 않는다).
  *   첨부마다 넓은 행(기본) / 그림 타일(mediaDisplay=tile). 타일은 옆으로 놓이고 넘치면 줄을 바꾼다. 순서는 배열 그대로다.
  *   타일은 간격 눈금을 따라 기본 톤 compact 에서 줄고(51.2px) 삭제 면은 24px 그대로다. invalid 는 이유 글이 들어가야 하므로 늘 넓은 행이다.
+ *   쓰는 도중 모양이 바뀌어도(올리기 실패 · 늦게 온 미리보기) 항목과 삭제 버튼은 같은 요소다.
  *   첨부마다 받지 못함(invalid) — 테두리 · 아이콘 · 이유 글. 이유 글이 없으면 labels.invalidAttachment. disabled 여도 남는다.
  *   끌어 온 중(dropActive) — 껍데기 위의 점선 틀. 배치에 끼지 않아 높이가 그대로다. disabled 면 없다.
  *   맥락 이름표 있음 / 없음(없으면 그 줄을 그리지 않는다), 지우기 버튼 있음 / 없음(onRemoveContextTag). 이름표는 누를 수 없는 글자다.
@@ -117,6 +120,7 @@
  *   버튼의 반복 Enter · Space 는 무시하고, 연속 누름(click 의 detail)에서 뜻이 바뀐 바로 다음 누름은 버린다.
  *   넓은 행의 첨부 그림은 aria-hidden 이다 — 이름이 바로 옆에 글자로 있다. 버튼이나 링크를 넣지 않는다.
  *   타일의 그림은 role=img 이고 이름과 title 이 "{이름}, {meta}"(meta 가 없으면 이름만)다. Tab 정지점을 더하지 않는다 — 키보드로는 삭제 버튼의 이름이 알린다.
+ *   타일 ↔ 넓은 행으로 모양이 바뀌어도 삭제 버튼이 같은 요소라 포커스와 포커스 표시가 남는다. 컴포넌트는 이때 포커스를 옮기지 않는다.
  *   첨부 목록은 ul + 이름 "첨부", 삭제 버튼 이름은 "{이름} 첨부 삭제". 지운 뒤 포커스가 body 로 떨어졌으면
  *   다음 삭제 버튼 → 없으면 앞 삭제 버튼 → 목록이 비면 입력 칸으로 보낸다. 포커스가 다른 곳에 있으면 건드리지 않는다.
  *   받지 못하는 첨부의 이유 줄은 그 삭제 버튼의 aria-describedby 로 이어진다. aria-invalid 는 쓰지 않는다 —
@@ -160,6 +164,7 @@
  *   - mediaDisplay 를 쓰지 않으면 DOM 이 전과 같다.
  *   - 타일은 정사각이고 그림이 채운다. 삭제 버튼이 없거나 비활성이어도 이름이 남는다.
  *   - 타일의 삭제 버튼은 터치에서 44px 이상이고 자기 타일 안에 있어 이웃과 겹치지 않는다.
+ *   - 첨부의 모양이 바뀌어도 포커스가 같은 첨부의 삭제 버튼에 남는다.
  *   - 색 · 곡률 · 크기는 globals.css 의 시맨틱 토큰에서만 나온다.
  */
 
@@ -437,6 +442,15 @@ type ChatComposerProps = Omit<React.ComponentProps<"div">, "onSubmit" | "childre
   /** 입력 칸 요소. ChatToolCall 의 returnFocus 로 넘긴다. */
   ref?: React.Ref<HTMLTextAreaElement>
 }
+
+// 타일의 삭제 버튼 자리. 자리 자신은 누름을 받지 않는다 — 비활성 버튼 아래의 그림 툴팁이 전처럼 뜬다.
+const TILE_REMOVE_SLOT =
+  "pointer-events-none absolute top-1 right-1 pointer-coarse:top-0 pointer-coarse:right-0"
+// 터치에서는 버튼만 44px 로 커지고 보이는 면은 같은 자리에 남는다.
+const TILE_REMOVE =
+  "pointer-events-auto rounded-full border-0 disabled:bg-transparent items-start justify-end pointer-coarse:p-1"
+const TILE_PREVIEW =
+  "relative rounded-lg border border-border bg-muted group-data-[size=xs]/item:size-full"
 
 const NO_ATTACHMENTS: ChatComposerAttachment[] = []
 const NO_CONTEXT_TAGS: ChatComposerContextTag[] = []
@@ -753,96 +767,81 @@ function ChatComposer({
               className="flex w-full flex-wrap gap-2"
             >
               {attachments.map((attachment, index) => {
-                if (chatComposerAttachmentShape(attachment) === "tile") {
-                  const tileLabel = chatComposerAttachmentLabel(attachment)
-                  return (
-                    <li
-                      key={attachment.id}
-                      data-slot="chat-composer-attachment"
-                      data-media-display="tile"
-                      className="relative size-16 shrink-0"
-                    >
-                      <ItemMedia
-                        variant="image"
-                        role="img"
-                        aria-label={tileLabel}
-                        title={tileLabel}
-                        data-slot="chat-composer-attachment-preview"
-                        className="relative size-full rounded-lg border border-border bg-muted"
-                      >
-                        {attachment.media}
-                      </ItemMedia>
-                      {onRemoveAttachment ? (
-                        // variant 를 비운다 — ghost 의 올림 면은 앱 톤에서 그림 위에 반투명 네모로 남는다.
-                        // 터치에서는 버튼만 44px 로 커지고 보이는 면은 같은 자리에 남는다.
-                        <Button
-                          type="button"
-                          variant={null}
-                          size="icon-xs"
-                          data-slot="chat-composer-remove"
-                          aria-label={`${attachment.name} ${merged.remove}`}
-                          disabled={disabled}
-                          onClick={() => remove(attachment, index)}
-                          className="absolute top-1 right-1 items-start justify-end rounded-full border-0 disabled:bg-transparent pointer-coarse:top-0 pointer-coarse:right-0 pointer-coarse:p-1"
-                        >
-                          <span
-                            data-slot="chat-composer-remove-face"
-                            className="flex size-control-xs shrink-0 items-center justify-center rounded-full border border-background bg-primary text-primary-foreground group-active/button:bg-primary-active group-disabled/button:border-border group-disabled/button:bg-background group-disabled/button:text-mute"
-                          >
-                            <XIcon aria-hidden="true" />
-                          </span>
-                        </Button>
-                      ) : null}
-                    </li>
-                  )
-                }
+                // 타일과 넓은 행은 같은 뼈대(li > Item > 그림 · 글 · ItemActions > Button)의 같은 자리에 그린다.
+                // 모양이 바뀌어도 삭제 버튼이 같은 요소라 포커스가 남는다.
+                const tile = chatComposerAttachmentShape(attachment) === "tile"
+                const tileLabel = tile ? chatComposerAttachmentLabel(attachment) : undefined
                 const reason = chatComposerAttachmentReason(attachment, merged)
                 const reasonId = reason === null ? undefined : `${reasonIdBase}-reason-${index}`
                 return (
                   <li
                     key={attachment.id}
                     data-slot="chat-composer-attachment"
+                    data-media-display={tile ? "tile" : undefined}
                     data-invalid={reason === null ? undefined : "true"}
-                    className="max-w-full"
+                    className={tile ? "relative size-16 shrink-0" : "max-w-full"}
                   >
-                    <Item variant="outline" size="xs" className={cn("w-auto text-foreground", reason !== null && "border-destructive")}>
+                    <Item
+                      variant="outline"
+                      size="xs"
+                      className={cn(tile ? "size-full border-0 p-0" : "w-auto text-foreground", reason !== null && "border-destructive")}
+                    >
                       {attachment.media ? (
                         <ItemMedia
                           variant="image"
-                          aria-hidden="true"
-                          data-slot="chat-composer-attachment-media"
-                          className="relative group-data-[size=xs]/item:size-8 [&_svg:not([class*='size-'])]:size-4"
+                          role={tile ? "img" : undefined}
+                          aria-label={tileLabel}
+                          title={tileLabel}
+                          aria-hidden={tile ? undefined : "true"}
+                          data-slot={tile ? "chat-composer-attachment-preview" : "chat-composer-attachment-media"}
+                          className={
+                            tile
+                              ? TILE_PREVIEW
+                              : "relative group-data-[size=xs]/item:size-8 [&_svg:not([class*='size-'])]:size-4"
+                          }
                         >
                           {attachment.media}
                         </ItemMedia>
                       ) : null}
-                      <ItemContent className={attachment.media || labeled ? "wrap-anywhere" : undefined}>
-                        <ItemTitle>{attachment.name}</ItemTitle>
-                        {attachment.meta ? <ItemDescription>{attachment.meta}</ItemDescription> : null}
-                        {reason === null ? null : (
-                          <ItemDescription
-                            id={reasonId}
-                            data-slot="chat-composer-attachment-reason"
-                            className="line-clamp-none flex items-start gap-1 wrap-anywhere text-destructive"
-                          >
-                            <CircleAlertIcon aria-hidden="true" className="mt-0.5 size-control-icon-sm shrink-0" />
-                            <span>{reason}</span>
-                          </ItemDescription>
-                        )}
-                      </ItemContent>
+                      {tile ? null : (
+                        <ItemContent className={attachment.media || labeled ? "wrap-anywhere" : undefined}>
+                          <ItemTitle>{attachment.name}</ItemTitle>
+                          {attachment.meta ? <ItemDescription>{attachment.meta}</ItemDescription> : null}
+                          {reason === null ? null : (
+                            <ItemDescription
+                              id={reasonId}
+                              data-slot="chat-composer-attachment-reason"
+                              className="line-clamp-none flex items-start gap-1 wrap-anywhere text-destructive"
+                            >
+                              <CircleAlertIcon aria-hidden="true" className="mt-0.5 size-control-icon-sm shrink-0" />
+                              <span>{reason}</span>
+                            </ItemDescription>
+                          )}
+                        </ItemContent>
+                      )}
                       {onRemoveAttachment ? (
-                        <ItemActions>
+                        <ItemActions className={tile ? TILE_REMOVE_SLOT : undefined}>
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant={tile ? null : "ghost"}
                             size="icon-xs"
                             data-slot="chat-composer-remove"
                             aria-label={`${attachment.name} ${merged.remove}`}
                             aria-describedby={reasonId}
                             disabled={disabled}
                             onClick={() => remove(attachment, index)}
+                            className={tile ? TILE_REMOVE : undefined}
                           >
-                            <XIcon aria-hidden="true" />
+                            {tile ? (
+                              <span
+                                data-slot="chat-composer-remove-face"
+                                className="flex size-control-xs shrink-0 items-center justify-center rounded-full border border-background bg-primary text-primary-foreground group-active/button:bg-primary-active group-disabled/button:border-border group-disabled/button:bg-background group-disabled/button:text-mute"
+                              >
+                                <XIcon aria-hidden="true" />
+                              </span>
+                            ) : (
+                              <XIcon aria-hidden="true" />
+                            )}
                           </Button>
                         </ItemActions>
                       ) : null}

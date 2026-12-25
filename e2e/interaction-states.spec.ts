@@ -1120,6 +1120,9 @@ function composerTileParts(page: Page) {
     removes: sample.locator('[data-slot="chat-composer-remove"]'),
     faces: sample.locator('[data-slot="chat-composer-remove-face"]'),
     shell: sample.locator('[data-slot="input-group"]'),
+    remove: (name: string) => sample.getByRole("button", { name: `${name} 첨부 삭제`, exact: true }),
+    status: sample.locator('[data-slot="chat-composer-status"]'),
+    control: (name: string) => sample.getByRole("button", { name, exact: true }),
     toggle: async (name: string) => {
       const button = sample.getByRole("button", { name, exact: true });
       await hydrated(button);
@@ -1316,6 +1319,67 @@ test("ChatComposer — 그림 타일: 터치에서 삭제 버튼이 44px 이상�
   });
   expect(gap).toBeGreaterThanOrEqual(8);
   await context.close();
+});
+
+test("ChatComposer — 그림 타일: 모양이 타일과 넓은 행 사이로 바뀌어도 포커스가 같은 삭제 버튼에 남는다", async ({ page }) => {
+  const { sample, items, remove, control } = composerTileParts(page);
+  await hydrated(remove("항구.png"));
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  // 화면이 스스로 바뀌는 것을 흉내 낸다 — element.click() 은 포커스를 옮기지 않는다.
+  const flip = (name: string) => control(name).evaluate((node: HTMLElement) => node.click());
+  const kept = (name: string) =>
+    remove(name).evaluate((node) => ({
+      same: (node as HTMLElement & { kept?: boolean }).kept === true,
+      visible: node.matches(":focus-visible"),
+    }));
+  const hold = async (name: string, after: string) => {
+    await remove(after).focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(remove(name)).toBeFocused();
+    await remove(name).evaluate((node) => Object.assign(node, { kept: true }));
+  };
+
+  // 올리다 실패해 invalid 가 되면 넓은 행이 된다.
+  await hold("항구.png", "지도.png");
+  await flip("올리기 실패로 보기");
+  await expect(items.nth(1)).toHaveAttribute("data-invalid", "true");
+  await expect(items.nth(1)).not.toHaveAttribute("data-media-display");
+  await expect(remove("항구.png")).toBeFocused();
+  expect(await kept("항구.png")).toEqual({ same: true, visible: true });
+  await expect(remove("항구.png")).toHaveAccessibleDescription("올리지 못했습니다");
+  await flip("올리기 실패로 보기");
+  await expect(items.nth(1)).toHaveAttribute("data-media-display", "tile");
+  await expect(remove("항구.png")).toBeFocused();
+  expect(await kept("항구.png")).toEqual({ same: true, visible: true });
+
+  // 미리보기가 늦게 오면 그림 없는 행이었다가 타일이 된다.
+  await hold("지도.png", "계약서.pdf");
+  await flip("미리보기 없이 보기");
+  await expect(items.nth(2)).not.toHaveAttribute("data-media-display");
+  await expect(items.nth(2)).toContainText("지도.png");
+  await expect(remove("지도.png")).toBeFocused();
+  await flip("미리보기 없이 보기");
+  await expect(items.nth(2)).toHaveAttribute("data-media-display", "tile");
+  await expect(remove("지도.png")).toBeFocused();
+  expect(await kept("지도.png")).toEqual({ same: true, visible: true });
+
+  // 포커스가 다른 곳에 있으면 건드리지 않는다.
+  const input = sample.getByRole("textbox", { name: "타일 표본 메시지 입력" });
+  await input.focus();
+  await flip("올리기 실패로 보기");
+  await expect(items.nth(1)).toHaveAttribute("data-invalid", "true");
+  await expect(input).toBeFocused();
+  await input.evaluate((node: HTMLElement) => node.blur());
+  await flip("올리기 실패로 보기");
+  await expect(items.nth(1)).toHaveAttribute("data-media-display", "tile");
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+
+  // 모양이 바뀐 뒤에도 삭제 뒤 옮기기는 전과 같다 — 다음 삭제 버튼으로 간다.
+  await hold("항구.png", "지도.png");
+  await flip("올리기 실패로 보기");
+  await expect(remove("항구.png")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(remove("지도.png")).toBeFocused();
 });
 
 test("ChatComposer — 첨부만 보내기: 조합 중 · 반복 Enter 는 거르고 맨 Enter 만 보내며, 응답 중에는 막는다", async ({ page }) => {
