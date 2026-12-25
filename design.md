@@ -320,6 +320,7 @@ components:
 11. **역할별 곡률** — 일반 Button·Input·Textarea·Select·검색·InputGroup은 `control` 8px이다.
     Card·Dialog·Popover·메뉴 등 컨테이너는 `container` 12px, 내부 소요소는 `inner` 4px이다.
     아바타·원형 IconButton·값/선택 칩·코드 pill은 목적에 따라 full을 유지한다.
+    아바타의 기본은 원형이고, `shape="square"` 를 고르면 기본 톤에서 크기별(sm · default · lg · xl) 6 · 8 · 8 · 12px 다.
     원문의 모든 상호작용 요소에 full을 쓰는 규칙과 적용 차이 6의 textarea 12px를 대체한다.
     기본 메뉴는 바깥 12px − 여백 4px = 항목 8px 관계를 유지하고, compact에서도
     항목 곡률을 현재 여백으로 계산한다. 독립적으로 놓인 모든 중첩 카드에 이 계산을 적용하지 않는다.

@@ -78,6 +78,8 @@ test.describe("앱 톤", () => {
       expect(await size(avatar), name).toEqual(square(side));
       await expect(avatar, name).toHaveCSS("border-radius", radius);
       await expect(slot(avatar, "avatar-fallback"), name).toHaveCSS("border-radius", radius);
+      const ring = await avatar.evaluate((node) => getComputedStyle(node, "::after").borderRadius);
+      expect(ring, `${name} 테두리 선`).toBe(radius);
     }
   });
 
