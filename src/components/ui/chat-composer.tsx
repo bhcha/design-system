@@ -58,6 +58,7 @@
  *   껍데기 InputGroup 그대로 — 1px border-input-strong · rounded-control · bg-background, 포커스는 껍데기의 2px outline(ui-group-focus).
  *   입력 칸 InputGroupTextarea + field-sizing-content · max-h-40 · overflow-y-auto(최소 높이 min-h-16 은 Textarea 의 것).
  *   field-sizing 이 없는 웹뷰(Safari 26.2 미만)에서만 글의 높이를 재어 inline style 로 준다. 한도는 같은 클래스가 자른다.
+ *   이때 입력 칸 바로 뒤에 재는 데 쓰는 사본(textarea[aria-hidden=true], 보이지 않고 값이 비어 있다)이 하나 더 있다.
  *   첨부 Item variant=outline size=xs + text-foreground(InputGroupAddon 의 text-muted-foreground 를 끊는다) · 이름 ItemTitle · 보조 글자 ItemDescription. 삭제 Button ghost icon-xs + XIcon.
  *   첨부 그림 ItemMedia variant=image + size-8(기존 간격 눈금) · rounded-sm, 아이콘은 size-4. 그림이 있는 항목과 이름 버튼 배치의 글자만 wrap-anywhere(긴 이름이 그림 아래로 떨어지거나 좁은 껍데기 밖으로 넘치지 않는다).
  *   그림 타일 size-16 · rounded-lg(파일 행과 같은 곡률) · 1px border-border · bg-muted, 그림은 object-cover 로 채운다.
