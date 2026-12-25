@@ -40,6 +40,16 @@
  *   │         ArrowUpIcon | SquareIcon(장식). 나머지 속성은 stacked 와 같다
  *   └─ div[role=status] …                                                                  (위와 같다)
  *
+ *   div[data-slot=chat-composer][data-status][data-layout=inline][data-submit-display=label]   (layout=inline · submitDisplay=label)
+ *   ├─ InputGroup (inline 과 같다. 안에 버튼이 없다)
+ *   ├─ Button sm [data-slot=chat-composer-submit][data-mode=send|stop]                         (껍데기 밖 오른쪽. 좁으면 아래 줄 오른쪽 끝)
+ *   │   └─ span[data-slot=chat-composer-submit-faces] 겹친 두 얼굴
+ *   │       ├─ span[data-slot=chat-composer-submit-face][data-face=send]
+ *   │       │     "보내기" + CornerDownLeftIcon[data-slot=chat-composer-submit-hint](장식)
+ *   │       └─ span[data-slot=chat-composer-submit-face][data-face=stop] SquareIcon(장식) + "중지"   (onStop 이 있을 때만)
+ *   │             지금 뜻이 아닌 얼굴은 invisible · aria-hidden 이고 자리만 지킨다
+ *   └─ div[role=status] …                                                                  (위와 같다)
+ *
  * 토큰
  *   껍데기 InputGroup 그대로 — 1px border-input · rounded-control · bg-background, 포커스는 껍데기의 2px outline(ui-group-focus).
  *   입력 칸 InputGroupTextarea + field-sizing-content · max-h-40 · overflow-y-auto(최소 높이 min-h-16 은 Textarea 의 것).
@@ -53,6 +63,10 @@
  *   inline 의 긴 자리 글자는 placeholder:truncate + text-ellipsis(말줄임표는 입력 칸 자신에도 있어야 그려진다).
  *   터치에서는 pointer-coarse:min-h-control-touch · pointer-coarse:py-2.5. 최대 높이는 같은 max-h-40.
  *   inline 버튼 Button icon-sm(size-control-sm). variant 와 막힘 색은 stacked 와 같다.
+ *   이름 버튼 배치(submitDisplay=label) 루트 flex-wrap · items-end · justify-end · gap-2. 껍데기 flex-1 basis-40 + 줄 최소 높이
+ *   --spacing-control-sm(안에 32px 버튼이 없어도 아이콘 배치와 같은 높이). 입력 칸 pr-3.5.
+ *   이름 버튼 Button sm + box-content py-0.5(앱 톤 py-1.25) — 껍데기와 같은 식(테두리 + 여백 + 작은 컨트롤 높이)이라 높이가 같다.
+ *   min-w-0 shrink(루트보다 길면 글자만 truncate). 얼굴은 같은 grid 칸에 겹쳐 폭이 넓은 쪽을 따른다. Enter 표시 CornerDownLeftIcon. 새 토큰 없음.
  *   끌어 놓기 틀 absolute -inset-px(껍데기 테두리 위) + border-2 border-dashed border-primary · rounded-[inherit] · pointer-events-none, 강제 색상은 Highlight. 전환 없음.
  *   받지 못하는 첨부 Item + border-destructive, 이유 줄 ItemDescription + text-destructive · line-clamp-none · wrap-anywhere + CircleAlertIcon size-control-icon-sm.
  *   맥락 이름표 Badge variant=secondary + h-auto min-h-control-xs py-0(지우기 버튼이 높이를 정한다) · overflow-visible(포커스 outline) ·
@@ -69,6 +83,8 @@
  *   비활성(disabled) — 입력 칸 · 버튼 · 삭제 버튼이 모두 네이티브 disabled. 언제나 이긴다(보내는 중의 aria-busy 도 꺼진다).
  *   배치 stacked(기본, 입력 칸 아래에 actions 와 버튼 줄) / inline(입력 칸 · actions · 버튼이 한 줄).
  *   inline 은 actions 가 비면 그 자리를 그리지 않는다. 글이 여러 줄이면 입력 칸만 자라고 actions 와 버튼은 아래 끝에 남는다.
+ *   버튼 표시 icon(기본) / label(inline 에서만 듣는다. stacked 면 무시한다). label 은 버튼이 껍데기 밖 오른쪽에 있고,
+ *   껍데기에 40칸이 남지 않으면 아래 줄 오른쪽 끝으로 내려간다. 글이 여러 줄이거나 첨부가 있어도 버튼은 한 줄 높이로 아래 끝에 남는다.
  *   첨부 있음 / 없음(없으면 첨부 줄을 그리지 않는다). 첨부마다 그림 있음 / 없음(없으면 그림 자리를 그리지 않는다).
  *   첨부마다 받지 못함(invalid) — 테두리 · 아이콘 · 이유 글. 이유 글이 없으면 labels.invalidAttachment. disabled 여도 남는다.
  *   끌어 온 중(dropActive) — 껍데기 위의 점선 틀. 배치에 끼지 않아 높이가 그대로다. disabled 면 없다.
@@ -82,6 +98,8 @@
  *   Enter 와 버튼은 같은 판단(chatComposerSendability)을 쓴다 — 첨부만 보내기도 둘이 함께 열리고 함께 막힌다.
  *   보내기 ↔ 중지는 한 버튼 요소가 이름만 바꾼다(포커스가 그대로 남는다). 보이는 글자가 이름이고 아이콘은 장식이다.
  *   inline 의 버튼은 아이콘만 보이고 이름은 aria-label(labels.send · labels.stop)이다. 툴팁은 없다.
+ *   이름 버튼 배치의 이름은 보이는 글자(labels.send · labels.stop)뿐이다. Enter 표시와 숨긴 얼굴은 이름에 없고 aria-keyshortcuts 도 달지 않는다.
+ *   실행 중 submitDisplay 를 바꿔도 입력 칸은 같은 요소이고 버튼은 다시 만들어진다. 키 규칙과 낭독은 배치와 무관하다.
  *   실행 중 layout 을 바꿔도 입력 칸은 같은 요소다 — 값 · 포커스 · 선택이 남는다. 버튼은 다시 만들어진다.
  *   막힌 보내기는 aria-disabled 라 Tab 으로 닿고, 누름 · Enter · Space 는 아무 일도 하지 않는다.
  *   막힌 이유는 앱이 그린다. sendBlocked 이고 버튼이 보내기일 때만 sendBlockedDescribedBy 를 aria-describedby 로 잇는다.
@@ -118,6 +136,12 @@
  *   - inline 의 빈 입력은 정밀 포인터에서 기본 밀도 44px · compact 40px 이하이고, 터치에서 버튼은 44px 다.
  *   - inline 에서 글이 늘면 입력 칸이 max-h-40 까지 자라고 버튼 · actions 는 아래 끝에 남는다.
  *   - inline 의 버튼 이름은 labels.send 이고 응답 중에는 같은 요소가 labels.stop 이 된다.
+ *   - submitDisplay 를 주지 않거나 layout 이 stacked 면 DOM 이 전과 같다.
+ *   - 이름 버튼 배치에서 버튼은 껍데기 밖 오른쪽에 있고 빈 입력일 때 높이가 껍데기와 같다. 글이 늘면 버튼은 한 줄 높이로 아래 끝에 남는다.
+ *   - 껍데기에 40칸이 남지 않으면 버튼이 아래 줄 오른쪽 끝으로 내려간다. 화면 폭이 아니라 컴포넌트 폭과 글자 길이가 정한다.
+ *   - 이름 버튼 배치의 보내기 · 보내는 중 · 중지에서 버튼의 폭과 자리가 같다.
+ *   - 이름 버튼의 이름은 labels.send · labels.stop 뿐이고 Enter 표시는 이름에 없다. 응답 중에는 같은 요소가 중지가 된다.
+ *   - 이름 버튼은 터치에서 44px 이상이다.
  *   - dropActive 를 켜고 꺼도 껍데기의 폭 · 높이가 같고, 틀은 2px 점선이며 강제 색상에서도 보인다. disabled 면 틀이 없다.
  *   - invalid 인 첨부는 이유 글이 항목 안에 보이고 삭제 버튼의 설명으로 이어지며, 껍데기 테두리는 오류 색이 되지 않는다.
  *   - invalid 여도 컴포넌트는 보내기를 막지 않는다.
@@ -127,7 +151,7 @@
  */
 
 import * as React from "react"
-import { ArrowUpIcon, CircleAlertIcon, SquareIcon, XIcon } from "lucide-react"
+import { ArrowUpIcon, CircleAlertIcon, CornerDownLeftIcon, SquareIcon, XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -136,6 +160,9 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle }
 
 type ChatComposerStatus = "idle" | "sending" | "responding"
 type ChatComposerLayout = "stacked" | "inline"
+type ChatComposerSubmitDisplay = "icon" | "label"
+/** 버튼이 놓이는 배치. */
+type ChatComposerSubmitPlacement = "stacked" | "inline-icon" | "inline-label"
 type ChatComposerMode = "send" | "stop"
 type ChatComposerSendability = "ok" | "disabled" | "empty" | "app-blocked" | "sending" | "responding"
 type ChatComposerAttachment = {
@@ -319,6 +346,15 @@ function chatComposerHasActions(actions: React.ReactNode): boolean {
   return actions !== null && actions !== undefined && typeof actions !== "boolean" && actions !== ""
 }
 
+/** 버튼을 어디에 어떻게 그릴지. submitDisplay 는 inline 에서만 듣는다. */
+function chatComposerSubmitPlacement(
+  layout: ChatComposerLayout,
+  submitDisplay: ChatComposerSubmitDisplay,
+): ChatComposerSubmitPlacement {
+  if (layout !== "inline") return "stacked"
+  return submitDisplay === "label" ? "inline-label" : "inline-icon"
+}
+
 type ChatComposerProps = Omit<React.ComponentProps<"div">, "onSubmit" | "children" | "ref"> & {
   /** 입력 칸의 이름(aria-label). 예: "메시지 입력" */
   label: string
@@ -357,6 +393,12 @@ type ChatComposerProps = Omit<React.ComponentProps<"div">, "onSubmit" | "childre
    * "inline" 은 actions · 입력 칸 · 아이콘 버튼을 한 줄에 둔다. 좁은 패널에 쓴다.
    */
   layout?: ChatComposerLayout
+  /**
+   * layout="inline" 에서 버튼을 그리는 방법. "icon"(기본)은 껍데기 안의 아이콘 버튼이다.
+   * "label" 은 labels.send 와 Enter 표시가 보이는 버튼을 껍데기 밖 오른쪽에 두고, 좁으면 아래 줄로 내린다.
+   * layout="stacked" 면 무시한다(이미 이름이 보인다).
+   */
+  submitDisplay?: ChatComposerSubmitDisplay
   /** 앱의 "파일 첨부" 버튼 등. stacked 는 아래 줄 왼쪽, inline 은 입력 칸 왼쪽이고 비면 자리가 없다. */
   actions?: React.ReactNode
   labels?: Partial<ChatComposerLabels>
@@ -385,6 +427,7 @@ function ChatComposer({
   onRemoveContextTag,
   allowAttachmentOnly = false,
   layout = "stacked",
+  submitDisplay = "icon",
   actions,
   labels,
   ref,
@@ -529,17 +572,18 @@ function ChatComposer({
   }
 
   const inline = layout === "inline"
+  const labeled = chatComposerSubmitPlacement(layout, submitDisplay) === "inline-label"
   const hasActions = chatComposerHasActions(actions)
   const submitLabel = mode === "send" ? merged.send : merged.stop
   const submit = (
     <Button
       type="button"
-      size={inline ? "icon-sm" : "sm"}
+      size={inline && !labeled ? "icon-sm" : "sm"}
       variant={mode === "send" ? "default" : "outline"}
       data-slot="chat-composer-submit"
       data-mode={mode}
-      // stacked 는 보이는 글자가 이름이다. inline 은 아이콘만 보여 이름을 따로 준다.
-      aria-label={inline ? submitLabel : undefined}
+      // stacked 와 이름 버튼은 보이는 글자가 이름이다. inline 의 아이콘 버튼은 이름을 따로 준다.
+      aria-label={inline && !labeled ? submitLabel : undefined}
       // Button 은 disabled 가 loading 을 이긴다. 보내는 중에는 막힘을 loading 에 맡긴다.
       disabled={disabled || (blocked && !busy)}
       focusableWhenDisabled={!disabled}
@@ -548,19 +592,56 @@ function ChatComposer({
       loadingLabel={merged.sending}
       aria-describedby={sendBlocked && mode === "send" ? sendBlockedDescribedBy : undefined}
       className={cn(
-        inline && "col-start-3 tone-app:rounded-full",
+        inline && !labeled && "col-start-3",
+        inline && "tone-app:rounded-full",
+        // 껍데기와 같은 식(테두리 + 여백 + 작은 컨트롤 높이)으로 높이를 맞춘다.
+        labeled && "box-content min-w-0 shrink py-0.5 tone-app:py-1.25",
         !busy && "aria-disabled:cursor-not-allowed aria-disabled:bg-muted aria-disabled:text-mute",
         inline && !busy && "tone-app:aria-disabled:bg-secondary tone-app:aria-disabled:text-muted-foreground",
       )}
       onKeyDown={handleButtonKeyDown}
       onClick={handleButtonClick}
     >
-      {mode === "send" ? (
-        <ArrowUpIcon aria-hidden="true" data-icon={inline ? undefined : "inline-start"} />
+      {labeled ? (
+        // 두 얼굴을 같은 칸에 겹쳐 둔다. 뜻이 바뀌어도 폭이 같아 입력 칸의 줄바꿈이 흔들리지 않는다.
+        <span data-slot="chat-composer-submit-faces" className="grid min-w-0">
+          <span
+            data-slot="chat-composer-submit-face"
+            data-face="send"
+            aria-hidden={mode === "send" ? undefined : "true"}
+            className={cn(
+              "col-start-1 row-start-1 flex min-w-0 items-center justify-center gap-1.5",
+              mode !== "send" && "invisible",
+            )}
+          >
+            <span className="truncate">{merged.send}</span>
+            <CornerDownLeftIcon aria-hidden="true" data-slot="chat-composer-submit-hint" />
+          </span>
+          {onStop !== undefined ? (
+            <span
+              data-slot="chat-composer-submit-face"
+              data-face="stop"
+              aria-hidden={mode === "stop" ? undefined : "true"}
+              className={cn(
+                "col-start-1 row-start-1 flex min-w-0 items-center justify-center gap-1.5",
+                mode !== "stop" && "invisible",
+              )}
+            >
+              <SquareIcon aria-hidden="true" />
+              <span className="truncate">{merged.stop}</span>
+            </span>
+          ) : null}
+        </span>
       ) : (
-        <SquareIcon aria-hidden="true" data-icon={inline ? undefined : "inline-start"} />
+        <>
+          {mode === "send" ? (
+            <ArrowUpIcon aria-hidden="true" data-icon={inline ? undefined : "inline-start"} />
+          ) : (
+            <SquareIcon aria-hidden="true" data-icon={inline ? undefined : "inline-start"} />
+          )}
+          {inline ? null : submitLabel}
+        </>
       )}
-      {inline ? null : submitLabel}
     </Button>
   )
 
@@ -571,12 +652,19 @@ function ChatComposer({
       data-slot="chat-composer"
       data-status={status}
       data-layout={inline ? "inline" : undefined}
+      data-submit-display={labeled ? "label" : undefined}
       data-drop-active={showDrop ? "true" : undefined}
-      className={cn("flex flex-col", className)}
+      className={cn("flex flex-col", labeled && "flex-row flex-wrap items-end justify-end gap-2", className)}
     >
       {/* 자식의 여섯 자리(이름표 줄 · 첨부 줄 · inline actions · 입력 칸 · 버튼 쪽 · 끌어 놓기 틀)를 두 배치가 함께 쓴다.
-          순서가 바뀌면 layout 을 바꿀 때 입력 칸이 다시 마운트되어 포커스와 조합이 끊긴다. */}
-      <InputGroup className={inline ? "grid grid-cols-[auto_minmax(0,1fr)_auto] items-end p-0.5 tone-app:rounded-[calc(var(--spacing)*5)] tone-app:p-1.25 tone-app:not-has-disabled:bg-card" : undefined}>
+          순서가 바뀌면 layout 을 바꿀 때 입력 칸이 다시 마운트되어 포커스와 조합이 끊긴다.
+          이름 버튼 배치에서는 다섯째 자리가 비고 버튼은 루트의 둘째 자리다. 루트의 세 자리(껍데기 · 버튼 · 낭독 영역)도 고정하고 감싸는 div 를 두지 않는다. */}
+      <InputGroup
+        className={cn(
+          inline && "grid grid-cols-[auto_minmax(0,1fr)_auto] items-end p-0.5 tone-app:rounded-[calc(var(--spacing)*5)] tone-app:p-1.25 tone-app:not-has-disabled:bg-card",
+          labeled && "flex-1 basis-40 auto-rows-[minmax(var(--spacing-control-sm),auto)]",
+        )}
+      >
         {contextTags.length > 0 ? (
           <InputGroupAddon
             align="block-start"
@@ -705,11 +793,12 @@ function ChatComposer({
             inline &&
               "col-start-2 min-h-0 self-center py-1 pr-2 text-ellipsis placeholder:truncate pointer-coarse:min-h-control-touch pointer-coarse:py-2.5",
             inline && (hasActions ? "pl-2" : "pl-3.5"),
+            labeled && "pr-3.5",
           )}
           onChange={(event) => onValueChange(event.target.value)}
           onKeyDown={handleKeyDown}
         />
-        {inline ? (
+        {labeled ? null : inline ? (
           submit
         ) : (
           <InputGroupAddon align="block-end" className="justify-between">
@@ -728,6 +817,7 @@ function ChatComposer({
           />
         ) : null}
       </InputGroup>
+      {labeled ? submit : null}
       <div
         role="status"
         aria-live="polite"
@@ -753,10 +843,12 @@ export {
   chatComposerDropAnnouncement,
   chatComposerFocusAfterRemove,
   chatComposerHasActions,
+  chatComposerSubmitPlacement,
 }
 export type {
   ChatComposerStatus,
   ChatComposerLayout,
+  ChatComposerSubmitDisplay,
   ChatComposerAttachment,
   ChatComposerContextTag,
   ChatComposerLabels,
