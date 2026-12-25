@@ -167,3 +167,136 @@ test("아바타의 채운 면은 두 톤 · 두 밝기에서 같다", async ({ p
     await expect(face, url).toHaveCSS("color", "rgb(255, 255, 255)");
   }
 });
+
+/* 단추 — 이슈 #56 · #57 · #58 ------------------------------------------------------------------ */
+
+test("카드 위 단추의 면과 테두리가 정한 색이고, 바탕 위 주 단추는 #d8d8d8 이다", async ({ page }) => {
+  await page.goto(PAGE);
+  const row = page.getByTestId("card-buttons");
+  const main = row.getByRole("button", { name: "적용" });
+  const outline = row.getByRole("button", { name: "되돌리기" });
+  expectGray(await main.evaluate(seen, "backgroundColor" as Channel), 0xda, "카드 위 주 단추");
+  expectGray(await outline.evaluate(seen, "backgroundColor" as Channel), 0x2b, "outline 면");
+  expectGray(await outline.evaluate(seen, "borderTopColor" as Channel), 0x3f, "outline 테두리");
+  // 테두리가 자기 면 위에 겹쳐야 위 값이 화면에 나온다.
+  await expect(outline).toHaveCSS("background-clip", "border-box");
+  const onGround = page.getByRole("button", { name: "계속", exact: true });
+  expectGray(await onGround.evaluate(seen, "backgroundColor" as Channel), 0xd8, "바탕 위 주 단추");
+
+  await main.hover();
+  await page.mouse.down();
+  await expect(main).toHaveCSS("background-color", "rgb(196, 196, 196)"); // --primary-active
+  await page.mouse.up();
+});
+
+test("비활성 단추는 앱 톤에서도 비활성 면이다", async ({ page }) => {
+  await page.goto(PAGE);
+  // 보내기는 aria-disabled 만 단다. 주 단추의 면이 비활성 면을 이기면 안 된다.
+  const send = page.getByTestId("composer").locator('[data-slot="chat-composer-submit"]');
+  await expect(send).toHaveAttribute("aria-disabled", "true");
+  const token = await (await probe(page, "bg-secondary")).evaluate((node) => getComputedStyle(node).backgroundColor);
+  await expect(send).toHaveCSS("background-color", token);
+
+  const muted = await (await probe(page, "bg-muted")).evaluate((node) => getComputedStyle(node).backgroundColor);
+  const row = page.getByTestId("card-buttons");
+  for (const name of ["적용", "되돌리기"]) {
+    const button = row.getByRole("button", { name });
+    await button.evaluate((node) => ((node as HTMLButtonElement).disabled = true));
+    await expect(button, name).toHaveCSS("background-color", muted);
+  }
+});
+
+test("md 단추는 높이 32 · 글자 14/20 500 · 좌우 12 · 곡률 10 이고 icon-md 는 32×32 다", async ({ page }) => {
+  await page.goto(PAGE);
+  const row = page.getByTestId("card-buttons");
+  const main = row.getByRole("button", { name: "적용" });
+  for (const [name, value] of Object.entries({
+    height: "32px",
+    "font-size": "14px",
+    "line-height": "20px",
+    "font-weight": "500",
+    "padding-left": "12px",
+    "padding-right": "12px",
+    "border-radius": "10px",
+  })) {
+    await expect(main, name).toHaveCSS(name, value);
+  }
+  const withIcon = row.getByRole("button", { name: "되돌리기" });
+  await expect(withIcon).toHaveCSS("padding-left", "8px");
+  await expect(withIcon.locator("svg")).toHaveCSS("width", "14px");
+  const icon = (await row.getByRole("button", { name: "더 보기" }).boundingBox())!;
+  expect([icon.width, icon.height]).toEqual([32, 32]);
+});
+
+test("밝은 화면의 단추 면과 테두리는 그대로다", async ({ page }) => {
+  await page.goto(LIGHT);
+  const row = page.getByTestId("card-buttons");
+  await expect(row.getByRole("button", { name: "적용" })).toHaveCSS("background-color", "rgb(47, 47, 47)");
+  const outline = row.getByRole("button", { name: "되돌리기" });
+  await expect(outline).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(outline).toHaveCSS("background-clip", "padding-box");
+  const strong = await (await probe(page, "border border-hairline-strong")).evaluate((node) => getComputedStyle(node).borderTopColor);
+  await expect(outline).toHaveCSS("border-top-color", strong);
+});
+
+test("기본 톤의 md 단추는 sm 과 같은 모양이다", async ({ page }) => {
+  await page.goto("/design");
+  const button = page.locator('[data-specimen-state="가운데 크기 md · icon-md"]').getByRole("button", { name: "Outline" });
+  const shape = () =>
+    button.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return [style.height, style.paddingLeft, style.paddingRight, style.fontSize, style.lineHeight, style.gap, style.borderRadius];
+    });
+  const medium = await shape();
+  const small = page.locator('[data-specimen="button-group.tsx"]').getByRole("button", { name: "이름" });
+  const plain = page.locator('[data-specimen-state="가운데 크기 md · icon-md"]').getByRole("button", { name: "Default" });
+  expect(medium).toEqual(["32px", "12px", "16px", "14px", "20px", "6px", "8px"]);
+  for (const name of ["height", "padding-left", "padding-right", "font-size", "line-height", "gap"]) {
+    const value = await small.evaluate((node, key) => getComputedStyle(node).getPropertyValue(key), name);
+    await expect(plain, name).toHaveCSS(name, value);
+  }
+});
+
+/* 검색 칸 — 이슈 #56 · #57 · #58 ---------------------------------------------------------------- */
+
+test("검색 칸은 면 #202020 · 안내 글 text-faint · 곡률 12 · 높이 32 이고 테두리가 보이지 않는다", async ({ page }) => {
+  await page.goto(PAGE);
+  const input = page.getByRole("searchbox", { name: "설정 검색" });
+  const group = page.locator('[data-slot="input-group"]').filter({ has: input });
+  expectGray(await group.evaluate(seen, "backgroundColor" as Channel), 0x20, "검색 칸 면");
+  await expect(group).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  await expect(group).toHaveCSS("border-radius", "12px");
+  await expect(group).toHaveCSS("height", "32px");
+  const faint = await (await probe(page, "text-faint")).evaluate((node) => getComputedStyle(node).color);
+  expect(await input.evaluate((node) => getComputedStyle(node, "::placeholder").color)).toBe(faint);
+
+  await input.focus();
+  await expect(group).toHaveCSS("background-color", "rgb(23, 23, 23)");
+});
+
+test("밝은 화면의 검색 칸 안내 글은 보조 글자 색이다", async ({ page }) => {
+  await page.goto(LIGHT);
+  const input = page.getByRole("searchbox", { name: "설정 검색" });
+  const muted = await (await probe(page, "text-muted-foreground")).evaluate((node) => getComputedStyle(node).color);
+  expect(await input.evaluate((node) => getComputedStyle(node, "::placeholder").color)).toBe(muted);
+});
+
+test("기본 톤의 검색 칸은 곡률 8 · 높이 36 이고 md 만 32 다", async ({ page }) => {
+  await page.goto("/design");
+  const group = (name: string) =>
+    page.locator('[data-slot="input-group"]').filter({ has: page.getByRole("searchbox", { name, exact: true }) });
+  await expect(group("프로젝트 검색")).toHaveCSS("height", "36px");
+  await expect(group("프로젝트 검색")).toHaveCSS("border-radius", "8px");
+  await expect(group("설정 검색")).toHaveCSS("height", "32px");
+  await expect(group("설정 검색")).toHaveCSS("border-radius", "8px");
+});
+
+test("Google 로그인 버튼은 앱 톤에서도 글자 14/20 · 높이 40 이고 곡률은 톤의 10 이다", async ({ page }) => {
+  await page.goto(PAGE);
+  const button = page.locator('[data-brand="google"]');
+  await expect(button).toHaveCSS("font-size", "14px");
+  await expect(button).toHaveCSS("line-height", "20px");
+  await expect(button).toHaveCSS("height", "40px");
+  await expect(button).toHaveCSS("border-radius", "10px");
+  await expect(button).toHaveCSS("background-color", "rgb(255, 255, 255)");
+});

@@ -42,7 +42,16 @@ test("톤의 값이 화면과 포털에 걸린다", async ({ page }) => {
   await expect(page.locator('[data-slot="tone"]')).toHaveAttribute("data-ui-tone", "app");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(23, 23, 23)");
   const button = page.getByRole("button", { name: "만들기" });
-  await expect(button).toHaveCSS("background-color", "rgb(216, 216, 216)");
+  // 어두운 화면의 주 단추 면 — 전경 85%. 반투명이라 같은 식의 계산값과 견준다.
+  const primaryFace = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.color = "color-mix(in oklab, var(--foreground) 85%, transparent)";
+    document.body.append(probe);
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  });
+  await expect(button).toHaveCSS("background-color", primaryFace);
   await expect(button).toHaveCSS("font-size", "14px");
   await expect(button).toHaveCSS("height", "36px");
   await expect(button).toHaveCSS("border-radius", "10px");
