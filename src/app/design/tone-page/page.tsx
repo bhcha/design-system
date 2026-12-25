@@ -58,6 +58,7 @@ import {
   ItemButton,
   ItemContent,
   ItemDescription,
+  ItemGroup,
   ItemMedia,
   ItemSeparator,
   ItemTitle,
@@ -268,6 +269,41 @@ function RowsGroup() {
             </Item>
           </div>
         ))}
+      </Card>
+      <Card variant="flat" data-testid="settings">
+        <ItemGroup>
+          <Item role="listitem">
+            <ItemContent>
+              <ItemTitle>내보내기 방식</ItemTitle>
+              <ItemDescription>다음에 내보낼 때 먼저 골라 둡니다.</ItemDescription>
+            </ItemContent>
+            <ItemActions>
+              <Select items={LAYOUTS} defaultValue="one">
+                <SelectTrigger size="sm" aria-label="내보내기 방식">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {LAYOUTS.map((layout) => (
+                    <SelectItem key={layout.value} value={layout.value}>
+                      {layout.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </ItemActions>
+          </Item>
+          <ItemSeparator />
+          <Item role="listitem">
+            <ItemContent>
+              <ItemTitle>내보낸 폴더</ItemTitle>
+            </ItemContent>
+            <ItemActions>
+              <Button size="sm" variant="outline">
+                폴더 고르기
+              </Button>
+            </ItemActions>
+          </Item>
+        </ItemGroup>
       </Card>
     </Group>
   );

@@ -3839,14 +3839,24 @@ test("ProgressSteps — 현재 막대만 두 배로 길고, 지난 · 현재 · 
 
 test("ProgressSteps — 보이는 글자가 막대 앞에 같은 높이로 놓인다 (이슈 #41)", async ({ page }) => {
   const steps = stepsNamed(page.locator(PROGRESS_STEPS_A), "3단계 중 2단계");
-  const label = await boxOf(steps.getByText("2 / 3 단계", { exact: true }));
-  const [first] = await stepRects(steps);
-  const top = await steps.evaluate((node) => node.getBoundingClientRect().top);
-  const root = await boxOf(steps);
+  await expect(steps.getByText("2 / 3 단계", { exact: true })).toBeVisible();
+  await expect(steps.locator('[data-slot="progress-steps-label"]')).toHaveText("2 / 3 단계");
+  // 따로 재면 그 사이 페이지가 움직였을 때 좌표가 어긋난다. 한 번에 잰다(#89).
+  const { root, label, first } = await steps.evaluate((node) => {
+    const rect = (element: Element) => {
+      const { left, right, top, height } = element.getBoundingClientRect();
+      return { left, right, top, height };
+    };
+    return {
+      root: rect(node),
+      label: rect(node.querySelector('[data-slot="progress-steps-label"]')!),
+      first: rect(node.querySelector('[data-slot="progress-steps-bar"]')!),
+    };
+  });
 
-  expect(label.x + label.width).toBeLessThan(first.left);
-  const labelMiddle = label.y - root.y + label.height / 2;
-  const barMiddle = first.top - top + first.height / 2;
+  expect(label.right).toBeLessThan(first.left);
+  const labelMiddle = label.top - root.top + label.height / 2;
+  const barMiddle = first.top - root.top + first.height / 2;
   expect(Math.abs(labelMiddle - barMiddle)).toBeLessThanOrEqual(1);
 });
 
