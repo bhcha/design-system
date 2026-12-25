@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils";
  *   행 바탕 hover --color-accent · 고름 --color-selected · 비활성 --color-muted
  *   제목 --text-base + --color-foreground · 설명 --text-xs + --color-charcoal
  *   비활성 제목 · 설명 --color-mute, 비활성 이유는 읽혀야 하므로 --color-charcoal
- *   선택 표시 — radio-group.tsx 와 같다: 테두리 --color-input · 고르면 --color-primary 면 + --color-primary-foreground 점
+ *   선택 표시 — radio-group.tsx 와 같다: 테두리 --color-input-strong · 고르면 --color-primary 면 + --color-primary-foreground 점
  *   포커스 --focus-width · --color-ring. 전역 포커스와 같고 offset 만 음수다. 안쪽 띠 --color-card
  *
  * 상태
@@ -198,7 +198,7 @@ export function RadioList({
                 aria-hidden="true"
                 data-slot="radio-list-indicator"
                 className={cn(
-                  "mt-1 flex size-control-icon shrink-0 items-center justify-center rounded-full border border-input",
+                  "mt-1 flex size-control-icon shrink-0 items-center justify-center rounded-full border border-input-strong",
                   "group-has-checked/radio-list-row:border-primary group-has-checked/radio-list-row:bg-primary",
                   "group-has-disabled/radio-list-row:bg-muted",
                   "tone-app:mt-0 tone-app:size-4",

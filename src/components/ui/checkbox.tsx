@@ -7,7 +7,7 @@
  *   24px 타깃 안의 16px 체크 상자. 터치는 실제 타깃이 44px로 넓어진다.
  *
  * 토큰
- *   시각 상자 size-control-icon rounded-inner(4px), 실제 타깃 size-control-xs / 터치 44px · 1px border-input · 체크 시 bg-primary text-primary-foreground
+ *   시각 상자 size-control-icon rounded-inner(4px), 실제 타깃 size-control-xs / 터치 44px · 1px border-input-strong · 체크 시 bg-primary text-primary-foreground
  *
  * 상태
  *   미선택 / 선택 / indeterminate / disabled / invalid
@@ -34,7 +34,7 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
       )}
       {...props}
     >
-      <span data-slot="checkbox-box" className="flex size-control-icon shrink-0 items-center justify-center rounded-inner border border-input transition-colors duration-fast group-data-checked/checkbox:border-primary group-data-checked/checkbox:bg-primary group-data-checked/checkbox:text-primary-foreground group-data-indeterminate/checkbox:border-primary group-data-indeterminate/checkbox:bg-primary group-data-indeterminate/checkbox:text-primary-foreground group-aria-invalid/checkbox:border-destructive group-data-disabled/checkbox:bg-muted group-data-disabled/checkbox:text-mute">
+      <span data-slot="checkbox-box" className="flex size-control-icon shrink-0 items-center justify-center rounded-inner border border-input-strong transition-colors duration-fast group-data-checked/checkbox:border-primary group-data-checked/checkbox:bg-primary group-data-checked/checkbox:text-primary-foreground group-data-indeterminate/checkbox:border-primary group-data-indeterminate/checkbox:bg-primary group-data-indeterminate/checkbox:text-primary-foreground group-aria-invalid/checkbox:border-destructive group-data-disabled/checkbox:bg-muted group-data-disabled/checkbox:text-mute">
         <CheckboxPrimitive.Indicator data-slot="checkbox-indicator" className="grid place-content-center text-current transition-none [&>svg]:size-control-icon-sm">
           <CheckIcon aria-hidden="true" />
         </CheckboxPrimitive.Indicator>
