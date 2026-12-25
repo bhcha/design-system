@@ -253,6 +253,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
     `<Suspense fallback={<CodeViewerSkeleton />}>` 로 감싼다. 그 뒤에는 `code` 가 바뀌어도 멈추지 않는다.
     언어는 `sql` · `yaml` · `turtle` · `python` · `java` · `json` · `typescript` · `tsx` · `javascript` · `bash` · `text` 다. 쓰는 언어의 문법만 조각으로 불러온다.
     구문 분석은 WebAssembly(파일 요청 없이 번들에 든다)로 한다. CSP 를 켠 앱은 `script-src` 에 `'wasm-unsafe-eval'` 이 필요하다.
+    문법을 불러오지 못하면 색 없이 원문을 보이고 콘솔에 오류를 남긴다.
   - **combobox · command** — 가상 스크롤이 없다. 수천 개에서 고를 때 `Combobox` 는 `limit` 으로 그리는 수를 줄인다(예제는 2,000개에 `limit={50}`).
     `Command` 에는 그런 값이 없어 항목을 앱이 줄여 넘긴다. 수천 개를 한 번에 그렸을 때의 성능은 재지 않았다.
   - **Label** — `Checkbox` · `Switch` 를 `Label` 로 감싸면 라벨 글자가 컨트롤의 이름이 되고, 라벨을 눌러도 Space 를 눌러도 바뀐다.

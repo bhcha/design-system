@@ -3,7 +3,7 @@ import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { prerender } from "react-dom/static";
 import { codeToTokens, createCssVariablesTheme } from "shiki";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CodeViewer, type CodeLanguage } from "./code-viewer";
 
 type Props = ComponentProps<typeof CodeViewer>;
@@ -76,8 +76,30 @@ describe("CodeViewer", () => {
     expect(failed).not.toContain("복사");
   });
 
-  it("언어가 준비되면 같은 Promise 를 다시 써서, 코드가 바뀐 뒤에도 색이 있다", async () => {
+  it("언어가 준비되면 코드가 바뀌어도 멈추지 않고 바로 색이 있다", async () => {
     await settled({ code: SQL, language: "sql" });
-    expect(await settled({ code: "SELECT 1", language: "sql" })).toMatch(/text-syntax-keyword">SELECT/);
+    // 멈추면 renderToStaticMarkup 은 내용을 내지 못한다.
+    const now = renderToStaticMarkup(createElement(CodeViewer, { code: "SELECT 1", language: "sql" }));
+    expect(now).toMatch(/text-syntax-keyword">SELECT/);
+  });
+
+  it("문법을 불러오지 못하면 색 없이 원문을 보이고, 다시 그려도 새로 불러오지 않는다", async () => {
+    vi.resetModules();
+    let calls = 0;
+    vi.doMock("shiki/langs/java.mjs", () => {
+      calls += 1;
+      throw new Error("조각 없음");
+    });
+    const report = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { CodeViewer: Fresh } = await import("./code-viewer");
+    const props: Props = { code: SAMPLES.java, language: "java" };
+    const html = await new Response((await prerender(createElement(Fresh, props))).prelude).text();
+    expect(html).toContain("class A { String name = &quot;a&quot;; }");
+    expect(html).not.toContain("text-syntax-");
+    expect(renderToStaticMarkup(createElement(Fresh, props))).toContain("class A {");
+    expect(calls).toBe(1);
+    expect(report).toHaveBeenCalledTimes(1);
+    report.mockRestore();
+    vi.doUnmock("shiki/langs/java.mjs");
   });
 });

@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils"
  * 상태
  *   기본 / 빈 값(code="") / 로딩(CodeViewerSkeleton — Suspense fallback) / 오류(error)
  *   언어가 한 번 준비되면 code 가 바뀌어도 다시 멈추지 않는다.
+ *   문법을 불러오지 못하면(오프라인 · CSP) 색 없이 원문을 보이고 콘솔에 남긴다. 새로 고칠 때까지 다시 불러오지 않는다.
  *   줄 바꿈 wrap(기본 끔 — 가로 스크롤) · 강조 범위 highlight · 시작 줄 startLine
  *   fill — 부모 높이를 채우고 본문만 스크롤한다(ResizablePanel 안에서 쓴다)
  *
@@ -111,10 +112,13 @@ const LANGUAGE_MODULE = {
 } satisfies Record<Highlighted, () => Promise<unknown>>
 
 let core: Promise<HighlighterCore> | undefined
-const loaded = new Map<Highlighted, Promise<HighlighterCore>>()
+const loaded = new Map<Highlighted, Promise<HighlighterCore | null>>()
 
-/** 언어 하나가 준비된 하이라이터. 같은 언어는 같은 Promise 를 돌려줘 use 가 다시 멈추지 않는다. */
-function loadLanguage(language: Highlighted): Promise<HighlighterCore> {
+/**
+ * 언어 하나가 준비된 하이라이터. 같은 언어는 같은 Promise 를 돌려줘 use 가 다시 멈추지 않는다.
+ * 불러오지 못하면 null 이고 그 결과도 남긴다 — 지우고 새 Promise 를 주면 그릴 때마다 다시 멈춰 끝나지 않는다.
+ */
+function loadLanguage(language: Highlighted): Promise<HighlighterCore | null> {
   let ready = loaded.get(language)
   if (!ready) {
     core ??= createHighlighterCore({
@@ -122,22 +126,21 @@ function loadLanguage(language: Highlighted): Promise<HighlighterCore> {
       langs: [],
       engine: createOnigurumaEngine(import("shiki/wasm")),
     })
-    const shared = core
-    // 실패한 것은 남기지 않는다 — 다음에 다시 불러온다.
-    shared.catch(() => {
-      if (core === shared) core = undefined
-    })
-    ready = Promise.all([shared, LANGUAGE_MODULE[language]()]).then(async ([highlighter, grammar]) => {
-      await highlighter.loadLanguage(grammar.default)
-      return highlighter
-    })
-    ready.catch(() => loaded.delete(language))
+    ready = Promise.all([core, LANGUAGE_MODULE[language]()])
+      .then(async ([highlighter, grammar]) => {
+        await highlighter.loadLanguage(grammar.default)
+        return highlighter
+      })
+      .catch((reason: unknown) => {
+        console.error(`CodeViewer: ${language} 문법을 불러오지 못해 색 없이 보인다.`, reason)
+        return null
+      })
     loaded.set(language, ready)
   }
   return ready
 }
 
-/** highlighter 가 없으면(text) 색 없이 줄만 나눈다. */
+/** highlighter 가 없으면(text · 불러오지 못함) 색 없이 줄만 나눈다. */
 function tokenize(highlighter: HighlighterCore | null, code: string, language: CodeLanguage): Token[][] {
   if (!highlighter) return code.split("\n").map((line) => [{ content: line, className: "" }])
   const { tokens } = highlighter.codeToTokens(code, { lang: language, theme: THEME_NAME })

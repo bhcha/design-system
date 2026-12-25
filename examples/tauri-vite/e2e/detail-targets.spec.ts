@@ -112,7 +112,20 @@ test("code-viewer — YAML · Turtle 은 고를 때 그 문법만 불러오고, 
     expect(scripts.filter((path) => chunk.test(path))).toHaveLength(1);
   }
   const before = scripts.length;
+  // 준비된 언어로 돌아가면 자리 표시(aria-busy)가 한 번도 끼어들지 않는다.
+  await root.evaluate((node) => {
+    const store = window as unknown as { __busy: number };
+    store.__busy = 0;
+    new MutationObserver((records) => {
+      for (const { addedNodes } of records) {
+        for (const added of addedNodes) {
+          if (added instanceof Element && (added.matches("[aria-busy]") || added.querySelector("[aria-busy]"))) store.__busy += 1;
+        }
+      }
+    }).observe(node, { childList: true, subtree: true });
+  });
   await root.getByRole("button", { name: "SQL", exact: true }).click();
   await expect(root.locator('[data-slot="code-viewer"] figcaption')).toHaveText("revenue.sql");
   expect(scripts).toHaveLength(before);
+  expect(await page.evaluate(() => (window as unknown as { __busy: number }).__busy)).toBe(0);
 });
