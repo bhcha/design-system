@@ -308,6 +308,7 @@ function ChatComposerTarget() {
   const [entries, setEntries] = useState<ComposerEntry[]>([]);
   const [attachments, setAttachments] = useState(COMPOSER_ATTACHMENTS);
   const [added, setAdded] = useState(0);
+  const [photos, setPhotos] = useState(0);
   const [requests, setRequests] = useState(0);
   const [log, setLog] = useState({ sent: 0, stopped: 0, removed: 0, last: "없음" });
 
@@ -332,6 +333,21 @@ function ChatComposerTarget() {
     setAttachments((list) => [...list, { id: `notes-${number}`, name: `notes-${number}.txt`, meta: "1KB" }]);
   }
 
+  function addPhoto() {
+    const number = photos + 1;
+    setPhotos(number);
+    setAttachments((list) => [
+      ...list,
+      {
+        id: `photo-${number}`,
+        name: `photo-${number}.png`,
+        meta: "1.2MB",
+        mediaDisplay: "tile",
+        media: <img src={THUMBNAIL_IMAGE} alt="" />,
+      },
+    ]);
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
@@ -343,6 +359,9 @@ function ChatComposerTarget() {
         </Button>
         <Button variant="outline" size="sm" aria-pressed={locked} onClick={() => setLocked((on) => !on)}>
           입력기 잠금
+        </Button>
+        <Button variant="outline" size="sm" onClick={addPhoto}>
+          그림 붙이기
         </Button>
       </div>
       <ChatMessageList label="입력기 예시 대화">

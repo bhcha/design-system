@@ -269,6 +269,33 @@ test("떠 있는 패널은 332 폭으로 오른쪽 아래 16 에 뜨고 자리�
   }
 });
 
+for (const [name, url] of [["어두운", PAGE], ["밝은", LIGHT]] as const) {
+  test(`${name} 화면 — 그림 첨부 타일 세 장이 패널 폭의 한 줄에 놓이고 삭제 면이 반전 면이다`, async ({ page }) => {
+    await page.goto(url);
+    const composer = page.getByTestId("composer-tiles");
+    const tiles = composer.locator('[data-media-display="tile"]');
+    await expect(tiles).toHaveCount(3);
+    const boxes = await Promise.all((await tiles.all()).map(async (tile) => (await tile.boundingBox())!));
+    for (const box of boxes) expect([box.width, box.height, box.y]).toEqual([64, 64, boxes[0].y]);
+    await expect(composer.locator('[data-slot="chat-composer-attachment-preview"]').first()).toHaveCSS("border-radius", "10px");
+    const token = (value: string) =>
+      composer.evaluate((node, color) => {
+        const probe = document.createElement("span");
+        probe.style.color = `var(${color})`;
+        node.append(probe);
+        const computed = getComputedStyle(probe).color;
+        probe.remove();
+        return computed;
+      }, value);
+    const face = composer.locator('[data-slot="chat-composer-remove-face"]').first();
+    await expect(face).toHaveCSS("background-color", await token("--primary"));
+    await expect(face).toHaveCSS("border-top-color", await token("--background"));
+    const remove = composer.getByRole("button", { name: "등대.png 첨부 삭제" });
+    await remove.hover();
+    await expect(remove).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  });
+}
+
 test("대화상자와 확인 창의 아래 줄에 선과 띠가 없다", async ({ page }) => {
   await page.goto(PAGE);
   for (const [name, slot] of [["대화상자 열기", "dialog"], ["확인 창 열기", "alert-dialog"]]) {

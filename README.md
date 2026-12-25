@@ -822,7 +822,7 @@ const inputRef = useRef<HTMLTextAreaElement>(null); // 입력 칸 — 아래 "�
 | `disabled` | 입력 칸 · 버튼 · 삭제 버튼을 모두 네이티브 `disabled` 로 한다 |
 | `dropActive` | 파일을 끌어 온 동안 껍데기에 점선 틀을 겹쳐 그린다. 표시만 한다(drag 이벤트는 앱이 받는다). `disabled` 면 무시한다. 기본 `false` |
 | `placeholder` | 입력 칸의 자리 글자 |
-| `attachments` | `{ id, name, meta?, media?, invalid?, invalidReason? }[]`(기본 `[]`). 비면 첨부 줄을 그리지 않는다. `media` 는 이름 앞의 작은 그림이나 아이콘 하나(`next/image` · `<img>` · 아이콘)이고, 없으면 자리를 그리지 않는다. `invalid` 는 받지 못하는 첨부, `invalidReason` 은 그 이유 글이다(없거나 공백뿐이면 `labels.invalidAttachment`) |
+| `attachments` | `{ id, name, meta?, media?, mediaDisplay?, invalid?, invalidReason? }[]`(기본 `[]`). 비면 첨부 줄을 그리지 않는다. `media` 는 이름 앞의 작은 그림이나 아이콘 하나(`next/image` · `<img>` · 아이콘)이고, 없으면 자리를 그리지 않는다. `mediaDisplay: "tile"` 은 그 그림을 이름 대신 64px 정사각 타일로 보인다(기본 `"inline"`). `invalid` 는 받지 못하는 첨부, `invalidReason` 은 그 이유 글이다(없거나 공백뿐이면 `labels.invalidAttachment`) |
 | `onRemoveAttachment(id)` | 삭제 버튼을 누를 때. 없으면 삭제 버튼을 그리지 않는다 |
 | `contextTags` | 맥락 이름표 `{ id, label }[]`(타입 `ChatComposerContextTag`, 기본 `[]`). 첨부 줄 위에 따로 한 줄로 그린다. 비면 그 줄이 없다 |
 | `onRemoveContextTag(id)` | 이름표의 지우기 버튼을 누를 때. 없으면 지우기 버튼을 그리지 않는다 |
@@ -954,6 +954,15 @@ const blocked = files.some((f) => f.invalid);
 - **첨부** — 목록(`ul`, 이름 "첨부")에 이름과 보조 글자가 보이고, 삭제 버튼 이름은 "{이름} 첨부 삭제" 다. 지운 뒤 포커스가 body 로 떨어졌으면
   다음 삭제 버튼 → 없으면 앞 삭제 버튼 → 목록이 비면 입력 칸으로 간다. 포커스가 이미 다른 곳에 있으면 건드리지 않는다.
   `media` 는 32px 자리에 잘려 들어가고 아이콘은 16px 이다. 이름이 옆에 글자로 있으므로 장식으로 보고 보조 기술에 숨긴다(`aria-hidden`). 그림의 `alt` 는 `""` 로 두고 버튼이나 링크는 넣지 않는다.
+  **그림 미리보기 타일** — `mediaDisplay: "tile"` 을 준 첨부는 64px 정사각 타일이 된다(기본 톤 compact 밀도에서는 51.2px). 그림이 타일을 채우고(`object-cover`) 옆으로 놓이며 넘치면 줄을 바꾼다.
+  이름과 `meta` 는 보이지 않고 읽어 주는 이름과 툴팁(`title`)에 "{이름}, {meta}" 로 남는다. 삭제 버튼은 타일 오른쪽 위에 겹치고 이름은 그대로 "{이름} 첨부 삭제" 다.
+  앱 톤의 떠 있는 패널(폭 332px)에서 한 줄에 기본 배치 네 장, `layout="inline"` 세 장, `submitDisplay="label"` 두 장이 들어간다.
+  `media` 는 그림 하나를 바로 준다 — 다른 요소로 감싸면 그 요소가 스스로 타일을 채워야 한다. `invalid` 면 이유 글이 보이도록 넓은 모양 그대로다. PDF · 글 파일과 아이콘에는 주지 않는다.
+
+  ```tsx
+  { id, name: "등대.png", meta: "1.2MB", mediaDisplay: "tile", media: <img src={previewUrl} alt="" /> }
+  ```
+
   `invalid` 인 첨부는 테두리가 오류 색이 되고, 이름 아래에 경고 아이콘과 이유 글이 줄임 없이 보인다. 이유 글은 그 첨부의 삭제 버튼에 설명(`aria-describedby`)으로 이어진다.
   껍데기의 테두리는 오류 색이 되지 않는다. 보내기도 스스로 막지 않는다 — 막으려면 앱이 `sendBlocked` 를 준다.
 - **맥락 이름표** — 목록(`ul`, 이름 "맥락")이 첨부 줄 위의 자기 줄에 놓인다. 자리가 모자라면 줄을 바꾸고, 줄보다 긴 이름은 한 줄로 말줄임한다. 이름표는 누를 수 없는 글자다.
