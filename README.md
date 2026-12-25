@@ -1059,12 +1059,13 @@ const blocked = files.some((f) => f.invalid);
 const [nodes, setNodes] = useState<ReadonlyMap<string, TreeViewNode>>(roots);
 const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
 const [selected, setSelected] = useState<string | null>(null);
+const ROOTS = ["main"]; // 컴포넌트 밖에 두거나 useMemo 로 같은 배열을 준다
 
 <TreeView
   label="데이터베이스 카탈로그"
   className="min-h-0 flex-1"
   nodes={nodes}
-  rootIds={["main"]}
+  rootIds={ROOTS}
   expanded={expanded}
   onExpandedChange={setExpanded}
   selected={selected}
@@ -1078,6 +1079,7 @@ const [selected, setSelected] = useState<string | null>(null);
 
 - **노드** — `nodes` 는 id 로 찾는 Map 이다. 노드는 `{ label, description?, icon?, badge?, hasChildren?, children?, status?, dimmed? }` 다.
   `children` 이 없으면 아직 읽지 않은 것이고 `[]` 는 읽었고 비었다는 뜻이다. `status` 는 `"idle"`(기본) · `"loading"` · `"error"` · `"partial"`(더 읽을 쪽이 있음)이고, 흐림은 따로 `dimmed` 다. 바꿀 때는 새 Map 을 준다.
+  id 하나는 한 자리에만 보인다. 부모가 둘인 항목은 자리마다 다른 id 를 준다(뒤의 자리는 그리지 않는다). `rootIds` 는 바뀌지 않는 동안 같은 배열을 준다 — 새 배열이면 줄을 처음부터 다시 편다.
 - **읽기** — 펼쳤는데 `children` 이 없는 노드마다 `onLoadChildren` 이 한 번 불린다. 답이 오기 전에는 접었다 다시 펴도 다시 불리지 않는다. 처음부터 `expanded` 에 든 노드도 같다.
   `partial` 이면 자식 뒤에 "더 보기" 줄이, `error` 면 "다시 시도" 줄이 생긴다. 첫 읽기의 다시 시도는 `onLoadChildren`, 다음 쪽의 다시 시도는 `onLoadMore` 다.
 - **높이** — 호출부가 `className` 으로 준다. 주지 않으면 내용만큼 자라고 화면 높이에서 멈춘다. 줄 높이는 36px, compact 32px, 터치 44px 다.

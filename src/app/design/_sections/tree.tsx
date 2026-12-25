@@ -17,6 +17,8 @@ import { Grid, Section, Specimen } from "../_catalog";
 
 type Nodes = ReadonlyMap<string, TreeViewNode>;
 
+const CATALOG_ROOTS = ["main", "old"];
+const TERM_ROOTS = ["sales", "stock"];
 const TABLE_TOTAL = 2000;
 const PAGE = 200;
 
@@ -85,7 +87,7 @@ function CatalogSpecimen() {
         label="데이터베이스 카탈로그"
         className="h-80"
         nodes={nodes}
-        rootIds={["main", "old"]}
+        rootIds={CATALOG_ROOTS}
         expanded={expanded}
         onExpandedChange={setExpanded}
         selected={selected}
@@ -174,7 +176,7 @@ export function TreeViewToneSpecimen() {
     <TreeView
       label="용어 계층"
       nodes={TERMS}
-      rootIds={["sales", "stock"]}
+      rootIds={TERM_ROOTS}
       expanded={expanded}
       onExpandedChange={setExpanded}
       selected={selected}

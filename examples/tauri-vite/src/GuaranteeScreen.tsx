@@ -752,6 +752,8 @@ function PromoBannerTarget() {
   );
 }
 
+const TREE_ROOTS = ["main"];
+
 /** #102 — 펼치면 테이블 셋을 읽고, 더 보기로 둘을 더 읽는다. */
 function TreeViewTarget() {
   const [nodes, setNodes] = useState<ReadonlyMap<string, TreeViewNode>>(
@@ -780,7 +782,7 @@ function TreeViewTarget() {
         label="창고"
         className="h-60"
         nodes={nodes}
-        rootIds={["main"]}
+        rootIds={TREE_ROOTS}
         expanded={expanded}
         onExpandedChange={setExpanded}
         selected={selected}

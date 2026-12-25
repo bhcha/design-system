@@ -68,6 +68,17 @@ describe("flattenTree", () => {
     expect(brief(flat({}, ["없음"]))).toEqual(["s: 1 1/1"]);
   });
 
+  it("한 id 는 한 자리에만 보인다 — 부모가 둘이거나 배열에 두 번 있어도 key 가 겹치지 않는다", () => {
+    const shared: Nodes = {
+      a: { label: "a", children: ["x", "x"] },
+      b: { label: "b", children: ["x", "y"] },
+      x: { label: "x" },
+      y: { label: "y" },
+    };
+    const result = flat(shared, ["a", "b", "a"], ["a", "b"]);
+    expect(brief(result)).toEqual(["n:a 1 1/2", "n:x 2 1/1", "n:b 1 2/2", "n:y 2 1/1"]);
+  });
+
   it("4만 줄을 편다", () => {
     const nodes = new Map<string, TreeViewNode>();
     const tables = Array.from({ length: 40 }, (_, t) => `t${t}`);

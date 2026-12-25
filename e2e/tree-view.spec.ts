@@ -146,21 +146,71 @@ test("더 보기는 이어 읽고 첫 새 줄로 옮기며, 실패는 다시 시
 
 test("위쪽에서 읽기가 끝나 줄이 끼어들어도 맨 위에 보이던 줄이 그대로다", async ({ page }) => {
   const tree = await open(page, LIVE);
-  const toggle = (name: string) =>
-    tree.getByRole("treeitem", { name, exact: true }).locator('[data-slot="tree-view-toggle"]').click();
-  await toggle("public");
+  await tree.getByRole("treeitem", { name: "public" }).locator('[data-slot="tree-view-toggle"]').click();
   await expect(tree.getByRole("treeitem", { name: "table_0001" })).toBeVisible();
-  // 첫 테이블을 펼치자마자 멀리 내려간다. 0.3초 뒤 위쪽에 컬럼 세 줄이 들어온다.
-  await toggle("table_0001");
-  await tree.evaluate((node) => {
+  // 첫 테이블을 펼치자마자 멀리 내려간다. 0.3초 뒤 위쪽에 컬럼 세 줄이 들어온다. 그 전에 재도록 한 번에 한다.
+  const start = await tree.evaluate(async (node) => {
+    const row = [...node.querySelectorAll('[role="treeitem"]')].find((item) => item.textContent?.startsWith("table_0001"))!;
+    row.querySelector<HTMLElement>('[data-slot="tree-view-toggle"]')!.click();
     node.scrollTop = 100 * 36;
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    return node.scrollHeight;
   });
   const before = await topRow(tree);
   expect(before).toMatch(/^table_/);
   const height = () => tree.evaluate((node) => node.scrollHeight);
-  const start = await height();
   await expect.poll(height).toBe(start + 2 * 36); // 읽는 중 한 줄이 컬럼 세 줄로 바뀐다.
   expect(await topRow(tree)).toBe(before);
+});
+
+test("위쪽이 접히거나 밀도 · 창 높이가 바뀌어도 맨 위 줄과 활성 줄을 지킨다", async ({ page }) => {
+  const tree = await open(page, WIDE);
+  await tree.focus();
+  await page.keyboard.press("ArrowDown");
+  await expectActive(tree, "t1.c1");
+  await tree.evaluate((node) => {
+    node.scrollTop = 5000 * 32;
+  });
+  const top = "t5.c996";
+  await expect.poll(() => topRow(tree)).toBe(top);
+
+  // 밀도가 바뀌어 줄이 36px 이 된다.
+  await tree.evaluate((node) => node.closest("[data-ui-density]")!.setAttribute("data-ui-density", "default"));
+  await expect.poll(() => tree.evaluate((node) => node.scrollHeight)).toBe(40_040 * 36);
+  await expect.poll(() => topRow(tree)).toBe(top);
+
+  // 상자가 커지면 그만큼 더 그린다.
+  await tree.evaluate((node) => {
+    node.style.height = "640px";
+  });
+  await expect(tree.getByRole("treeitem", { name: "t6.c12", exact: true })).toBeInViewport();
+
+  // 화면 밖의 활성 줄에서 접으면 먼저 그 줄로 돌아와 부모로 간다. 한 번 더 누르면 접힌다.
+  await page.keyboard.press("ArrowLeft");
+  await expectActive(tree, "테이블 1");
+  await expect(tree.getByRole("treeitem", { name: "테이블 1", exact: true })).toBeInViewport();
+  await page.keyboard.press("ArrowLeft");
+  await expect.poll(() => tree.evaluate((node) => node.scrollHeight)).toBe(39_040 * 36);
+  await expect(tree.getByRole("treeitem", { name: "테이블 2", exact: true })).toBeInViewport();
+});
+
+test("올린 줄의 단추로 연 메뉴는 포인터가 떠나도 남고, 고르면 그 줄의 동작이 된다", async ({ page }) => {
+  const tree = await open(page, LIVE);
+  await tree.getByRole("treeitem", { name: "blank" }).hover();
+  await tree.getByRole("button", { name: "blank 동작" }).click();
+  const item = page.getByRole("menuitem", { name: "이름 복사" });
+  await item.hover();
+  await item.click();
+  await expect(page.getByTestId("tree-last")).toHaveText("이름 복사 blank");
+  await expect(page.getByTestId("tree-selected")).toHaveText("없음");
+});
+
+test("강제 색상에서 고른 줄이 앞쪽 선으로 구분된다", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  const tree = await open(page, LIVE);
+  await tree.getByRole("treeitem", { name: "public" }).click();
+  await expect(tree.getByRole("treeitem", { name: "public" })).toHaveCSS("border-left-width", "4px");
+  await expect(tree.getByRole("treeitem", { name: "broken" })).toHaveCSS("border-left-width", "0px");
 });
 
 test("글자를 치면 이름으로 찾고, 한글은 낱자로 찾는다", async ({ page }) => {
