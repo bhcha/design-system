@@ -62,6 +62,10 @@ describe("markdownEditorTheme", () => {
     expect(selectors.filter((selector) => selector.startsWith(".cm-md-")).at(-1)).toBe(".cm-md-mark");
   });
 
+  it("패널을 display 로 없애지 않는다 — 엔진이 그 자리로 스크롤 여유를 잰다", () => {
+    expect(rules.filter(([, property]) => property === "display")).toEqual([]);
+  });
+
   it("EditorView.theme 에 그대로 넘길 수 있다", () => {
     expect(() => EditorView.theme(markdownEditorTheme)).not.toThrow();
   });

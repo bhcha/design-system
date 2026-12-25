@@ -146,6 +146,25 @@ test("부모에 높이가 있으면 채우고 안에서 스크롤하며, 없으�
   );
 });
 
+test("찾기 패널이 열려 있어도 고른 곳과 캐럿이 있는 줄이 보인다", async ({ page }) => {
+  await visit(page, "/design");
+  const root = surface(page, "원문");
+  const lines = root.locator(".cm-line");
+  const inside = (line: Locator) =>
+    line.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      const frame = node.closest(".cm-scroller")!.getBoundingClientRect();
+      return box.top >= frame.top && box.bottom <= frame.bottom;
+    });
+  await expect(root.locator(".cm-panels")).toHaveCount(1);
+  expect(await inside(root.locator(".cm-searchMatch-selected"))).toBe(true);
+  await root.getByRole("textbox").focus();
+  await page.keyboard.press("Control+End");
+  await expect.poll(() => inside(lines.last())).toBe(true);
+  await page.keyboard.press("Control+Home");
+  await expect.poll(() => inside(lines.first())).toBe(true);
+});
+
 test("읽기 전용은 테마마다 정한 면으로 바뀐다", async ({ page }) => {
   const expectFace = async (label: string, value: string) => {
     const root = surface(page, label);

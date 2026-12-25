@@ -65,7 +65,8 @@ export const markdownEditorTheme = {
     backgroundColor: "var(--color-status-info-soft)",
     outline: "var(--focus-width) solid var(--color-status-info)",
   },
-  ".cm-panels": { display: "none" },
+  // display: none 은 쓰지 않는다. 엔진이 패널의 자리로 스크롤 여유를 재므로, 자리가 없으면 캐럿이 화면 밖에 남는다.
+  ".cm-panels": { height: "0", overflow: "hidden", border: "none", visibility: "hidden" },
 
   ".cm-md-heading": { color: "var(--foreground)", fontWeight: "var(--font-weight-semibold)" },
   ".cm-md-strong": { fontWeight: "var(--font-weight-semibold)" },
