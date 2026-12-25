@@ -4636,10 +4636,18 @@ test("PromoBanner — 표본에 접근성 위반이 없고 내용이 온 뒤에�
   expect(await violations()).toEqual([]);
 });
 
+/** 느린 기계에서는 그려진 뒤에도 잠시 누름이 듣지 않는다. React 가 그 요소에 붙을 때까지 기다린다. */
+async function hydrated(locator: Locator) {
+  await expect
+    .poll(() => locator.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps"))))
+    .toBe(true);
+}
+
 /** 크기 조절 표본의 패널과 손잡이. 패널은 화면에 고정되어 표본 밖(오른쪽 아래)에 뜬다. */
 async function openResizePanel(page: Page) {
   const sample = specimen(page, "side-panel.tsx", "크기 조절 · 왼쪽 변과 위쪽 변");
   const toggle = sample.getByRole("button", { name: "크기 조절 패널 열기" });
+  await hydrated(toggle);
   await toggle.evaluate((node) => node.scrollIntoView({ block: "center" }));
   await toggle.click();
   const panel = page.getByRole("complementary", { name: "크기를 바꾸는 패널" });
@@ -4823,4 +4831,21 @@ test("SidePanel — 크기 조절: 창이 줄면 안으로 줄었다가 돌아�
   await expect(panel).toHaveCount(0);
   await toggle.click();
   await expect.poll(async () => (await box()).width).toBe(700);
+});
+
+test("SidePanel — 크기 조절: 끌었다가 제자리에서 놓으면 알리지 않고 기본 크기로 남아 창 폭을 따라간다", async ({ page }) => {
+  const { width, changes, box } = await openResizePanel(page);
+  const start = await box();
+  await page.mouse.move(start.x + 3, 400);
+  await page.mouse.down();
+  await page.mouse.move(start.x - 47, 400, { steps: 3 });
+  await expect.poll(async () => (await box()).width).toBe(434);
+  await page.mouse.move(start.x + 3, 400, { steps: 3 });
+  await expect.poll(async () => (await box()).width).toBe(384);
+  await page.mouse.up();
+  await expect(changes).toHaveText("0");
+  await expect(width).toHaveText("기본");
+  // 기본 폭은 창 1280px 아래에서 320 이다. 384 로 굳었으면 따라가지 않는다.
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await expect.poll(async () => (await box()).width).toBe(320);
 });

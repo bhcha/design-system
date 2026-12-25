@@ -153,7 +153,7 @@ import { cn } from "@/lib/utils";
  * 수용 기준
  *   - resizable 을 주지 않거나 레일이면 DOM 이 이전과 같다.
  *   - 손잡이로 크기를 바꿔도 오른쪽 · 바닥 여백이 그대로이고, 크기는 최소와 최대 사이다.
- *   - 움직이지 않고 누르기만 하면 크기가 그대로이고 onSizeChange 도 불리지 않는다.
+ *   - 움직이지 않고 누르기만 하거나 제자리로 돌아와 놓으면 크기가 그대로이고 onSizeChange 도 불리지 않는다.
  *   - 자리를 지키는 스페이서는 바뀐 폭을 따른다. lg 미만에서는 손잡이가 없고 전폭이다.
  *   - closeHref 나 onClose 를 주면 헤더 우상단에 ✕ 이 있고 접근 가능한 이름이 closeLabel 이다.
  *   - lg 이상에서 페이지 스크롤과 무관하게 상단 띠 아래~화면 바닥에 항상 온전히 보인다.
@@ -373,6 +373,7 @@ function ResizeHandle({
   label,
   panelId,
   topOffset,
+  wanted,
   onResize,
   onCommit,
   onReset,
@@ -381,8 +382,10 @@ function ResizeHandle({
   label: string;
   panelId: string;
   topOffset: "nav" | "none";
-  /** 끄는 동안의 크기. */
-  onResize: (axis: Axis, value: number) => void;
+  /** 지금 원하는 크기. 기본 크기면 undefined. */
+  wanted: number | undefined;
+  /** 끄는 동안의 크기. 제자리에서 놓으면 끌기 전의 원하는 크기로 되돌린다. */
+  onResize: (axis: Axis, value: number | undefined) => void;
   /** 정해진 크기. */
   onCommit: (axis: Axis, value: number) => void;
   onReset: (axis: Axis) => void;
@@ -390,7 +393,9 @@ function ResizeHandle({
   const [box, setBox] = useState<AxisBox | null>(null);
   const [dragging, setDragging] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ pointerId: number; from: number; start: AxisBox; last: number } | null>(null);
+  const drag = useRef<{ pointerId: number; from: number; start: AxisBox; last: number; wanted: number | undefined } | null>(
+    null,
+  );
 
   const measure = useCallback(() => {
     const aside = ref.current?.parentElement;
@@ -421,7 +426,7 @@ function ResizeHandle({
     if (event.button !== 0 || !event.isPrimary || !aside) return;
     // 창에 잘린 크기에서 시작해도 튀지 않게 그려진 크기에서 잰다.
     const start = readBox(aside, axis);
-    drag.current = { pointerId: event.pointerId, from: pointer(event), start, last: start.now };
+    drag.current = { pointerId: event.pointerId, from: pointer(event), start, last: start.now, wanted };
     event.currentTarget.setPointerCapture(event.pointerId);
     setDragging(true);
   }
@@ -442,7 +447,9 @@ function ResizeHandle({
     if (!current || current.pointerId !== event.pointerId) return;
     drag.current = null;
     setDragging(false);
-    if (current.last !== current.start.now) onCommit(axis, current.last);
+    // 제자리로 돌아와 놓으면 바꾼 것이 없다 — 잰 크기가 원하는 크기로 남으면 창을 따라가지 않는다.
+    if (current.last === current.start.now) onResize(axis, current.wanted);
+    else onCommit(axis, current.last);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -594,7 +601,10 @@ export function SidePanel({
                 label={resizeLabels[axis]}
                 panelId={panelId}
                 topOffset={topOffset}
-                onResize={(target, value) => setWanted((previous) => ({ ...previous, [target]: value }))}
+                wanted={wanted[axis]}
+                onResize={(target, value) =>
+                  setWanted((previous) => normalizeSidePanelSize({ ...previous, [target]: value }))
+                }
                 onCommit={(target, value) => commit({ ...wanted, [target]: value })}
                 onReset={reset}
               />
