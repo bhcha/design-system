@@ -24,13 +24,29 @@ import { Button } from "@/components/ui/button"
  *   - 화면에 보이는 것(줄 번호 등)이 아니라 value 그대로를 복사한다.
  *   - 클립보드 권한이 없으면 "복사 실패"를 알린다.
  */
+export type CopyButtonLabels = {
+  /** 복사한 뒤 2초 동안의 버튼 이름이자 낭독. */
+  copied: string
+  /** 복사하지 못했을 때 2초 동안의 버튼 이름이자 낭독. */
+  failed: string
+}
+
+const DEFAULT_LABELS: CopyButtonLabels = { copied: "복사됨", failed: "복사 실패" }
+
+/** 버튼의 하나뿐인 이름이라 없는 값 · 빈 글자 · 공백뿐인 글자는 기본값으로 돌린다. */
+function pickLabel(value: string | undefined, fallback: string) {
+  return value && value.trim() !== "" ? value : fallback
+}
+
 export function CopyButton({
   value,
   label = "복사",
+  labels,
 }: {
   value: string
   /** 대기 상태의 접근 가능한 이름 — 예: "SQL 복사". */
   label?: string
+  labels?: Partial<CopyButtonLabels>
 }) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle")
 
@@ -45,7 +61,11 @@ export function CopyButton({
   }
 
   const current =
-    state === "copied" ? "복사됨" : state === "failed" ? "복사 실패" : label
+    state === "copied"
+      ? pickLabel(labels?.copied, DEFAULT_LABELS.copied)
+      : state === "failed"
+        ? pickLabel(labels?.failed, DEFAULT_LABELS.failed)
+        : label
 
   return (
     <>

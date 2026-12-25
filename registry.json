@@ -1393,6 +1393,28 @@
       ]
     },
     {
+      "name": "markdown-body",
+      "type": "registry:ui",
+      "title": "markdown-body",
+      "description": "MarkdownBody — 모델이 쓴 마크다운 글을 대화 본문으로 그린다(이슈 #66). 클라이언트에서 돌고 Next 가 필요 없다.",
+      "dependencies": [
+        "marked@^18.4.4",
+        "remend@^1.5.3"
+      ],
+      "registryDependencies": [
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/card.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/copy-button.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/table.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
+      ],
+      "files": [
+        {
+          "path": "src/components/ui/markdown-body.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "miller-columns",
       "type": "registry:ui",
       "title": "miller-columns",
@@ -2521,6 +2543,7 @@
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/label.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/link-tabs.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/lozenge.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/markdown-body.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/miller-columns.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/miller-navigator.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/modal-dialog.json",
