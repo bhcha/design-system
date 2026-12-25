@@ -3257,6 +3257,26 @@ test("접힌 사이드바 — 포커스가 밖의 여닫는 버튼으로 옮겨 
   await expect(menu).toBeFocused();
 });
 
+/** 한 Provider 의 offcanvas 사이드바는 함께 접힌다. 다른 쪽 안의 버튼도 곧 숨지만 접히는 동안은 포커스를 받는다. */
+test("접힌 사이드바 — 포커스가 함께 접히는 다른 사이드바 안의 버튼으로 가지 않는다", async ({ page }) => {
+  const sample = titlebarSpecimen(page);
+  const wrapper = sample.locator('[data-slot="sidebar-wrapper"]');
+  await wrapper.evaluate((node) => {
+    const other = document.createElement("div");
+    other.dataset.slot = "sidebar";
+    other.dataset.collapsible = "offcanvas";
+    const trigger = document.createElement("button");
+    trigger.dataset.slot = "sidebar-trigger";
+    trigger.textContent = "다른 사이드바";
+    other.append(trigger);
+    node.prepend(other);
+  });
+
+  await wrapper.locator('[data-slot="sidebar-menu-button"]').focus();
+  await page.keyboard.press("Control+b");
+  await expect(sample.getByTestId("titlebar-body").locator('[data-slot="sidebar-trigger"]')).toBeFocused();
+});
+
 test("접힌 사이드바 — 미끄러지는 동안은 보이고 다 접힌 뒤에 숨는다", async ({ page }) => {
   const sample = titlebarSpecimen(page);
   const frame = sample.getByTestId("titlebar-window");

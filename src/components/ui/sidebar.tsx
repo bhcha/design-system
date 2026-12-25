@@ -30,7 +30,7 @@
  *   isActive 는 모양만 바꾼다. 현재 위치는 호출자가 aria-current 로 알린다(page 인지 true 인지는 화면이 안다).
  *   메뉴는 ul/li 다. 모바일에서는 Sheet(Dialog)라 포커스 가둠·Esc 가 있다.
  *   모바일 서랍은 항목을 골라도 스스로 닫히지 않는다(고르기인지 하위 메뉴 여닫기인지 모른다). 앱이 setOpenMobile(false) 로 닫는다.
- *   offcanvas 로 접힐 때 포커스가 안에 있으면 같은 Provider 안, 사이드바 밖의 첫 SidebarTrigger 로 옮긴다.
+ *   offcanvas 로 접힐 때 포커스가 안에 있으면 같은 Provider 안, offcanvas 로 접힌 사이드바 밖의 첫 SidebarTrigger 로 옮긴다.
  *   그런 버튼이 없으면 포커스를 푼다. 레일에 있으면 그대로 두고, 다시 펴도 되돌리지 않는다.
  *   데스크톱 기본(collapsible=offcanvas/icon)은 fixed·h-svh 로 화면 전체에 붙는다. 상자 안에 담으려면 collapsible="none".
  *
@@ -223,7 +223,8 @@ function Sidebar({
       .closest('[data-slot="sidebar-wrapper"]')
       ?.querySelectorAll<HTMLElement>('[data-slot="sidebar-trigger"]')
     for (const trigger of Array.from(triggers ?? [])) {
-      if (root.contains(trigger)) continue
+      // 함께 접히는 다른 사이드바의 버튼도 곧 숨는다.
+      if (trigger.closest('[data-slot="sidebar"][data-collapsible="offcanvas"]')) continue
       trigger.focus()
       if (document.activeElement === trigger) return
     }
