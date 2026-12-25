@@ -1128,7 +1128,7 @@ const blocked = files.some((f) => f.invalid);
   <SidePanel id="chat" variant="floating" resizable defaultSize={saved} onSizeChange={save} title="대화">…</SidePanel>
   ```
 
-  최소는 폭 320px(앱 톤 332px) · 높이 360px, 최대는 창 폭의 2/3 과 창 높이에서 띠와 위아래 여백(12px, 앱 톤 16px)을 뺀 값이다. 창이 줄면 그 안으로 줄고 다시 커지면 돌아온다. 창이 최소 높이보다 낮으면 창에 맞춘다.
+  최소는 폭 320px(2xl 이상 384px, 앱 톤 332px) · 높이 360px, 최대는 창 폭의 2/3 과 창 높이에서 띠와 위아래 여백(12px, 앱 톤 16px)을 뺀 값이다. 창이 줄면 그 안으로 줄고 다시 커지면 돌아온다. 창이 최소 높이보다 낮으면 창에 맞춘다.
   변을 두 번 누르거나 손잡이에서 Enter 를 누르면 그 축이 컴포넌트의 기본 크기로 돌아간다(`defaultSize` 가 아니다). 키보드는 화살표로 16px 씩, Home · End 로 최소 · 최대다.
   `resizable` 과 함께 폭 · 높이 · 위치를 `className` 으로 주지 않는다 — 준 클래스가 이겨 손잡이가 듣지 않는다.
 - **다루지 않는 것** — 60px 상단 띠(`GlobalNav layout="docs"`) 아래 위치, 그림자 · 여백을 고르는 prop, 본문을 덮는 패널. 닫은 뒤 포커스 되돌리기와 기록을 맨 아래로 따라가는 스크롤은 앱이 맡는다.

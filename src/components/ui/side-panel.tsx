@@ -109,7 +109,7 @@ import { cn } from "@/lib/utils";
  *   왼쪽 변을 끌면 폭, 위쪽 변을 끌면 높이가 바뀌고 패널은 오른쪽 아래에 붙은 채로 있다.
  *   손잡이 둘은 aside 의 첫 자식이다(Card 앞). 잡는 자리는 변 안쪽 8px 이고 모서리에서 20px 물러난다.
  *   컴포넌트는 "원하는 크기"만 갖고 최소 · 최대는 CSS 가 정한다. 창이 줄면 그 안으로 줄고, 다시 커지면 원하는 크기로 돌아온다.
- *   최소는 폭이 기본 폭(320, 앱 톤 332) · 높이가 360, 최대는 폭이 창의 2/3 · 높이가 창에서 띠와 위아래 여백을 뺀 값이다.
+ *   최소는 폭이 그 창의 기본 폭(320, 2xl 이상 384, 앱 톤 332) · 높이가 360, 최대는 폭이 창의 2/3 · 높이가 창에서 띠와 위아래 여백을 뺀 값이다.
  *   창이 최소 높이보다 낮으면 창이 이긴다 — 머리와 닫기가 화면 밖으로 나가지 않는다.
  *   크기를 바꾸면 onSizeChange 로 한 번 알린다(놓았을 때 · 키마다 · 되돌렸을 때). 기억했다가 defaultSize 로 주는 것은 앱이 한다.
  *   되돌리면 defaultSize 가 아니라 컴포넌트의 기본 크기가 되고, 그 축은 알리는 값에 없다.
@@ -275,12 +275,12 @@ const RESIZE_LABELS = { width: "패널 폭 조절", height: "패널 높이 조�
 /** 최소 · 최대. 20 · 6 은 기본 톤의 위 자리(17 · 3) + 바닥 여백 3, 22 · 8 은 앱 톤이다. 창이 최소보다 낮으면 창이 이긴다. */
 const RESIZE_LIMIT = {
   nav: [
-    "lg:max-w-[calc(100vw*2/3)] lg:min-w-80 tone-app:lg:min-w-83",
+    "lg:max-w-[calc(100vw*2/3)] lg:min-w-80 2xl:min-w-96 tone-app:lg:min-w-83",
     "lg:max-h-[calc(100dvh-var(--spacing)*20)] lg:min-h-[min(calc(var(--spacing)*90),calc(100dvh-var(--spacing)*20))]",
     "tone-app:lg:max-h-[calc(100dvh-var(--spacing)*22)] tone-app:lg:min-h-[min(calc(var(--spacing)*90),calc(100dvh-var(--spacing)*22))]",
   ],
   none: [
-    "lg:max-w-[calc(100vw*2/3)] lg:min-w-80 tone-app:lg:min-w-83",
+    "lg:max-w-[calc(100vw*2/3)] lg:min-w-80 2xl:min-w-96 tone-app:lg:min-w-83",
     "lg:max-h-[calc(100dvh-var(--spacing)*6)] lg:min-h-[min(calc(var(--spacing)*90),calc(100dvh-var(--spacing)*6))]",
     "tone-app:lg:max-h-[calc(100dvh-var(--spacing)*8)] tone-app:lg:min-h-[min(calc(var(--spacing)*90),calc(100dvh-var(--spacing)*8))]",
   ],
@@ -293,9 +293,9 @@ const RESIZED = {
 /** 스페이서는 잘린 실제 폭을 따른다. 더하고 빼는 몫은 SPACER 와 같다. */
 const RESIZED_SPACER = {
   padded:
-    "lg:w-[calc(clamp(var(--spacing)*80,var(--side-panel-width),100vw*2/3)-var(--spacing)*3)] 2xl:w-[calc(clamp(var(--spacing)*80,var(--side-panel-width),100vw*2/3)-var(--spacing)*3)] tone-app:lg:w-[calc(clamp(var(--spacing)*83,var(--side-panel-width),100vw*2/3)-var(--spacing)*2)]",
+    "lg:w-[calc(clamp(var(--spacing)*80,var(--side-panel-width),100vw*2/3)-var(--spacing)*3)] 2xl:w-[calc(clamp(var(--spacing)*96,var(--side-panel-width),100vw*2/3)-var(--spacing)*3)] tone-app:lg:w-[calc(clamp(var(--spacing)*83,var(--side-panel-width),100vw*2/3)-var(--spacing)*2)]",
   flush:
-    "lg:w-[calc(clamp(var(--spacing)*80,var(--side-panel-width),100vw*2/3)+var(--spacing)*3)] 2xl:w-[calc(clamp(var(--spacing)*80,var(--side-panel-width),100vw*2/3)+var(--spacing)*3)] tone-app:lg:w-[calc(clamp(var(--spacing)*83,var(--side-panel-width),100vw*2/3)+var(--spacing)*4)]",
+    "lg:w-[calc(clamp(var(--spacing)*80,var(--side-panel-width),100vw*2/3)+var(--spacing)*3)] 2xl:w-[calc(clamp(var(--spacing)*96,var(--side-panel-width),100vw*2/3)+var(--spacing)*3)] tone-app:lg:w-[calc(clamp(var(--spacing)*83,var(--side-panel-width),100vw*2/3)+var(--spacing)*4)]",
 } as const;
 /** 상자는 포커스 표시의 자리, before 는 변에 붙는 선, after 는 잡는 자리다. */
 const HANDLE = {

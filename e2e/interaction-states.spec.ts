@@ -4764,13 +4764,13 @@ test("SidePanel — 크기 조절: 화살표 · Home · End 로 옮기고, 포�
   const { panel, widthHandle, heightHandle, box } = await openResizePanel(page);
   await expect(widthHandle).toHaveAttribute("aria-orientation", "vertical");
   await expect(heightHandle).toHaveAttribute("aria-orientation", "horizontal");
-  await expect(widthHandle).toHaveAttribute("aria-valuemin", "320");
+  await expect(widthHandle).toHaveAttribute("aria-valuemin", "384");
   await expect(widthHandle).toHaveAttribute("aria-valuemax", "853");
   await expect(heightHandle).toHaveAttribute("aria-valuemin", "360");
   await expect(heightHandle).toHaveAttribute("aria-valuemax", "820");
 
   await widthHandle.focus();
-  for (const [key, expected] of [["ArrowLeft", 400], ["ArrowRight", 384], ["End", 853], ["Home", 320], ["ArrowRight", 320]] as const) {
+  for (const [key, expected] of [["ArrowLeft", 400], ["ArrowRight", 384], ["End", 853], ["Home", 384], ["ArrowRight", 384]] as const) {
     await page.keyboard.press(key);
     await expect(widthHandle).toHaveAttribute("aria-valuenow", String(expected));
     expect(Math.round((await box()).width)).toBe(expected);
@@ -4834,7 +4834,7 @@ test("SidePanel — 크기 조절: 창이 줄면 안으로 줄었다가 돌아�
 });
 
 test("SidePanel — 크기 조절: 끌었다가 제자리에서 놓으면 알리지 않고 기본 크기로 남아 창 폭을 따라간다", async ({ page }) => {
-  const { width, changes, box } = await openResizePanel(page);
+  const { widthHandle, width, changes, box } = await openResizePanel(page);
   const start = await box();
   await page.mouse.move(start.x + 3, 400);
   await page.mouse.down();
@@ -4850,4 +4850,5 @@ test("SidePanel — 크기 조절: 끌었다가 제자리에서 놓으면 알리
   // 기본 폭은 창 1280px 아래에서 320 이다. 384 로 굳었으면 따라가지 않는다.
   await page.setViewportSize({ width: 1200, height: 900 });
   await expect.poll(async () => (await box()).width).toBe(320);
+  await expect(widthHandle).toHaveAttribute("aria-valuemin", "320");
 });
