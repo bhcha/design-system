@@ -26,7 +26,7 @@ function chatPanel(page: Page) {
 }
 
 function sidebar(page: Page) {
-  return page.locator("aside:not([aria-labelledby])");
+  return page.locator('[data-slot="sidebar-inner"]');
 }
 
 async function style(locator: Locator, property: string) {
@@ -182,6 +182,32 @@ test("메뉴 선택 — 앱 상태로 선택이 옮겨 가고 주소는 그대�
   expect(page.url()).toBe(url);
 
   await expect(nav.locator('[aria-disabled="true"]')).toHaveText("보관함");
+});
+
+test("옆 메뉴 — 상단 띠 아래에서 창 바닥까지 놓이고, 개수는 버튼 이름에 섞이지 않는다", async ({ page }) => {
+  const box = (await sidebar(page).boundingBox())!;
+  expect(box.x).toBe(0);
+  expect(box.y).toBe(56);
+  expect(box.y + box.height).toBe(page.viewportSize()!.height);
+
+  const nav = page.getByRole("navigation", { name: "프로젝트" });
+  await expect(nav.locator('[data-slot="sidebar-menu-badge"]')).toHaveText(["3", "12", "0"]);
+  await expect(nav.getByRole("button", { name: "포스터 초안", exact: true })).toBeVisible();
+});
+
+test("옆 메뉴 — 상단 버튼과 Ctrl+B 로 접고 펴면 작업 영역이 넓어졌다 돌아온다", async ({ page }) => {
+  const shell = page.locator('[data-slot="sidebar"]');
+  const left = () => page.locator("main").evaluate((node) => node.getBoundingClientRect().left);
+  await expect(shell).toHaveAttribute("data-state", "expanded");
+  await expect.poll(left).toBe(240);
+
+  await page.getByRole("button", { name: "사이드바 열기·닫기" }).click();
+  await expect(shell).toHaveAttribute("data-state", "collapsed");
+  await expect.poll(left).toBe(0);
+
+  await page.keyboard.press("Control+b");
+  await expect(shell).toHaveAttribute("data-state", "expanded");
+  await expect.poll(left).toBe(240);
 });
 
 test("패널 — 닫기와 상단 버튼으로 여닫고 캔버스는 main 안에 남는다", async ({ page }) => {
