@@ -686,6 +686,7 @@ const items: HelpOverlayItem[] = [
   본문은 해석하지 않는다(마크다운 아님). 마크다운은 `MarkdownBody` 를 `children` 으로 넣는다(아래 "대화 본문의 마크다운 — MarkdownBody"). 문자열의 줄바꿈은 그대로 보인다. 사용자 발화만 본문이 옅은 면(`Card variant="muted"`) 위에 놓이고, 모든 항목이 왼쪽에서 시작한다.
 - `ChatToolCall` — `name` · `args`(앱이 만든 문자열, 없으면 인자 칸이 없다) · `state`(`"approval"` · `"running"` · `"result"` · `"error"` · `"denied"`) ·
   `onDecision(decision)` · `returnFocus`(입력 칸 ref) · `children`(결과 · 오류의 내용, `result` · `error` 일 때만 그린다).
+  `onApproveAlways()`(선택)를 주면 승인 대기에 `이 대화에서 계속 허용` 버튼이 보이고, 누르면 `onDecision` 대신 이것이 한 번 불린다. 기본으로는 보이지 않는다.
   상태는 글자 · 아이콘 · 색 셋으로 다르다 — 승인 대기 · 승인됨 · 실행 중 · 결과 · 오류 · 거절됨.
 
 ```tsx
@@ -709,11 +710,21 @@ const inputRef = useRef<HTMLTextAreaElement>(null); // 입력 칸 — 아래 "�
 <ChatComposer ref={inputRef} label="메시지 입력" … /> {/* 아래 절 */}
 ```
 
+계속 허용은 도구마다 앱의 정책으로 켠다. 끄려면 `undefined` 를 넘긴다.
+
+```tsx
+<ChatToolCall key={m.id} name={m.name} args={m.args} state={m.state} returnFocus={inputRef}
+  onDecision={(decision) => answer(m.id, decision)}
+  onApproveAlways={policy.allowsAlways(m.name) ? () => answer(m.id, "approve-always") : undefined} />
+```
+
 - **낭독** — 목록 옆에 보이지 않는 `role="status"`(`aria-live="polite"`) 한 곳이 있고, 상태가 바뀔 때만 한 문장을 넣는다:
   생성 시작("어시스턴트 응답 생성 중") · 완료("어시스턴트 응답 완료") · 중단("어시스턴트 응답 중단됨") · 승인 요청 등장("도구 승인 요청 delete_file") · 결정("delete_file 승인됨" / "delete_file 거절됨").
   본문에 붙는 토큰과 처음부터 `complete` 로 그려진 과거 메시지는 낭독하지 않는다. 목록 자체는 live region 이 아니다. 생성 중인 항목에는 `aria-busy="true"` 와 보이는 글자 `생성 중` 이 있다.
-- **승인 요청** — 이름 · 인자 · `승인` · `거절` 이 한 묶음(`role="group"`, 이름 "도구 호출 {name}")이다. 두 버튼은 보통 버튼이라 Tab 으로 닿고 Enter · Space 로 누른다.
-  요청이 나타날 때 포커스와 스크롤을 옮기지 않는다. 누르면 그 요청의 `onDecision` 이 한 번만 불리고(같은 순간에 여러 번 눌러도) 버튼이 사라지며,
+- **승인 요청** — 이름 · 인자 · `승인` · `거절` 이 한 묶음(`role="group"`, 이름 "도구 호출 {name}")이다. 버튼은 모두 보통 버튼이라 Tab 으로 닿고 Enter · Space 로 누른다.
+  `onApproveAlways` 를 주면 순서는 `승인` · `거절` · `이 대화에서 계속 허용` 이다. 계속 허용은 면도 테두리도 없는 가장 약한 모양으로 맨 끝에 놓이고, 자리가 모자라면 아래 줄로 내려간다.
+  누른 뒤는 승인과 같다 — `승인됨` 이 보이고 "{name} 승인됨" 을 낭독하며 포커스 규칙도 같다.
+  요청이 나타날 때 포커스와 스크롤을 옮기지 않는다. 누르면 그 요청에서 `onDecision`(계속 허용은 `onApproveAlways`)이 한 번만 불리고(같은 순간에 여러 번 눌러도) 버튼이 사라지며,
   앱이 `state` 를 바꾸기 전에도 `승인됨` / `거절됨` 이 보인다. 버튼이 사라진 뒤 포커스가 body 로 떨어졌으면 `returnFocus` 로,
   그것이 없거나 받지 못하면(비활성 입력 칸) 그 요청의 상태 줄로 보낸다. 포커스가 이미 다른 곳에 있으면 건드리지 않는다.
 
@@ -722,12 +733,15 @@ const inputRef = useRef<HTMLTextAreaElement>(null); // 입력 칸 — 아래 "�
 | 바뀌는 것 | 누가 | 어떻게 |
 |---|---|---|
 | 메시지 배열, `status`, 도구 `state`, 결정의 실제 처리(실행 · 취소), 스크롤, 입력 칸 | 앱 | 상태를 바꿔 다시 그린다. `onDecision` 에서 실행을 시작하거나 `state="denied"` 로 바꾼다 |
+| 계속 허용을 켤지(도구마다), 허용을 기억하는 일 | 앱 | 켤 요청에만 `onApproveAlways` 를 준다. 그 안에서 이번 실행을 시작하고 허용을 기억한다 |
 | 낭독 문장, `aria-busy`, 버튼 지우기, 결정 한 번만 전달, 결정 뒤 포커스 구제 | 컴포넌트 | 상태 전환과 누름에서 한다 |
 
 - **앱이 지킬 것**
   - 항목에 안정된 `key`(메시지 id)를 준다. 배열 index 를 쓰면 결정 잠금과 낭독 상태가 다른 항목에 붙는다.
   - `returnFocus` 에 입력 칸 ref 를 준다.
-  - 결정한 항목을 그 자리에서 지우지 않는다. 지울 거면 `onDecision` 안에서 포커스를 직접 옮긴다.
+  - `onApproveAlways` 에서도 이번 실행을 시작한다. 이때 `onDecision` 은 불리지 않는다.
+  - `labels.approveAlways` 를 바꿀 때는 카드 안 한 줄에 들어가는 길이로 준다. 버튼 글자는 줄을 바꾸지 않는다.
+  - 결정한 항목을 그 자리에서 지우지 않는다. 지울 거면 `onDecision` · `onApproveAlways` 안에서 포커스를 직접 옮긴다.
   - 한 화면에 `ChatMessageList` 를 여럿 두면 낭독 영역도 그만큼 생긴다.
 - **하지 않는 것** — 입력기(보내기 · 중지 · 첨부는 `chat-composer`, 아래 절), 모델 호출 · 스트리밍 전송, 목록 스크롤과 새 메시지 따라 내려가기(높이를 가두려면 앱이 `ScrollArea` 로 감싼다),
   마크다운 · 코드 강조, 전송 실패 전용 상태(멈춘 응답은 `"stopped"` 하나로 적는다), 아바타 · 시각 · 메시지별 동작, 인자 접기 · 복사.
@@ -739,6 +753,8 @@ const inputRef = useRef<HTMLTextAreaElement>(null); // 입력 칸 — 아래 "�
 - **확인 범위** — Playwright Chromium 에서 발화자 글자와 항목 구분 · 결과와 오류의 글자 · 아이콘 · 생성 시작과 완료의 낭독이 한 번씩이고 토큰은 낭독되지 않음 ·
   요청 묶음 · 키보드(Shift+Tab · Tab · Enter · Space) · 요청이 나타나도 입력 칸 포커스와 입력이 그대로 · 답한 뒤 입력 칸(잠겨 있으면 상태 줄)으로 포커스 ·
   같은 순간 여러 번 누름에도 결정 한 번 · 모양 토큰 · axe 를 검사했다(예제 `e2e/chat-message.spec.ts`, 카탈로그 `e2e/interaction-states.spec.ts`).
+  계속 허용은 카탈로그에서 버튼 순서 · 강조 · 셋 중 하나만 한 번 전달 · 누른 뒤의 상태 줄 · 낭독 · 포커스 · 카드 폭 332(한 줄)와 300(아래 줄) · 터치 44px · axe 를 검사했다.
+  어두운 화면 · 앱 톤 · 강제 색상에서의 모양은 Chromium 에서 한 번 재었고 자동 검사는 없다. 강제 색상에서는 세 버튼이 모두 같은 테두리로 그려져 강조 차이가 없다.
   macOS Tauri WKWebView 에서는 손으로 확인하지 않았다. 스크린 리더가 낭독 영역을 실제로 읽는지도 확인하지 않았다(역할 · 속성 · 글자의 변화만 검사한다).
 
 ### 대화 본문의 마크다운 — MarkdownBody
@@ -804,13 +820,17 @@ const inputRef = useRef<HTMLTextAreaElement>(null); // 입력 칸 — 아래 "�
 | `sendBlocked` | 앱이 정하는 보내기 막힘(연결 끊김 등). 입력 칸은 그대로 쓰고 보내기 버튼과 Enter 만 막는다. 중지는 막지 않는다. 기본 `false` |
 | `sendBlockedDescribedBy` | 막힌 이유를 적은 앱 요소의 id. `sendBlocked` 인 동안 보내기 버튼의 `aria-describedby` 로 넘긴다 |
 | `disabled` | 입력 칸 · 버튼 · 삭제 버튼을 모두 네이티브 `disabled` 로 한다 |
+| `dropActive` | 파일을 끌어 온 동안 껍데기에 점선 틀을 겹쳐 그린다. 표시만 한다(drag 이벤트는 앱이 받는다). `disabled` 면 무시한다. 기본 `false` |
 | `placeholder` | 입력 칸의 자리 글자 |
-| `attachments` | `{ id, name, meta?, media? }[]`(기본 `[]`). 비면 첨부 줄을 그리지 않는다. `media` 는 이름 앞의 작은 그림이나 아이콘 하나(`next/image` · `<img>` · 아이콘)이고, 없으면 자리를 그리지 않는다 |
+| `attachments` | `{ id, name, meta?, media?, invalid?, invalidReason? }[]`(기본 `[]`). 비면 첨부 줄을 그리지 않는다. `media` 는 이름 앞의 작은 그림이나 아이콘 하나(`next/image` · `<img>` · 아이콘)이고, 없으면 자리를 그리지 않는다. `invalid` 는 받지 못하는 첨부, `invalidReason` 은 그 이유 글이다(없거나 공백뿐이면 `labels.invalidAttachment`) |
 | `onRemoveAttachment(id)` | 삭제 버튼을 누를 때. 없으면 삭제 버튼을 그리지 않는다 |
+| `contextTags` | 맥락 이름표 `{ id, label }[]`(타입 `ChatComposerContextTag`, 기본 `[]`). 첨부 줄 위에 따로 한 줄로 그린다. 비면 그 줄이 없다 |
+| `onRemoveContextTag(id)` | 이름표의 지우기 버튼을 누를 때. 없으면 지우기 버튼을 그리지 않는다 |
 | `allowAttachmentOnly` | 첨부가 하나라도 있으면 빈 글(공백만 있는 글 포함)도 보낼 수 있게 한다. 기본 `false` |
 | `layout` | `"stacked"`(기본, 입력 칸 아래에 동작과 버튼 줄) · `"inline"`(동작 · 입력 칸 · 아이콘 버튼이 한 줄). 주지 않으면 DOM 이 이전과 같다 |
+| `submitDisplay` | `layout="inline"` 의 버튼 모양. `"icon"`(기본, 껍데기 안의 아이콘 버튼) · `"label"`(껍데기 밖 오른쪽에서 `labels.send` 와 Enter 표시가 보이는 버튼). `stacked` 면 무시한다. 주지 않으면 DOM 이 이전과 같다 |
 | `actions` | 앱의 "파일 첨부" 버튼 등을 넣는 자리(ReactNode). `stacked` 는 아래 줄 왼쪽, `inline` 은 입력 칸 왼쪽이다. `inline` 에서 비면(`null` · `undefined` · `boolean` · `""`) 자리가 없다 |
-| `labels` | 글자 바꾸기(`send` · `stop` · `sending` · `attachments` · `remove` · `removedAnnounce` · `toStopAnnounce` · `toSendAnnounce` · `blockedAnnounce`) |
+| `labels` | 글자 바꾸기(`send` · `stop` · `sending` · `attachments` · `remove` · `removedAnnounce` · `toStopAnnounce` · `toSendAnnounce` · `blockedAnnounce` · `invalidAttachment` · `contextTags` · `removeContextTag` · `contextTagRemovedAnnounce` · `dropActiveAnnounce`) |
 | `ref` | 입력 칸(textarea) 요소. `ChatToolCall` 의 `returnFocus` 로 그대로 넘긴다 |
 
 ```tsx
@@ -869,6 +889,41 @@ const [status, setStatus] = useState<ChatComposerStatus>("idle");
   onStop={() => { cancel(); setStatus("idle"); }} />
 ```
 
+한 줄로 두고 실행 버튼의 이름을 보일 때:
+
+```tsx
+<ChatComposer layout="inline" submitDisplay="label" labels={{ send: "할 일 만들기" }}
+  label="할 일 메모 입력" placeholder="메모를 적어 주세요"
+  value={text} onValueChange={setText} status={status}
+  onSubmit={(value) => { setText(""); setStatus("sending"); createTask(value); }}
+  onStop={() => { cancel(); setStatus("idle"); }} />
+```
+
+파일을 끌어 놓게 하고, 받지 못하는 첨부가 있으면 막고, 맥락 이름표를 보일 때:
+
+```tsx
+const reasonId = useId();
+const [over, setOver] = useState(false);
+const [tags, setTags] = useState([{ id: "doc-1", label: "견적서 2026" }]);
+const blocked = files.some((f) => f.invalid);
+
+{blocked ? <p id={reasonId}>보낼 수 없는 첨부가 있습니다</p> : null}
+<ChatComposer label="메시지 입력" value={text} onValueChange={setText} onSubmit={submit}
+  dropActive={over}
+  onDragEnter={(e) => { e.preventDefault(); setOver(true); }}
+  onDragOver={(e) => e.preventDefault()}
+  onDragLeave={(e) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+  }}
+  onDrop={(e) => {
+    e.preventDefault(); setOver(false);
+    addFiles(e.dataTransfer.files); // 크기 · 형식 검사는 앱이 하고 invalid · invalidReason 을 적는다
+  }}
+  attachments={files} onRemoveAttachment={(id) => setFiles((list) => list.filter((f) => f.id !== id))}
+  sendBlocked={blocked} sendBlockedDescribedBy={reasonId}
+  contextTags={tags} onRemoveContextTag={(id) => setTags((list) => list.filter((t) => t.id !== id))} />
+```
+
 - **키(입력 칸)** — 위에서부터 처음 맞는 줄이 답이다.
 
   | 누른 것 | 하는 일 |
@@ -894,12 +949,24 @@ const [status, setStatus] = useState<ChatComposerStatus>("idle");
   값을 비우거나 앱이 막아도 `status` 가 `"sending"` 인 동안 그대로이고, `onStop` 이 있어도 중지가 되지 않는다. `disabled` 를 함께 주면 `disabled` 가 이긴다. 응답 중이 되면 같은 요소가 중지로 바뀐다.
   버튼의 반복 Enter · Space 는 무시하고, 연속 누름(`click` 의 `detail`)에서 뜻이 바뀐 바로 다음 누름은 버린다 — 두 번 누름이 보내고 곧바로 중지하지 않는다(반대도).
   `layout="inline"` 의 버튼은 아이콘만 보인다. 이름은 `aria-label`(`labels.send` · `labels.stop`)이고 툴팁은 없다. 막힘 · 보내는 중 · 중지로의 전환은 위와 같다.
+  `submitDisplay="label"` 을 함께 주면 버튼이 껍데기 밖 오른쪽으로 나가고 `labels.send` 가 보인다. 보이는 글자가 이름이고, 글자 뒤의 Enter 표시는 장식이라 이름에 없다.
+  응답 중에는 같은 버튼이 중지 아이콘과 `labels.stop` 을 보이고 Enter 표시는 없다. `onStop` 을 계속 넘기면 버튼의 폭은 두 글자 중 넓은 쪽으로 늘 같아 응답이 시작돼도 입력 칸의 폭이 바뀌지 않는다. 보내는 중은 위와 같은 `loading` 이다.
 - **첨부** — 목록(`ul`, 이름 "첨부")에 이름과 보조 글자가 보이고, 삭제 버튼 이름은 "{이름} 첨부 삭제" 다. 지운 뒤 포커스가 body 로 떨어졌으면
   다음 삭제 버튼 → 없으면 앞 삭제 버튼 → 목록이 비면 입력 칸으로 간다. 포커스가 이미 다른 곳에 있으면 건드리지 않는다.
   `media` 는 32px 자리에 잘려 들어가고 아이콘은 16px 이다. 이름이 옆에 글자로 있으므로 장식으로 보고 보조 기술에 숨긴다(`aria-hidden`). 그림의 `alt` 는 `""` 로 두고 버튼이나 링크는 넣지 않는다.
-- **낭독** — 입력기 옆 보이지 않는 `role="status"` 한 곳에 입력기만 아는 문장 셋을 넣는다: "보내기 버튼이 중지로 바뀌었습니다" / "중지 버튼이 보내기로 바뀌었습니다",
-  "응답이 끝나면 보낼 수 있습니다", "README.md 첨부 삭제됨". 응답의 시작 · 완료 · 중단은 `ChatMessageList` 가 알린다.
+  `invalid` 인 첨부는 테두리가 오류 색이 되고, 이름 아래에 경고 아이콘과 이유 글이 줄임 없이 보인다. 이유 글은 그 첨부의 삭제 버튼에 설명(`aria-describedby`)으로 이어진다.
+  껍데기의 테두리는 오류 색이 되지 않는다. 보내기도 스스로 막지 않는다 — 막으려면 앱이 `sendBlocked` 를 준다.
+- **맥락 이름표** — 목록(`ul`, 이름 "맥락")이 첨부 줄 위의 자기 줄에 놓인다. 자리가 모자라면 줄을 바꾸고, 줄보다 긴 이름은 한 줄로 말줄임한다. 이름표는 누를 수 없는 글자다.
+  지우기 버튼 이름은 "{이름표} 맥락 삭제" 다. 지운 뒤 포커스가 body 로 떨어졌으면 다음 이름표 → 없으면 앞 이름표의 지우기 버튼 → 모두 없어지면 입력 칸으로 간다(첨부가 남아 있어도 첨부의 삭제 버튼으로 가지 않는다).
+  이름표의 높이는 정밀 포인터에서 26px, 터치에서 46px 다(지우기 버튼 24px · 44px).
+- **끌어 놓기** — `dropActive` 는 표시만 한다. 껍데기의 테두리 위에 2px 점선 틀이 겹치고 껍데기의 폭과 높이는 그대로다. 전환이나 애니메이션은 없고, 강제 색상에서는 시스템 색(`Highlight`)으로 그린다.
+  `disabled` 면 틀도 낭독도 없다. `onDragEnter` 같은 `div` 의 이벤트 prop 은 입력기에 그대로 줄 수 있고, 더 넓은 영역에서 받으려면 앱이 바깥 요소에서 듣고 `dropActive` 만 넘긴다.
+  이름 버튼 배치(`submitDisplay="label"`)에서 틀은 껍데기만 감싸고 버튼은 틀 밖이다. 입력기의 루트는 버튼까지 품으므로, 입력기에 준 이벤트 prop 은 버튼 위에 놓은 파일도 받는다.
+- **낭독** — 입력기 옆 보이지 않는 `role="status"` 한 곳에 입력기만 아는 문장 여섯을 넣는다: "보내기 버튼이 중지로 바뀌었습니다" / "중지 버튼이 보내기로 바뀌었습니다",
+  "응답이 끝나면 보낼 수 있습니다", "README.md 첨부 삭제됨", "견적서 2026 맥락 삭제됨", "큰파일.zip 20MB 를 넘어 보낼 수 없습니다"(새로 받지 못하게 된 첨부),
+  "파일을 놓아 첨부할 수 있습니다"(`dropActive` 가 켜질 때). 응답의 시작 · 완료 · 중단은 `ChatMessageList` 가 알린다.
   보내는 중의 Enter 도 응답 중과 같은 문장을 쓴다. 앱이 막은 Enter 와 보내는 중의 시작은 낭독하지 않는다.
+  처음 그릴 때부터 있던 오류 · 이유 글만 바뀐 것 · 오류가 풀린 것 · `dropActive` 가 꺼지는 것도 낭독하지 않는다.
 - **높이** — CSS(`field-sizing: content`)로만 자라고 `max-h-40` 에서 멈춰 안에서 스크롤한다. 듣지 않는 브라우저에서는 최소 높이에 스크롤이다.
 - **한 줄 배치(`layout="inline"`)** — 글이 여러 줄이 되면 입력 칸만 자라고 동작과 버튼은 아래 끝에 남는다. 최대 높이는 같은 `max-h-40` 이다. 첨부 줄은 입력 줄 위에 껍데기 폭으로 놓인다.
 
@@ -911,28 +978,49 @@ const [status, setStatus] = useState<ChatComposerStatus>("idle");
 
   터치에서는 버튼과 입력 칸이 44px 를 지키므로 껍데기가 그보다 높다.
   실행 중에 `layout` 을 바꿔도 입력 칸은 같은 요소라 글 · 선택 · 포커스와 `ref` 가 그대로다.
+- **이름 버튼 배치(`layout="inline" submitDisplay="label"`)** — 빈 입력에서 버튼의 높이는 껍데기와 같다.
+
+  | 환경 | 빈 입력의 껍데기 높이 | 버튼 높이 |
+  |---|---|---|
+  | 기본 밀도 · 정밀 포인터 | 38px | 38px |
+  | compact · 정밀 포인터 | 37.2px | 37.2px |
+  | 터치 | 50px | 50px |
+  | 앱 톤 | 40px | 40px |
+
+  글이 여러 줄이 되거나 첨부 줄 · 이름표 줄이 있으면 껍데기만 자라고 버튼은 한 줄 높이로 아래 끝에 남는다.
+  버튼 옆에 남는 껍데기가 40칸(기본 160px · compact 128px)보다 좁아지면 버튼이 아래 줄 오른쪽 끝으로 내려가고 껍데기가 폭을 다 쓴다. 화면 폭이 아니라 입력기의 폭과 버튼 글자의 길이가 정한다.
+  실행 중에 `submitDisplay` 를 바꿔도 입력 칸은 같은 요소이고, 글 · 첨부 · 이름표의 줄바꿈이 달라지지 않으면 껍데기 높이도 같다.
 
 누가 무엇을 하나
 
 | 바뀌는 것 | 누가 | 어떻게 |
 |---|---|---|
-| 글(`value`), 보낸 뒤 비우기, `status`, 실제 전송 · 중지, 멈춘 메시지를 `stopped` 로, 첨부 배열(고르기 · 올리기 · 지우기), "파일 첨부" 버튼 | 앱 | 상태를 바꿔 다시 그린다 |
-| 보내기를 막는 판단, 조합 중 · 반복 Enter 거르기, 버튼 이름 전환, 연속 누름 거르기, 낭독 문장, 지운 뒤 포커스 | 컴포넌트 | 키 · 누름 · 상태 전환에서 한다 |
+| 글(`value`), 보낸 뒤 비우기, `status`, 실제 전송 · 중지, 멈춘 메시지를 `stopped` 로, 첨부 배열(고르기 · 올리기 · 지우기), "파일 첨부" 버튼, drag 이벤트와 `dropActive`, 첨부의 `invalid` 판단과 이유 글, 그때 보내기를 막을지, 이름표 배열 | 앱 | 상태를 바꿔 다시 그린다 |
+| 보내기를 막는 판단, 조합 중 · 반복 Enter 거르기, 버튼 이름 전환, 연속 누름 거르기, 끌어 놓기 틀, 첨부의 이유 줄과 설명 연결, 낭독 문장, 첨부 · 이름표를 지운 뒤 포커스 | 컴포넌트 | 키 · 누름 · 상태 전환에서 한다 |
 
 - **앱이 지킬 것**
   - `onSubmit` **안에서(같은 처리기에서)** 값을 비우거나 `status` 를 바꾼다. 나중에(비동기로) 바꾸면 그 사이의 Enter 가 한 번 더 보낸다.
   - `allowAttachmentOnly` 를 켰으면 글만 비워서는 막히지 않는다. `onSubmit` 안에서 `status` 를 `"responding"` 으로 바꾸거나 글과 첨부를 **함께** 비운다. 첨부를 남겨 두면 응답이 끝난 뒤 빈 Enter 로도 다시 보내진다.
   - 첨부에 안정된 `id` 를 준다. `onRemoveAttachment` 에서 그 첨부를 지운다.
+  - 이름표에 안정된 `id` 를 준다. `onRemoveContextTag` 에서 그 이름표를 지운다.
+  - `dragover` 와 `drop` 에서 `preventDefault` 를 부른다. 부르지 않으면 브라우저가 파일을 열 수 있다.
+  - `dragleave` 는 `relatedTarget` 이 입력기 안이면 무시한다. 무시하지 않으면 자식 사이를 지날 때 틀이 깜빡인다.
+  - 놓거나 끌기를 그만두면 `dropActive` 를 끈다. 컴포넌트는 스스로 끄지 않는다.
+  - `invalid` 첨부가 있을 때 보내기를 막으려면 `sendBlocked` 와 이유 요소를 준다. 첨부마다의 이유 줄 id 는 밖으로 내지 않으므로 앱이 자기 문장을 쓴다.
   - `sendBlocked` 인 동안 막힌 이유를 적은 요소를 그려 두고 그 id 를 `sendBlockedDescribedBy` 로 준다.
   - `status` 를 `"sending"` 으로 바꿨으면 응답이 시작될 때 `"responding"`, 실패하면 `"idle"` 로 바꾼다. 컴포넌트는 스스로 되돌리지 않는다.
   - `actions` 에 넣는 버튼에는 이름을 준다. 입력기를 `disabled` 로 바꿀 때 포커스가 안에 있으면 앱이 옮긴다.
   - `layout="inline"` 은 폭 200px 이상에서 쓴다(동작 버튼 하나 기준). 그보다 좁으면 터치에서 입력 칸과 버튼이 겹칠 수 있다.
+  - 이름 버튼 배치도 폭 200px 이상에서 쓴다. 버튼에 보일 글자는 `labels.send` 로 준다.
   - `inline` 에서 동작 자리를 없애려면 `actions` 를 넘기지 않는다. 아무것도 그리지 않는 컴포넌트를 넘기면 빈 것으로 알 수 없어 빈 자리가 남는다.
 - **하지 않는 것** — 파일을 다루는 일 전부(파일 고르기 · 끌어다 놓기 · 붙여넣기 · 업로드와 진행률 · 크기 · 형식 검사 · 미리보기 그림 만들기),
   실제 전송 · 중지(모델 호출 · 스트림 취소 · 재시도), 실패 전용 메시지 상태, Cmd/Ctrl+Enter · Escape 로 중지 · ↑ 로 직전 질문 같은 키 확장,
   비제어 값 · 글자 수 제한 · 서식 도구줄 · 초안 저장 · JS 로 재는 자동 높이, 입력기 낭독을 끄는 prop,
   막힌 이유를 그리기 · 입력 칸에 이유 연결하기 · 앱이 막은 Enter 의 낭독, 보내는 중의 취소(중지) · 보내는 중의 시작 낭독, 버튼을 누른 뒤 입력 칸으로 포커스 옮기기 · 자동 포커스,
-  폭에 따라 배치를 스스로 바꾸기, 한 줄 배치의 툴팁 · 버튼 크기 고르기 · 전용 라벨, 껍데기의 빈 곳을 눌러 입력 칸에 포커스 주기.
+  폭에 따라 배치를 스스로 바꾸기, 한 줄 배치의 툴팁 · 버튼 크기 고르기 · 전용 라벨, 껍데기의 빈 곳을 눌러 입력 칸에 포커스 주기,
+  이름 버튼 배치의 도구 줄 자리 · Enter 표시만 끄기 · 버튼의 크기와 variant 와 자리 고르기 · 툴팁 · `aria-keyshortcuts`, Enter 로 보내지 않는 설정,
+  놓는 자리의 안내 글자 · 놓은 결과와 첨부 추가의 낭독, `invalid` 에 따른 보내기 막힘 · 다시 시도 버튼 · 올리는 중 상태, `allowAttachmentOnly` 에서 `invalid` 첨부를 빼고 세기,
+  이름표의 그림 · 누르는 동작 · 오류 상태 · 툴팁 · 줄 수 제한.
 - **알려진 한계**
   - 한글 입력기의 실제 동작은 자동 검사로 재현하지 않는다. 규칙은 일본어 · 중국어 확정 Enter 자료에서 왔고, macOS 한글 입력기가 조합 중 Enter 에서 보내는 이벤트는 손으로 확인하지 않았다.
   - 연속 누름 거르기는 `event.detail` 에 기댄다. 터치 · 펜 · 보조 기술이 만든 `click` 의 값은 확인하지 않았다(`detail` 이 0 이나 1 이면 거르지 않을 뿐 동작은 한다). 세 번째 누름부터는 다시 듣는다.
@@ -940,13 +1028,25 @@ const [status, setStatus] = useState<ChatComposerStatus>("idle");
   - `field-sizing: content` 가 없는 브라우저(예: Firefox)에서는 입력 칸이 자라지 않고 최소 높이에서 스크롤한다.
   - 보내는 순간 입력기 낭독("보내기 버튼이 중지로 바뀌었습니다")과 목록 낭독("어시스턴트 응답 생성 중")이 거의 함께 바뀐다. 둘 다 읽히는지는 확인하지 않았다.
   - `layout` 을 바꾸면 버튼은 다시 만들어진다. 그 순간 포커스가 버튼에 있었으면 잃는다.
+  - `submitDisplay` 를 바꿔도 버튼은 다시 만들어지고, 버튼에 있던 포커스를 잃는다.
+  - 이름 버튼의 글자가 입력기의 폭보다 길면 말줄임된다. 접근 가능한 이름에는 전부 있다.
+  - 이름 버튼의 Enter 표시는 맨 Enter 가 보내는 지금의 규칙을 그린 것이다. 조합 중의 Enter 는 조합을 끝내고, 그다음 Enter 가 보낸다.
+  - 동작 줄이기에서 보내는 중의 글자(`labels.sending`)는 버튼 폭 안에서 말줄임된다. 앱 톤에서 `labels.send` 와 `labels.stop` 이 모두 아주 짧으면 기본 글자 "보내는 중" 도 끝이 잘린다. 설명에는 전부 있다.
   - `inline` 에서 긴 `placeholder` 는 줄을 바꾸지 않고 말줄임한다.
+  - 낭독 자리가 하나라 같은 때에 문장이 겹치면 나중 것만 남는다.
+  - 말줄임된 이름표의 전체 이름은 눈으로는 볼 수 없다. 글자와 지우기 버튼 이름에는 전체가 있다.
+  - 처음부터 있던 첨부 오류는 낭독하지 않는다. 목록을 읽거나 삭제 버튼에 닿을 때 드러난다.
   - 동작 표본은 `/design#interaction-states` 에 있다.
 - **확인 범위** — Playwright Chromium 에서 여러 줄 입력과 Enter · Shift+Enter · 빈 값과 공백 막기(Tab 으로 닿는 막힌 보내기 포함) · 한 버튼의 이름 전환과 같은 노드 ·
   응답 중 Enter 막기와 낭독 · 중지 뒤 `중단됨` 과 낭독 · 두 번 누름과 길게 누름 · 승인에서 넘어온 반복 Enter · 첨부 목록과 지운 뒤 포커스 · 비활성 · 높이 · 모양 토큰 · axe 를 검사했다.
   앱이 막은 보내기와 이유 연결 · 보내는 중의 색 · 크기 · 포커스 · 중복 방지 · 보내는 중에서 중지로의 전환은 카탈로그에서 검사했다
   (예제 `e2e/chat-composer.spec.ts`, 카탈로그 `e2e/interaction-states.spec.ts`).
   한 줄 배치의 높이(기본 · compact · 터치) · 정렬 · 여러 줄 · 200px 폭 · 이름과 포커스 · 첨부 · 배치 전환도 카탈로그에서 Chromium 으로 쟀다. WKWebView 의 자리 글자 말줄임과 실제 입력기로 조합하는 도중의 배치 전환은 확인하지 않았다.
+  끌어 놓기 틀(껍데기 상자 · 점선 · 강제 색상 에뮬레이션) · 첨부의 이유 줄과 설명 연결 · 이름표의 줄바꿈 · 말줄임 · 터치 크기 · 지운 뒤 포커스 · 새 낭독 문장도 카탈로그에서 Chromium 으로 검사했다.
+  drag 는 합성 `DragEvent` 로만 확인했다. 운영체제에서 실제 파일을 끌어 오는 동작, 끄는 동안 스크린 리더가 낭독을 읽는지, 실제 고대비 환경(Windows), compact 밀도의 이름표와 이유 줄 치수, WKWebView 의 drag 이벤트는 확인하지 않았다.
+  앱 톤에서는 어두운 범위의 한 줄 배치를 시제품에서 눈으로만 봤다.
+  이름 버튼 배치의 높이(기본 · compact · 터치) · 줄바꿈 · 말줄임 · 이름 · 세 상태의 폭과 포커스 · 첨부를 지운 뒤 포커스 · 전환 · 끌어 놓기 틀 · 강제 색상 에뮬레이션 · axe 도 카탈로그에서 Chromium 으로 검사했다.
+  이 배치의 앱 톤(밝은 · 어두운 범위)과 동작 줄이기, 이름표를 지운 뒤 포커스는 Chromium 에서 손으로 한 번 쟀을 뿐 자동 검사가 없다. 실제 입력기로 조합하는 도중의 동작, 스크린 리더의 실제 낭독, 실제 고대비 환경(Windows), macOS Tauri WKWebView 에서의 줄바꿈과 높이는 확인하지 않았다.
   조합 중 Enter 는 합성 이벤트(`isComposing` · `keyCode` 229)와 CDP 로 만든 조합으로 규칙의 연결을 확인했을 뿐이다.
   macOS Tauri WKWebView 에서는 손으로 확인하지 않았다(한글 입력기 · `field-sizing` 포함). 스크린 리더가 낭독 영역과 버튼 이름 변화를 실제로 읽는지도 확인하지 않았다.
 

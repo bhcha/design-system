@@ -377,6 +377,7 @@
         "lucide-react@^1.57.0"
       ],
       "registryDependencies": [
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/badge.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/input-group.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/item.json",
