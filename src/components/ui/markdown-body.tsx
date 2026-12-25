@@ -78,17 +78,23 @@ function pickLabel(value: string | undefined, fallback: string) {
   return value && value.trim() !== "" ? value : fallback
 }
 
-/** 물결표 하나(10~20명)는 지움줄이 아니다. 둘(~~)만 지움줄로 읽는다. */
-const DEL = /^~~(?=[^\s~])([\s\S]*?[^\s~])~~(?=[^~]|$)/
+/** 표 하나의 칸(열 × 행) 상한. 10열 × 1,000행이라 사람이 읽을 표는 걸리지 않는다. 해석기가 모자란 칸을 채우므로 짧은 글도 수백만 칸이 된다. */
+const MAX_CELLS = 10_000
 
 const markdown = new Marked({
   gfm: true,
   breaks: false,
   tokenizer: {
-    del(src) {
-      const match = DEL.exec(src)
-      if (!match) return undefined
-      return { type: "del", raw: match[0], text: match[1], tokens: this.lexer.inlineTokens(match[1]) }
+    // 물결표 하나(10~20명)는 지움줄이 아니다. 둘(~~)은 해석기의 규칙(false)에 맡긴다.
+    del: (src) => (/^~(?!~)/.test(src) ? undefined : false),
+    // 칸을 만들기 전에 센다. 넘으면 html 토큰으로 돌려 받은 줄 그대로 글자로 보인다.
+    table(src) {
+      const raw = src.includes("\n") ? this.rules.block.table.exec(src)?.[0] : undefined
+      if (!raw) return false
+      const lines = raw.trimEnd().split("\n")
+      const columns = lines[1].match(/-+/g)?.length ?? 0
+      if (columns * (lines.length - 2) <= MAX_CELLS) return false
+      return { type: "html", raw, text: raw, pre: false, block: true } as unknown as Tokens.Table
     },
   },
 })
@@ -123,11 +129,25 @@ type MarkdownParse = {
   defs: string
 }
 
-/** 해석기는 중첩이 수천 겹이면 호출 스택이 넘쳐 예외를 던진다. 화면이 죽지 않게 그 글은 글자 그대로 보인다. */
+/** 토큰 나무의 깊이 상한. 목록 한 겹이 둘(목록 · 항목)이라 목록 100겹이다. 사람이 쓰는 글은 열 겹 안팎이다. */
+const MAX_DEPTH = 200
+
+/** 한 층씩 내려가며 본다 — 재귀로 세면 이 검사가 먼저 넘친다. */
+function tooDeep(token: Token) {
+  let level: Partial<Tokens.Generic>[] = [token]
+  for (let depth = 0; level.length > 0; depth++) {
+    if (depth > MAX_DEPTH) return true
+    level = level.flatMap((node) => [node.tokens, node.items, node.header, node.rows?.flat()].flatMap((next) => next ?? []))
+  }
+  return false
+}
+
+/** 중첩이 상한을 넘은 블록은 글자 그대로 보인다(그리는 재귀가 넘친다). 수천 겹이면 해석기가 예외를 던지므로 그 글 전체가 글자다. */
 function lex(source: string): { tokens: Token[]; links: Record<string, unknown> } {
   try {
     const tokens = markdown.lexer(source)
-    return { tokens, links: tokens.links }
+    const plain = (raw: string): Token => ({ type: "html", raw, text: raw, pre: false, block: true })
+    return { tokens: tokens.map((token) => (tooDeep(token) ? plain(token.raw) : token)), links: tokens.links }
   } catch {
     return { tokens: [{ type: "html", raw: source, text: source, pre: false, block: true }], links: {} }
   }
@@ -192,17 +212,19 @@ function parseMarkdown(text: string, streaming: boolean, previous?: MarkdownPars
 
   if (tail.defs !== "" || !tail.exact) {
     // 참조 링크는 글 전체에서 풀린다 — 나눠 읽지 않는다.
-    const whole = streaming ? remend(source, REPAIR) : source
-    const blocks = lex(whole)
-      .tokens.filter(isBlock)
+    const tailType = tail.blocks[tail.blocks.length - 1]?.tokens[0].type
+    const read = lex(streaming && tailType !== "code" ? remend(source, REPAIR) : source)
+    const blocks = read.tokens
+      .filter(isBlock)
       .map((token) => ({ start: -1, lexed: token.raw, tokens: [token] }))
-    return { input: text, source, streaming, blocks, openStart: 0, defs: tail.defs || "\n" }
+    return { input: text, source, streaming, blocks, openStart: 0, defs: JSON.stringify(read.links) }
   }
 
   const blocks = [...kept, ...tail.blocks]
   const openStart = reopenAt(source, blocks)
   const last = blocks[blocks.length - 1]
-  if (streaming && last) {
+  // 코드의 글자는 고치지 않는다 — 복사 버튼의 값이기도 하다.
+  if (streaming && last && last.tokens[0].type !== "code") {
     const raw = source.slice(last.start)
     const repaired = remend(raw, REPAIR)
     if (repaired !== raw) {
@@ -273,10 +295,13 @@ const MarkdownContext = React.createContext<MarkdownContextValue>({
 /** 링크 안의 그림 · 자동 링크는 글자로 둔다. a 가 겹치면 한 번 눌러 콜백이 두 번 불린다. */
 const InsideLink = React.createContext(false)
 
+/** 빈칸과 보이지 않는 글자(폭 없는 빈칸 등) 말고 하나라도 있는가. 없는 링크는 이름이 없으므로 주소를 보인다. */
+const VISIBLE = /[^\s\p{C}\p{Default_Ignorable_Code_Point}]/u
+
 function MarkdownLink({ href, children }: { href: string; children: React.ReactNode }) {
   const { click } = React.useContext(MarkdownContext)
   const inside = React.useContext(InsideLink)
-  const safe = click && !inside ? safeLinkHref(href) : null
+  const safe = click && !inside ? safeLinkHref(decodeEntities(href)) : null
   if (!click || !safe) return <>{children}</>
   return (
     <a
@@ -349,7 +374,7 @@ function inline(tokens: Token[] | undefined): React.ReactNode {
       case "link":
         return (
           <MarkdownLink key={index} href={token.href as string}>
-            {inline(token.tokens)}
+            {VISIBLE.test(decodeEntities(token.text as string)) ? inline(token.tokens) : decodeEntities(token.href as string)}
           </MarkdownLink>
         )
       case "image":

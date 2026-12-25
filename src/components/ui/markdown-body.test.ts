@@ -216,6 +216,17 @@ describe("링크", () => {
     "java&Tab;script:alert(1)",
     "java&#10;script:alert(1)",
     "data&#x3a;text/html,x",
+    "javascript&amp;colon;alert(1)",
+    "javascript&amp;#58;alert(1)",
+    "&amp;#106;avascript:alert(1)",
+    "&#38;#x6A;avascript:alert(1)",
+    "&nbsp;javascript:alert(1)",
+    "&#1;javascript:alert(1)",
+    "&#x64;ata:text/html,x",
+    "&#118;bscript:x",
+    "https://a.example&#10;/x",
+    "https://user&#64;evil.example/",
+    "https:&#47;&#47;user&#58;pw&#64;evil.example/",
     "vbscript&colon;x",
     "javascript%3Aalert(1)",
     "\u0001javascript:alert(1)",
@@ -260,6 +271,32 @@ describe("링크", () => {
   });
 });
 
+describe("링크의 주소와 이름", () => {
+  it("주소의 글자 참조를 한 번만 풀어 넘긴다", () => {
+    const forms = ["[x](URL)", "![x](URL)", "<URL>", "[x][1]\n\n[1]: URL"];
+    for (const form of forms) {
+      for (const [url, href] of [
+        ["https://a.example/?q=1&amp;y=2", "https://a.example/?q=1&amp;y=2"],
+        ["https://a.example/?q=1&#38;y=2", "https://a.example/?q=1&amp;y=2"],
+        ["https://a.example/?q=1&amp;amp;y=2", "https://a.example/?q=1&amp;amp;y=2"],
+      ]) {
+        // 오른쪽은 React 가 속성에 쓴 꼴이다 — &amp; 하나가 글자 & 하나다.
+        expect(hrefs(linked(form.replace("URL", url))), form + url).toEqual([href]);
+      }
+    }
+  });
+
+  it("보이는 글자가 없는 링크는 주소를 이름으로 보인다", () => {
+    for (const empty of ["", " ", "&nbsp;", "\u200b", "&#8203;", "\u3164"]) {
+      const html = linked(`[${empty}](https://a.example/x)`);
+      expect(hrefs(html), JSON.stringify(empty)).toEqual(["https://a.example/x"]);
+      expect(visible(html), JSON.stringify(empty)).toBe("https://a.example/x");
+    }
+    expect(visible(linked("[글](https://a.example/x)"))).toBe("글");
+    expect(visible(linked("[![](https://i.example/a.png)](https://a.example/x)"))).toBe("그림");
+  });
+});
+
 describe("safeLinkHref", () => {
   it.each([
     ["https://a.b/c", "https://a.b/c"],
@@ -299,6 +336,54 @@ describe("safeLinkHref", () => {
     "   ",
   ])("%j 는 null 이다", (input) => {
     expect(safeLinkHref(input)).toBeNull();
+  });
+});
+
+describe("지움줄", () => {
+  it("링크 주소와 글 안 코드 속의 물결표는 닫는 표식이 아니다", () => {
+    expect(hrefs(linked("~~see [doc](https://a.example/~~a)~~"))).toEqual(["https://a.example/~~a"]);
+    expect(render("~~a `b~~c` d~~")).toMatch(/<del [^>]*>a <code [^>]*>b~~c<\/code> d<\/del>/);
+    expect(render("값을 ~~지움~~은")).toMatch(/<del [^>]*>지움<\/del>은/);
+  });
+
+  it("닫히지 않은 표식이 많아도 오래 걸리지 않는다", () => {
+    const started = performance.now();
+    parseMarkdown("~~a ".repeat(25000), false);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+});
+
+describe("상한", () => {
+  const table = (columns: number, rows: number) =>
+    `|${"a|".repeat(columns)}\n|${"-|".repeat(columns)}\n${"x|\n".repeat(rows)}`;
+
+  it("10,000칸까지는 표이고, 넘으면 받은 줄 그대로 글자로 보인다", () => {
+    expect(render(table(10, 1000)).match(/<td/g)).toHaveLength(10_000);
+    for (const text of [table(10, 1001), table(1000, 1000)]) {
+      for (const streaming of [true, false]) {
+        const html = render(`앞\n\n${text}\n# 뒤`, { streaming });
+        expect(elements(html)).toEqual(["div", "p", "p", "h3"]);
+        expect(html).toContain('<p class="whitespace-pre-wrap">');
+        expect(visible(html)).toBe(`앞${text.trimEnd()}뒤`);
+      }
+    }
+  });
+
+  it("너무 깊은 중첩은 그 블록만 글자로 보이고 화면이 죽지 않는다", () => {
+    for (const unit of ["- ", "1. ", "> ", "- > "]) {
+      for (const count of [300, 1200, 1400, 1600]) {
+        for (const streaming of [true, false]) {
+          expect(visible(render(`${unit.repeat(count)}끝`, { streaming })), unit + count).toContain(`${unit}끝`);
+        }
+      }
+    }
+    expect(elements(render(`# 앞\n\n${"> ".repeat(300)}끝\n\n뒤`))).toEqual(["div", "h3", "p", "p"]);
+  });
+
+  it("상한 안의 중첩은 그대로 그린다", () => {
+    const list = Array.from({ length: 90 }, (_, depth) => `${"  ".repeat(depth)}- a`).join("\n");
+    expect(render(list).match(/<ul/g)).toHaveLength(90);
+    expect(render(`${"> ".repeat(150)}a`).match(/<blockquote/g)).toHaveLength(150);
   });
 });
 
@@ -357,6 +442,14 @@ describe("받는 중", () => {
     const row = streamed("| a | b |\n| --- | --- |\n| 1 ");
     expect(elements(row).filter((name) => name === "td")).toHaveLength(2);
     expect(visible(row)).toBe("ab1");
+  });
+
+  it("맨 끝이 코드 블록이면 코드의 글자를 고치지 않는다", () => {
+    for (const before of ["", "글\n\n", "[r]: https://r.example\n\n"]) {
+      for (const code of ["arr = [1,2", "test **kwargs"]) {
+        expect(streamed(`${before}    ${code}`)).toContain(`<code>${code}</code>`);
+      }
+    }
   });
 
   it("강조와 글 안 코드는 닫힌 것으로 그린다", () => {
@@ -504,6 +597,16 @@ describe("parseMarkdown", () => {
     const paragraph = previous!.blocks[0].tokens[0] as { tokens: { type: string; href: string }[] };
     expect(paragraph.tokens[0]).toMatchObject({ type: "link", href: "https://r.example" });
     expect(visible(linked(text))).toBe("a 글다음");
+  });
+
+  it("받는 중에 고친 참조 주소는 끝난 뒤의 defs 와 다르다", () => {
+    // 블록은 읽은 글과 defs 가 같으면 다시 그리지 않는다. 주소가 달라졌으면 defs 도 달라야 한다.
+    const text = "[x][ref]\n\n[ref]: https://a[b.net/path";
+    const during = parseMarkdown(text, true);
+    const done = parseMarkdown(text, false, during);
+    const href = (parsed: MarkdownParse) => (parsed.blocks[0].tokens[0] as { tokens: { href: string }[] }).tokens[0].href;
+    expect(href(during)).not.toBe(href(done));
+    expect(during.defs).not.toBe(done.defs);
   });
 
   it("CRLF 는 LF 와 같은 블록을 낸다", () => {
