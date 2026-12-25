@@ -259,7 +259,7 @@ test("기본 톤의 md 단추는 sm 과 같은 모양이다", async ({ page }) =
 
 /* 검색 칸 — 이슈 #56 · #57 · #58 ---------------------------------------------------------------- */
 
-test("검색 칸은 면 #202020 · 안내 글 #757575 · 곡률 12 · 높이 32 이고 테두리가 보이지 않는다", async ({ page }) => {
+test("검색 칸은 면 #202020 · 안내 글 text-faint · 곡률 12 · 높이 32 이고 테두리가 보이지 않는다", async ({ page }) => {
   await page.goto(PAGE);
   const input = page.getByRole("searchbox", { name: "설정 검색" });
   const group = page.locator('[data-slot="input-group"]').filter({ has: input });
