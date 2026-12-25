@@ -1,0 +1,233 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+/**
+ * 트리 보기(이슈 #102) — 카탈로그 #tree 의 두 표본과 앱 톤 화면의 작은 트리를 실제 조작으로 본다.
+ * 활성 줄은 aria-activedescendant 가 가리키는 줄이다.
+ */
+
+const LIVE = "펼칠 때 읽기 · 더 보기 · 실패 · 비었음 · 줄 끝 동작";
+const WIDE = "4만 줄 · compact 밀도";
+
+const sample = (page: Page, state: string) =>
+  page.locator(`[data-specimen="tree-view.tsx"][data-specimen-state="${state}"]`);
+
+/** 느린 기계에서는 그려진 뒤에도 잠시 키가 듣지 않는다. 줄 높이를 잰 뒤까지 기다린다. */
+async function open(page: Page, state: string) {
+  await page.goto("/design");
+  const tree = sample(page, state).getByRole("tree");
+  await expect
+    .poll(() => tree.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps"))))
+    .toBe(true);
+  await tree.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  return tree;
+}
+
+const active = (tree: Locator) =>
+  tree.evaluate((node) => {
+    const id = node.getAttribute("aria-activedescendant");
+    return (id && document.getElementById(id)?.querySelector("[id$='-l']")?.textContent) || null;
+  });
+
+const expectActive = (tree: Locator, name: string) => expect.poll(() => active(tree)).toBe(name);
+
+/** 상자 맨 위에 걸친 줄의 이름. */
+const topRow = (tree: Locator) =>
+  tree.evaluate((node) => {
+    const top = node.getBoundingClientRect().top + node.clientTop;
+    const row = [...node.querySelectorAll('[role="treeitem"]')].find((item) => {
+      const box = item.getBoundingClientRect();
+      return box.top <= top + 1 && box.bottom > top + 1;
+    });
+    return row?.querySelector("[id$='-l']")?.textContent ?? null;
+  });
+
+test("4만 줄을 펼쳐도 보이는 만큼만 그리고, 끝까지 내려가면 마지막 줄이 보인다", async ({ page }) => {
+  const tree = await open(page, WIDE);
+  const items = tree.getByRole("treeitem");
+  // 320px ÷ 32px = 10줄, 걸친 한 줄, 위아래 여유 여덟 줄씩, 멀리 있는 활성 줄 하나.
+  await expect.poll(() => items.count()).toBeLessThanOrEqual(28);
+  await tree.focus();
+  await page.keyboard.press("End");
+  await expectActive(tree, "t40.c1000");
+  await expect(items.last()).toBeInViewport();
+  expect(await items.count()).toBeLessThanOrEqual(28);
+  await expect(items.last()).toHaveAttribute("aria-posinset", "1000");
+  await expect(items.last()).toHaveAttribute("aria-setsize", "1000");
+  await expect(items.last()).toHaveAttribute("aria-level", "2");
+});
+
+test("줄 높이는 기본 36 · compact 32 · 앱 톤 36 이고, 터치에서는 44 다", async ({ page, browser, baseURL }) => {
+  const height = (tree: Locator) =>
+    tree.getByRole("treeitem").first().evaluate((node) => node.getBoundingClientRect().height);
+  expect(await height(await open(page, WIDE))).toBe(32);
+  expect(await height(sample(page, LIVE).getByRole("tree"))).toBe(36);
+  await page.goto("/design/tone-page");
+  expect(await height(page.getByRole("tree", { name: "용어 계층" }))).toBe(36);
+
+  const context = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 }, baseURL });
+  const touch = await context.newPage();
+  const tree = await open(touch, WIDE);
+  expect(await touch.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+  expect(await height(tree)).toBe(44);
+  await context.close();
+});
+
+test("화살표로 옮기고 펼치며, 펼침마다 한 번만 읽는다", async ({ page }) => {
+  const tree = await open(page, LIVE);
+  const loads = page.getByTestId("tree-load-count");
+  await tree.focus();
+  await expectActive(tree, "운영 창고");
+  await page.keyboard.press("ArrowRight");
+  await expectActive(tree, "public");
+  await page.keyboard.press("ArrowRight");
+  await expect(loads).toHaveText("1");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowRight");
+  const item = tree.getByRole("treeitem", { name: "public" });
+  await expect(item).toHaveAttribute("aria-expanded", "true");
+  await expect(tree.getByRole("treeitem", { name: "table_0001" })).toBeVisible();
+  await expect(loads).toHaveText("1");
+  await page.keyboard.press("ArrowRight");
+  await expectActive(tree, "table_0001");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("tree-selected")).toHaveText("table_0001");
+  await page.keyboard.press("ArrowLeft");
+  await expectActive(tree, "public");
+  await page.keyboard.press("ArrowLeft");
+  await expect(item).toHaveAttribute("aria-expanded", "false");
+  await page.keyboard.press("Home");
+  await expectActive(tree, "운영 창고");
+});
+
+test("멀리 스크롤해도 포커스가 트리에 남고, 방향키를 누르면 활성 줄 곁으로 돌아온다", async ({ page }) => {
+  const tree = await open(page, WIDE);
+  await tree.focus();
+  await page.keyboard.press("ArrowDown");
+  await expectActive(tree, "t1.c1");
+  await tree.evaluate((node) => {
+    node.scrollTop = 500_000;
+  });
+  await expect(tree.getByRole("treeitem", { name: "t16.c620", exact: true })).toBeVisible();
+  await expect(tree).toBeFocused();
+  await expectActive(tree, "t1.c1");
+  await page.keyboard.press("ArrowDown");
+  await expectActive(tree, "t1.c2");
+  await expect(tree.getByRole("treeitem", { name: "t1.c2", exact: true })).toBeInViewport();
+});
+
+test("더 보기는 이어 읽고 첫 새 줄로 옮기며, 실패는 다시 시도하고, 빈 것은 비었음이다", async ({ page }) => {
+  const tree = await open(page, LIVE);
+  const loads = page.getByTestId("tree-load-count");
+  await tree.focus();
+  for (const key of ["ArrowDown", "ArrowDown", "ArrowRight"]) await page.keyboard.press(key);
+  const failed = tree.getByRole("treeitem", { name: "읽지 못했습니다 다시 시도" });
+  await expect(failed).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(loads).toHaveText("2");
+  await expect(failed).toHaveCount(0);
+  await expectActive(tree, "id");
+
+  await tree.getByRole("treeitem", { name: "blank" }).locator('[data-slot="tree-view-toggle"]').click();
+  await expect(tree.getByRole("treeitem", { name: "비었음" })).toHaveAttribute("aria-disabled", "true");
+
+  await tree.getByRole("treeitem", { name: "public" }).locator('[data-slot="tree-view-toggle"]').click();
+  await expect(tree.getByRole("treeitem", { name: "table_0001" })).toBeVisible();
+  await tree.evaluate((node) => {
+    node.scrollTop = 195 * 36;
+  });
+  const more = tree.getByRole("treeitem", { name: "더 보기" });
+  await expect(more).toBeVisible();
+  await more.click();
+  await expectActive(tree, "table_0201");
+  await expect(tree.getByRole("treeitem", { name: "table_0201" })).toHaveAttribute("aria-setsize", "-1");
+});
+
+test("위쪽에서 읽기가 끝나 줄이 끼어들어도 맨 위에 보이던 줄이 그대로다", async ({ page }) => {
+  const tree = await open(page, LIVE);
+  const toggle = (name: string) =>
+    tree.getByRole("treeitem", { name, exact: true }).locator('[data-slot="tree-view-toggle"]').click();
+  await toggle("public");
+  await expect(tree.getByRole("treeitem", { name: "table_0001" })).toBeVisible();
+  // 첫 테이블을 펼치자마자 멀리 내려간다. 0.3초 뒤 위쪽에 컬럼 세 줄이 들어온다.
+  await toggle("table_0001");
+  await tree.evaluate((node) => {
+    node.scrollTop = 100 * 36;
+  });
+  const before = await topRow(tree);
+  expect(before).toMatch(/^table_/);
+  const height = () => tree.evaluate((node) => node.scrollHeight);
+  const start = await height();
+  await expect.poll(height).toBe(start + 2 * 36); // 읽는 중 한 줄이 컬럼 세 줄로 바뀐다.
+  expect(await topRow(tree)).toBe(before);
+});
+
+test("글자를 치면 이름으로 찾고, 한글은 낱자로 찾는다", async ({ page }) => {
+  const tree = await open(page, LIVE);
+  await tree.focus();
+  await page.keyboard.type("bl");
+  await expectActive(tree, "blank");
+  await page.waitForTimeout(600); // 친 글자를 잊을 때까지.
+  await tree.dispatchEvent("keydown", { key: "ㅇ" });
+  await expectActive(tree, "옛 창고");
+});
+
+test("Tab 은 활성 줄의 동작으로 가고, 메뉴를 닫으면 트리거로, Shift+Tab 은 트리로 돌아온다", async ({ page }) => {
+  const tree = await open(page, LIVE);
+  await tree.focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Tab");
+  const action = tree.getByRole("button", { name: "public 동작" });
+  await expect(action).toBeFocused();
+  await page.keyboard.press("Enter");
+  const item = page.getByRole("menuitem", { name: "이름 복사" });
+  await expect(item).toBeVisible();
+  // 메뉴 안의 방향키가 트리를 움직이지 않는다.
+  await page.keyboard.press("ArrowDown");
+  await expectActive(tree, "public");
+  await page.keyboard.press("Escape");
+  await expect(action).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(tree).toBeFocused();
+  await expect(page.getByTestId("tree-selected")).toHaveText("없음");
+});
+
+test("우클릭과 Shift+F10 으로 메뉴를 열고, 닫으면 포커스가 트리로 온다", async ({ page }) => {
+  const tree = await open(page, LIVE);
+  const menu = page.getByRole("menu", { name: "줄 메뉴" });
+  await tree.getByRole("treeitem", { name: "broken" }).click({ button: "right" });
+  await expect(menu).toBeVisible();
+  await expect(page.getByTestId("tree-selected")).toHaveText("broken");
+  await menu.getByRole("menuitem", { name: "미리보기" }).click();
+  await expect(page.getByTestId("tree-last")).toHaveText("미리보기 broken");
+  await expect(tree).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Shift+F10");
+  await expect(menu).toBeVisible();
+  await expect(page.getByTestId("tree-selected")).toHaveText("blank");
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(tree).toBeFocused();
+});
+
+test("키보드로 온 활성 줄에만 포커스 표시가 있고, axe 위반이 없다", async ({ page }) => {
+  const tree = await open(page, LIVE);
+  await tree.evaluate((node) => (node as HTMLElement).focus());
+  await page.keyboard.press("ArrowDown");
+  const row = tree.getByRole("treeitem", { name: "public" });
+  await expect(row).toHaveCSS("outline-style", "solid");
+  await expect(row).toHaveCSS("outline-width", "2px");
+  await expect(tree.getByRole("treeitem", { name: "broken" })).toHaveCSS("outline-style", "none");
+  await page.keyboard.press("Enter");
+  await expect(row).toHaveAttribute("aria-selected", "true");
+  const axe = await new AxeBuilder({ page }).include('[data-specimen="tree-view.tsx"]').analyze();
+  expect(axe.violations).toEqual([]);
+
+  for (const theme of ["", "?theme=light"]) {
+    await page.goto(`/design/tone-page${theme}`);
+    await expect(page.getByRole("tree", { name: "용어 계층" })).toBeVisible();
+    const tone = await new AxeBuilder({ page }).include('[data-slot="tree-view"]').analyze();
+    expect(tone.violations).toEqual([]);
+  }
+});
