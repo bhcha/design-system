@@ -40,6 +40,17 @@ describe("cn 충돌 해소", () => {
   });
 });
 
+describe("진한 입력 테두리(border-input-strong)", () => {
+  it("테두리 색으로 알아보아 뒤에 온 색이 지운다", () => {
+    expect(cn("border border-input-strong", "border-transparent")).toBe("border border-transparent");
+    expect(cn("border border-input-strong", "border-input")).toBe("border border-input");
+  });
+
+  it("테두리 굵기와는 함께 산다", () => {
+    expect(cn("border border-input-strong", "border-0")).toBe("border-input-strong border-0");
+  });
+});
+
 describe("design.md 고유 색도 색 그룹으로 합쳐진다", () => {
   it("on-dark 계열이 서로 덮어쓴다", () => {
     expect(cn("text-on-dark", "text-on-dark-mute")).toBe("text-on-dark-mute");

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { animationsSettled } from "./settled";
 
 test("project library searches, filters, opens details, and adds a project", async ({ page }) => {
   await page.goto("/mockup");
@@ -35,5 +36,7 @@ test("project library fits mobile and passes accessibility checks", async ({ pag
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
   await page.getByRole("button", { name: "새 프로젝트", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "새 프로젝트", exact: true })).toBeVisible();
+  // 페이드 도중에는 axe 가 옅어진 글자색으로 대비를 잰다(#89).
+  await animationsSettled(page);
   expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
 });
