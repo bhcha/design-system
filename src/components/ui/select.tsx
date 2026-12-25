@@ -64,7 +64,7 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "ui-control ui-text-entry ui-focus flex w-fit items-center justify-between gap-1.5 rounded-control border border-input bg-background py-1 pr-3 pl-4 text-sm whitespace-nowrap transition-colors duration-fast select-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-mute aria-invalid:border-destructive data-placeholder:text-muted-foreground data-[size=default]:h-control data-[size=sm]:h-control-sm data-[size=lg]:h-control-lg data-[size=sm]:pl-3 data-[size=sm]:pr-2.5 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 hover:bg-muted dark:aria-invalid:border-destructive/50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-control-icon",
+        "ui-control ui-text-entry ui-focus flex w-fit items-center justify-between gap-1.5 rounded-control border border-input bg-background py-1 pr-3 pl-4 text-sm whitespace-nowrap transition-colors duration-fast select-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-mute aria-invalid:border-destructive data-placeholder:text-muted-foreground data-[size=default]:h-control data-[size=sm]:h-control-sm data-[size=lg]:h-control-lg data-[size=sm]:pl-3 data-[size=sm]:pr-2.5 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 hover:bg-muted dark:aria-invalid:border-destructive/50 tone-app:pr-2 tone-app:pl-2.5 tone-app:dark:bg-muted tone-app:dark:not-disabled:hover:bg-accent [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-control-icon",
         className
       )}
       {...props}
@@ -142,7 +142,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full cursor-default items-center gap-1.5 rounded-menu-item py-1 pr-8 pl-1.5 text-sm ui-control ui-focus select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:text-mute [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-control-icon *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        "relative flex w-full cursor-default items-center gap-1.5 rounded-menu-item py-1 pr-8 pl-1.5 text-sm ui-control ui-focus tone-app:focus-visible:-outline-offset-2 select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:text-mute [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-control-icon *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         className
       )}
       {...props}

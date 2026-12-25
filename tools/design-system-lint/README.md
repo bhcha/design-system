@@ -20,6 +20,7 @@
 | | `guards/no-arbitrary-class` | 화면에서 Tailwind 임의값 |
 | 밀도 | `guards/density-via-component` | 화면에서 `data-ui-density` 직접 지정, `scale-80`·`zoom` 으로 화면 축소 — `<Density value="compact">` 를 쓴다 |
 | 어두운 테마 | `guards/theme-via-component` | 화면에서 `data-ui-theme` 직접 지정 — `<ThemeScope value="dark">` 를 쓴다. 화면 전체를 켜는 `<html data-ui-theme="dark">` 는 허용 |
+| 앱 톤 | `guards/tone-via-component` | 화면에서 `data-ui-tone` 직접 지정 — `<Tone value="app">` 을 쓴다. 앱 전체를 켜는 `<html data-ui-tone="app">` 은 허용 |
 
 화면 코드(`src/app`·`src/features`)는 **배치·간격·글자**만 정한다. 모양이 필요하면
 `components/ui` 에 컴포넌트나 variant 를 추가한다. `components/ui` 안쪽은 shadcn 원본

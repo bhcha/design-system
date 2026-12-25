@@ -34,6 +34,22 @@ const MEDIA_VARIANT = {
 const CONTENT =
   "flex flex-1 flex-col gap-1 group-data-[size=xs]/item:gap-0 [&+[data-slot=item-content]]:flex-none";
 
+/** 앱 톤(design.md 적용 차이 22)에서만 듣는 class. 이 목록 밖의 class 는 전과 같아야 한다. */
+const TONE_SIZE = {
+  default: ["tone-app:min-h-11.5", "tone-app:px-3.75", "tone-app:py-2.25"],
+  xs: [],
+} as const;
+const TONE_MUTED = [
+  "tone-app:bg-muted",
+  "tone-app:data-[size=xs]:py-1.5",
+  "tone-app:[button]:hover:bg-accent",
+  "tone-app:[button]:active:bg-accent",
+];
+const TONE_MEDIA = ["tone-app:group-data-[variant=muted]/item:text-muted-foreground"];
+const TONE_CONTENT = ["tone-app:group-data-[size=default]/item:gap-0"];
+const isTone = (word: string) => word.startsWith("tone-app:");
+const withoutTone = (words: string[]) => words.filter((word) => !isTone(word)).join(" ");
+
 const PRESSABLE = [
   "[button]:min-h-control-sm",
   "[button]:content-center",
@@ -65,7 +81,8 @@ describe("Item", () => {
     const item = root(createElement(Item, { variant, size, render }));
 
     expect(item.tag).toBe(tag);
-    expect(item.className).toBe(`${ITEM_BASE} ${ITEM_VARIANT[variant]} ${ITEM_SIZE[size]}`);
+    expect(item.words.filter(isTone)).toEqual(TONE_SIZE[size]);
+    expect(withoutTone(item.words)).toBe(`${ITEM_BASE} ${ITEM_VARIANT[variant]} ${ITEM_SIZE[size]}`);
     expect(item.words.filter((word) => word.startsWith("[button]:"))).toEqual([]);
   });
 
@@ -74,7 +91,8 @@ describe("Item", () => {
 
     expect(item.tag).toBe(tag);
     expect(item.words.filter((word) => word.startsWith("[button]:"))).toEqual(PRESSABLE);
-    expect(item.words.filter((word) => !word.startsWith("[button]:")).join(" ")).toBe(
+    expect(item.words.filter(isTone)).toEqual(TONE_MUTED);
+    expect(withoutTone(item.words.filter((word) => !word.startsWith("[button]:")))).toBe(
       `${ITEM_BASE} border-transparent bg-muted/50 ${ITEM_SIZE.xs}`,
     );
   });
@@ -88,7 +106,8 @@ describe("ItemMedia · ItemContent", () => {
     expect([...media.names].sort()).toEqual(["class", "data-slot", "data-variant"]);
     expect(media.values["data-slot"]).toBe("item-media");
     expect(media.values["data-variant"]).toBe(variant);
-    expect(media.className).toBe(`${MEDIA_HEAD} ${MEDIA_ADDED} [&_svg]:pointer-events-none ${MEDIA_VARIANT[variant]}`);
+    expect(media.words.filter(isTone)).toEqual(TONE_MEDIA);
+    expect(withoutTone(media.words)).toBe(`${MEDIA_HEAD} ${MEDIA_ADDED} [&_svg]:pointer-events-none ${MEDIA_VARIANT[variant]}`);
   });
 
   it("ItemContent 는 render 가 없으면 div 이고 class 가 전과 같다", () => {
@@ -97,7 +116,8 @@ describe("ItemMedia · ItemContent", () => {
     expect(content.tag).toBe("div");
     expect([...content.names].sort()).toEqual(["class", "data-slot"]);
     expect(content.values["data-slot"]).toBe("item-content");
-    expect(content.className).toBe(CONTENT);
+    expect(content.words.filter(isTone)).toEqual(TONE_CONTENT);
+    expect(withoutTone(content.words)).toBe(CONTENT);
   });
 
   it.each([

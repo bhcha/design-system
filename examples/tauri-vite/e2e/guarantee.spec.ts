@@ -14,6 +14,9 @@ const CANVAS_TARGETS = [
   "global-nav", "context-menu", "selection-toolbar", "video-player", "guided-tour", "help-overlay",
 ];
 
+/** 톤은 문서 단위라 이 화면에 구역을 둘 수 없다 — tone.html 을 tone.spec.ts 가 본다. */
+const TONE_TARGETS = ["tone"];
+
 /** #23 이 요청한 스물일곱 — 보증 목록 화면에 구역이 하나씩 있다. */
 const ISSUE_23_TARGETS = [
   "alert", "sonner", "button", "avatar", "dropdown-menu", "spinner", "card", "radio-card",
@@ -70,7 +73,9 @@ test("구역 — 목록의 모든 항목이 화면에 있다", async ({ page }) 
     .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-target") ?? ""));
   expect(new Set(values).size).toBe(values.length);
   expect(
-    STATIC_TARGETS.filter((name) => !values.includes(name) && !CANVAS_TARGETS.includes(name)),
+    STATIC_TARGETS.filter(
+      (name) => !values.includes(name) && !CANVAS_TARGETS.includes(name) && !TONE_TARGETS.includes(name),
+    ),
   ).toEqual([]);
 
   for (const name of ISSUE_23_TARGETS) {

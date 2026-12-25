@@ -44,7 +44,7 @@ function Switch({
       )}
       {...props}
     >
-      <span data-slot="switch-track" className="ui-forced-surface inline-flex shrink-0 items-center rounded-full p-0.5 transition-colors duration-fast group-data-[size=default]/switch:h-5 group-data-[size=default]/switch:w-9 group-data-[size=sm]/switch:h-4 group-data-[size=sm]/switch:w-7 group-data-checked/switch:bg-primary group-data-unchecked/switch:bg-hairline-strong group-data-disabled/switch:bg-muted group-data-disabled/switch:ring-1 group-data-disabled/switch:ring-border">
+      <span data-slot="switch-track" className="ui-forced-surface inline-flex shrink-0 items-center rounded-full p-0.5 transition-colors duration-fast group-data-[size=default]/switch:h-5 group-data-[size=default]/switch:w-9 group-data-[size=sm]/switch:h-4 group-data-[size=sm]/switch:w-7 group-data-checked/switch:bg-primary group-data-unchecked/switch:bg-hairline-strong tone-app:group-[[data-unchecked]:not([data-disabled])]/switch:bg-input group-data-disabled/switch:bg-muted group-data-disabled/switch:ring-1 group-data-disabled/switch:ring-border">
         <SwitchPrimitive.Thumb
           data-slot="switch-thumb"
           className="ui-forced-dot pointer-events-none block rounded-full bg-background transition-transform duration-fast group-data-[size=default]/switch:size-4 group-data-[size=sm]/switch:size-3 group-data-[size=default]/switch:data-checked:translate-x-4 group-data-[size=sm]/switch:data-checked:translate-x-3 data-unchecked:translate-x-0 group-data-disabled/switch:bg-mute"

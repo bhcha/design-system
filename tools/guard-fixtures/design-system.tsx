@@ -17,11 +17,14 @@
  * 어두운 테마
  *   guards/theme-via-component   data-ui-theme 직접 지정. <html data-ui-theme> 과 ThemeScope 는 통과해야 한다
  *                                (check:guards 가 그 두 줄에 이 규칙이 보고되지 않는지도 본다).
+ * 앱 톤
+ *   guards/tone-via-component    data-ui-tone 직접 지정. <html data-ui-tone> 과 Tone 은 통과해야 한다.
  */
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { ThemeScope } from "@/components/ui/theme-scope";
+import { Tone } from "@/components/ui/tone";
 
 export function DesignSystemViolations({ tone }: { tone: string }) {
   return (
@@ -42,6 +45,10 @@ export function DesignSystemViolations({ tone }: { tone: string }) {
       <ThemeScope value="dark">
         <p>ThemeScope 로 켠 어두운 범위</p>
       </ThemeScope>
+      <div data-ui-tone="app">Tone 없이 단 앱 톤</div>
+      <Tone value="app">
+        <p>Tone 으로 켠 앱 톤</p>
+      </Tone>
     </div>
   );
 }
@@ -50,6 +57,15 @@ export function DesignSystemViolations({ tone }: { tone: string }) {
 export function DesignSystemRootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ko" data-ui-theme="dark">
+      <body>{children}</body>
+    </html>
+  );
+}
+
+/** 앱 전체의 톤을 켜는 자리 — 루트 레이아웃의 <html> 만 data-ui-tone 을 직접 단다. */
+export function DesignSystemToneLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="ko" data-ui-tone="app">
       <body>{children}</body>
     </html>
   );

@@ -83,7 +83,7 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-var(--spacing)*8)] max-h-[calc(100dvh-var(--spacing)*8)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 gap-4 rounded-container bg-popover p-4 text-sm text-popover-foreground ring-1 ring-border shadow-dialog duration-medium outline-none sm:max-w-96 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:duration-exit data-closed:ease-exit data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-var(--spacing)*8)] max-h-[calc(100dvh-var(--spacing)*8)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 gap-4 rounded-container bg-popover p-4 text-sm text-popover-foreground ring-1 ring-border shadow-dialog duration-medium outline-none sm:max-w-96 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:duration-exit data-closed:ease-exit data-closed:fade-out-0 data-closed:zoom-out-95 tone-app:[--radius-xl:var(--radius-control)]",
           className
         )}
         {...props}
@@ -135,7 +135,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
+        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end tone-app:border-t-0 tone-app:bg-transparent tone-app:pt-1",
         className
       )}
       {...props}
@@ -155,7 +155,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        "text-base font-medium",
+        "text-base font-medium tone-app:text-xl tone-app:font-semibold tone-app:tracking-heading",
         className
       )}
       {...props}

@@ -42,6 +42,8 @@ const COLOR = {
   border: "bg-border",
   input: "bg-input",
   ring: "bg-ring",
+  sunken: "bg-sunken",
+  raised: "bg-raised",
   overlay: "bg-overlay",
   sidebar: "bg-sidebar",
   "sidebar-foreground": "bg-sidebar-foreground",

@@ -14,6 +14,8 @@
  *                        scale·zoom 으로 화면을 줄이지 않는다. components/ui 의 Density 를 쓴다.
  *   theme-via-component : app/·features/ 에서 data-ui-theme 을 JSX 에 직접 달지 않는다. 화면 일부는
  *                        components/ui 의 ThemeScope 를 쓴다. 화면 전체를 켜는 <html> 요소만 예외다.
+ *   tone-via-component : app/·features/ 에서 data-ui-tone 을 JSX 에 직접 달지 않는다. components/ui 의 Tone 을
+ *                        쓴다. 앱 전체를 켜는 <html> 요소만 예외다.
  */
 
 /** `bg-[#fff]` `text-[13px]` `w-[calc(100%-2px)]` 같은 임의값. `[var(--x)]` 는 허용. */
@@ -350,6 +352,32 @@ const themeViaComponent = {
   },
 };
 
+/** 앱 톤은 Tone(한 화면) 또는 <html data-ui-tone>(앱 전체)로만 켠다 — 화면을 떠날 때 표시가 정리되게 한다. */
+const toneViaComponent = {
+  meta: {
+    type: "problem",
+    docs: {
+      description:
+        "앱 톤은 components/ui 의 Tone 으로만 켠다. 화면에서 data-ui-tone 직접 지정을 금지한다(<html> 제외).",
+    },
+    schema: [],
+    messages: {
+      attribute:
+        "`data-ui-tone` 을 화면에서 직접 달지 않는다. `<Tone value=\"app\">` 으로 감싼다 — 화면을 떠나면 문서의 톤이 돌아온다. 앱 전체는 `<html data-ui-tone=\"app\">` 으로 켠다.",
+    },
+  },
+  create(context) {
+    return {
+      JSXAttribute(node) {
+        if (node.name?.type !== "JSXIdentifier" || node.name.name !== "data-ui-tone") return;
+        const element = node.parent?.name;
+        if (element?.type === "JSXIdentifier" && element.name === "html") return;
+        context.report({ node, messageId: "attribute" });
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: { name: "discovery-guards", version: "2.0.0" },
   rules: {
@@ -359,6 +387,7 @@ const plugin = {
     "no-surface-styling": noSurfaceStyling,
     "density-via-component": densityViaComponent,
     "theme-via-component": themeViaComponent,
+    "tone-via-component": toneViaComponent,
   },
 };
 

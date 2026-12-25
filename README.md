@@ -235,6 +235,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
   - 행 목록(하나) — `radio-list`
   - 진행 막대(하나) — `progress`
   - 안내 · 광고 띠(하나) — `promo-banner`
+  - 앱 톤(하나) — `tone`. 쓰는 법은 아래 "앱 톤 — data-ui-tone".
   - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `slider` · `use-mobile`. 이들은 목록의 항목을 거쳐서만 검사된다.
     `use-mobile` 은 `sidebar` 가 끌어오는 훅이고 `src/hooks/use-mobile.ts` 로 설치된다.
   - `badge-variants.ts` · `button-variants.ts` 는 따로 받는 이름이 없다. `badge` · `button` 에 담겨 함께 온다.
@@ -248,7 +249,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list @bhcha/progress @bhcha/promo-banner --overwrite
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list @bhcha/progress @bhcha/promo-banner @bhcha/tone --overwrite
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -280,7 +281,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
   ```
 
 - **CSS · 서체** — CSS 진입 파일에서 `globals.css` 다음에 `fonts-static.css` 를 불러온다.
-  `fonts-static.css` 가 `next/font` 대신 `--font-inter` · `--font-nunito` 를 정의한다(npm 패키지에서 self-host, 외부 주소 없음).
+  `fonts-static.css` 가 `next/font` 대신 `--font-inter` · `--font-nunito` 와 앱 톤의 `--font-geist` 를 정의한다(npm 패키지에서 self-host, 외부 주소 없음).
 
   ```css
   @import "./app/globals.css";
@@ -379,6 +380,37 @@ import { Density } from "@/components/ui/density";
   `color-scheme`, Google 버튼, 반전 면을 검사했다(`e2e/theme-scope.spec.ts`, 예제 `e2e/theme-scope.spec.ts`). 값 블록의 완전성과 대비는 단위 테스트가 본다.
   표본은 `/design#theme`.
   **macOS Tauri WKWebView 는 손으로 확인하지 않았다** — 스크롤 막대 · 네이티브 목록 · 창 가장자리의 모양은 Chromium 에서도 재지 않았다.
+
+### 앱 톤 — data-ui-tone (선택)
+
+데스크톱 앱처럼 촘촘한 화면은 `data-ui-tone="app"` 으로 두 번째 톤을 켠다. 글꼴(Geist · Pretendard) · 글자 단계 · 간격 · 곡률 · 색이
+문서 전체에서 바뀐다. 켜지 않은 문서는 달라지지 않는다. 값은 `design.md` 적용 차이 22 이다.
+
+- **앱의 모든 화면** — `<html>` 에 속성을 단다. 밝기는 어두운 테마로 따로 정하며, 이 톤은 어두운 쪽이 기준이다.
+
+  ```tsx
+  // Next — src/app/layout.tsx  (Vite · Tauri 는 index.html 의 <html>)
+  <html lang="ko" data-ui-tone="app" data-ui-theme="dark" className={fontVariables}>
+  ```
+
+- **한 화면만** — 그 화면의 `layout.tsx` 를 `Tone` 으로 감싼다. 떠 있는 동안 문서 전체와 포털이 톤을 받고, 떠나면 돌아온다.
+
+  ```tsx
+  import { ThemeScope } from "@/components/ui/theme-scope";
+  import { Tone } from "@/components/ui/tone";
+
+  <Tone value="app">
+    <ThemeScope value="dark" extent="page">{children}</ThemeScope>
+  </Tone>
+  ```
+
+- **규칙**
+  - 화면 일부에만 켜지 않는다. 톤은 문서 단위다. 앱 코드에서 `data-ui-tone` 속성은 `<html>` 에만 직접 쓴다(lint `guards/tone-via-component`).
+  - 컴포넌트에 여백이나 글자 크기를 덧써 맞추지 않는다. 톤이 정한다. `Density` 의 두 값은 톤 안에서 같다.
+  - 처음부터 숨긴 `<Activity mode="hidden">` 안에는 두지 않는다.
+- **갱신** — `theme`(Vite 는 `theme-static`)과 쓰는 컴포넌트를 함께 받는다. 하나만 받으면 여백과 글자 단계가 어긋난다.
+- **확인 범위** — Playwright Chromium 에서 `next build`(`e2e/app-tone.spec.ts`)와 Vite 빌드(예제 `tone.html`)를 검사했다.
+  표본은 `/design/tone-page`. macOS Tauri WKWebView 는 확인하지 않았다.
 
 ### 상호작용과 폼
 

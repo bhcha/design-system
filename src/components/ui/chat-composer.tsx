@@ -414,8 +414,9 @@ function ChatComposer({
       loadingLabel={merged.sending}
       aria-describedby={sendBlocked && mode === "send" ? sendBlockedDescribedBy : undefined}
       className={cn(
-        inline && "col-start-3",
+        inline && "col-start-3 tone-app:rounded-full",
         !busy && "aria-disabled:cursor-not-allowed aria-disabled:bg-muted aria-disabled:text-mute",
+        inline && !busy && "tone-app:aria-disabled:bg-secondary tone-app:aria-disabled:text-muted-foreground",
       )}
       onKeyDown={handleButtonKeyDown}
       onClick={handleButtonClick}
@@ -440,7 +441,7 @@ function ChatComposer({
     >
       {/* 자식의 네 자리(첨부 줄 · inline actions · 입력 칸 · 버튼 쪽)를 두 배치가 함께 쓴다.
           순서가 바뀌면 layout 을 바꿀 때 입력 칸이 다시 마운트되어 포커스와 조합이 끊긴다. */}
-      <InputGroup className={inline ? "grid grid-cols-[auto_minmax(0,1fr)_auto] items-end p-0.5" : undefined}>
+      <InputGroup className={inline ? "grid grid-cols-[auto_minmax(0,1fr)_auto] items-end p-0.5 tone-app:rounded-[calc(var(--spacing)*5)] tone-app:p-1.25 tone-app:not-has-disabled:bg-card" : undefined}>
         {attachments.length > 0 ? (
           <InputGroupAddon
             align="block-start"
@@ -491,7 +492,7 @@ function ChatComposer({
           </InputGroupAddon>
         ) : null}
         {inline && hasActions ? (
-          <div data-slot="chat-composer-actions" className="col-start-1 flex min-h-control-sm items-center gap-1">
+          <div data-slot="chat-composer-actions" className="col-start-1 flex min-h-control-sm items-center gap-1 tone-app:[&_button]:rounded-full tone-app:[&_button:not(:hover,:disabled,[data-disabled],[aria-expanded=true],.bg-primary,.bg-status-danger-soft,.bg-brand-google-fill)]:bg-secondary">
             {actions}
           </div>
         ) : null}

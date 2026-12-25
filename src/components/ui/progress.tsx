@@ -116,9 +116,9 @@ type ProgressStepsProps = Omit<React.ComponentProps<"div">, "role" | "children">
 }
 
 const stepBarClass = {
-  past: "w-3 bg-charcoal ui-forced-dot",
-  current: "w-6 bg-primary ui-forced-dot",
-  upcoming: "w-3 bg-mute ui-forced-surface",
+  past: "w-3 bg-charcoal ui-forced-dot tone-app:w-4.5",
+  current: "w-6 bg-primary ui-forced-dot tone-app:w-7",
+  upcoming: "w-3 bg-mute ui-forced-surface tone-app:w-4.5 tone-app:bg-border",
 }
 
 function ProgressSteps({
@@ -150,7 +150,7 @@ function ProgressSteps({
         <span
           data-slot="progress-steps-label"
           aria-hidden="true"
-          className="shrink-0 text-xs text-charcoal tabular-nums"
+          className="shrink-0 text-xs text-charcoal tabular-nums tone-app:text-muted-foreground"
         >
           {children}
         </span>
@@ -158,7 +158,7 @@ function ProgressSteps({
       <span
         data-slot="progress-steps-track"
         aria-hidden="true"
-        className="flex max-w-full min-w-0 items-center gap-1"
+        className="flex max-w-full min-w-0 items-center gap-1 tone-app:gap-1.5"
       >
         {Array.from({ length: total }, (_, index) => {
           const step = index + 1
