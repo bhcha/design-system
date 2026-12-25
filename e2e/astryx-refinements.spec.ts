@@ -188,6 +188,8 @@ test("labels 를 준 표본에 한글이 남지 않고 보이는 글자와 접�
 test("좁은 창 서랍의 이름과 설명이 labels 이고, 주지 않으면 한글 기본값이다", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/design", { waitUntil: "networkidle" });
+  // 첫 그림은 넓은 창 갈래다. 서랍 갈래로 바뀌기 전에 누르면 서랍이 열리지 않는다.
+  await expect(page.locator("[data-slot=sidebar-container]")).toHaveCount(0);
   const trigger = page.locator(LABELS_SPECIMEN).getByRole("button", { name: "Toggle sidebar", exact: true });
   await trigger.click();
   const drawer = page.getByRole("dialog", { name: "Settings menu", exact: true });
