@@ -165,10 +165,6 @@ export function FormsSection() {
           />
         </Specimen>
 
-        <Specimen name="search-input.tsx" state="가운데 크기 md">
-          <SearchInput size="md" label="설정 검색" labelHidden placeholder="설정 검색…" className="w-64" />
-        </Specimen>
-
         <Specimen
           name="option-chip.tsx · {component.configurator-option-chip} · {component.configurator-option-chip-selected}"
           state="기본 / 선택 / compact + 카운트 / 비활성"
@@ -405,6 +401,10 @@ export function FormsSection() {
           <p data-testid="thumbnail-add-count" className="w-full text-xs text-charcoal">
             추가 {addCount}번
           </p>
+        </Specimen>
+
+        <Specimen name="search-input.tsx" state="가운데 크기 md">
+          <SearchInput size="md" label="설정 검색" labelHidden placeholder="설정 검색…" className="w-64" />
         </Specimen>
       </Grid>
 
