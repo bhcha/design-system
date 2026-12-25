@@ -112,6 +112,50 @@ for (const theme of ["dark", "light"] as const) {
   });
 }
 
+/** 앱 톤 어두운 화면의 바탕. */
+const GROUND = [0x17, 0x17, 0x17];
+const borderOf = (node: Element) => getComputedStyle(node).borderTopColor;
+
+test("어두운 화면 — 글을 적는 칸의 테두리가 바탕과 3:1 이상이고, 고르기 칸은 10% 그대로다", async ({ page }) => {
+  await page.goto(PAGE);
+  const strong = await (await probe(page, "border border-input-strong")).evaluate(borderOf);
+  const plain = await (await probe(page, "border border-input")).evaluate(borderOf);
+  expect(strong).not.toBe(plain);
+  for (const [name, node] of [
+    ["Input", page.locator("#tone-name")],
+    ["Textarea", page.locator("#tone-note")],
+    ["InputGroup", page.locator('[data-slot="input-group"]').filter({ has: page.getByLabel("파일 찾기", { exact: true }) })],
+    ["ChatComposer 한 줄 배치", page.getByTestId("composer").locator('[data-slot="input-group"]')],
+  ] as const) {
+    await expect(node, name).toHaveCSS("border-top-color", strong);
+    expect(contrast(await node.evaluate(seen, "borderTopColor" as Channel), GROUND), name).toBeGreaterThanOrEqual(3);
+  }
+  await expect(page.locator('[data-slot="select-trigger"]').first()).toHaveCSS("border-top-color", plain);
+});
+
+test("어두운 화면 — 대화 입력칸의 기본 배치와 이름 단추 배치도 3:1 이상이고, 오류 색과 테두리 없는 칸은 그대로다", async ({ page }) => {
+  // 세 모습이 모두 있는 카탈로그를 앱 톤으로 바꿔 잰다.
+  await page.goto("/design");
+  await page.evaluate(() => {
+    document.documentElement.dataset.uiTone = "app";
+    document.documentElement.dataset.uiTheme = "dark";
+  });
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(23, 23, 23)");
+  const strong = await (await probe(page, "border border-input-strong")).evaluate(borderOf);
+  const shell = '[data-slot="input-group"]:not(:has([aria-invalid="true"]))';
+  for (const composer of [
+    '[data-slot="chat-composer"]:not([data-layout], [data-submit-display])',
+    '[data-slot="chat-composer"][data-submit-display="label"]',
+  ]) {
+    const node = page.locator(`${composer} ${shell}`).first();
+    await expect(node, composer).toHaveCSS("border-top-color", strong);
+    expect(contrast(await node.evaluate(seen, "borderTopColor" as Channel), GROUND), composer).toBeGreaterThanOrEqual(3);
+  }
+  const invalid = await (await probe(page, "border border-destructive/50")).evaluate(borderOf);
+  await expect(page.locator('input[data-slot="input"][aria-invalid="true"]').first()).toHaveCSS("border-top-color", invalid);
+  await expect(page.locator('[data-slot="command"] [data-slot="input-group"]').first()).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+});
+
 test("카드 곡률은 14 이고 검색 칸 곡률 토큰은 12 다", async ({ page }) => {
   await page.goto(PAGE);
   await expect(page.getByTestId("summary")).toHaveCSS("border-radius", "14px");
@@ -146,6 +190,7 @@ test("밝은 화면의 카드 면과 입력 테두리는 그대로이고, 새 �
   expectGray(await (await probe(page, "border border-input")).evaluate(seen, "borderTopColor" as Channel), 0x89, "input");
   expect(await style("text-faint", "color")).toBe(await style("text-muted-foreground", "color"));
   expect(await style("border border-input-strong", "borderTopColor")).toBe(await style("border border-input", "borderTopColor"));
+  await expect(page.locator("#tone-name")).toHaveCSS("border-top-color", await style("border border-input", "borderTopColor"));
 });
 
 test("기본 톤은 카드 곡률 12 · 검색 칸 곡률 8 · text-2xl 24/32 이고 새 색이 따로 없다", async ({ page }) => {
@@ -157,6 +202,7 @@ test("기본 톤은 카드 곡률 12 · 검색 칸 곡률 8 · text-2xl 24/32 �
   await expect(title).toHaveCSS("line-height", "32px");
   await expect(await probe(page, "text-faint")).toHaveCSS("color", "rgb(115, 115, 115)");
   await expect(await probe(page, "border border-input-strong")).toHaveCSS("border-top-color", "rgb(229, 229, 229)");
+  await expect(page.locator('input[data-slot="input"]:not([aria-invalid="true"])').first()).toHaveCSS("border-top-color", "rgb(229, 229, 229)");
 });
 
 test("아바타의 채운 면은 두 톤 · 두 밝기에서 같다", async ({ page }) => {

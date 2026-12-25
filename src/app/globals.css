@@ -465,7 +465,7 @@
   --sidebar-foreground: oklch(14.5% 0 0 / 85%);
   --sidebar-primary: #2f2f2f;
   --sidebar-primary-foreground: #fafafa;
-  --sidebar-accent: oklch(14.5% 0 0 / 6%);
+  --sidebar-accent: oklch(14.5% 0 0 / 12%); /* 고른 행. 올린 면(--accent 6%)의 두 배 — 어두운 쪽 7.5% : 15% 와 같은 비 */
   --sidebar-accent-foreground: #0a0a0a;
   --sidebar-border: oklch(14.5% 0 0 / 10%);
   --color-charcoal: oklch(14.5% 0 0 / 85%);
