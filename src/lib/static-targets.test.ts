@@ -167,10 +167,11 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     expect(files).toContain("src/components/ui/chat-message.tsx");
   });
 
-  it("chat-composer 가 button · input-group · item 을 레지스트리 의존으로 적고 chat-message 는 적지 않으며, input-group 과 함께 설치된다", () => {
+  it("chat-composer 가 badge · button · input-group · item 을 레지스트리 의존으로 적고 chat-message 는 적지 않으며, input-group 과 함께 설치된다", () => {
     const deps = (byName.get("chat-composer")?.registryDependencies ?? []).map((d) =>
       d.split("/").pop(),
     );
+    expect(deps).toContain("badge.json");
     expect(deps).toContain("button.json");
     expect(deps).toContain("input-group.json");
     expect(deps).toContain("item.json");
