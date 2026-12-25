@@ -31,4 +31,6 @@ export const STATIC_TARGETS = [
   "progress",
   // #52 — 안내 · 광고 띠
   "promo-banner",
+  // 앱 톤 — 데스크톱 앱 화면
+  "tone",
 ];

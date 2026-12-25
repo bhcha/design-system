@@ -7,13 +7,16 @@
  * 대상 밖 조작을 막을지는 앱이 정한다. JSX 는 캔버스 요소 밖(형제)에 둔다 — 카드는 document.body 로 포털된다.
  *
  * 해부도
- *   GuidedTour(포털 → 어두운 띠 넷(위 · 오른쪽 · 아래 · 왼쪽) · 카드(dialog) · status)
- *     카드 = 진행 · 건너뛰기 / 제목 / 설명 / 할 일(action 단계) / 대상 없음 안내 / 이전 · 다음(마지막은 완료)
+ *   GuidedTour(포털 → 어두운 띠 넷(위 · 오른쪽 · 아래 · 왼쪽) · 강조 선(앱 톤에서만 보인다) · 카드(dialog) · status)
+ *     카드 = 진행 · 건너뛰기 / 제목 / 설명 / content(준 단계만) / 할 일(action 단계) / 대상 없음 안내 / 이전 · 다음(마지막은 완료)
  *
  * 토큰
  *   카드 bg-popover · rounded-container · ring-border · shadow-popover(팝오버와 같은 떠 있는 면).
  *   어두운 층 bg-overlay. 버튼 Button ghost xs · outline sm · default sm, 비활성 bg-muted · text-mute.
  *   완료 줄 text-status-ok. 포커스 ui-focus. 새 토큰 없음.
+ *   앱 톤(적용 차이 22) — 카드 rounded-xl(18px) · 폭 w-86. 진행 text-muted-foreground, 제목 text-base semibold, 설명 · 할 일 text-xs.
+ *   할 일 상자 · 이전 버튼 bg-secondary. 완료 줄은 색이 아니라 체크 표시와 sr-only 글로 알린다.
+ *   이전 · 다음은 오른쪽에 모은다(DOM 과 Tab 순서는 같다).
  *
  * 상태
  *   닫힘(DOM 없음) / 단계(설명 · 할 일 · 완료) / 대상 찾음(오른쪽 · 왼쪽 · 아래 · 위, 가장자리에서 밀림) /
@@ -56,6 +59,8 @@ type GuidedTourStepBase = {
   description: string
   /** 이 단계에서 먼저 시도할 쪽. 없으면 GuidedTour 의 side. */
   side?: GuidedTourSide
+  /** 설명과 할 일 사이에 그린다. 예시 그림이나 짧은 목록. 보조 기술은 카드 안에서 차례대로 읽는다. */
+  content?: React.ReactNode
 }
 
 type GuidedTourStep =
@@ -273,6 +278,11 @@ const TAB_STOP =
 const DISABLED_CLASS =
   "aria-disabled:cursor-default aria-disabled:border-transparent aria-disabled:bg-muted aria-disabled:text-mute aria-disabled:hover:bg-muted aria-disabled:active:bg-muted"
 
+/** 앱 톤 — 이전 버튼은 카드 위에 한 단 밝은 면으로 선다. 비활성은 DISABLED_CLASS 를 따른다.
+    dark 를 따로 적는 까닭: outline 의 tone-app:dark:bg-muted 가 명시도로 이긴다. */
+const PREVIOUS_TONE_CLASS =
+  "tone-app:not-disabled:not-data-disabled:bg-secondary tone-app:not-disabled:not-data-disabled:hover:bg-raised tone-app:dark:not-disabled:not-data-disabled:bg-secondary tone-app:dark:not-disabled:not-data-disabled:hover:bg-raised"
+
 function GuidedTour(props: GuidedTourProps) {
   // 서버 렌더와 하이드레이션 첫 렌더에서는 포털을 만들지 않는다.
   const isClient = React.useSyncExternalStore(
@@ -480,6 +490,7 @@ function GuidedTourPanel({
   }
 
   const stop = (event: React.SyntheticEvent) => event.stopPropagation()
+  const panels = layout?.panels
   const targetState = layout?.target ?? (step.target ? "found" : "none")
 
   return createPortal(
@@ -498,6 +509,20 @@ function GuidedTourPanel({
         )
       })}
 
+      {panels && panels.left.height > 0 ? (
+        <div
+          aria-hidden="true"
+          data-slot="guided-tour-ring"
+          className="pointer-events-none fixed z-30 hidden rounded-lg border-2 border-charcoal tone-app:block"
+          style={{
+            left: panels.left.width,
+            top: panels.left.y,
+            width: panels.right.x - panels.left.width,
+            height: panels.left.height,
+          }}
+        />
+      ) : null}
+
       <div
         ref={cardRef}
         role="dialog"
@@ -511,7 +536,7 @@ function GuidedTourPanel({
         data-side={layout?.side}
         data-target={targetState}
         className={cn(
-          "fixed z-40 flex w-72 max-w-[calc(100vw-1rem)] flex-col gap-3 rounded-container bg-popover p-4 text-sm text-popover-foreground ring-1 ring-border shadow-popover ui-focus",
+          "fixed z-40 flex w-72 max-w-[calc(100vw-1rem)] flex-col gap-3 rounded-container bg-popover p-4 text-sm text-popover-foreground ring-1 ring-border shadow-popover ui-focus tone-app:w-86 tone-app:rounded-xl",
           className
         )}
         style={{
@@ -533,7 +558,7 @@ function GuidedTourPanel({
         }}
       >
         <div className="flex items-center justify-between">
-          <p data-slot="guided-tour-progress" className="text-xs text-charcoal">
+          <p data-slot="guided-tour-progress" className="text-xs text-charcoal tone-app:font-medium tone-app:text-muted-foreground">
             <span aria-hidden="true">{labels.progress(index + 1, total)}</span>
             <span className="sr-only">{labels.progressSr(index + 1, total)}</span>
           </p>
@@ -541,27 +566,30 @@ function GuidedTourPanel({
             variant="ghost"
             size="xs"
             data-slot="guided-tour-skip"
+            className="tone-app:font-normal"
             onClick={() => onSkip("button")}
           >
             {labels.skip}
           </Button>
         </div>
 
-        <h2 id={titleId} data-slot="guided-tour-title" className="font-medium">
+        <h2 id={titleId} data-slot="guided-tour-title" className="font-medium tone-app:text-base tone-app:font-semibold">
           {step.title}
         </h2>
-        <p id={descriptionId} data-slot="guided-tour-description" className="text-muted-foreground">
+        <p id={descriptionId} data-slot="guided-tour-description" className="text-muted-foreground tone-app:-mt-1 tone-app:text-xs">
           {step.description}
         </p>
+
+        {step.content ? <div data-slot="guided-tour-content">{step.content}</div> : null}
 
         {step.kind === "action" ? (
           step.completed ? (
             <p
               data-slot="guided-tour-task"
               data-state="done"
-              className="flex items-start gap-2 font-medium text-status-ok"
+              className="flex items-start gap-2 font-medium text-status-ok tone-app:rounded-control tone-app:bg-secondary tone-app:px-2.5 tone-app:py-2 tone-app:text-xs tone-app:font-normal tone-app:text-foreground"
             >
-              <CheckIcon aria-hidden="true" data-marker="done" className="mt-0.5 size-4 shrink-0" />
+              <CheckIcon aria-hidden="true" data-marker="done" className="mt-0.5 size-4 shrink-0 tone-app:mt-0" />
               <span>
                 <span className="sr-only">{labels.done}: </span>
                 {step.completedText}
@@ -571,9 +599,9 @@ function GuidedTourPanel({
             <p
               data-slot="guided-tour-task"
               data-state="todo"
-              className="flex items-start gap-2 text-foreground"
+              className="flex items-start gap-2 text-foreground tone-app:rounded-control tone-app:bg-secondary tone-app:px-2.5 tone-app:py-2 tone-app:text-xs"
             >
-              <SquareIcon aria-hidden="true" data-marker="todo" className="mt-0.5 size-4 shrink-0" />
+              <SquareIcon aria-hidden="true" data-marker="todo" className="mt-0.5 size-4 shrink-0 tone-app:mt-0" />
               <span>
                 <span className="sr-only">{labels.todo}: </span>
                 {step.task}
@@ -588,14 +616,14 @@ function GuidedTourPanel({
           </p>
         ) : null}
 
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 tone-app:justify-end tone-app:gap-1.5">
           <Button
             variant="outline"
             size="sm"
             data-slot="guided-tour-previous"
             disabled={previousDisabled}
             focusableWhenDisabled
-            className={DISABLED_CLASS}
+            className={cn(DISABLED_CLASS, PREVIOUS_TONE_CLASS)}
             onClick={goPrevious}
           >
             {labels.previous}

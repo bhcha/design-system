@@ -8,19 +8,21 @@ import { cva, type VariantProps } from "class-variance-authority"
  * 포커스는 ui-focus(불투명 파랑 2px outline + 2px offset, forced-colors 대체) 하나로 그린다.
  * ui-control 은 coarse pointer 에서 최소 44px 터치 영역을 레이아웃으로 확보한다.
  * relative 는 loading 덮개(absolute)의 기준이다.
+ * tone-app: 은 앱 톤(적용 차이 22)에서만 듣는다. 비활성은 not-disabled · not-data-disabled 로 비켜 간다.
  * google 은 design.md 적용 차이 19 — 여백과 로고는 ui-google-mark 가 갖는다. GoogleSignInButton 전용.
  */
 const buttonVariants = cva(
-  "group/button ui-control ui-focus relative inline-flex shrink-0 items-center justify-center rounded-control border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-colors duration-fast ease-standard select-none disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-mute data-loading:cursor-progress aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-control-icon",
+  "group/button ui-control ui-focus relative inline-flex shrink-0 items-center justify-center rounded-control border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-colors duration-fast ease-standard select-none disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-mute data-loading:cursor-progress aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-control-icon tone-app:[&_svg:not([data-slot=button-spinner])]:opacity-70",
   {
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground active:bg-primary-active data-pressed:bg-primary-active",
         outline:
-          "border-hairline-strong bg-background text-foreground hover:bg-muted active:bg-accent aria-expanded:bg-muted",
+          "border-hairline-strong bg-background text-foreground hover:bg-muted active:bg-accent aria-expanded:bg-muted tone-app:dark:bg-muted tone-app:not-disabled:not-data-disabled:text-charcoal tone-app:not-disabled:not-data-disabled:hover:bg-accent tone-app:not-disabled:not-data-disabled:aria-expanded:bg-accent",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-accent aria-expanded:bg-accent",
-        ghost: "text-foreground hover:bg-muted aria-expanded:bg-muted",
+          "bg-secondary text-secondary-foreground hover:bg-accent aria-expanded:bg-accent tone-app:not-disabled:not-data-disabled:hover:bg-raised tone-app:not-disabled:not-data-disabled:aria-expanded:bg-raised",
+        ghost:
+          "text-foreground hover:bg-muted aria-expanded:bg-muted tone-app:not-disabled:not-data-disabled:text-muted-foreground tone-app:not-disabled:not-data-disabled:hover:bg-accent tone-app:not-disabled:not-data-disabled:hover:text-foreground tone-app:not-disabled:not-data-disabled:focus-visible:text-foreground tone-app:not-disabled:not-data-disabled:aria-expanded:bg-accent tone-app:not-disabled:not-data-disabled:aria-expanded:text-foreground",
         destructive:
           "bg-status-danger-soft text-destructive hover:bg-status-danger-soft/80",
         link: "text-foreground underline underline-offset-4",
@@ -30,10 +32,10 @@ const buttonVariants = cva(
       },
       size: {
         default:
-          "h-control gap-2 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4",
-        xs: "h-control-xs gap-1 px-3 text-xs [&_svg:not([class*='size-'])]:size-control-icon-sm",
-        sm: "h-control-sm gap-1.5 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
-        lg: "h-control-lg gap-2 px-6",
+          "h-control gap-2 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4 tone-app:gap-1.5 tone-app:px-3 tone-app:text-base tone-app:has-data-[icon=inline-end]:pr-2 tone-app:has-data-[icon=inline-start]:pl-2",
+        xs: "h-control-xs gap-1 px-3 text-xs [&_svg:not([class*='size-'])]:size-control-icon-sm tone-app:px-1.5",
+        sm: "h-control-sm gap-1.5 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3 tone-app:px-2.5 tone-app:text-base tone-app:has-data-[icon=inline-end]:pr-2 tone-app:has-data-[icon=inline-start]:pl-2",
+        lg: "h-control-lg gap-2 px-6 tone-app:text-base",
         icon: "size-control",
         "icon-xs": "size-control-xs [&_svg:not([class*='size-'])]:size-control-icon-sm",
         "icon-sm": "size-control-sm",

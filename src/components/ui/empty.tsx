@@ -38,7 +38,7 @@ function EmptyHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="empty-header"
-      className={cn("flex max-w-96 flex-col items-center gap-2", className)}
+      className={cn("flex max-w-96 flex-col items-center gap-2 tone-app:gap-1.5", className)}
       {...props}
     />
   )
@@ -79,7 +79,7 @@ function EmptyTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="empty-title"
       className={cn(
-        "text-sm font-medium",
+        "text-sm font-medium tone-app:text-xl tone-app:font-semibold tone-app:tracking-heading",
         className
       )}
       {...props}
@@ -92,7 +92,7 @@ function EmptyDescription({ className, ...props }: React.ComponentProps<"p">) {
     <div
       data-slot="empty-description"
       className={cn(
-        "text-sm text-muted-foreground [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+        "text-sm text-muted-foreground tone-app:text-xs [&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
         className
       )}
       {...props}

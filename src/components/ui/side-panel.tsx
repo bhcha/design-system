@@ -66,6 +66,7 @@ import { cn } from "@/lib/utils";
  *   padded(기본)는 패널을 둔 행의 바깥에 오른쪽 패딩 24px(p-6)이 있다고 보고 그만큼 뺀다(AppShell 의 본문).
  *   flush 는 행이 패딩 없이 화면 오른쪽 끝까지 찰 때 쓴다 — 패널이 차지한 폭을 다 비워 옆 영역의
  *   오른쪽 끝이 패널의 왼쪽 선에 닿는다. 틈이 필요하면 행에 gap 을 준다. 두 변형 모두에 듣는다.
+ *   none 은 자리 지킴이를 그리지 않는다 — 패널이 본문 위에 겹쳐 뜬다(캔버스처럼 뒤가 넓은 화면).
  *
  * 머리 동작 (headerActions)
  *   닫기 왼쪽에 놓는 아이콘 버튼 한두 개의 자리다. DOM 순서도 동작 → 닫기라 Tab 이
@@ -87,6 +88,10 @@ import { cn } from "@/lib/utils";
  *   표시가 패널 가장자리에서 잘리지 않는다. 높이가 정해진 패널(lg 이상의 고정 배치)에서만
  *   채운다. lg 미만에서 높이가 필요하면 호출부가 className 으로 준다.
  *
+ * 앱 톤 (design.md 적용 차이 22)
+ *   떠 있는 변형만 달라진다. 폭 332px, 오른쪽 · 아래 16px, 높이는 720px 와 쓸 수 있는 높이 가운데 작은 쪽이고
+ *   바닥에 붙는다. 곡률 rounded-panel, 그림자 --shadow-dialog, 머리는 아래 선 없이 최소 44px 다.
+ *
  * 토큰
  *   폭 w-80(320px) · 2xl w-96(384px) · 배경 --color-background
  *   좌측 테두리 --color-border · 헤더 하단 --color-border · 패딩 p-4(Card 간격 단위)
@@ -105,7 +110,7 @@ import { cn } from "@/lib/utils";
  *   열림 / 닫힘(호출부가 렌더링 여부로 제어) · 닫기 hover / focus-visible / press
  *   variant rail(기본) / floating · topOffset nav(기본) / none ·
  *   bodyLayout scroll(기본) / fill · titleOverflow wrap(기본) / truncate · 머리 동작 있음 / 없음 ·
- *   spacer padded(기본) / flush
+ *   spacer padded(기본) / flush / none
  *
  * 키보드·ARIA
  *   <aside aria-labelledby=제목id>. 닫기는 아이콘만 있으므로 aria-label(closeLabel)을 단다.
@@ -135,6 +140,7 @@ import { cn } from "@/lib/utils";
  *   - spacer 를 주지 않으면 "padded" 와 같고, 스페이서의 폭이 두 변형 모두 이전과 같다.
  *   - 화면 오른쪽 끝까지 차는 행에서 flush 를 주면 lg 이상에서 옆 영역의 오른쪽 끝과 패널의
  *     왼쪽 끝이 같다. 두 변형, 기본 · compact 밀도 모두 그렇다.
+ *   - none 은 스페이서 요소가 없다.
  *   - lg 미만에서는 flush 도 스페이서가 없고 패널이 영역 아래에 전폭으로 놓인다.
  */
 export type SidePanelProps = Omit<React.ComponentProps<"aside">, "title"> & {
@@ -165,13 +171,18 @@ export type SidePanelProps = Omit<React.ComponentProps<"aside">, "title"> & {
    * 흐름에서 빠진 패널의 자리를 지키는 폭(lg 이상).
    * padded — 패널을 둔 행의 바깥에 오른쪽 패딩 24px(p-6)이 있다. 그만큼 뺀다(기본).
    * flush — 행이 패딩 없이 화면 오른쪽 끝까지 찬다. 패널이 차지한 폭을 다 비운다.
+   * none — 자리를 지키지 않는다. 패널이 본문 위에 겹쳐 뜬다.
    */
-  spacer?: "padded" | "flush";
+  spacer?: "padded" | "flush" | "none";
 };
 
 /** 닫기 버튼 — 두 분기가 같은 shadcn 변형을 쓴다. press 축소만 덧붙인다. */
 const CLOSE_VARIANT = { variant: "secondary", size: "icon-sm" } as const;
-const CLOSE_EXTRA = "active:scale-95";
+const CLOSE_EXTRA = {
+  rail: "active:scale-95",
+  floating:
+    "active:scale-95 tone-app:not-hover:bg-transparent tone-app:not-hover:text-muted-foreground",
+} as const;
 
 /** 변형마다 클래스를 통째로 고른다 — 레일의 클래스 목록은 이전과 같은 토큰 · 같은 순서다. */
 const SPACER = {
@@ -180,8 +191,8 @@ const SPACER = {
     flush: "hidden shrink-0 lg:block lg:w-80 2xl:w-96",
   },
   floating: {
-    padded: "hidden shrink-0 lg:block lg:w-77 2xl:w-93",
-    flush: "hidden shrink-0 lg:block lg:w-83 2xl:w-99",
+    padded: "hidden shrink-0 lg:block lg:w-77 2xl:w-93 tone-app:lg:w-81",
+    flush: "hidden shrink-0 lg:block lg:w-83 2xl:w-99 tone-app:lg:w-87",
   },
 } as const;
 const SURFACE = {
@@ -194,11 +205,16 @@ const SURFACE = {
     "flex w-full shrink-0 flex-col overflow-hidden rounded-container border border-border bg-background",
     "lg:fixed lg:right-3 lg:bottom-3 lg:z-20 lg:w-80",
     "2xl:w-96",
+    "tone-app:rounded-panel tone-app:lg:right-4 tone-app:lg:bottom-4 tone-app:lg:w-83 tone-app:lg:shadow-[var(--shadow-dialog)]",
   ],
 } as const;
 const TOP = {
   rail: { nav: "lg:top-14", none: "lg:top-0" },
-  floating: { nav: "lg:top-17", none: "lg:top-3" },
+  // 앱 톤은 바닥에 붙이고 높이를 정한다 — 180 = 720px, 8 = 위아래 16px 씩, 22 = 거기에 상단 띠 56px.
+  floating: {
+    nav: "lg:top-17 tone-app:lg:top-auto tone-app:lg:h-[min(calc(var(--spacing)*180),calc(100dvh-var(--spacing)*22))]",
+    none: "lg:top-3 tone-app:lg:top-auto tone-app:lg:h-[min(calc(var(--spacing)*180),calc(100dvh-var(--spacing)*8))]",
+  },
 } as const;
 const BODY = {
   scroll: "min-h-0 flex-1 overflow-y-auto p-4",
@@ -229,12 +245,13 @@ export function SidePanel({
   ...props
 }: SidePanelProps) {
   const titleId = `${id}-title`;
+  const floating = variant === "floating";
   const close = closeHref ? (
     <ButtonLink
       href={closeHref}
       aria-label={closeLabel}
       {...CLOSE_VARIANT}
-      className={CLOSE_EXTRA}
+      className={CLOSE_EXTRA[variant]}
     >
       <span aria-hidden="true" className="text-base">
         ✕
@@ -245,13 +262,15 @@ export function SidePanel({
       aria-label={closeLabel}
       onClick={onClose}
       {...CLOSE_VARIANT}
-      className={CLOSE_EXTRA}
+      className={CLOSE_EXTRA[variant]}
     >
       <span aria-hidden="true" className="text-base">
         ✕
       </span>
     </Button>
   ) : null;
+  // 머리가 한 줄이면 동작을 그 줄의 가운데에 둔다. overline 이 있으면 두 줄에 걸친 채로 둔다.
+  const actionTone = floating ? cn("tone-app:self-center", overline ? undefined : "tone-app:row-end-2") : undefined;
   return (
     <>
       {/* fixed 는 흐름에서 빠진다 — 목록이 패널 밑으로 흐르지 않게 자리를 지킨다.
@@ -262,7 +281,7 @@ export function SidePanel({
           접히는 6px 역전 구간(1441~1446)이 생겼다.
           떠 있는 변형은 같은 식에 여백 12px 을 더한다(308 · 372).
           spacer="flush" 는 본문 패딩이 없는 행이라 24px 을 빼지 않는다. */}
-      <div aria-hidden="true" className={SPACER[variant][spacer]} />
+      {spacer === "none" ? null : <div aria-hidden="true" className={SPACER[variant][spacer]} />}
 
       <aside
         aria-labelledby={titleId}
@@ -274,7 +293,13 @@ export function SidePanel({
         {...props}
       >
         <Card className="min-h-0 flex-1 gap-0 rounded-none bg-transparent py-0 text-base ring-0">
-          <CardHeader className="gap-x-2 gap-y-0.5 border-b border-border py-4">
+          <CardHeader
+            className={cn(
+              "gap-x-2 gap-y-0.5 border-b border-border py-4",
+              floating &&
+                "tone-app:min-h-11 tone-app:content-center tone-app:items-center tone-app:border-b-0 tone-app:pt-2 tone-app:pr-2 tone-app:pb-1 tone-app:pl-4",
+            )}
+          >
             {overline ? (
               <p className="text-xs font-medium text-charcoal uppercase">
                 {overline}
@@ -283,23 +308,23 @@ export function SidePanel({
             <CardTitle className="min-w-0">
               <h2
                 id={titleId}
-                className={TITLE[titleOverflow]}
+                className={cn(TITLE[titleOverflow], floating && "tone-app:font-medium")}
               >
                 {title}
               </h2>
             </CardTitle>
 
             {headerActions ? (
-              <CardAction className="flex items-center gap-1">
+              <CardAction className={cn("flex items-center gap-1", actionTone)}>
                 {headerActions}
                 {close}
               </CardAction>
             ) : close ? (
-              <CardAction>{close}</CardAction>
+              <CardAction className={actionTone}>{close}</CardAction>
             ) : null}
           </CardHeader>
 
-          <CardContent className={BODY[bodyLayout]}>
+          <CardContent className={cn(BODY[bodyLayout], floating && "tone-app:px-2.75 tone-app:pt-1 tone-app:pb-1.5")}>
             {children}
           </CardContent>
         </Card>

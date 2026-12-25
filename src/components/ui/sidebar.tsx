@@ -448,7 +448,7 @@ function SidebarGroupLabel({
     props: mergeProps<"div">(
       {
         className: cn(
-          "flex h-control-sm pointer-coarse:min-h-control-touch pointer-coarse:pr-control-touch shrink-0 items-center rounded-md px-2 text-xs font-medium text-muted-foreground ring-sidebar-ring ui-focus transition-[margin,opacity] duration-medium ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 [&>svg]:size-control-icon [&>svg]:shrink-0",
+          "flex h-control-sm pointer-coarse:min-h-control-touch pointer-coarse:pr-control-touch shrink-0 items-center rounded-md px-2 text-xs font-medium text-muted-foreground ring-sidebar-ring ui-focus transition-[margin,opacity] duration-medium ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 [&>svg]:size-control-icon [&>svg]:shrink-0 tone-app:**:data-[slot=badge]:bg-transparent tone-app:**:data-[slot=badge]:font-normal tone-app:**:data-[slot=badge]:text-muted-foreground",
           className
         ),
       },
@@ -505,7 +505,7 @@ function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
     <ul
       data-slot="sidebar-menu"
       data-sidebar="menu"
-      className={cn("flex w-full min-w-0 flex-col gap-0", className)}
+      className={cn("flex w-full min-w-0 flex-col gap-0 tone-app:gap-0.5", className)}
       {...props}
     />
   )
@@ -523,7 +523,7 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button group/menu-button ui-control flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-sidebar-ring ui-focus transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 pointer-coarse:group-has-data-[sidebar=menu-action]/menu-item:w-[calc(100%-var(--control-touch))] pointer-coarse:group-has-data-[sidebar=menu-action]/menu-item:pr-2 group-data-[collapsible=icon]:size-control-sm! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:text-mute aria-disabled:pointer-events-none aria-disabled:text-mute data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&_svg]:size-control-icon [&_svg]:shrink-0 [&>span:last-child]:truncate",
+  "peer/menu-button group/menu-button ui-control flex w-full items-center gap-2 overflow-hidden rounded-md p-2 text-left text-sm ring-sidebar-ring ui-focus transition-[width,height,padding] group-has-data-[sidebar=menu-action]/menu-item:pr-8 pointer-coarse:group-has-data-[sidebar=menu-action]/menu-item:w-[calc(100%-var(--control-touch))] pointer-coarse:group-has-data-[sidebar=menu-action]/menu-item:pr-2 group-data-[collapsible=icon]:size-control-sm! group-data-[collapsible=icon]:p-2! hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:text-mute aria-disabled:pointer-events-none aria-disabled:text-mute data-open:hover:bg-sidebar-accent data-open:hover:text-sidebar-accent-foreground data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-accent-foreground [&_svg]:size-control-icon [&_svg]:shrink-0 [&>span:last-child]:truncate tone-app:data-active:inset-ring tone-app:data-active:inset-ring-sidebar-border tone-app:[&>svg]:text-muted-foreground",
   {
     variants: {
       variant: {
@@ -640,7 +640,7 @@ function SidebarMenuBadge({
       data-slot="sidebar-menu-badge"
       data-sidebar="menu-badge"
       className={cn(
-        "pointer-events-none absolute right-1 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium text-sidebar-foreground tabular-nums select-none group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 pointer-fine:peer-data-[size=lg]/menu-button:top-2.5 pointer-fine:peer-data-[size=sm]/menu-button:top-1 peer-data-active/menu-button:text-sidebar-accent-foreground",
+        "pointer-events-none absolute right-1 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium text-sidebar-foreground tabular-nums select-none group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 pointer-fine:peer-data-[size=lg]/menu-button:top-2.5 pointer-fine:peer-data-[size=sm]/menu-button:top-1 peer-data-active/menu-button:text-sidebar-accent-foreground tone-app:font-normal tone-app:text-muted-foreground tone-app:peer-data-[size=default]/menu-button:top-0 tone-app:peer-data-[size=default]/menu-button:h-control-sm",
         className
       )}
       {...props}

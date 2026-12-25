@@ -1,0 +1,54 @@
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { RadioList } from "@/components/ui/radio-list";
+import { Tone } from "@/components/ui/tone";
+
+/**
+ * 앱 톤 화면(tone.html). 문서의 <html data-ui-tone="app"> 이 첫 그림부터 톤을 켠다.
+ * Tone 은 여러 화면 가운데 한 화면만 켤 때 쓴다 — 여기서는 받은 파일이 Next 없이 도는지 보려고 함께 둔다.
+ */
+export function ToneScreen() {
+  return (
+    <Tone value="app">
+      <main className="mx-auto flex max-w-160 flex-col gap-6 p-8">
+        <h1 className="font-heading text-3xl font-book tracking-heading">새 프로젝트 Studio</h1>
+        <FormField label="이름">
+          <Input defaultValue="봄 소개 영상" />
+        </FormField>
+        <RadioList
+          aria-label="진행 방식"
+          name="mode"
+          defaultValue="step"
+          options={[
+            { value: "step", title: "차례대로", description: "단계마다 확인하고 넘어갑니다." },
+            { value: "once", title: "한 번에", description: "끝까지 만든 뒤 보여 줍니다." },
+          ]}
+        />
+        <Dialog>
+          <DialogTrigger render={<Button className="self-start" />}>만들기</DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>프로젝트를 만들까요?</DialogTitle>
+              <DialogDescription>이름은 나중에 바꿀 수 있습니다.</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <DialogClose render={<Button variant="outline" />}>취소</DialogClose>
+              <DialogClose render={<Button />}>만들기</DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </main>
+    </Tone>
+  );
+}

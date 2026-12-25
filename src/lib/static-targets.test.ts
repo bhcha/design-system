@@ -263,9 +263,11 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     const css = read("src/lib/fonts-static.css");
     expect(css).toMatch(/--font-inter:\s*"Inter Variable"/);
     expect(css).toMatch(/--font-nunito:\s*"Nunito"/);
+    expect(css).toMatch(/--font-geist:\s*"Geist Variable"/);
 
     const imports = [...css.matchAll(/@import\s+"([^"]+)"/g)].map((m) => m[1]);
-    expect(imports).toHaveLength(3);
+    expect(imports).toHaveLength(4);
+    expect(imports).toContain("@fontsource-variable/geist/wght.css");
     for (const spec of imports) {
       expect(existsSync(join(root, "node_modules", spec)), spec).toBe(true);
     }
@@ -327,8 +329,10 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     // button-link 는 #23 이전부터 목록에 있었지만 캔버스 예제가 import 하지 않는다 — 타입 검사로만 본다.
     const notImported = ["theme-static", "static-link", "button-link"];
     expect(notImported.filter((name) => !STATIC_TARGETS.includes(name))).toEqual([]);
-    const missing = STATIC_TARGETS.filter((name) => !notImported.includes(name)).filter(
-      (name) => !specs.has(`@/components/ui/${name}`),
+    // 톤은 문서 단위라 다른 화면에 섞지 않는다 — tone 만 앱 톤 화면에서 찾는다. 나머지는 거기 있어도 세지 않는다.
+    const toneSpecs = importsOf(read("examples/tauri-vite/src/ToneScreen.tsx"));
+    const missing = STATIC_TARGETS.filter((name) => !notImported.includes(name)).filter((name) =>
+      name === "tone" ? !toneSpecs.includes("@/components/ui/tone") : !specs.has(`@/components/ui/${name}`),
     );
     expect(missing).toEqual([]);
   });
@@ -482,6 +486,19 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
       "src/components/ui/promo-banner.tsx",
       "src/lib/utils.ts",
     ]);
+  });
+
+  it("tone 은 레지스트리 의존 없이 혼자 설치되고, theme-static 이 톤의 값과 Geist 를 싣는다", () => {
+    expect(STATIC_TARGETS).toContain("tone");
+    expect(byName.get("tone")?.registryDependencies ?? []).toEqual([]);
+    expect(filesOf("tone")).toEqual(["src/components/ui/tone.tsx"]);
+    const themeStatic = JSON.parse(read("public/r/theme-static.json")) as {
+      dependencies: string[];
+      files: { path: string; content: string }[];
+    };
+    expect(themeStatic.dependencies.map(packageOf)).toContain("@fontsource-variable/geist");
+    const css = themeStatic.files.find((f) => f.path === "src/app/globals.css")?.content ?? "";
+    expect(css).toContain(`[data-ui-tone="app"]`);
   });
 
   it("예제의 vite.config.ts 와 tsconfig.json 이 next/link 를 static-link 로 돌린다", () => {

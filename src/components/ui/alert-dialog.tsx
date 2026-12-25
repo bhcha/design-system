@@ -74,7 +74,7 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
-          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-var(--spacing)*8)] max-h-[calc(100dvh-var(--spacing)*8)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 gap-4 rounded-container bg-popover p-4 text-popover-foreground ring-1 ring-border shadow-dialog duration-medium outline-none data-[size=default]:max-w-80 data-[size=sm]:max-w-80 data-[size=default]:sm:max-w-96 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:duration-exit data-closed:ease-exit data-closed:fade-out-0 data-closed:zoom-out-95",
+          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-[calc(100%-var(--spacing)*8)] max-h-[calc(100dvh-var(--spacing)*8)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 gap-4 rounded-container bg-popover p-4 text-popover-foreground ring-1 ring-border shadow-dialog duration-medium outline-none data-[size=default]:max-w-80 data-[size=sm]:max-w-80 data-[size=default]:sm:max-w-96 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:duration-exit data-closed:ease-exit data-closed:fade-out-0 data-closed:zoom-out-95 tone-app:[--radius-xl:var(--radius-control)]",
           className
         )}
         {...props}
@@ -107,7 +107,7 @@ function AlertDialogFooter({
     <div
       data-slot="alert-dialog-footer"
       className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
+        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end tone-app:border-t-0 tone-app:bg-transparent tone-app:pt-1",
         className
       )}
       {...props}
@@ -139,7 +139,7 @@ function AlertDialogTitle({
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
       className={cn(
-        "text-base font-medium sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2",
+        "text-base font-medium tone-app:text-xl tone-app:font-semibold tone-app:tracking-heading sm:group-data-[size=default]/alert-dialog-content:group-has-data-[slot=alert-dialog-media]/alert-dialog-content:col-start-2",
         className
       )}
       {...props}
