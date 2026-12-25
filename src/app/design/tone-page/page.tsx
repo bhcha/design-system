@@ -297,6 +297,10 @@ function KeysGroup() {
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>
+    </Group>
+  );
+}
+
 function AvatarSpecimen() {
   return (
     <Group title="계정">
