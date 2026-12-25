@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type DragEvent } from "react";
 import { useFormStatus } from "react-dom";
 import {
   ChevronDownIcon,
@@ -29,6 +29,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import {
   ChatComposer,
   type ChatComposerAttachment,
+  type ChatComposerContextTag,
   type ChatComposerLayout,
   type ChatComposerStatus,
 } from "@/components/ui/chat-composer";
@@ -102,7 +103,8 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     Button 알림 점(notice — 기본 · 어두운 범위 · 툴팁) / SideNav 동작 항목(주소 없이 앱 상태로 선택) / ContextMenu(누른 지점에서 열기 · 빈 곳과 기존 항목) /
  *     SelectionToolbar(선택을 따라가는 도구 모음) / VideoPlayer(재생 · 탐색) / GuidedTour(단계별 투어) /
  *     HelpOverlay(번호 도움말) / ChatMessage(대화 메시지 · 도구 승인) /
- *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부 / 그림 첨부 · 첨부만 보내기 / 보내기 막힘 · 보내는 중 / 한 줄 배치) /
+ *     ChatComposer(대화 입력기 · 보내기 ↔ 중지 · 첨부 / 그림 첨부 · 첨부만 보내기 / 보내기 막힘 · 보내는 중 / 한 줄 배치 /
+ *       끌어 놓기 · 첨부 오류 · 맥락 이름표) /
  *     SidePanel(떠 있는 변형 · 머리 동작 · 채움 본문 — 기록만 스크롤하고 입력기는 바닥에) /
  *     SidePanel 제목(한 줄 줄임 — 긴 글 · 짧은 글 · 메뉴 버튼) /
  *     SidePanel 자리 지킴(꽉 찬 영역 옆 — spacer flush · 떠 있는 변형 · 레일) /
@@ -984,6 +986,118 @@ function ChatComposerInlineSpecimen() {
   );
 }
 
+const COMPOSER_DROP_TAGS: ChatComposerContextTag[] = [
+  { id: "t1", label: "견적서 2026" },
+  { id: "t2", label: "아주 긴 맥락 이름표입니다 선택한 문서의 제목이 길어서 한 줄을 넘어갑니다" },
+  { id: "t3", label: "선택한 항목 3개" },
+];
+
+const COMPOSER_DROP_ATTACHMENTS: ChatComposerAttachment[] = [
+  { id: "d1", name: "회의록.md", meta: "4KB" },
+  { id: "d2", name: "큰파일.zip", meta: "32MB", invalid: true, invalidReason: "20MB 를 넘어 보낼 수 없습니다" },
+];
+
+function ChatComposerDropSpecimen() {
+  const reasonId = useId();
+  const [value, setValue] = useState("");
+  const [drop, setDrop] = useState(false);
+  const [layout, setLayout] = useState<ChatComposerLayout>("stacked");
+  const [disabled, setDisabled] = useState(false);
+  const [tags, setTags] = useState(COMPOSER_DROP_TAGS);
+  const [attachments, setAttachments] = useState(COMPOSER_DROP_ATTACHMENTS);
+  const [sent, setSent] = useState(0);
+  const [dropped, setDropped] = useState(0);
+  const blocked = attachments.some((attachment) => attachment.invalid);
+
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const number = dropped + 1;
+    const name = event.dataTransfer.files[0]?.name ?? "놓은 파일";
+    setDrop(false);
+    setDropped(number);
+    setAttachments((list) => [...list, { id: `drop-${number}`, name }]);
+  }
+
+  return (
+    <div className="flex w-full max-w-75 flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" aria-pressed={drop} onClick={() => setDrop((on) => !on)}>
+          끌어 온 상태로 보기
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            setAttachments((list) =>
+              list.some((item) => item.id === "d3") ? list : [...list, { id: "d3", name: "설치.exe", invalid: true }],
+            )
+          }
+        >
+          받지 못하는 파일 붙이기
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            setTags(COMPOSER_DROP_TAGS);
+            setAttachments(COMPOSER_DROP_ATTACHMENTS);
+          }}
+        >
+          처음으로
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-pressed={layout === "inline"}
+          onClick={() => setLayout((current) => (current === "inline" ? "stacked" : "inline"))}
+        >
+          한 줄 배치로 보기
+        </Button>
+        <Button variant="outline" size="sm" aria-pressed={disabled} onClick={() => setDisabled((on) => !on)}>
+          비활성으로 보기
+        </Button>
+      </div>
+      {blocked ? (
+        <p id={reasonId} className="text-sm text-charcoal">
+          보낼 수 없는 첨부가 있습니다
+        </p>
+      ) : null}
+      <ChatComposer
+        label="끌어 놓기 메시지 입력"
+        layout={layout}
+        value={value}
+        onValueChange={setValue}
+        disabled={disabled}
+        sendBlocked={blocked}
+        sendBlockedDescribedBy={reasonId}
+        dropActive={drop}
+        contextTags={tags}
+        onRemoveContextTag={(id) => setTags((list) => list.filter((item) => item.id !== id))}
+        attachments={attachments}
+        onRemoveAttachment={(id) => setAttachments((list) => list.filter((item) => item.id !== id))}
+        onDragEnter={(event) => {
+          event.preventDefault();
+          setDrop(true);
+        }}
+        onDragOver={(event) => event.preventDefault()}
+        onDragLeave={(event) => {
+          // 입력기 안의 자식 사이를 지날 때는 끄지 않는다.
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDrop(false);
+        }}
+        onDrop={handleDrop}
+        onSubmit={() => {
+          setSent((count) => count + 1);
+          setValue("");
+        }}
+      />
+      <p className="text-sm text-charcoal">
+        보냄 <span data-testid="composer-drop-sent">{sent}</span>회 · 놓음{" "}
+        <span data-testid="composer-drop-dropped">{dropped}</span>회
+      </p>
+    </div>
+  );
+}
+
 const SIDE_PANEL_SPECIMEN_SEED = Array.from({ length: 12 }, (_, index) => ({
   id: `seed-${index + 1}`,
   text: `점검 기록 ${index + 1}`,
@@ -1510,6 +1624,15 @@ export function InteractionStatesSection() {
           note="좁은 패널에서 동작 · 입력 칸 · 아이콘 버튼을 한 줄에 둔다. 글이 여러 줄이 되면 입력 칸만 위로 자라고 버튼은 아래 끝에 남는다. 동작이 없으면 그 자리도 없다. 배치를 바꿔도 쓰던 글과 포커스가 남는다."
         >
           <ChatComposerInlineSpecimen />
+        </Specimen>
+
+        <Specimen
+          name="chat-composer.tsx"
+          state="끌어 놓기 · 첨부 오류 · 맥락 이름표"
+          span
+          note="파일을 끌어 오면 껍데기에 점선 틀이 겹치고 높이는 그대로다. 받지 못하는 첨부는 항목 안에 이유가 보이고 삭제 버튼의 설명으로 이어진다. 보내기를 막을지는 앱이 정한다. 맥락 이름표는 첨부 줄 위에 놓이고, 지우면 포커스가 다음 이름표로, 모두 지우면 입력 칸으로 간다."
+        >
+          <ChatComposerDropSpecimen />
         </Specimen>
 
         <Specimen

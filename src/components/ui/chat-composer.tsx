@@ -6,25 +6,34 @@
  *
  * 해부도
  *   div[data-slot=chat-composer][data-status=idle|sending|responding]                      (layout=stacked, 기본)
+ *      [data-drop-active=true](dropActive 이고 disabled 가 아닐 때만)
  *   ├─ InputGroup (role=group, 이름 없음)
+ *   │   ├─ InputGroupAddon block-start [data-slot=chat-composer-context-row]            (맥락 이름표가 있을 때만)
+ *   │   │   └─ ul[aria-label=맥락][data-slot=chat-composer-context-tags]
+ *   │   │       └─ li[data-slot=chat-composer-context-tag] > Badge secondary
+ *   │   │           ├─ span[data-slot=chat-composer-context-label] 이름표 글자(한 줄 말줄임)
+ *   │   │           └─ Button ghost icon-xs [data-slot=chat-composer-context-remove]
+ *   │   │                 aria-label="{이름표} 맥락 삭제" > XIcon(장식)                       (onRemoveContextTag 가 있을 때만)
  *   │   ├─ InputGroupAddon block-start [data-slot=chat-composer-attachments-row]        (첨부가 있을 때만)
  *   │   │   └─ ul[aria-label=첨부][data-slot=chat-composer-attachments]
- *   │   │       └─ li[data-slot=chat-composer-attachment] > Item outline xs
+ *   │   │       └─ li[data-slot=chat-composer-attachment][data-invalid=true](invalid 일 때만) > Item outline xs
  *   │   │           ├─ ItemMedia image [data-slot=chat-composer-attachment-media] {media}      (media 가 있을 때만, 장식)
  *   │   │           ├─ ItemContent: ItemTitle 이름 · ItemDescription 보조 글자(있을 때)
+ *   │   │           │     · ItemDescription[id][data-slot=chat-composer-attachment-reason] CircleAlertIcon(장식) + 이유 글  (invalid 일 때만)
  *   │   │           └─ ItemActions: Button ghost icon-xs [data-slot=chat-composer-remove]
- *   │   │                 aria-label="{이름} 첨부 삭제" > XIcon(장식)                       (onRemoveAttachment 가 있을 때만)
+ *   │   │                 aria-label="{이름} 첨부 삭제" [aria-describedby=이유 줄](invalid 일 때만) > XIcon(장식)   (onRemoveAttachment 가 있을 때만)
  *   │   ├─ InputGroupTextarea [aria-label=label] rows=1 (data-slot=input-group-control)
- *   │   └─ InputGroupAddon block-end
- *   │       ├─ div[data-slot=chat-composer-actions] {actions}                              (비어 있어도 그린다)
- *   │       └─ Button sm [data-slot=chat-composer-submit][data-mode=send|stop]
- *   │             [aria-busy](보내는 중일 때만) [aria-describedby](sendBlocked 인 보내기 · 보내는 중일 때만)
- *   │             ArrowUpIcon | SquareIcon(장식) + "보내기" | "중지"   (보내는 중에는 Button loading 의 내용 구조)
+ *   │   ├─ InputGroupAddon block-end
+ *   │   │   ├─ div[data-slot=chat-composer-actions] {actions}                              (비어 있어도 그린다)
+ *   │   │   └─ Button sm [data-slot=chat-composer-submit][data-mode=send|stop]
+ *   │   │         [aria-busy](보내는 중일 때만) [aria-describedby](sendBlocked 인 보내기 · 보내는 중일 때만)
+ *   │   │         ArrowUpIcon | SquareIcon(장식) + "보내기" | "중지"   (보내는 중에는 Button loading 의 내용 구조)
+ *   │   └─ div[aria-hidden][data-slot=chat-composer-drop-indicator] 겹치는 점선 틀          (dropActive 이고 disabled 가 아닐 때만)
  *   └─ div[role=status][aria-live=polite][aria-atomic=true][data-slot=chat-composer-status].sr-only > span(낭독 문장)
  *
  *   div[data-slot=chat-composer][data-status][data-layout=inline]                          (layout=inline)
- *   ├─ InputGroup (grid 세 열: actions · 입력 칸 · 버튼)
- *   │   ├─ InputGroupAddon block-start [data-slot=chat-composer-attachments-row]        (첨부가 있을 때만. 첫 행 전체, 안쪽은 위와 같다)
+ *   ├─ InputGroup (grid 세 열: actions · 입력 칸 · 버튼. 이름표 줄 · 끌어 놓기 틀은 위와 같다 — 이름표 줄은 행 전체)
+ *   │   ├─ InputGroupAddon block-start [data-slot=chat-composer-attachments-row]        (첨부가 있을 때만. 입력 줄 위의 행 전체, 안쪽은 위와 같다)
  *   │   ├─ div[data-slot=chat-composer-actions] {actions}                                  (actions 가 있을 때만)
  *   │   ├─ InputGroupTextarea [aria-label=label] rows=1                                    (stacked 와 같은 자리의 같은 요소)
  *   │   └─ Button icon-sm [data-slot=chat-composer-submit][data-mode=send|stop] aria-label="보내기" | "중지"
@@ -44,6 +53,10 @@
  *   inline 의 긴 자리 글자는 placeholder:truncate + text-ellipsis(말줄임표는 입력 칸 자신에도 있어야 그려진다).
  *   터치에서는 pointer-coarse:min-h-control-touch · pointer-coarse:py-2.5. 최대 높이는 같은 max-h-40.
  *   inline 버튼 Button icon-sm(size-control-sm). variant 와 막힘 색은 stacked 와 같다.
+ *   끌어 놓기 틀 absolute -inset-px(껍데기 테두리 위) + border-2 border-dashed border-primary · rounded-[inherit] · pointer-events-none, 강제 색상은 Highlight. 전환 없음.
+ *   받지 못하는 첨부 Item + border-destructive, 이유 줄 ItemDescription + text-destructive · line-clamp-none · wrap-anywhere + CircleAlertIcon size-control-icon-sm.
+ *   맥락 이름표 Badge variant=secondary + h-auto min-h-control-xs py-0(지우기 버튼이 높이를 정한다) · overflow-visible(포커스 outline) ·
+ *   max-w-full shrink(긴 이름) · pr-0(지우기 버튼이 있을 때). 간격 gap-1.5, 넘치면 줄바꿈.
  *   새 토큰 · 색 · 곡률 · 크기 없음.
  *
  * 상태
@@ -57,6 +70,9 @@
  *   배치 stacked(기본, 입력 칸 아래에 actions 와 버튼 줄) / inline(입력 칸 · actions · 버튼이 한 줄).
  *   inline 은 actions 가 비면 그 자리를 그리지 않는다. 글이 여러 줄이면 입력 칸만 자라고 actions 와 버튼은 아래 끝에 남는다.
  *   첨부 있음 / 없음(없으면 첨부 줄을 그리지 않는다). 첨부마다 그림 있음 / 없음(없으면 그림 자리를 그리지 않는다).
+ *   첨부마다 받지 못함(invalid) — 테두리 · 아이콘 · 이유 글. 이유 글이 없으면 labels.invalidAttachment. disabled 여도 남는다.
+ *   끌어 온 중(dropActive) — 껍데기 위의 점선 틀. 배치에 끼지 않아 높이가 그대로다. disabled 면 없다.
+ *   맥락 이름표 있음 / 없음(없으면 그 줄을 그리지 않는다), 지우기 버튼 있음 / 없음(onRemoveContextTag). 이름표는 누를 수 없는 글자다.
  *
  * 키보드·ARIA
  *   입력 칸에서 Enter 는 보내고 Shift+Enter 는 줄을 바꾼다. Alt · Ctrl · Meta 와 함께 누른 Enter 는 브라우저 기본 그대로다.
@@ -75,10 +91,17 @@
  *   첨부 그림은 aria-hidden 이다 — 이름이 바로 옆에 글자로 있다. 버튼이나 링크를 넣지 않는다.
  *   첨부 목록은 ul + 이름 "첨부", 삭제 버튼 이름은 "{이름} 첨부 삭제". 지운 뒤 포커스가 body 로 떨어졌으면
  *   다음 삭제 버튼 → 없으면 앞 삭제 버튼 → 목록이 비면 입력 칸으로 보낸다. 포커스가 다른 곳에 있으면 건드리지 않는다.
- *   낭독은 입력기 옆 role=status 한 곳 — 버튼 뜻의 전환 · 응답 중이라 보내지 못함 · 첨부 삭제의 세 문장만 넣는다
+ *   받지 못하는 첨부의 이유 줄은 그 삭제 버튼의 aria-describedby 로 이어진다. aria-invalid 는 쓰지 않는다 —
+ *   InputGroup 이 안쪽의 aria-invalid 를 보고 껍데기 전체를 오류 색으로 바꾼다. invalid 는 보내기를 스스로 막지 않는다(막으려면 앱이 sendBlocked).
+ *   맥락 이름표 목록은 ul + 이름 "맥락", 지우기 버튼 이름은 "{이름표} 맥락 삭제". 지운 뒤 포커스는 첨부와 같은 규칙이고,
+ *   이름표가 모두 없어지면 첨부가 남아 있어도 입력 칸으로 간다.
+ *   drag 이벤트는 듣지 않는다. 앱이 루트(나머지 div prop)나 바깥 요소에서 받아 dropActive 만 넘긴다. 키보드 사용자는 앱의 첨부 버튼을 쓴다.
+ *   낭독은 입력기 옆 role=status 한 곳 — 버튼 뜻의 전환 · 응답 중이라 보내지 못함 · 첨부 삭제 · 맥락 삭제 ·
+ *   새로 받지 못하게 된 첨부 · 끌어 온 중(켜질 때)의 여섯 문장만 넣는다. 첫 렌더의 오류 · 끌어 온 상태는 낭독하지 않는다
  *   (응답의 시작 · 완료 · 중단은 ChatMessageList 가 알린다).
  *   ref 는 입력 칸(textarea)이다 — ChatToolCall 의 returnFocus 로 그대로 넘긴다.
- *   앱이 줄 것 — onSubmit 안에서 value 비우기 또는 status 바꾸기, status, 첨부마다 안정된 id.
+ *   앱이 줄 것 — onSubmit 안에서 value 비우기 또는 status 바꾸기, status, 첨부 · 이름표마다 안정된 id.
+ *   drag 이벤트 처리와 dropActive, 첨부의 invalid · 이유 글, invalid 일 때 보내기를 막을지의 판단.
  *   sendBlocked 인 동안 이유 요소를 그려 두고 그 id 를 준다. 보내는 중이 끝나면 status 를 responding 이나 idle 로 바꾼다.
  *   allowAttachmentOnly 를 켜면 글만 비워서는 다음 Enter 가 막히지 않는다 — onSubmit 안에서 status 를 바꾸거나 글과 첨부를 함께 비운다.
  *
@@ -95,12 +118,18 @@
  *   - inline 의 빈 입력은 정밀 포인터에서 기본 밀도 44px · compact 40px 이하이고, 터치에서 버튼은 44px 다.
  *   - inline 에서 글이 늘면 입력 칸이 max-h-40 까지 자라고 버튼 · actions 는 아래 끝에 남는다.
  *   - inline 의 버튼 이름은 labels.send 이고 응답 중에는 같은 요소가 labels.stop 이 된다.
+ *   - dropActive 를 켜고 꺼도 껍데기의 폭 · 높이가 같고, 틀은 2px 점선이며 강제 색상에서도 보인다. disabled 면 틀이 없다.
+ *   - invalid 인 첨부는 이유 글이 항목 안에 보이고 삭제 버튼의 설명으로 이어지며, 껍데기 테두리는 오류 색이 되지 않는다.
+ *   - invalid 여도 컴포넌트는 보내기를 막지 않는다.
+ *   - 이름표를 지운 뒤 document.activeElement 가 body 가 아니다.
+ *   - 새 prop(dropActive · invalid · invalidReason · contextTags · onRemoveContextTag)을 쓰지 않으면 DOM 이 전과 같다.
  *   - 색 · 곡률 · 크기는 globals.css 의 시맨틱 토큰에서만 나온다.
  */
 
 import * as React from "react"
-import { ArrowUpIcon, SquareIcon, XIcon } from "lucide-react"
+import { ArrowUpIcon, CircleAlertIcon, SquareIcon, XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from "@/components/ui/input-group"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
@@ -115,7 +144,13 @@ type ChatComposerAttachment = {
   meta?: string
   /** 이름 앞의 작은 그림이나 아이콘(img · svg 하나). 장식이라 보조 기술에는 숨긴다. 없으면 자리를 그리지 않는다. */
   media?: React.ReactNode
+  /** 받지 못하는 첨부. 항목의 테두리가 바뀌고 이유 줄이 생긴다. 보내기는 막지 않는다(막으려면 sendBlocked). */
+  invalid?: boolean
+  /** 받지 못하는 이유. invalid 일 때만 쓴다. 없거나 공백뿐이면 labels.invalidAttachment 를 보인다. */
+  invalidReason?: string
 }
+/** 맥락 이름표 하나. 앱이 안정된 id 를 준다. */
+type ChatComposerContextTag = { id: string; label: string }
 
 type ChatComposerLabels = {
   send: string
@@ -131,6 +166,16 @@ type ChatComposerLabels = {
   toStopAnnounce: string
   toSendAnnounce: string
   blockedAnnounce: string
+  /** 이유 글이 없는 invalid 첨부의 이유 줄과 낭독. */
+  invalidAttachment: string
+  /** 맥락 이름표 목록의 이름. */
+  contextTags: string
+  /** 이름표의 지우기 버튼 이름: `${label} ${removeContextTag}` */
+  removeContextTag: string
+  /** 낭독: `${label} ${contextTagRemovedAnnounce}` */
+  contextTagRemovedAnnounce: string
+  /** dropActive 가 켜질 때의 낭독. */
+  dropActiveAnnounce: string
 }
 
 const DEFAULT_LABELS: ChatComposerLabels = {
@@ -143,6 +188,11 @@ const DEFAULT_LABELS: ChatComposerLabels = {
   toStopAnnounce: "보내기 버튼이 중지로 바뀌었습니다",
   toSendAnnounce: "중지 버튼이 보내기로 바뀌었습니다",
   blockedAnnounce: "응답이 끝나면 보낼 수 있습니다",
+  invalidAttachment: "보낼 수 없는 첨부",
+  contextTags: "맥락",
+  removeContextTag: "맥락 삭제",
+  contextTagRemovedAnnounce: "맥락 삭제됨",
+  dropActiveAnnounce: "파일을 놓아 첨부할 수 있습니다",
 }
 
 /** 지금 보낼 수 있는가. 이유를 함께 낸다. 앞의 것이 이긴다. */
@@ -227,7 +277,38 @@ function chatComposerModeAnnouncement(input: {
   return null
 }
 
-/** index 자리의 첨부가 지워진 뒤 포커스가 갈 곳. remaining 은 지운 뒤 남은 개수. */
+/** 첨부의 이유 글. invalid 가 아니면 null. invalidReason 이 없거나 공백뿐이면 labels.invalidAttachment. */
+function chatComposerAttachmentReason(
+  attachment: Pick<ChatComposerAttachment, "invalid" | "invalidReason">,
+  labels: Pick<ChatComposerLabels, "invalidAttachment">,
+): string | null {
+  if (!attachment.invalid) return null
+  return attachment.invalidReason?.trim() ? attachment.invalidReason : labels.invalidAttachment
+}
+
+/** 새로 invalid 가 된 첨부의 낭독 문장. previous 는 직전 커밋에서 invalid 였던 id 이고 첫 렌더에서 null. */
+function chatComposerInvalidAnnouncement(input: {
+  previous: ReadonlySet<string> | null
+  attachments: Pick<ChatComposerAttachment, "id" | "name" | "invalid" | "invalidReason">[]
+  labels: Pick<ChatComposerLabels, "invalidAttachment">
+}): string | null {
+  const { previous, attachments, labels } = input
+  if (previous === null) return null
+  const added = attachments.filter((attachment) => attachment.invalid && !previous.has(attachment.id))
+  if (added.length === 0) return null
+  return added.map((attachment) => `${attachment.name} ${chatComposerAttachmentReason(attachment, labels)}`).join(", ")
+}
+
+/** 끌어 온 표시가 켜질 때의 낭독 문장. previous 는 첫 렌더에서 null. */
+function chatComposerDropAnnouncement(input: {
+  previous: boolean | null
+  next: boolean
+  labels: Pick<ChatComposerLabels, "dropActiveAnnounce">
+}): string | null {
+  return input.previous === false && input.next ? input.labels.dropActiveAnnounce : null
+}
+
+/** index 자리의 첨부 · 이름표가 지워진 뒤 포커스가 갈 곳. remaining 은 지운 뒤 남은 개수. */
 function chatComposerFocusAfterRemove(index: number, remaining: number): number | "input" {
   if (remaining <= 0) return "input"
   return Math.min(index, remaining - 1)
@@ -255,11 +336,20 @@ type ChatComposerProps = Omit<React.ComponentProps<"div">, "onSubmit" | "childre
   sendBlockedDescribedBy?: string
   /** 입력 칸 · 버튼 · 삭제 버튼을 모두 네이티브 disabled 로 한다. */
   disabled?: boolean
+  /**
+   * 파일을 끌어 온 동안 껍데기에 점선 틀을 겹쳐 그린다. 표시만 한다 — drag 이벤트는 앱이 받는다
+   * (onDragEnter · onDragOver · onDragLeave · onDrop 을 이 컴포넌트에 그대로 줄 수 있다). disabled 면 무시한다. 기본 false.
+   */
+  dropActive?: boolean
   placeholder?: string
   /** 붙은 자료. 비면 첨부 줄을 그리지 않는다. 앱이 안정된 id 를 준다. */
   attachments?: ChatComposerAttachment[]
   /** 삭제 버튼을 누를 때. 없으면 삭제 버튼을 그리지 않는다. */
   onRemoveAttachment?: (id: string) => void
+  /** 맥락 이름표. 첨부 줄 위에 따로 한 줄로 그린다. 비면 그 줄이 없다. 앱이 안정된 id 를 준다. */
+  contextTags?: ChatComposerContextTag[]
+  /** 이름표의 지우기 버튼을 누를 때. 없으면 지우기 버튼을 그리지 않는다. */
+  onRemoveContextTag?: (id: string) => void
   /** 첨부가 하나라도 있으면 빈 글(공백만 있는 글 포함)도 보낼 수 있게 한다. 기본 false. */
   allowAttachmentOnly?: boolean
   /**
@@ -275,6 +365,7 @@ type ChatComposerProps = Omit<React.ComponentProps<"div">, "onSubmit" | "childre
 }
 
 const NO_ATTACHMENTS: ChatComposerAttachment[] = []
+const NO_CONTEXT_TAGS: ChatComposerContextTag[] = []
 
 function ChatComposer({
   label,
@@ -286,9 +377,12 @@ function ChatComposer({
   sendBlocked = false,
   sendBlockedDescribedBy,
   disabled = false,
+  dropActive = false,
   placeholder,
   attachments = NO_ATTACHMENTS,
   onRemoveAttachment,
+  contextTags = NO_CONTEXT_TAGS,
+  onRemoveContextTag,
   allowAttachmentOnly = false,
   layout = "stacked",
   actions,
@@ -302,6 +396,10 @@ function ChatComposer({
   const announce = React.useCallback((text: string) => {
     setMessage((previous) => ({ seq: previous.seq + 1, text }))
   }, [])
+
+  const reasonIdBase = React.useId()
+  // 받을 수 없는 입력기가 놓으라고 강조하지 않는다.
+  const showDrop = dropActive && !disabled
 
   const rootRef = React.useRef<HTMLDivElement>(null)
   const inputRef = React.useRef<HTMLTextAreaElement | null>(null)
@@ -330,6 +428,22 @@ function ChatComposer({
     previousMode.current = mode
     if (text) announce(text)
   }, [announce, merged, mode])
+
+  // 끌어 온 표시가 켜진 커밋에서 한 번 낭독한다. 꺼질 때는 낭독하지 않는다.
+  const previousDrop = React.useRef<boolean | null>(null)
+  React.useEffect(() => {
+    const text = chatComposerDropAnnouncement({ previous: previousDrop.current, next: showDrop, labels: merged })
+    previousDrop.current = showDrop
+    if (text) announce(text)
+  }, [announce, merged, showDrop])
+
+  // 새로 받지 못하게 된 첨부만 낭독한다. 앱이 매번 새 배열을 줘도 새로 생긴 것이 없으면 조용하다.
+  const previousInvalid = React.useRef<ReadonlySet<string> | null>(null)
+  React.useEffect(() => {
+    const text = chatComposerInvalidAnnouncement({ previous: previousInvalid.current, attachments, labels: merged })
+    previousInvalid.current = new Set(attachments.filter((item) => item.invalid).map((item) => item.id))
+    if (text) announce(text)
+  }, [announce, attachments, merged])
 
   // 직전에 실제로 동작한 누름.
   const lastPress = React.useRef<{ mode: ChatComposerMode; detail: number } | null>(null)
@@ -370,28 +484,48 @@ function ChatComposer({
     else onStop?.()
   }
 
-  // 첨부 삭제 — 앱이 실제로 지운 커밋에서 한 번 낭독하고, 포커스가 body 로 떨어졌으면 옮긴다.
-  const pendingRemove = React.useRef<{ id: string; index: number; name: string } | null>(null)
+  // 첨부 · 이름표 삭제 — 앱이 실제로 지운 커밋에서 한 번 낭독하고, 포커스가 body 로 떨어졌으면 같은 목록 안에서 옮긴다.
+  // 목록마다 하나만 두고, 나중에 누른 것이 뒤에 온다. 함께 반영되면 나중 것의 문장과 목록을 쓴다.
+  const pendingRemove = React.useRef<{
+    kind: "attachment" | "contextTag"
+    id: string
+    index: number
+    name: string
+  }[]>([])
   React.useLayoutEffect(() => {
-    const pending = pendingRemove.current
+    const waiting = pendingRemove.current.filter(({ kind, id }) =>
+      (kind === "attachment" ? attachments : contextTags).some((item) => item.id === id),
+    )
+    const pending = pendingRemove.current.findLast((item) => !waiting.includes(item))
     if (!pending) return
-    if (attachments.some((attachment) => attachment.id === pending.id)) return
-    pendingRemove.current = null
-    announce(`${pending.name} ${merged.removedAnnounce}`)
+    pendingRemove.current = waiting
+    const isAttachment = pending.kind === "attachment"
+    const items: { id: string }[] = isAttachment ? attachments : contextTags
+    announce(`${pending.name} ${isAttachment ? merged.removedAnnounce : merged.contextTagRemovedAnnounce}`)
     const active = document.activeElement
     if (active && active !== document.body && active.isConnected) return
-    const target = chatComposerFocusAfterRemove(pending.index, attachments.length)
+    const target = chatComposerFocusAfterRemove(pending.index, items.length)
     if (target === "input") {
       inputRef.current?.focus()
       return
     }
-    const buttons = rootRef.current?.querySelectorAll<HTMLElement>('[data-slot="chat-composer-remove"]')
-    buttons?.[target]?.focus()
+    const slot = isAttachment ? "chat-composer-remove" : "chat-composer-context-remove"
+    const buttons = rootRef.current?.querySelectorAll<HTMLElement>(`[data-slot="${slot}"]`)
+    // 항목은 남았는데 지우기 버튼이 없으면 입력 칸으로 보낸다.
+    const next = buttons?.[target] ?? inputRef.current
+    next?.focus()
   })
 
   function remove(attachment: ChatComposerAttachment, index: number) {
-    pendingRemove.current = { id: attachment.id, index, name: attachment.name }
+    const others = pendingRemove.current.filter((item) => item.kind !== "attachment")
+    pendingRemove.current = [...others, { kind: "attachment", id: attachment.id, index, name: attachment.name }]
     onRemoveAttachment?.(attachment.id)
+  }
+
+  function removeContextTag(tag: ChatComposerContextTag, index: number) {
+    const others = pendingRemove.current.filter((item) => item.kind !== "contextTag")
+    pendingRemove.current = [...others, { kind: "contextTag", id: tag.id, index, name: tag.label }]
+    onRemoveContextTag?.(tag.id)
   }
 
   const inline = layout === "inline"
@@ -437,11 +571,54 @@ function ChatComposer({
       data-slot="chat-composer"
       data-status={status}
       data-layout={inline ? "inline" : undefined}
+      data-drop-active={showDrop ? "true" : undefined}
       className={cn("flex flex-col", className)}
     >
-      {/* 자식의 네 자리(첨부 줄 · inline actions · 입력 칸 · 버튼 쪽)를 두 배치가 함께 쓴다.
+      {/* 자식의 여섯 자리(이름표 줄 · 첨부 줄 · inline actions · 입력 칸 · 버튼 쪽 · 끌어 놓기 틀)를 두 배치가 함께 쓴다.
           순서가 바뀌면 layout 을 바꿀 때 입력 칸이 다시 마운트되어 포커스와 조합이 끊긴다. */}
       <InputGroup className={inline ? "grid grid-cols-[auto_minmax(0,1fr)_auto] items-end p-0.5 tone-app:rounded-[calc(var(--spacing)*5)] tone-app:p-1.25 tone-app:not-has-disabled:bg-card" : undefined}>
+        {contextTags.length > 0 ? (
+          <InputGroupAddon
+            align="block-start"
+            data-slot="chat-composer-context-row"
+            className={inline ? "col-span-full" : undefined}
+          >
+            <ul
+              aria-label={merged.contextTags}
+              data-slot="chat-composer-context-tags"
+              className="flex w-full min-w-0 flex-wrap gap-1.5"
+            >
+              {contextTags.map((tag, index) => (
+                <li key={tag.id} data-slot="chat-composer-context-tag" className="flex max-w-full min-w-0">
+                  <Badge
+                    variant="secondary"
+                    className={cn(
+                      "h-auto min-h-control-xs max-w-full shrink overflow-visible py-0",
+                      onRemoveContextTag && "pr-0",
+                    )}
+                  >
+                    <span data-slot="chat-composer-context-label" className="truncate">
+                      {tag.label}
+                    </span>
+                    {onRemoveContextTag ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        data-slot="chat-composer-context-remove"
+                        aria-label={`${tag.label} ${merged.removeContextTag}`}
+                        disabled={disabled}
+                        onClick={() => removeContextTag(tag, index)}
+                      >
+                        <XIcon aria-hidden="true" />
+                      </Button>
+                    ) : null}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          </InputGroupAddon>
+        ) : null}
         {attachments.length > 0 ? (
           <InputGroupAddon
             align="block-start"
@@ -453,41 +630,61 @@ function ChatComposer({
               data-slot="chat-composer-attachments"
               className="flex w-full flex-wrap gap-2"
             >
-              {attachments.map((attachment, index) => (
-                <li key={attachment.id} data-slot="chat-composer-attachment" className="max-w-full">
-                  <Item variant="outline" size="xs" className="w-auto text-foreground">
-                    {attachment.media ? (
-                      <ItemMedia
-                        variant="image"
-                        aria-hidden="true"
-                        data-slot="chat-composer-attachment-media"
-                        className="relative group-data-[size=xs]/item:size-8 [&_svg:not([class*='size-'])]:size-4"
-                      >
-                        {attachment.media}
-                      </ItemMedia>
-                    ) : null}
-                    <ItemContent className={attachment.media ? "wrap-anywhere" : undefined}>
-                      <ItemTitle>{attachment.name}</ItemTitle>
-                      {attachment.meta ? <ItemDescription>{attachment.meta}</ItemDescription> : null}
-                    </ItemContent>
-                    {onRemoveAttachment ? (
-                      <ItemActions>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          data-slot="chat-composer-remove"
-                          aria-label={`${attachment.name} ${merged.remove}`}
-                          disabled={disabled}
-                          onClick={() => remove(attachment, index)}
+              {attachments.map((attachment, index) => {
+                const reason = chatComposerAttachmentReason(attachment, merged)
+                const reasonId = reason === null ? undefined : `${reasonIdBase}-reason-${index}`
+                return (
+                  <li
+                    key={attachment.id}
+                    data-slot="chat-composer-attachment"
+                    data-invalid={reason === null ? undefined : "true"}
+                    className="max-w-full"
+                  >
+                    <Item variant="outline" size="xs" className={cn("w-auto text-foreground", reason !== null && "border-destructive")}>
+                      {attachment.media ? (
+                        <ItemMedia
+                          variant="image"
+                          aria-hidden="true"
+                          data-slot="chat-composer-attachment-media"
+                          className="relative group-data-[size=xs]/item:size-8 [&_svg:not([class*='size-'])]:size-4"
                         >
-                          <XIcon aria-hidden="true" />
-                        </Button>
-                      </ItemActions>
-                    ) : null}
-                  </Item>
-                </li>
-              ))}
+                          {attachment.media}
+                        </ItemMedia>
+                      ) : null}
+                      <ItemContent className={attachment.media ? "wrap-anywhere" : undefined}>
+                        <ItemTitle>{attachment.name}</ItemTitle>
+                        {attachment.meta ? <ItemDescription>{attachment.meta}</ItemDescription> : null}
+                        {reason === null ? null : (
+                          <ItemDescription
+                            id={reasonId}
+                            data-slot="chat-composer-attachment-reason"
+                            className="line-clamp-none flex items-start gap-1 wrap-anywhere text-destructive"
+                          >
+                            <CircleAlertIcon aria-hidden="true" className="mt-0.5 size-control-icon-sm shrink-0" />
+                            <span>{reason}</span>
+                          </ItemDescription>
+                        )}
+                      </ItemContent>
+                      {onRemoveAttachment ? (
+                        <ItemActions>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            data-slot="chat-composer-remove"
+                            aria-label={`${attachment.name} ${merged.remove}`}
+                            aria-describedby={reasonId}
+                            disabled={disabled}
+                            onClick={() => remove(attachment, index)}
+                          >
+                            <XIcon aria-hidden="true" />
+                          </Button>
+                        </ItemActions>
+                      ) : null}
+                    </Item>
+                  </li>
+                )
+              })}
             </ul>
           </InputGroupAddon>
         ) : null}
@@ -522,6 +719,14 @@ function ChatComposer({
             {submit}
           </InputGroupAddon>
         )}
+        {showDrop ? (
+          <div
+            aria-hidden="true"
+            data-slot="chat-composer-drop-indicator"
+            // pointer-events-none 이 없으면 틀이 drag 대상이 되어 앱의 dragleave 가 깜빡인다.
+            className="pointer-events-none absolute -inset-px rounded-[inherit] border-2 border-dashed border-primary forced-colors:border-[Highlight]"
+          />
+        ) : null}
       </InputGroup>
       <div
         role="status"
@@ -543,6 +748,9 @@ export {
   chatComposerButton,
   chatComposerPressGuard,
   chatComposerModeAnnouncement,
+  chatComposerAttachmentReason,
+  chatComposerInvalidAnnouncement,
+  chatComposerDropAnnouncement,
   chatComposerFocusAfterRemove,
   chatComposerHasActions,
 }
@@ -550,6 +758,7 @@ export type {
   ChatComposerStatus,
   ChatComposerLayout,
   ChatComposerAttachment,
+  ChatComposerContextTag,
   ChatComposerLabels,
   ChatComposerMode,
   ChatComposerProps,

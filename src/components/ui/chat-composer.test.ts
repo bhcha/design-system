@@ -1,9 +1,12 @@
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
 import {
+  chatComposerAttachmentReason,
   chatComposerButton,
+  chatComposerDropAnnouncement,
   chatComposerFocusAfterRemove,
   chatComposerHasActions,
+  chatComposerInvalidAnnouncement,
   chatComposerKeyAction,
   chatComposerModeAnnouncement,
   chatComposerPressGuard,
@@ -234,5 +237,80 @@ describe("chatComposerHasActions", () => {
     for (const actions of ["글자", 0, createElement("button"), [createElement("button", { key: "a" })]]) {
       expect(chatComposerHasActions(actions)).toBe(true);
     }
+  });
+});
+
+describe("chatComposerAttachmentReason", () => {
+  const labels = { invalidAttachment: "보낼 수 없는 첨부" };
+
+  it("invalid 가 아니면 이유 글을 줘도 null 이다", () => {
+    expect(chatComposerAttachmentReason({}, labels)).toBeNull();
+    expect(chatComposerAttachmentReason({ invalidReason: "너무 큽니다" }, labels)).toBeNull();
+    expect(chatComposerAttachmentReason({ invalid: false, invalidReason: "너무 큽니다" }, labels)).toBeNull();
+  });
+
+  it("invalid 면 이유 글을, 없거나 공백뿐이면 기본 글자를 낸다", () => {
+    expect(chatComposerAttachmentReason({ invalid: true, invalidReason: "너무 큽니다" }, labels)).toBe("너무 큽니다");
+    for (const invalidReason of [undefined, "", "  \n "]) {
+      expect(chatComposerAttachmentReason({ invalid: true, invalidReason }, labels)).toBe("보낼 수 없는 첨부");
+    }
+    expect(chatComposerAttachmentReason({ invalid: true }, { invalidAttachment: "not accepted" })).toBe("not accepted");
+  });
+});
+
+describe("chatComposerInvalidAnnouncement", () => {
+  const labels = { invalidAttachment: "보낼 수 없는 첨부" };
+  const note = { id: "a", name: "회의록.md" };
+  const big = { id: "b", name: "큰파일.zip", invalid: true, invalidReason: "20MB 를 넘어 보낼 수 없습니다" };
+  const exe = { id: "c", name: "설치.exe", invalid: true };
+
+  it("첫 렌더는 invalid 첨부가 있어도 낭독하지 않는다", () => {
+    expect(chatComposerInvalidAnnouncement({ previous: null, attachments: [note, big], labels })).toBeNull();
+  });
+
+  it("새로 invalid 가 된 첨부만 이름과 이유로 읽고, 여럿이면 배열 순서로 잇는다", () => {
+    const none = new Set<string>();
+    expect(chatComposerInvalidAnnouncement({ previous: none, attachments: [note, big], labels })).toBe(
+      "큰파일.zip 20MB 를 넘어 보낼 수 없습니다",
+    );
+    expect(chatComposerInvalidAnnouncement({ previous: new Set(["b"]), attachments: [big, exe], labels })).toBe(
+      "설치.exe 보낼 수 없는 첨부",
+    );
+    expect(chatComposerInvalidAnnouncement({ previous: none, attachments: [exe, note, big], labels })).toBe(
+      "설치.exe 보낼 수 없는 첨부, 큰파일.zip 20MB 를 넘어 보낼 수 없습니다",
+    );
+  });
+
+  it("이미 invalid 였던 것 · 이유만 바뀐 것 · 풀린 것 · invalid 가 없는 것은 읽지 않는다", () => {
+    const previous = new Set(["b"]);
+    expect(chatComposerInvalidAnnouncement({ previous, attachments: [note, big], labels })).toBeNull();
+    expect(
+      chatComposerInvalidAnnouncement({ previous, attachments: [{ ...big, invalidReason: "다른 이유" }], labels }),
+    ).toBeNull();
+    expect(
+      chatComposerInvalidAnnouncement({ previous, attachments: [{ ...big, invalid: false }], labels }),
+    ).toBeNull();
+    expect(chatComposerInvalidAnnouncement({ previous: new Set(), attachments: [note], labels })).toBeNull();
+  });
+});
+
+describe("chatComposerDropAnnouncement", () => {
+  const labels = { dropActiveAnnounce: "파일을 놓아 첨부할 수 있습니다" };
+
+  it("꺼져 있다가 켜질 때만 한 문장을 낸다", () => {
+    expect(chatComposerDropAnnouncement({ previous: false, next: true, labels })).toBe(
+      "파일을 놓아 첨부할 수 있습니다",
+    );
+    expect(chatComposerDropAnnouncement({ previous: null, next: true, labels })).toBeNull();
+    expect(chatComposerDropAnnouncement({ previous: null, next: false, labels })).toBeNull();
+    expect(chatComposerDropAnnouncement({ previous: true, next: true, labels })).toBeNull();
+    expect(chatComposerDropAnnouncement({ previous: true, next: false, labels })).toBeNull();
+    expect(chatComposerDropAnnouncement({ previous: false, next: false, labels })).toBeNull();
+  });
+
+  it("글자를 바꾸면 그 글자가 나온다", () => {
+    expect(
+      chatComposerDropAnnouncement({ previous: false, next: true, labels: { dropActiveAnnounce: "drop here" } }),
+    ).toBe("drop here");
   });
 });
