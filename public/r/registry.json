@@ -2230,7 +2230,7 @@
       "name": "text-input",
       "type": "registry:ui",
       "title": "text-input",
-      "description": "TextInput · Textarea · Select — 기본 폼 컨트롤",
+      "description": "TextInput · Textarea · Select — 새 화면에서 쓰지 않는다. 대신 input · textarea · select · native-select 를 쓴다.",
       "registryDependencies": [
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/input.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/native-select.json",
