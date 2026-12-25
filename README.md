@@ -763,6 +763,7 @@ const inputRef = useRef<HTMLTextAreaElement>(null); // 입력 칸 — 아래 "�
 | `onRemoveContextTag(id)` | 이름표의 지우기 버튼을 누를 때. 없으면 지우기 버튼을 그리지 않는다 |
 | `allowAttachmentOnly` | 첨부가 하나라도 있으면 빈 글(공백만 있는 글 포함)도 보낼 수 있게 한다. 기본 `false` |
 | `layout` | `"stacked"`(기본, 입력 칸 아래에 동작과 버튼 줄) · `"inline"`(동작 · 입력 칸 · 아이콘 버튼이 한 줄). 주지 않으면 DOM 이 이전과 같다 |
+| `submitDisplay` | `layout="inline"` 의 버튼 모양. `"icon"`(기본, 껍데기 안의 아이콘 버튼) · `"label"`(껍데기 밖 오른쪽에서 `labels.send` 와 Enter 표시가 보이는 버튼). `stacked` 면 무시한다. 주지 않으면 DOM 이 이전과 같다 |
 | `actions` | 앱의 "파일 첨부" 버튼 등을 넣는 자리(ReactNode). `stacked` 는 아래 줄 왼쪽, `inline` 은 입력 칸 왼쪽이다. `inline` 에서 비면(`null` · `undefined` · `boolean` · `""`) 자리가 없다 |
 | `labels` | 글자 바꾸기(`send` · `stop` · `sending` · `attachments` · `remove` · `removedAnnounce` · `toStopAnnounce` · `toSendAnnounce` · `blockedAnnounce` · `invalidAttachment` · `contextTags` · `removeContextTag` · `contextTagRemovedAnnounce` · `dropActiveAnnounce`) |
 | `ref` | 입력 칸(textarea) 요소. `ChatToolCall` 의 `returnFocus` 로 그대로 넘긴다 |
@@ -823,6 +824,16 @@ const [status, setStatus] = useState<ChatComposerStatus>("idle");
   onStop={() => { cancel(); setStatus("idle"); }} />
 ```
 
+한 줄로 두고 실행 버튼의 이름을 보일 때:
+
+```tsx
+<ChatComposer layout="inline" submitDisplay="label" labels={{ send: "할 일 만들기" }}
+  label="할 일 메모 입력" placeholder="메모를 적어 주세요"
+  value={text} onValueChange={setText} status={status}
+  onSubmit={(value) => { setText(""); setStatus("sending"); createTask(value); }}
+  onStop={() => { cancel(); setStatus("idle"); }} />
+```
+
 파일을 끌어 놓게 하고, 받지 못하는 첨부가 있으면 막고, 맥락 이름표를 보일 때:
 
 ```tsx
@@ -873,6 +884,8 @@ const blocked = files.some((f) => f.invalid);
   값을 비우거나 앱이 막아도 `status` 가 `"sending"` 인 동안 그대로이고, `onStop` 이 있어도 중지가 되지 않는다. `disabled` 를 함께 주면 `disabled` 가 이긴다. 응답 중이 되면 같은 요소가 중지로 바뀐다.
   버튼의 반복 Enter · Space 는 무시하고, 연속 누름(`click` 의 `detail`)에서 뜻이 바뀐 바로 다음 누름은 버린다 — 두 번 누름이 보내고 곧바로 중지하지 않는다(반대도).
   `layout="inline"` 의 버튼은 아이콘만 보인다. 이름은 `aria-label`(`labels.send` · `labels.stop`)이고 툴팁은 없다. 막힘 · 보내는 중 · 중지로의 전환은 위와 같다.
+  `submitDisplay="label"` 을 함께 주면 버튼이 껍데기 밖 오른쪽으로 나가고 `labels.send` 가 보인다. 보이는 글자가 이름이고, 글자 뒤의 Enter 표시는 장식이라 이름에 없다.
+  응답 중에는 같은 버튼이 중지 아이콘과 `labels.stop` 을 보이고 Enter 표시는 없다. `onStop` 을 계속 넘기면 버튼의 폭은 두 글자 중 넓은 쪽으로 늘 같아 응답이 시작돼도 입력 칸의 폭이 바뀌지 않는다. 보내는 중은 위와 같은 `loading` 이다.
 - **첨부** — 목록(`ul`, 이름 "첨부")에 이름과 보조 글자가 보이고, 삭제 버튼 이름은 "{이름} 첨부 삭제" 다. 지운 뒤 포커스가 body 로 떨어졌으면
   다음 삭제 버튼 → 없으면 앞 삭제 버튼 → 목록이 비면 입력 칸으로 간다. 포커스가 이미 다른 곳에 있으면 건드리지 않는다.
   `media` 는 32px 자리에 잘려 들어가고 아이콘은 16px 이다. 이름이 옆에 글자로 있으므로 장식으로 보고 보조 기술에 숨긴다(`aria-hidden`). 그림의 `alt` 는 `""` 로 두고 버튼이나 링크는 넣지 않는다.
@@ -883,6 +896,7 @@ const blocked = files.some((f) => f.invalid);
   이름표의 높이는 정밀 포인터에서 26px, 터치에서 46px 다(지우기 버튼 24px · 44px).
 - **끌어 놓기** — `dropActive` 는 표시만 한다. 껍데기의 테두리 위에 2px 점선 틀이 겹치고 껍데기의 폭과 높이는 그대로다. 전환이나 애니메이션은 없고, 강제 색상에서는 시스템 색(`Highlight`)으로 그린다.
   `disabled` 면 틀도 낭독도 없다. `onDragEnter` 같은 `div` 의 이벤트 prop 은 입력기에 그대로 줄 수 있고, 더 넓은 영역에서 받으려면 앱이 바깥 요소에서 듣고 `dropActive` 만 넘긴다.
+  이름 버튼 배치(`submitDisplay="label"`)에서 틀은 껍데기만 감싸고 버튼은 틀 밖이다. 입력기의 루트는 버튼까지 품으므로, 입력기에 준 이벤트 prop 은 버튼 위에 놓은 파일도 받는다.
 - **낭독** — 입력기 옆 보이지 않는 `role="status"` 한 곳에 입력기만 아는 문장 여섯을 넣는다: "보내기 버튼이 중지로 바뀌었습니다" / "중지 버튼이 보내기로 바뀌었습니다",
   "응답이 끝나면 보낼 수 있습니다", "README.md 첨부 삭제됨", "견적서 2026 맥락 삭제됨", "큰파일.zip 20MB 를 넘어 보낼 수 없습니다"(새로 받지 못하게 된 첨부),
   "파일을 놓아 첨부할 수 있습니다"(`dropActive` 가 켜질 때). 응답의 시작 · 완료 · 중단은 `ChatMessageList` 가 알린다.
@@ -899,6 +913,18 @@ const blocked = files.some((f) => f.invalid);
 
   터치에서는 버튼과 입력 칸이 44px 를 지키므로 껍데기가 그보다 높다.
   실행 중에 `layout` 을 바꿔도 입력 칸은 같은 요소라 글 · 선택 · 포커스와 `ref` 가 그대로다.
+- **이름 버튼 배치(`layout="inline" submitDisplay="label"`)** — 빈 입력에서 버튼의 높이는 껍데기와 같다.
+
+  | 환경 | 빈 입력의 껍데기 높이 | 버튼 높이 |
+  |---|---|---|
+  | 기본 밀도 · 정밀 포인터 | 38px | 38px |
+  | compact · 정밀 포인터 | 37.2px | 37.2px |
+  | 터치 | 50px | 50px |
+  | 앱 톤 | 40px | 40px |
+
+  글이 여러 줄이 되거나 첨부 줄 · 이름표 줄이 있으면 껍데기만 자라고 버튼은 한 줄 높이로 아래 끝에 남는다.
+  버튼 옆에 남는 껍데기가 40칸(기본 160px · compact 128px)보다 좁아지면 버튼이 아래 줄 오른쪽 끝으로 내려가고 껍데기가 폭을 다 쓴다. 화면 폭이 아니라 입력기의 폭과 버튼 글자의 길이가 정한다.
+  실행 중에 `submitDisplay` 를 바꿔도 입력 칸은 같은 요소이고, 글 · 첨부 · 이름표의 줄바꿈이 달라지지 않으면 껍데기 높이도 같다.
 
 누가 무엇을 하나
 
@@ -920,12 +946,14 @@ const blocked = files.some((f) => f.invalid);
   - `status` 를 `"sending"` 으로 바꿨으면 응답이 시작될 때 `"responding"`, 실패하면 `"idle"` 로 바꾼다. 컴포넌트는 스스로 되돌리지 않는다.
   - `actions` 에 넣는 버튼에는 이름을 준다. 입력기를 `disabled` 로 바꿀 때 포커스가 안에 있으면 앱이 옮긴다.
   - `layout="inline"` 은 폭 200px 이상에서 쓴다(동작 버튼 하나 기준). 그보다 좁으면 터치에서 입력 칸과 버튼이 겹칠 수 있다.
+  - 이름 버튼 배치도 폭 200px 이상에서 쓴다. 버튼에 보일 글자는 `labels.send` 로 준다.
   - `inline` 에서 동작 자리를 없애려면 `actions` 를 넘기지 않는다. 아무것도 그리지 않는 컴포넌트를 넘기면 빈 것으로 알 수 없어 빈 자리가 남는다.
 - **하지 않는 것** — 파일을 다루는 일 전부(파일 고르기 · 끌어다 놓기 · 붙여넣기 · 업로드와 진행률 · 크기 · 형식 검사 · 미리보기 그림 만들기),
   실제 전송 · 중지(모델 호출 · 스트림 취소 · 재시도), 실패 전용 메시지 상태, Cmd/Ctrl+Enter · Escape 로 중지 · ↑ 로 직전 질문 같은 키 확장,
   비제어 값 · 글자 수 제한 · 서식 도구줄 · 초안 저장 · JS 로 재는 자동 높이, 입력기 낭독을 끄는 prop,
   막힌 이유를 그리기 · 입력 칸에 이유 연결하기 · 앱이 막은 Enter 의 낭독, 보내는 중의 취소(중지) · 보내는 중의 시작 낭독, 버튼을 누른 뒤 입력 칸으로 포커스 옮기기 · 자동 포커스,
   폭에 따라 배치를 스스로 바꾸기, 한 줄 배치의 툴팁 · 버튼 크기 고르기 · 전용 라벨, 껍데기의 빈 곳을 눌러 입력 칸에 포커스 주기,
+  이름 버튼 배치의 도구 줄 자리 · Enter 표시만 끄기 · 버튼의 크기와 variant 와 자리 고르기 · 툴팁 · `aria-keyshortcuts`, Enter 로 보내지 않는 설정,
   놓는 자리의 안내 글자 · 놓은 결과와 첨부 추가의 낭독, `invalid` 에 따른 보내기 막힘 · 다시 시도 버튼 · 올리는 중 상태, `allowAttachmentOnly` 에서 `invalid` 첨부를 빼고 세기,
   이름표의 그림 · 누르는 동작 · 오류 상태 · 툴팁 · 줄 수 제한.
 - **알려진 한계**
@@ -935,6 +963,10 @@ const blocked = files.some((f) => f.invalid);
   - `field-sizing: content` 가 없는 브라우저(예: Firefox)에서는 입력 칸이 자라지 않고 최소 높이에서 스크롤한다.
   - 보내는 순간 입력기 낭독("보내기 버튼이 중지로 바뀌었습니다")과 목록 낭독("어시스턴트 응답 생성 중")이 거의 함께 바뀐다. 둘 다 읽히는지는 확인하지 않았다.
   - `layout` 을 바꾸면 버튼은 다시 만들어진다. 그 순간 포커스가 버튼에 있었으면 잃는다.
+  - `submitDisplay` 를 바꿔도 버튼은 다시 만들어지고, 버튼에 있던 포커스를 잃는다.
+  - 이름 버튼의 글자가 입력기의 폭보다 길면 말줄임된다. 접근 가능한 이름에는 전부 있다.
+  - 이름 버튼의 Enter 표시는 맨 Enter 가 보내는 지금의 규칙을 그린 것이다. 조합 중의 Enter 는 조합을 끝내고, 그다음 Enter 가 보낸다.
+  - 동작 줄이기에서 보내는 중의 글자(`labels.sending`)는 버튼 폭 안에서 말줄임된다. 앱 톤에서 `labels.send` 와 `labels.stop` 이 모두 아주 짧으면 기본 글자 "보내는 중" 도 끝이 잘린다. 설명에는 전부 있다.
   - `inline` 에서 긴 `placeholder` 는 줄을 바꾸지 않고 말줄임한다.
   - 낭독 자리가 하나라 같은 때에 문장이 겹치면 나중 것만 남는다.
   - 말줄임된 이름표의 전체 이름은 눈으로는 볼 수 없다. 글자와 지우기 버튼 이름에는 전체가 있다.
@@ -948,6 +980,8 @@ const blocked = files.some((f) => f.invalid);
   끌어 놓기 틀(껍데기 상자 · 점선 · 강제 색상 에뮬레이션) · 첨부의 이유 줄과 설명 연결 · 이름표의 줄바꿈 · 말줄임 · 터치 크기 · 지운 뒤 포커스 · 새 낭독 문장도 카탈로그에서 Chromium 으로 검사했다.
   drag 는 합성 `DragEvent` 로만 확인했다. 운영체제에서 실제 파일을 끌어 오는 동작, 끄는 동안 스크린 리더가 낭독을 읽는지, 실제 고대비 환경(Windows), compact 밀도의 이름표와 이유 줄 치수, WKWebView 의 drag 이벤트는 확인하지 않았다.
   앱 톤에서는 어두운 범위의 한 줄 배치를 시제품에서 눈으로만 봤다.
+  이름 버튼 배치의 높이(기본 · compact · 터치) · 줄바꿈 · 말줄임 · 이름 · 세 상태의 폭과 포커스 · 첨부를 지운 뒤 포커스 · 전환 · 끌어 놓기 틀 · 강제 색상 에뮬레이션 · axe 도 카탈로그에서 Chromium 으로 검사했다.
+  이 배치의 앱 톤(밝은 · 어두운 범위)과 동작 줄이기, 이름표를 지운 뒤 포커스는 Chromium 에서 손으로 한 번 쟀을 뿐 자동 검사가 없다. 실제 입력기로 조합하는 도중의 동작, 스크린 리더의 실제 낭독, 실제 고대비 환경(Windows), macOS Tauri WKWebView 에서의 줄바꿈과 높이는 확인하지 않았다.
   조합 중 Enter 는 합성 이벤트(`isComposing` · `keyCode` 229)와 CDP 로 만든 조합으로 규칙의 연결을 확인했을 뿐이다.
   macOS Tauri WKWebView 에서는 손으로 확인하지 않았다(한글 입력기 · `field-sizing` 포함). 스크린 리더가 낭독 영역과 버튼 이름 변화를 실제로 읽는지도 확인하지 않았다.
 

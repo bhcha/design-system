@@ -11,6 +11,7 @@ import {
   chatComposerModeAnnouncement,
   chatComposerPressGuard,
   chatComposerSendability,
+  chatComposerSubmitPlacement,
 } from "./chat-composer";
 
 // 기대값은 모두 손으로 적은 글자다 — 피검사 함수로 계산하지 않는다.
@@ -312,5 +313,14 @@ describe("chatComposerDropAnnouncement", () => {
     expect(
       chatComposerDropAnnouncement({ previous: false, next: true, labels: { dropActiveAnnounce: "drop here" } }),
     ).toBe("drop here");
+  });
+});
+
+describe("chatComposerSubmitPlacement", () => {
+  it("이름 버튼은 한 줄 배치에서만 듣고, 두 줄 배치는 submitDisplay 를 무시한다", () => {
+    expect(chatComposerSubmitPlacement("stacked", "icon")).toBe("stacked");
+    expect(chatComposerSubmitPlacement("stacked", "label")).toBe("stacked");
+    expect(chatComposerSubmitPlacement("inline", "icon")).toBe("inline-icon");
+    expect(chatComposerSubmitPlacement("inline", "label")).toBe("inline-label");
   });
 });
