@@ -1,0 +1,169 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/**
+ * 앱 톤의 토큰 값(design.md 적용 차이 22 · 이슈 #56 · #57 · #58).
+ * 반투명 색은 조상의 면을 문서 바탕부터 차례로 칠한 화소로 잰다. 기대값은 손으로 적은 톤의 값이다.
+ */
+
+const PAGE = "/design/tone-page";
+const LIGHT = "/design/tone-page?theme=light";
+
+type Channel = "backgroundColor" | "color" | "borderTopColor";
+
+/** 요소가 실제로 놓인 자리에서 보이는 색 [r, g, b]. 글자색 · 테두리는 자기 면 위에 겹친다. */
+function seen(node: Element, channel: Channel): number[] {
+  const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+  const colors: string[] = [];
+  for (let at: Element | null = node; at; at = at.parentElement) colors.unshift(getComputedStyle(at).backgroundColor);
+  if (channel !== "backgroundColor") colors.push(getComputedStyle(node)[channel]);
+  for (const color of colors) {
+    context.fillStyle = color;
+    context.fillRect(0, 0, 1, 1);
+  }
+  return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+}
+
+/** 무채색 `#nn` 과 채널마다 1 단계 안에서 같다. */
+function expectGray(actual: number[], hex: number, what: string) {
+  for (const value of actual) expect(Math.abs(value - hex), `${what}: ${actual} / ${hex}`).toBeLessThanOrEqual(1);
+}
+
+/** 본문 끝에 클래스만 준 요소를 놓는다. */
+async function probe(page: Page, className: string) {
+  await page.evaluate((value) => {
+    document.querySelector("[data-token-probe]")?.remove();
+    const node = document.createElement("p");
+    node.dataset.tokenProbe = "";
+    node.className = value;
+    node.textContent = "가 A";
+    // main 안에 넣으면 하이드레이션이 지울 수 있다.
+    document.body.append(node);
+  }, className);
+  return page.locator("[data-token-probe]");
+}
+
+const contrast = (a: number[], b: number[]) => {
+  const luminance = (color: number[]) => {
+    const [r, g, bl] = color.map((value) => {
+      const c = value / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (high + 0.05) / (low + 0.05);
+};
+
+test("어두운 화면의 면 · 글자 토큰이 바탕 위에서 정한 색으로 보인다", async ({ page }) => {
+  await page.goto(PAGE);
+  for (const [className, channel, hex] of [
+    ["bg-card", "backgroundColor", 0x25],
+    ["bg-accent", "backgroundColor", 0x28],
+    ["bg-sidebar-accent", "backgroundColor", 0x39],
+    ["bg-muted", "backgroundColor", 0x20],
+    ["text-muted-foreground", "color", 0x94],
+    ["text-faint", "color", 0x75],
+  ] as const) {
+    expectGray(await (await probe(page, className)).evaluate(seen, channel), hex, className);
+  }
+});
+
+test("카드 면은 #252525 이고, 그 위 입력 면과 테두리는 #2b2b2b · #3f3f3f 이다", async ({ page }) => {
+  await page.goto(PAGE);
+  const card = page.getByTestId("summary");
+  expectGray(await card.evaluate(seen, "backgroundColor" as Channel), 0x25, "card");
+  await page.evaluate(() =>
+    document.body.insertAdjacentHTML("beforeend", `<div class="bg-card"><p data-face class="border border-input bg-input/30">가</p></div>`),
+  );
+  const face = page.locator("[data-face]");
+  expectGray(await face.evaluate(seen, "backgroundColor" as Channel), 0x2b, "bg-input/30");
+  expectGray(await face.evaluate(seen, "borderTopColor" as Channel), 0x3f, "border-input");
+});
+
+test("고른 사이드바 항목의 면은 #393939 다", async ({ page }) => {
+  await page.goto(PAGE);
+  const active = page.locator('[data-slot="sidebar-menu-button"][data-active]').first();
+  await expect(active).toHaveText("봄 소개 영상");
+  // 표본의 사이드바는 카드 안에 있지만 자기 면(#171717)을 칠한다.
+  expectGray(await active.evaluate(seen, "backgroundColor" as Channel), 0x39, "sidebar-accent");
+});
+
+for (const theme of ["dark", "light"] as const) {
+  test(`${theme} — 꺼진 체크박스 · 라디오의 테두리가 바탕과 3:1 이상이다`, async ({ page }) => {
+    // 두 컴포넌트가 모두 있는 카탈로그를 앱 톤으로 바꿔 잰다.
+    await page.goto("/design");
+    await page.evaluate((value) => {
+      document.documentElement.dataset.uiTone = "app";
+      if (value === "dark") document.documentElement.dataset.uiTheme = "dark";
+    }, theme);
+    await expect(page.locator("body")).toHaveCSS("background-color", theme === "dark" ? "rgb(23, 23, 23)" : "rgb(255, 255, 255)");
+    for (const box of [
+      '[data-slot="checkbox"][data-unchecked]:not([data-disabled], [aria-invalid="true"]) [data-slot="checkbox-box"]',
+      '[data-slot="radio-group-item"][data-unchecked]:not([data-disabled], [aria-invalid="true"]) [data-slot="radio-group-box"]',
+      '[data-slot="radio-list-row"]:not(:has(:checked), :has(:disabled)) [data-slot="radio-list-indicator"]',
+    ]) {
+      const node = page.locator(box).first();
+      const ground = await node.evaluate(seen, "backgroundColor" as Channel);
+      // 색 전환이 끝난 값을 잰다.
+      await expect
+        .poll(async () => contrast(await node.evaluate(seen, "borderTopColor" as Channel), ground), { message: box })
+        .toBeGreaterThanOrEqual(3);
+    }
+  });
+}
+
+test("카드 곡률은 14 이고 검색 칸 곡률 토큰은 12 다", async ({ page }) => {
+  await page.goto(PAGE);
+  await expect(page.getByTestId("summary")).toHaveCSS("border-radius", "14px");
+  await expect(await probe(page, "rounded-search")).toHaveCSS("border-radius", "12px");
+  await expect(await probe(page, "rounded-inner")).toHaveCSS("border-radius", "4px");
+});
+
+test("text-2xl font-book 은 24/32 굵기 450 이고 text-3xl 은 28/34 다", async ({ page }) => {
+  await page.goto(PAGE);
+  const title = await probe(page, "text-2xl font-book");
+  await expect(title).toHaveCSS("font-size", "24px");
+  await expect(title).toHaveCSS("line-height", "32px");
+  await expect(title).toHaveCSS("font-weight", "450");
+  const large = await probe(page, "text-3xl");
+  await expect(large).toHaveCSS("font-size", "28px");
+  await expect(large).toHaveCSS("line-height", "34px");
+});
+
+test("h-control-md 는 두 톤에서 32px 이다", async ({ page }) => {
+  for (const url of [PAGE, "/design"]) {
+    await page.goto(url);
+    await expect(await probe(page, "h-control-md"), url).toHaveCSS("height", "32px");
+  }
+});
+
+test("밝은 화면의 카드 면과 입력 테두리는 그대로이고, 새 색은 보조 글자 · 입력 테두리와 같다", async ({ page }) => {
+  await page.goto(LIGHT);
+  const style = async (className: string, name: Channel) =>
+    (await probe(page, className)).evaluate((node, key) => getComputedStyle(node)[key], name);
+  // 검정(#0a0a0a) 4% 와 48% 를 흰 바탕에 겹친 값
+  expectGray(await (await probe(page, "bg-card")).evaluate(seen, "backgroundColor" as Channel), 0xf5, "card");
+  expectGray(await (await probe(page, "border border-input")).evaluate(seen, "borderTopColor" as Channel), 0x89, "input");
+  expect(await style("text-faint", "color")).toBe(await style("text-muted-foreground", "color"));
+  expect(await style("border border-input-strong", "borderTopColor")).toBe(await style("border border-input", "borderTopColor"));
+});
+
+test("기본 톤은 카드 곡률 12 · 검색 칸 곡률 8 · text-2xl 24/32 이고 새 색이 따로 없다", async ({ page }) => {
+  await page.goto("/design");
+  await expect(page.locator('[data-slot="card"]').first()).toHaveCSS("border-radius", "12px");
+  await expect(await probe(page, "rounded-search")).toHaveCSS("border-radius", "8px");
+  const title = await probe(page, "text-2xl");
+  await expect(title).toHaveCSS("font-size", "24px");
+  await expect(title).toHaveCSS("line-height", "32px");
+  await expect(await probe(page, "text-faint")).toHaveCSS("color", "rgb(115, 115, 115)");
+  await expect(await probe(page, "border border-input-strong")).toHaveCSS("border-top-color", "rgb(229, 229, 229)");
+});
+
+test("아바타의 채운 면은 두 톤 · 두 밝기에서 같다", async ({ page }) => {
+  for (const url of [PAGE, LIGHT, "/design"]) {
+    await page.goto(url);
+    const face = await probe(page, "bg-avatar-violet text-avatar-violet-foreground");
+    await expect(face, url).toHaveCSS("background-color", "rgb(76, 47, 162)");
+    await expect(face, url).toHaveCSS("color", "rgb(255, 255, 255)");
+  }
+});
