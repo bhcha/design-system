@@ -161,7 +161,7 @@ test("어두운 화면 — 대화 입력칸의 기본 배치와 이름 단추 �
 const secretIn = (page: Page) => page.locator('[data-specimen="secret-input.tsx"] [data-slot="secret-input-control"]');
 const chipsIn = (page: Page) => page.locator('[data-slot="combobox-chips"]');
 
-test("어두운 화면 — 비밀 입력칸과 칩 칸의 테두리도 3:1 이상이고, 포커스 · 오류 · 비활성 모양은 그대로다", async ({ page }) => {
+test("어두운 화면 — 비밀 입력칸과 칩 칸의 테두리도 3:1 이상이고, 포커스 · 오류 모양은 그대로이며 비활성은 Input 과 같다", async ({ page }) => {
   await page.goto("/design");
   await page.evaluate(() => {
     document.documentElement.dataset.uiTone = "app";
