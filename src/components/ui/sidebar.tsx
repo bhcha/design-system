@@ -18,6 +18,7 @@
  *
  * 상태
  *   펼침 / 접힘(icon·offcanvas) / 모바일(Sheet) / 항목 활성(data-active) / 비활성(text-mute)
+ *   offcanvas 접힘은 화면 밖으로 미끄러진 뒤 visibility 로 숨고 SidebarRail 만 남는다. 펼 때는 바로 보인다.
  *   앱 톤에서 고른 행은 올리거나 눌러도 면이 그대로다. 강제 색상에서는 고른 행을 Highlight 면으로 구분한다.
  *   이때 forced-color-adjust 를 꺼야 브라우저가 글자 뒤에 까는 바탕 상자가 HighlightText 글자를 가리지 않는다.
  *   그 행의 MenuAction 은 ButtonFace 면을 깔고 포커스 테두리를 안쪽에 그려, 행 위에서도 행 밖(터치)에서도 보인다.
@@ -28,11 +29,15 @@
  *   호출자가 준 aria-label · title 이 이긴다: Trigger 는 aria-label 이 이름이 되고, Rail 은 그 값으로 바뀐다.
  *   isActive 는 모양만 바꾼다. 현재 위치는 호출자가 aria-current 로 알린다(page 인지 true 인지는 화면이 안다).
  *   메뉴는 ul/li 다. 모바일에서는 Sheet(Dialog)라 포커스 가둠·Esc 가 있다.
+ *   모바일 서랍은 항목을 골라도 스스로 닫히지 않는다(고르기인지 하위 메뉴 여닫기인지 모른다). 앱이 setOpenMobile(false) 로 닫는다.
+ *   offcanvas 로 접힐 때 포커스가 안에 있으면 같은 Provider 안, 사이드바 밖의 첫 SidebarTrigger 로 옮긴다.
+ *   그런 버튼이 없으면 포커스를 푼다. 레일에 있으면 그대로 두고, 다시 펴도 되돌리지 않는다.
  *   데스크톱 기본(collapsible=offcanvas/icon)은 fixed·h-svh 로 화면 전체에 붙는다. 상자 안에 담으려면 collapsible="none".
  *
  * 수용 기준
  *   - 색은 sidebar-* 시맨틱 토큰에서만 나온다.
  *   - 그림자가 없다(hairline 링만).
+ *   - offcanvas 로 접힌 사이드바 안의 컨트롤은 포커스를 받지 않고, 레일은 눌러서 다시 펼 수 있다.
  *   - 가로 SidebarSeparator 는 좌우 spacing×2(8px) 여백을 두고 부모 안에 그려진다.
  *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
  *   - size="md" 의 클래스는 모두 앱 톤 변형이다. 접힌 아이콘 모드의 정사각 칸은 md 에서도 그대로다.
@@ -204,6 +209,26 @@ function Sidebar({
   size?: "default" | "md"
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const rootRef = React.useRef<HTMLDivElement>(null)
+  const offcanvasCollapsed = collapsible === "offcanvas" && !isMobile && state === "collapsed"
+
+  // offcanvas 로 접히면 안이 숨는다. 포커스가 그 안에 남지 않게 밖의 여닫는 버튼으로 옮긴다.
+  React.useEffect(() => {
+    const root = rootRef.current
+    const active = document.activeElement
+    if (!offcanvasCollapsed || !root || !(active instanceof HTMLElement) || !root.contains(active)) return
+    // 레일은 접힌 뒤에도 보인다.
+    if (active.closest('[data-slot="sidebar-rail"]')) return
+    const triggers = root
+      .closest('[data-slot="sidebar-wrapper"]')
+      ?.querySelectorAll<HTMLElement>('[data-slot="sidebar-trigger"]')
+    for (const trigger of Array.from(triggers ?? [])) {
+      if (root.contains(trigger)) continue
+      trigger.focus()
+      if (document.activeElement === trigger) return
+    }
+    active.blur()
+  }, [offcanvasCollapsed])
 
   if (collapsible === "none") {
     return (
@@ -250,6 +275,7 @@ function Sidebar({
 
   return (
     <div
+      ref={rootRef}
       className="group group/sidebar peer hidden text-sidebar-foreground md:block"
       data-state={state}
       data-collapsible={state === "collapsed" ? collapsible : ""}
@@ -274,7 +300,7 @@ function Sidebar({
         data-slot="sidebar-container"
         data-side={side}
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-medium ease-linear data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
+          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width,visibility] duration-medium ease-linear group-data-[collapsible=offcanvas]:invisible data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)] data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)] md:flex",
           // Adjust the padding for floating and inset variants.
           variant === "floating" || variant === "inset"
             ? "p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]"
@@ -356,7 +382,7 @@ function SidebarRail({
         "absolute inset-y-0 z-20 hidden w-4 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex ltr:-translate-x-1/2 rtl:-translate-x-1/2",
         "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
         "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
-        "group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
+        "group-data-[collapsible=offcanvas]:visible group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
         "[[data-side=left][data-collapsible=offcanvas]_&]:-right-2",
         "[[data-side=right][data-collapsible=offcanvas]_&]:-left-2",
         className

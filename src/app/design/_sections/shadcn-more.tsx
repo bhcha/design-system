@@ -141,6 +141,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
+  SidebarRail,
   SidebarSeparator,
   SidebarTrigger,
   useSidebar,
@@ -313,7 +314,7 @@ function WorkbenchSplitDemo() {
 function SidebarEdgeDemo({ side }: { side: "left" | "right" }) {
   return (
     <Card size="sm" className="h-48 min-w-0 flex-1 gap-0 overflow-hidden py-0">
-      <div className="h-full translate-x-0 overflow-hidden">
+      <div data-testid={`sidebar-edge-${side}`} className="h-full translate-x-0 overflow-hidden">
         <SidebarProvider className="h-full min-h-0">
           {side === "right" ? (
             <SidebarInset>
@@ -336,6 +337,7 @@ function SidebarEdgeDemo({ side }: { side: "left" | "right" }) {
                 </SidebarGroupContent>
               </SidebarGroup>
             </SidebarContent>
+            <SidebarRail />
           </Sidebar>
           {side === "left" ? (
             <SidebarInset>
@@ -853,7 +855,7 @@ export function ShadcnMoreSection() {
           name="sidebar.tsx"
           state="기본(offcanvas) 세로 경계 — 왼쪽 / 오른쪽"
           span
-          note="경계선은 --color-sidebar-border(hairline 회색)다. 검은 선이 보이면 회귀다(이슈 #5)."
+          note="경계선은 --color-sidebar-border(hairline 회색)다. 검은 선이 보이면 회귀다(이슈 #5). 경계를 누르면 접히고 펴진다."
         >
           <div className="flex w-full flex-col gap-3 md:flex-row">
             <SidebarEdgeDemo side="left" />

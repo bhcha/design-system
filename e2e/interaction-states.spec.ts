@@ -3233,6 +3233,81 @@ test("창 상단 띠 — 안의 버튼이 눌리고 포커스 표시가 띠 안�
   expect(axe.violations).toEqual([]);
 });
 
+/** #85 — offcanvas 로 접힌 사이드바는 화면 밖에 있을 뿐이라, 숨기지 않으면 안의 버튼에 포커스가 간다. */
+test("접힌 사이드바 — 포커스가 밖의 여닫는 버튼으로 옮겨 가고 안의 메뉴에는 닿지 않는다", async ({ page }) => {
+  const sample = titlebarSpecimen(page);
+  const container = sample.locator('[data-slot="sidebar-container"]');
+  const menu = container.locator('[data-slot="sidebar-menu-button"]');
+  const headTrigger = sample.getByTestId("titlebar-head").locator('[data-slot="sidebar-trigger"]');
+  const bodyTrigger = sample.getByTestId("titlebar-body").locator('[data-slot="sidebar-trigger"]');
+  await container.evaluate((node) => node.scrollIntoView({ block: "center" }));
+
+  await headTrigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(bodyTrigger).toBeFocused();
+  await expect(menu).toHaveCSS("visibility", "hidden");
+  await expect(sample.getByRole("button", { name: "프로젝트", exact: true })).toHaveCount(0);
+
+  await page.keyboard.press("Shift+Tab");
+  expect(await container.evaluate((node) => node.contains(document.activeElement))).toBe(false);
+
+  await bodyTrigger.click();
+  await expect(menu).toBeVisible();
+  await menu.focus();
+  await expect(menu).toBeFocused();
+});
+
+test("접힌 사이드바 — 미끄러지는 동안은 보이고 다 접힌 뒤에 숨는다", async ({ page }) => {
+  const sample = titlebarSpecimen(page);
+  const frame = sample.getByTestId("titlebar-window");
+  await frame.evaluate((node) => node.scrollIntoView({ block: "center" }));
+
+  const { width, frames } = await frame.evaluate(async (node) => {
+    const container = node.querySelector('[data-slot="sidebar-container"]')!;
+    const measure = () => ({
+      left: container.getBoundingClientRect().x - node.getBoundingClientRect().x,
+      visibility: getComputedStyle(container).visibility,
+    });
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const width = container.getBoundingClientRect().width;
+    node.querySelector<HTMLElement>('[data-testid="titlebar-head"] [data-slot="sidebar-trigger"]')!.click();
+    const frames: ReturnType<typeof measure>[] = [];
+    await nextFrame();
+    do {
+      frames.push(measure());
+      await nextFrame();
+    } while (node.getAnimations({ subtree: true }).some((animation) => animation.playState === "running"));
+    frames.push(measure());
+    return { width, frames };
+  });
+
+  const moving = frames.filter(({ left }) => left < 0 && left > -width);
+  expect(moving.length).toBeGreaterThanOrEqual(4);
+  expect(moving.filter(({ visibility }) => visibility !== "visible")).toEqual([]);
+  expect(frames.at(-1)!.left).toBeCloseTo(-width, 1);
+  expect(frames.at(-1)!.visibility).toBe("hidden");
+});
+
+for (const side of ["left", "right"] as const) {
+  test(`접힌 사이드바 — 레일은 남아 마우스로 다시 편다 (${side})`, async ({ page }) => {
+    const frame = page.getByTestId(`sidebar-edge-${side}`);
+    const shell = frame.locator('[data-slot="sidebar"]');
+    const menu = frame.locator('[data-slot="sidebar-menu-button"]');
+    const rail = frame.locator('[data-slot="sidebar-rail"]');
+
+    await mouseClickCenter(page, rail);
+    await expect(shell).toHaveAttribute("data-state", "collapsed");
+    await expect(menu).toHaveCSS("visibility", "hidden");
+    await expect(rail).toHaveCSS("visibility", "visible");
+
+    const box = await frame.boundingBox();
+    if (!box) throw new Error("표본이 그려지지 않았다");
+    await page.mouse.click(side === "left" ? box.x + 3 : box.x + box.width - 3, box.y + box.height / 2);
+    await expect(shell).toHaveAttribute("data-state", "expanded");
+    await expect(menu).toBeVisible();
+  });
+}
+
 /** #35 — 구분선의 폭이 100% 면 왼쪽 여백만큼 사이드바 오른쪽 밖으로 나간다. */
 test("SidebarSeparator — 기본과 compact 에서 좌우 여백이 같고 사이드바 안에 그려진다", async ({ page }) => {
   const sample = page.locator(
