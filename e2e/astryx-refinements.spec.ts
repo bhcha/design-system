@@ -195,8 +195,9 @@ test("좁은 창 서랍의 이름과 설명이 labels 이고, 주지 않으면 �
   await expect(drawer).toHaveAttribute("data-mobile", "true");
   await expect(drawer).toHaveAccessibleDescription("Choose a settings page.");
   // 이름과 설명은 낭독기에만 있고 보이는 모양은 그대로다.
-  const header = await drawer.locator("[data-slot=sheet-header]").boundingBox();
-  expect([header!.width, header!.height]).toEqual([1, 1]);
+  const header = drawer.locator("[data-slot=sheet-header]");
+  await expect(header).toHaveCSS("position", "absolute");
+  await expect(header).toHaveCSS("clip-path", "inset(50%)");
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   await expect(trigger).toBeFocused();
