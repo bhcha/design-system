@@ -87,7 +87,7 @@ const markdown = new Marked({
   tokenizer: {
     // 물결표 하나(10~20명)는 지움줄이 아니다. 둘(~~)은 해석기의 규칙(false)에 맡긴다.
     del: (src) => (/^~(?!~)/.test(src) ? undefined : false),
-    // 칸을 만들기 전에 센다. 넘으면 html 토큰으로 돌려 받은 줄 그대로 글자로 보인다.
+    // 칸을 만들기 전에 센다. 넘으면 literal 토큰으로 돌려 받은 줄 그대로 글자로 보인다.
     table(src) {
       const raw = src.includes("\n") ? this.rules.block.table.exec(src)?.[0] : undefined
       if (!raw) return false
