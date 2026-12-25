@@ -87,7 +87,8 @@ import {
 } from "@/components/ui/sheet";
 import { SideNav, type SideNavActionItem } from "@/components/ui/side-nav";
 import { SidePanel } from "@/components/ui/side-panel";
-import { Select, TextInput } from "@/components/ui/text-input";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { ThemeScope } from "@/components/ui/theme-scope";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { VideoPlayer } from "@/components/ui/video-player";
@@ -115,7 +116,7 @@ import { Grid, Section, Specimen } from "../_catalog";
  *     ItemButton(문장이 들어가는 누르는 행 — 한 줄 · 두 줄 · 비활성 · 아이콘 없음 · compact · 견줄 버튼과 링크 행)
  *
  * 토큰
- *   새 시각 값이 없다. Button · FormField · TextInput · Select 와 카탈로그 액자만 조립한다.
+ *   새 시각 값이 없다. Button · FormField · Input · NativeSelect 와 카탈로그 액자만 조립한다.
  *
  * 상태
  *   처리 중은 실제 지연(PENDING_MS)을 거친다. 첫 동기화는 일부러 실패하고 재시도는 성공한다.
@@ -201,7 +202,7 @@ function NativeFormSpecimen() {
   return (
     <form action={submit} className="flex w-full flex-col gap-3">
       <FormField label="작업 제목" required hint="Enter 로도 제출됩니다.">
-        <TextInput name="title" required defaultValue="릴리스 노트 정리" />
+        <Input name="title" required defaultValue="릴리스 노트 정리" />
       </FormField>
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton />
@@ -223,7 +224,7 @@ function RecoverySpecimen() {
         hint="결과를 받을 주소입니다."
         error={error}
       >
-        <TextInput
+        <Input
           type="email"
           value={value}
           onChange={(event) => setValue(event.target.value)}
@@ -1624,14 +1625,14 @@ export function InteractionStatesSection() {
         >
           <div className="grid w-full grid-cols-1 gap-4 md:grid-cols-2">
             <FormField label="저장소 이름" hint="소문자와 하이픈만 씁니다.">
-              <TextInput name="repo" placeholder="예: design-system" />
+              <Input name="repo" placeholder="예: design-system" />
             </FormField>
             <FormField label="배포 주소" required error="https:// 로 시작해야 합니다.">
-              <TextInput name="url" defaultValue="design.example" />
+              <Input name="url" defaultValue="design.example" />
             </FormField>
             <div className="flex flex-col gap-1">
               <FormField label="참조 코드" hint="세 글자 대문자입니다.">
-                <TextInput
+                <Input
                   id="interaction-ref-code"
                   aria-describedby="interaction-ref-note"
                   defaultValue="DSN"
@@ -1645,13 +1646,13 @@ export function InteractionStatesSection() {
               label="배포 채널"
               disabledReason="관리자만 배포 채널을 바꿀 수 있습니다."
             >
-              <Select disabled defaultValue="stable">
+              <NativeSelect className="w-full" disabled defaultValue="stable">
                 <option value="stable">안정</option>
                 <option value="beta">베타</option>
-              </Select>
+              </NativeSelect>
             </FormField>
             <FormField label="검토자" hint="함수 children 으로 연결 속성을 직접 펼친다.">
-              {(control) => <TextInput {...control} name="reviewer" defaultValue="QA" />}
+              {(control) => <Input {...control} name="reviewer" defaultValue="QA" />}
             </FormField>
           </div>
         </Specimen>
