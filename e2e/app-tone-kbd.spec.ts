@@ -7,8 +7,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
  */
 
 const SCREENS = [
-  { name: "어두운", url: "/design/tone-page", surface: "color-mix(in oklab, var(--foreground) 8%, transparent)" },
-  { name: "밝은", url: "/design/tone-page?theme=light", surface: "var(--muted)" },
+  { name: "어두운", url: "/design/tone-page", surface: "color-mix(in oklab, var(--foreground) 8%, transparent)", inTooltip: "color-mix(in oklab, var(--background) 10%, transparent)" },
+  { name: "밝은", url: "/design/tone-page?theme=light", surface: "var(--muted)", inTooltip: "color-mix(in oklab, var(--background) 20%, transparent)" },
 ] as const;
 
 const keys = (page: Page) => page.getByTestId("keys").locator('[data-slot="kbd"]');
@@ -36,6 +36,7 @@ const height = async (kbd: Locator) => (await kbd.boundingBox())!.height;
 
 async function expectBaseShape(kbd: Locator) {
   await expect(kbd).toHaveCSS("height", "20px");
+  await expect(kbd).toHaveCSS("min-width", "20px");
   await expect(kbd).toHaveCSS("font-size", "12px");
   await expect(kbd).toHaveCSS("font-weight", "500");
   await expect(kbd).toHaveCSS("border-radius", "6px");
@@ -109,11 +110,17 @@ for (const { name, url, surface } of SCREENS) {
       const kbd = page.locator('[data-slot="tooltip-content"] [data-slot="kbd"]');
       await expect(kbd).toBeVisible();
       await expectBaseShape(kbd);
+      const surfaceInTooltip = SCREENS.find((screen) => screen.name === name)!.inTooltip;
+      await expect(kbd).toHaveCSS("background-color", await resolved(kbd, surfaceInTooltip));
+      await expect(kbd).toHaveCSS("color", await resolved(kbd, "var(--background)"));
     });
   });
 }
 
 test("기본 톤의 키 표시는 그대로다", async ({ page }) => {
   await page.goto("/design");
-  await expectBaseShape(page.locator('[data-specimen*="kbd.tsx"] [data-slot="kbd"]').getByText("Esc", { exact: true }));
+  const kbd = page.locator('[data-specimen*="kbd.tsx"] [data-slot="kbd"]').getByText("Esc", { exact: true });
+  await expectBaseShape(kbd);
+  await expect(kbd).toHaveCSS("background-color", await resolved(kbd, "var(--muted)"));
+  await expect(kbd).toHaveCSS("color", await resolved(kbd, "var(--muted-foreground)"));
 });
