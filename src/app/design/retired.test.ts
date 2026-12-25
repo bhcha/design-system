@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -26,6 +26,11 @@ const RETIRED = [
   "resizable",
 ];
 
+/** 카탈로그가 실제로 거는 액자들. */
+const SECTIONS = readdirSync(join(process.cwd(), "src/app/design/_sections"))
+  .map((file) => read(`src/app/design/_sections/${file}`))
+  .join("\n");
+
 const title = (name: string) =>
   [...renderToStaticMarkup(createElement(Specimen, { name } as ComponentProps<typeof Specimen>)).matchAll(/data-specimen-retired="([^"]*)"[^>]*>([^<]*)</g)].map(
     ([, file, text]) => ({ file, text }),
@@ -37,7 +42,13 @@ describe("새 화면에서 쓰지 않는 컴포넌트", () => {
     expect(first).toContain("새 화면에서 쓰지 않는다. ");
     const section = read("README.md").split("### 새 화면에서 쓰지 않는 컴포넌트")[1].split("\n### ")[0];
     expect(section).toContain(`| \`${file}\` |`);
-    expect(title(`${file}.tsx`)).toEqual([{ file, text: expect.stringMatching(/^새 화면에서 쓰지 않음 · /) }]);
+
+    // data-grid-selectable 은 data-grid 액자 안에 그려지고, 그 액자의 표시가 이름을 함께 적는다.
+    const frame = file === "data-grid-selectable" ? "data-grid" : file;
+    expect(SECTIONS).toMatch(new RegExp(`name="([^"]* )?${frame}\\.tsx[" ]`));
+    const [mark] = title(`${frame}.tsx`);
+    expect(mark).toEqual({ file: frame, text: expect.stringMatching(/^새 화면에서 쓰지 않음 · /) });
+    if (frame !== file) expect(mark.text).toContain(file);
   });
 
   it("함께 건 액자는 해당하는 파일만 이름과 함께 적는다", () => {
