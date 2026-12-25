@@ -2248,6 +2248,47 @@ test("ChatComposer — 이름 버튼: 강제 색상에서도 높이가 껍데기
   expect(border).toEqual({ line: "1px solid", transparent: false });
 });
 
+test("ChatComposer — 이름 버튼: 좁은 껍데기에서 띄어쓰기 없는 긴 첨부 이름이 껍데기 안에서 줄바꿈된다 (이슈 #68)", async ({ page }) => {
+  const { root, shell, remove, submit } = composerLabelParts(composerLabelSample(page), 0);
+  // 버튼이 아직 옆에 있는 폭. 표본에 없는 긴 이름은 글자만 바꿔 잰다.
+  await root.evaluate((node) => {
+    if (node.parentElement) node.parentElement.style.width = "300px";
+  });
+  const title = root.locator('[data-slot="chat-composer-attachment"] [data-slot="item-title"]');
+  const lineHeight = (await edges(title)).height;
+  await title.evaluate((node) => {
+    if (node.firstChild) node.firstChild.nodeValue = "quarterly_report_final_version_2026.pdf";
+  });
+  const box = await edges(shell);
+  expect((await edges(submit)).left).toBeGreaterThanOrEqual(box.right);
+  for (const part of [title, root.locator('[data-slot="chat-composer-attachment"] [data-slot="item"]'), remove]) {
+    expect((await edges(part)).right).toBeLessThanOrEqual(box.right);
+  }
+  expect(await title.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+  expect((await edges(title)).height).toBeGreaterThan(lineHeight * 1.5);
+});
+
+test("ChatComposer — 이름 버튼: 보내는 중에도 입력기보다 긴 이름이 버튼 밖으로 넘치지 않는다 (이슈 #68)", async ({ page }) => {
+  const { root, input, submit } = composerLabelParts(composerLabelSample(page), 0);
+  await root.evaluate((node) => {
+    if (node.parentElement) node.parentElement.style.width = "200px";
+  });
+  await input.fill("질문");
+  await input.press("Enter");
+  await expect(submit).toHaveAttribute("aria-busy", "true");
+  const text = submit.locator('[data-face="send"] > span');
+  await text.evaluate((node) => {
+    if (node.firstChild) node.firstChild.nodeValue = "Aufgabe jetzt sofort erstellen und speichern";
+  });
+  expect(await text.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+  const button = await edges(submit);
+  const label = await edges(submit.locator('[data-slot="button-label"]'));
+  expect(button.width).toBeLessThanOrEqual((await edges(root)).width + 0.5);
+  expect(label.left).toBeGreaterThanOrEqual(button.left);
+  expect(label.right).toBeLessThanOrEqual(button.right);
+  expect(await root.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+});
+
 test("ChatComposer — 이름 버튼 표본: 빈 상태와 응답 중에 axe 위반이 없다 (이슈 #68)", async ({ page }) => {
   const sample = composerLabelSample(page);
   const violations = async () =>

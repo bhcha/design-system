@@ -54,7 +54,7 @@
  *   껍데기 InputGroup 그대로 — 1px border-input · rounded-control · bg-background, 포커스는 껍데기의 2px outline(ui-group-focus).
  *   입력 칸 InputGroupTextarea + field-sizing-content · max-h-40 · overflow-y-auto(최소 높이 min-h-16 은 Textarea 의 것).
  *   첨부 Item variant=outline size=xs + text-foreground(InputGroupAddon 의 text-muted-foreground 를 끊는다) · 이름 ItemTitle · 보조 글자 ItemDescription. 삭제 Button ghost icon-xs + XIcon.
- *   첨부 그림 ItemMedia variant=image + size-8(기존 간격 눈금) · rounded-sm, 아이콘은 size-4. 그림이 있는 항목의 글자만 wrap-anywhere(긴 이름이 그림 아래로 떨어지지 않는다).
+ *   첨부 그림 ItemMedia variant=image + size-8(기존 간격 눈금) · rounded-sm, 아이콘은 size-4. 그림이 있는 항목과 이름 버튼 배치의 글자만 wrap-anywhere(긴 이름이 그림 아래로 떨어지거나 좁은 껍데기 밖으로 넘치지 않는다).
  *   보내기 Button sm default + ArrowUpIcon, 막혔을 때 aria-disabled:bg-muted · aria-disabled:text-mute(Button 의 disabled 색과 같은 토큰).
  *   보내는 중 Button 의 loading 그대로 — 색은 default variant 그대로이고 막힘 색을 덮지 않는다. 새 토큰 없음.
  *   중지 같은 요소의 Button sm outline + SquareIcon.
@@ -739,7 +739,7 @@ function ChatComposer({
                           {attachment.media}
                         </ItemMedia>
                       ) : null}
-                      <ItemContent className={attachment.media ? "wrap-anywhere" : undefined}>
+                      <ItemContent className={attachment.media || labeled ? "wrap-anywhere" : undefined}>
                         <ItemTitle>{attachment.name}</ItemTitle>
                         {attachment.meta ? <ItemDescription>{attachment.meta}</ItemDescription> : null}
                         {reason === null ? null : (
