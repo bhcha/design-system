@@ -184,6 +184,36 @@ test("labels 를 준 표본에 한글이 남지 않고 보이는 글자와 접�
   ).toBeVisible();
 });
 
+/** #112 — 좁은 창 서랍의 이름과 설명. */
+test("좁은 창 서랍의 이름과 설명이 labels 이고, 주지 않으면 한글 기본값이다", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/design", { waitUntil: "networkidle" });
+  const trigger = page.locator(LABELS_SPECIMEN).getByRole("button", { name: "Toggle sidebar", exact: true });
+  await trigger.click();
+  const drawer = page.getByRole("dialog", { name: "Settings menu", exact: true });
+  await expect(drawer).toBeVisible();
+  await expect(drawer).toHaveAttribute("data-mobile", "true");
+  await expect(drawer).toHaveAccessibleDescription("Choose a settings page.");
+  // 이름과 설명은 낭독기에만 있고 보이는 모양은 그대로다.
+  const header = await drawer.locator("[data-slot=sheet-header]").boundingBox();
+  expect([header!.width, header!.height]).toEqual([1, 1]);
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(trigger).toBeFocused();
+
+  await page.getByTestId("titlebar-body").getByRole("button", { name: "사이드바 열기·닫기", exact: true }).click();
+  const fallback = page.getByRole("dialog", { name: "사이드바", exact: true });
+  await expect(fallback).toBeVisible();
+  await expect(fallback).toHaveAccessibleDescription("모바일 사이드바를 표시합니다.");
+});
+
+test("넓은 창에서 labels 표본의 사이드바는 자리를 차지하지 않고 보이지 않는다", async ({ page }) => {
+  await page.goto("/design");
+  const specimen = page.locator(LABELS_SPECIMEN);
+  await expect(specimen.locator("[data-slot=sidebar-container]")).toBeHidden();
+  expect(await specimen.locator("[data-slot=sidebar-gap]").evaluate((node) => node.getBoundingClientRect().width)).toBe(0);
+});
+
 test("복사하면 버튼 이름과 낭독이 labels.copied 였다가 2초 뒤 labels.copy 로 돌아온다", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/design", { waitUntil: "networkidle" });

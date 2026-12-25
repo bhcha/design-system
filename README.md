@@ -476,12 +476,15 @@ import { Density } from "@/components/ui/density";
 박힌 글자는 `labels` 로 바꾼다. 주지 않은 키 · 빈 글자는 한글 기본값을 쓴다.
 `InstallSnippet` 은 `copy` · `copied` · `failed`(복사 버튼의 이름과 낭독), `FormField` 는 `required`(라벨 옆의 "필수". 컨트롤 이름에도 붙는다),
 `SidebarTrigger` · `SidebarRail` 은 `toggle`(Trigger 의 숨은 글자, Rail 의 `aria-label` · `title`)이다.
+`Sidebar` 는 `mobileTitle` · `mobileDescription`(768px 미만에서 여는 서랍의 이름과 설명. 기본 "사이드바" · "모바일 사이드바를 표시합니다.")이다.
+넓은 창과 `collapsible="none"` 에서는 쓰이지 않고, `Sidebar` 에 준 `aria-label` 은 서랍의 이름이 되지 않는다.
 글자만 든 객체라 서버 컴포넌트에서 넘길 수 있다. `SidebarTrigger` 에 `aria-label` 을 주면 그것이 이름이 된다.
 
 ```tsx
 <InstallSnippet command="npm run build" labels={{ copy: "Copy command", copied: "Copied", failed: "Copy failed" }} />
 <FormField label="Project name" required labels={{ required: "Required" }}>…</FormField>
 <SidebarTrigger labels={{ toggle: "Toggle sidebar" }} />
+<Sidebar labels={{ mobileTitle: "Settings menu", mobileDescription: "Choose a settings page." }}>…</Sidebar>
 ```
 
 ### 누른 위치에 여는 메뉴 — ContextMenu
