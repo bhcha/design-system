@@ -247,7 +247,7 @@ function RowsGroup() {
       </Card>
       <Card variant="flat" data-testid="settings">
         <ItemGroup>
-          <Item>
+          <Item role="listitem">
             <ItemContent>
               <ItemTitle>내보내기 방식</ItemTitle>
               <ItemDescription>다음에 내보낼 때 먼저 골라 둡니다.</ItemDescription>
@@ -268,7 +268,7 @@ function RowsGroup() {
             </ItemActions>
           </Item>
           <ItemSeparator />
-          <Item>
+          <Item role="listitem">
             <ItemContent>
               <ItemTitle>내보낸 폴더</ItemTitle>
             </ItemContent>

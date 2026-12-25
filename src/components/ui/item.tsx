@@ -22,6 +22,8 @@
  *
  * 키보드·ARIA
  *   시맨틱 없음 — 목록이면 호출부가 ul/li 를 둔다
+ *   ItemGroup 은 role="list" 다. 안의 Item 에 role="listitem" 을 준다. 안의 ItemSeparator 는 장식이라 aria-hidden 이고,
+ *   밖의 ItemSeparator 는 role="separator" 그대로다.
  *   누르는 행 — 화면은 ItemButton 을 쓴다(화면 lint 가 raw button 을 막는다).
  *   ItemButton 은 type="button" 고정이고 안쪽을 span 으로 그린다. 이름은 children 의 문장이고 아이콘 자리는 aria-hidden 이다.
  *   components/ui 안에서 muted Item 을 직접 button 으로 그릴 때는 type="button" 과 render={<span />} 을 준
@@ -46,8 +48,11 @@ import { cn } from "@/lib/utils"
 
 import { Separator } from "@/components/ui/separator"
 
+/** ItemGroup(role=list) 안인지. list 는 구분선(role=separator)을 자식으로 가질 수 없다. */
+const ItemGroupContext = React.createContext(false)
+
 function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
-  return (
+  const group = (
     <div
       role="list"
       data-slot="item-group"
@@ -58,14 +63,17 @@ function ItemGroup({ className, ...props }: React.ComponentProps<"div">) {
       {...props}
     />
   )
+  return <ItemGroupContext.Provider value={true}>{group}</ItemGroupContext.Provider>
 }
 
 function ItemSeparator({
   className,
   ...props
 }: React.ComponentProps<typeof Separator>) {
+  const decorative = React.useContext(ItemGroupContext)
   return (
     <Separator
+      aria-hidden={decorative || undefined}
       data-slot="item-separator"
       orientation="horizontal"
       className={cn("my-2 tone-app:in-data-[slot=card]:bg-background [[data-slot=item-group]>&]:my-0", className)}

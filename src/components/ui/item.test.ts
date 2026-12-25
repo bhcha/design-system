@@ -213,6 +213,14 @@ describe("ItemGroup · ItemSeparator", () => {
     expect(separator.values["data-slot"]).toBe("item-separator");
     expect(separator.words.filter((word) => word.includes("my-"))).toEqual(["my-2", "[[data-slot=item-group]>&]:my-0"]);
   });
+
+  it("list 의 자식이 될 수 없는 구분선은 묶음 안에서만 보조 기술에서 빠진다", () => {
+    const inside = renderToStaticMarkup(createElement(ItemGroup, null, createElement(ItemSeparator)));
+    expect(inside).toMatch(/<div(?=[^>]*data-slot="item-separator")(?=[^>]*aria-hidden="true")[^>]*>/);
+    const outside = root(createElement(ItemSeparator));
+    expect(outside.names).not.toContain("aria-hidden");
+    expect(outside.values.role).toBe("separator");
+  });
 });
 
 describe("ItemButton", () => {

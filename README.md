@@ -1566,7 +1566,7 @@ import { ItemButton } from "@/components/ui/item";
 ```tsx
 <Card variant="flat">
   <ItemGroup>
-    <Item>
+    <Item role="listitem">
       <ItemContent>
         <ItemTitle>화면 언어</ItemTitle>
         <ItemDescription>메뉴와 안내에 쓰는 언어입니다.</ItemDescription>
@@ -1581,15 +1581,17 @@ import { ItemButton } from "@/components/ui/item";
       </ItemActions>
     </Item>
     <ItemSeparator />
-    <Item>…</Item>
+    <Item role="listitem">…</Item>
   </ItemGroup>
 </Card>
 ```
 
 - 카드 높이는 행 높이의 합 + 선 1px 이다. 행 사이 간격과 카드 위아래 여백은 0 이다.
 - `ItemSeparator` 는 `ItemGroup` 의 직접 자식으로 둔다. `div` 로 감싸면 보통 간격이 된다.
+- `ItemGroup` 은 목록(`role="list"`)이라 `Item` 에 `role="listitem"` 을 준다. 안의 구분선은 낭독되지 않는다.
 - 카드에는 그 묶음 하나만 둔다. `CardHeader` 나 `CardFooter` 가 함께 있으면 보통 카드 여백이다.
 - 구분선 없는 `ItemGroup` 의 간격과 `ItemGroup` 밖 `ItemSeparator` 의 위아래 8px 은 그대로다.
+- 이 조립에서는 `className` 으로 준 간격(`gap-*` · `py-*` · `my-*`)이 듣지 않는다. 다른 간격이 필요하면 구분선 없이 쓴다.
 - 갱신한 뒤에는 이 조립에 쓰던 `gap-0 py-0` 과 `my-0` 덮어쓰기를 지울 수 있다.
 
 ### 안내 · 광고 띠 — PromoBanner
