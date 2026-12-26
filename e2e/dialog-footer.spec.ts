@@ -62,6 +62,22 @@ for (const target of CASES) {
     else expect(layout.background).toBe("rgba(0, 0, 0, 0)");
   });
 
+  test(`${target.page} ${target.open} — 창에 높이를 줘도 버튼 줄이 창의 아래 끝에 닿는다`, async ({ page }) => {
+    const dialog = await openDialog(page, target);
+    for (const property of ["height", "min-height"]) {
+      const layout = await dialog.evaluate((node, name) => {
+        const natural = node.getBoundingClientRect().height;
+        node.style.setProperty(name, "80dvh");
+        const box = node.getBoundingClientRect();
+        const row = node.querySelector('[data-slot$="dialog-footer"]')!.getBoundingClientRect();
+        node.style.removeProperty(name);
+        return { grown: box.height - natural, gap: box.bottom - row.bottom };
+      }, property);
+      expect(layout.grown, property).toBeGreaterThan(100);
+      expect(Math.abs(layout.gap), property).toBeLessThanOrEqual(0.5);
+    }
+  });
+
   test(`${target.page} ${target.open} — 낮은 창에서 세로로만 스크롤되고 포커스 테두리가 잘리지 않는다`, async ({ page }) => {
     const dialog = await openDialog(page, target);
     const buttons = dialog.getByRole("button");

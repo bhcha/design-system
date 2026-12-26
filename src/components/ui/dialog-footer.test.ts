@@ -14,9 +14,9 @@ describe.each([
 ] as const)("%s", (slot, Footer) => {
   const html = renderToStaticMarkup(createElement(Footer, { id: "actions", className: "justify-start" }, "동작"));
 
-  it("바깥 칸에는 클래스가 없고 음수 여백 · className · props 는 안쪽 줄에 붙는다", () => {
+  it("바깥 칸은 grid 뿐이고 음수 여백 · className · props 는 안쪽 줄에 붙는다", () => {
     const [outer, inner] = html.match(/<div[^>]*>/g)!;
-    expect(outer).toBe(`<div data-slot="${slot}-wrapper">`);
+    expect(outer).toBe(`<div data-slot="${slot}-wrapper" class="grid">`);
     expect(inner).toContain(`data-slot="${slot}"`);
     expect(inner).toContain('id="actions"');
     const classes = inner.match(/class="([^"]*)"/)![1].split(" ");

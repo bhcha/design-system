@@ -5,8 +5,11 @@
  *
  * 해부도
  *   AlertDialog — 되돌리기 어려운 동작 확인
- *   Footer 는 클래스 없는 칸(alert-dialog-footer-wrapper) 안에 그린다. 창의 여백을 덮는 음수 여백이 창의 바로 아래 자식에
- *   있으면 옛 WebKit(Safari 17–18)이 그만큼을 가로 스크롤 영역으로 더해 창이 옆으로 밀린다. className 은 안쪽 줄에 붙는다.
+ *   Footer 는 바깥 칸(alert-dialog-footer-wrapper) 안에 그린다. 창의 여백을 덮는 음수 여백이 창의 바로 아래 자식에
+ *   있으면 옛 WebKit(Safari 17–18)이 그만큼을 가로 스크롤 영역으로 더해 창이 옆으로 밀린다. 바깥 칸은 grid 다. 창에 높이를 줘
+ *   칸이 늘어나면 안쪽 줄도 함께 늘어 창 끝에 닿는다. contents 로 바꾸면 안쪽 줄이 다시 바로 아래 자식이 되어 밀린다.
+ *   Footer 의 className 은 안쪽 줄에 붙는다. 창 안의 자리(mt-auto · sticky · order-* · col-span-* · hidden)는
+ *   AlertDialogContent 의 className 에서 바깥 칸에 준다: `[&>[data-slot=alert-dialog-footer-wrapper]]:mt-auto`. README 의 "창의 버튼 줄 자리".
  *
  * 토큰
  *   Dialog 와 같은 면 · Action=Button default · Cancel=Button outline
@@ -19,6 +22,7 @@
  *
  * 수용 기준
  *   - 버튼 줄이 있어도 창이 가로로 스크롤되지 않는다
+ *   - 창에 높이를 줘도 버튼 줄이 창의 아래 끝에 닿는다
  *   - 취소가 기본 동작이다
  *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
  */
@@ -107,7 +111,7 @@ function AlertDialogFooter({
   ...props
 }: React.ComponentProps<"div">) {
   return (
-    <div data-slot="alert-dialog-footer-wrapper">
+    <div data-slot="alert-dialog-footer-wrapper" className="grid">
       <div
         data-slot="alert-dialog-footer"
         className={cn(
