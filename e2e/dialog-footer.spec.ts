@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectUnclippedFocusRing } from "./focus-ring";
+import { expectUnclippedFocusRing } from "./unclipped-focus-ring";
 import { animationsSettled } from "./settled";
 
 /**
