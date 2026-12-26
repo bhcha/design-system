@@ -480,9 +480,11 @@ const TILE_PREVIEW =
 const NO_ATTACHMENTS: ChatComposerAttachment[] = []
 const NO_CONTEXT_TAGS: ChatComposerContextTag[] = []
 
-/** jsdom 처럼 CSS 가 없는 곳은 재지 않는다. */
+/** 화면을 그리지 않는 시험용 DOM 은 재지 않는다. CSS 가 없거나, escape 만 채운 CSS 이거나, ResizeObserver 가 없다. */
 function needsInputHeightFallback() {
-  return typeof CSS !== "undefined" && !CSS.supports("field-sizing", "content")
+  if (typeof CSS === "undefined" || typeof CSS.supports !== "function") return false
+  if (typeof ResizeObserver === "undefined") return false
+  return !CSS.supports("field-sizing", "content")
 }
 
 /**
@@ -567,11 +569,12 @@ function useInputHeightFallback(
       schedule()
     })
     observer.observe(input)
-    document.fonts.addEventListener("loadingdone", schedule)
+    // 시험용 DOM 에는 document.fonts 가 없을 수 있다.
+    document.fonts?.addEventListener("loadingdone", schedule)
     return () => {
       cancelAnimationFrame(frame)
       observer.disconnect()
-      document.fonts.removeEventListener("loadingdone", schedule)
+      document.fonts?.removeEventListener("loadingdone", schedule)
       probeRef.current?.remove()
       probeRef.current = null
     }
@@ -623,9 +626,6 @@ function ChatComposer({
     },
     [ref],
   )
-  // inline 의 안내 글은 한 줄로 잘리므로 재지 않는다.
-  useInputHeightFallback(inputRef, value, layout === "inline" ? "" : (placeholder ?? ""), `${layout} ${submitDisplay}`)
-
   const sendability = chatComposerSendability({
     value,
     status,
@@ -747,6 +747,13 @@ function ChatComposer({
   const hasActions = chatComposerHasActions(actions)
   const hasTile = attachments.some((attachment) => chatComposerAttachmentShape(attachment) === "tile")
   const wideTileRow = labeled && chatComposerWideTileRow(attachments)
+  // inline 의 안내 글은 한 줄로 잘리므로 재지 않는다. 껍데기를 넓히는 타일 수도 폭을 바꾸므로 그 커밋에서 다시 잰다.
+  useInputHeightFallback(
+    inputRef,
+    value,
+    inline ? "" : (placeholder ?? ""),
+    `${layout} ${submitDisplay} ${wideTileRow}`,
+  )
   const submitLabel = mode === "send" ? merged.send : merged.stop
   const submit = (
     <Button
