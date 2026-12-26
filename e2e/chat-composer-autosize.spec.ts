@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { disableFieldSizing } from "./without-field-sizing";
 
 /**
  * #110 — field-sizing 이 없는 웹뷰(Safari 26.2 미만)에서도 입력 칸이 글에 맞춰 자란다.
@@ -10,21 +11,7 @@ const LINES = (count: number) => Array.from({ length: count }, (_, index) => `${
 const LONG = "폭이 좁아지면 줄이 바뀌어야 하는 긴 글입니다. ".repeat(3);
 
 async function openWithoutFieldSizing(page: Page) {
-  await page.addInitScript(() => {
-    const supports = CSS.supports.bind(CSS);
-    CSS.supports = (...args: [string, string?]) =>
-      args[0].includes("field-sizing") ? false : (supports as (...rest: unknown[]) => boolean)(...args);
-  });
-  // 첫 그림부터 꺼져 있어야 한다. 레이어 밖의 important 라 유틸리티 클래스를 이긴다.
-  await page.addInitScript(() => {
-    new MutationObserver((_, observer) => {
-      if (!document.head) return;
-      observer.disconnect();
-      const style = document.createElement("style");
-      style.textContent = "textarea { field-sizing: fixed !important; }";
-      document.head.append(style);
-    }).observe(document, { childList: true, subtree: true });
-  });
+  await disableFieldSizing(page);
   await open(page);
 }
 

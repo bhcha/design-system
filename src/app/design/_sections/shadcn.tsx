@@ -183,6 +183,48 @@ export function ShadcnSection() {
           </div>
         </Specimen>
 
+        <Specimen
+          name="textarea.tsx"
+          state="plain · autoSize — 카드 안 메모"
+          note="테두리 없이 한 줄에서 시작해 글에 맞춰 자란다. max-h-48 을 넘으면 안에서 스크롤한다. 포커스는 칸 둘레에 보인다."
+        >
+          <Card size="sm" className="w-full">
+            <CardContent>
+              <form className="flex flex-col gap-2" onSubmit={(event) => event.preventDefault()}>
+                <Textarea
+                  id="shadcn-card-memo"
+                  name="memo"
+                  required
+                  variant="plain"
+                  autoSize
+                  className="max-h-48"
+                  aria-label="카드 메모"
+                  placeholder="할 일을 적습니다…"
+                />
+                <Separator />
+                <div className="flex justify-end gap-2">
+                  <Button type="reset" size="sm" variant="ghost">
+                    지우기
+                  </Button>
+                  <Button type="submit" size="sm">
+                    만들기
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </Specimen>
+
+        <Specimen name="textarea.tsx" state="plain — 오류 · 비활성 · 읽기 전용">
+          <Card size="sm" className="w-full">
+            <CardContent className="flex flex-col gap-2">
+              <Textarea variant="plain" autoSize aria-label="오류 메모" aria-invalid defaultValue="너무 긴 메모" />
+              <Textarea variant="plain" autoSize aria-label="비활성 메모" disabled defaultValue="고칠 수 없는 메모" />
+              <Textarea variant="plain" autoSize aria-label="읽기 전용 메모" readOnly defaultValue="읽기만 하는 메모" />
+            </CardContent>
+          </Card>
+        </Specimen>
+
         <Specimen name="field.tsx" state="라벨 + 설명">
           <Field className="w-full">
             <FieldLabel htmlFor="shadcn-field-name">프로젝트 이름</FieldLabel>

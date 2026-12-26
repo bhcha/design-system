@@ -75,3 +75,14 @@ for (const path of ["/index.html", "/guarantee.html"]) {
     expect(urls.filter((url) => TONE_FONT.test(url))).toEqual([]);
   });
 }
+
+test("카드 안의 테두리 없는 메모가 글에 맞춰 자라고 포커스가 보인다", async ({ page }) => {
+  await page.goto("/tone.html");
+  const memo = page.getByRole("textbox", { name: "메모" });
+  await expect(memo).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  const height = () => memo.evaluate((node) => node.getBoundingClientRect().height);
+  const one = await height();
+  await memo.fill("줄\n".repeat(5));
+  await expect.poll(height).toBe(one + 100);
+  await expect(memo).toHaveCSS("outline-width", "2px");
+});

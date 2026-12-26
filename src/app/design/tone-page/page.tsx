@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { ChatComposer } from "@/components/ui/chat-composer";
 import { ChatMessage, ChatMessageList, ChatToolCall } from "@/components/ui/chat-message";
 import { DefinitionList } from "@/components/ui/definition-list";
@@ -140,6 +140,29 @@ const TILE_SEED = ["등대.png", "항구.png", "지도.png"].map((name) => ({
   mediaDisplay: "tile" as const,
   media: <Image src="/design-samples/figure-placeholder.svg" alt="" width={640} height={360} />,
 }));
+
+/** 카드 안의 테두리 없는 메모 — 값을 화면이 갖는다. */
+function CardMemo() {
+  const [value, setValue] = useState("");
+  return (
+    <Card size="sm" data-testid="card-memo">
+      <CardContent className="flex flex-col gap-2">
+        <Textarea
+          variant="plain"
+          autoSize
+          className="max-h-48"
+          aria-label="카드 메모"
+          placeholder="할 일을 적습니다."
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+        />
+        <Button size="sm" variant="ghost" className="self-end" onClick={() => setValue("")}>
+          비우기
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
 
 function TileComposer({ labeled = false }: { labeled?: boolean }) {
   const [attachments, setAttachments] = useState(TILE_SEED);
@@ -806,6 +829,7 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
         <FormField label="설명">
           <Textarea id="tone-note" placeholder="어떤 프로젝트인지 적습니다." />
         </FormField>
+        <CardMemo />
         <SecretInput label="연결 키" notice="키는 이 컴퓨터에만 저장합니다." placeholder="키를 붙여넣으세요" />
         <InputGroup>
           <InputGroupAddon>

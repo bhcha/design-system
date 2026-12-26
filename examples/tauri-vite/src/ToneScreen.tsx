@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogClose,
@@ -12,6 +13,7 @@ import {
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { RadioList } from "@/components/ui/radio-list";
+import { Textarea } from "@/components/ui/textarea";
 import { Tone } from "@/components/ui/tone";
 
 /**
@@ -26,6 +28,11 @@ export function ToneScreen() {
         <FormField label="이름">
           <Input defaultValue="봄 소개 영상" />
         </FormField>
+        <Card size="sm">
+          <CardContent>
+            <Textarea variant="plain" autoSize className="max-h-48" aria-label="메모" placeholder="할 일을 적습니다." />
+          </CardContent>
+        </Card>
         <RadioList
           aria-label="진행 방식"
           name="mode"
