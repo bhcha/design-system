@@ -81,6 +81,8 @@ test("code-viewer — SQL 이 색과 줄 번호와 함께 보이고 원문 그�
   const root = section(page, "code-viewer");
   await expect(root.locator('[data-slot="code-viewer"] figcaption')).toHaveText("revenue.sql");
   await expect(root.locator("#guarantee-code-L2")).toHaveAttribute("data-highlighted", /.*/);
+  // 줄 번호는 보이되 보조 기술에는 숨는다.
+  await expect(root.locator('code [aria-hidden="true"]')).toHaveText(["1", "2", "3", "4"]);
   const keyword = root.locator("span", { hasText: /^SELECT$/ });
   const expected = await page.evaluate(() => {
     const probe = document.createElement("span");
@@ -104,13 +106,15 @@ test("code-viewer — YAML · Turtle 은 고를 때 그 문법만 불러오고, 
   const root = section(page, "code-viewer");
   await expect(root.locator("#guarantee-code-L2")).toBeVisible();
   expect(scripts.filter((path) => /\/sql-/.test(path))).toHaveLength(1);
-  expect(scripts.filter((path) => /\/(yaml|turtle|python|java)-/.test(path))).toEqual([]);
+  const others = /\/(python|java|json|typescript|tsx|javascript|bash|yaml|turtle)-/;
+  expect(scripts.filter((path) => others.test(path))).toEqual([]);
   for (const [button, file, chunk] of [["YAML", "revenue.yaml", /\/yaml-/], ["Turtle", "revenue.ttl", /\/turtle-/]] as const) {
     await root.getByRole("button", { name: button, exact: true }).click();
     await expect(root.locator('[data-slot="code-viewer"] figcaption')).toHaveText(file);
     await expect(root.locator('[class*="text-syntax-"]').first()).toBeVisible();
     expect(scripts.filter((path) => chunk.test(path))).toHaveLength(1);
   }
+  expect(scripts.filter((path) => others.test(path))).toHaveLength(2);
   const before = scripts.length;
   // 준비된 언어로 돌아가면 자리 표시(aria-busy)가 한 번도 끼어들지 않는다.
   await root.evaluate((node) => {
@@ -128,4 +132,18 @@ test("code-viewer — YAML · Turtle 은 고를 때 그 문법만 불러오고, 
   await expect(root.locator('[data-slot="code-viewer"] figcaption')).toHaveText("revenue.sql");
   expect(scripts).toHaveLength(before);
   expect(await page.evaluate(() => (window as unknown as { __busy: number }).__busy)).toBe(0);
+});
+
+test("code-viewer — Response.bytes 가 없는 웹뷰(Safari 18 · Chrome 132 미만)에서도 구문 색이 나온다", async ({ page }) => {
+  await page.addInitScript(() => {
+    delete (Response.prototype as unknown as { bytes?: unknown }).bytes;
+  });
+  await page.reload();
+  expect(await page.evaluate(() => "bytes" in Response.prototype)).toBe(false);
+  const root = section(page, "code-viewer");
+  for (const [button, file] of [["SQL", "revenue.sql"], ["YAML", "revenue.yaml"], ["Turtle", "revenue.ttl"]] as const) {
+    await root.getByRole("button", { name: button, exact: true }).click();
+    await expect(root.locator('[data-slot="code-viewer"] figcaption')).toHaveText(file);
+    await expect(root.locator('[class*="text-syntax-"]').first()).toBeVisible();
+  }
 });

@@ -1,4 +1,4 @@
-import { use } from "react"
+import { use, useMemo } from "react"
 import { createCssVariablesTheme, createHighlighterCore, type HighlighterCore } from "shiki/core"
 import { createOnigurumaEngine } from "shiki/engine/oniguruma"
 import { Badge } from "@/components/ui/badge"
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils"
  *
  * "use client" 가 없는 한 파일이다. Next 서버 화면에서는 서버 컴포넌트로 돌아 브라우저로 가는 JS 가
  * 복사 버튼(CopyButton)뿐이고, Vite · Tauri 나 클라이언트 컴포넌트 안에서는 브라우저에서 돈다.
+ * shiki 는 4.5.x 로 묶는다 — 4.6 부터 WASM 을 풀 때 Response.bytes 를 써서 Safari 18 · Chrome 132 미만에서 색이 모두 사라진다.
  * 문법은 쓰는 언어만 따로 불러온다. 언어마다 처음 한 번 멈추므로(use) Suspense 로 감싼다.
  * 편집은 이 컴포넌트의 책임이 아니다(별도 Editor 로 요청한다). 실행 결과를 보여 주는 자리도 아니다.
  *
@@ -207,7 +208,11 @@ export function CodeViewer({
   const title = filename ?? LANGUAGE_LABEL[language]
   const empty = code.trim() === ""
   const highlighter = language === "text" || error || empty ? null : use(loadLanguage(language))
-  const lines = error || empty ? [] : tokenize(highlighter, code.replace(/\n$/, ""), language)
+  // 브라우저에서는 부모가 다시 그려질 때마다 돌므로, 원문과 언어가 그대로면 다시 나누지 않는다.
+  const lines = useMemo(
+    () => (error || empty ? [] : tokenize(highlighter, code.replace(/\n$/, ""), language)),
+    [highlighter, code, language, error, empty]
+  )
   const marked = highlightedLines(highlight)
 
   return (
