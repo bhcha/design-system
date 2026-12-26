@@ -401,6 +401,7 @@
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/input-group.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/item.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/textarea.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
       ],
       "files": [

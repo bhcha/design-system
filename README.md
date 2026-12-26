@@ -485,6 +485,22 @@ import { Density } from "@/components/ui/density";
 오류는 `aria-invalid` 로 준다(`FormField` 의 `error` 는 자동으로 단다). 작은 크기는 `className="h-control-sm"`, 큰 크기는
 `className="h-control-lg"` 이고 `NativeSelect` 는 `size="sm" | "lg"` 다.
 
+이미 면이 있는 Card 안의 메모는 `variant="plain"` 과 `autoSize` 를 쓴다. 둘은 따로도 쓸 수 있다.
+
+```tsx
+<Card size="sm">
+  <CardContent>
+    <Textarea variant="plain" autoSize className="max-h-48" aria-label="메모" placeholder="할 일을 적습니다." />
+  </CardContent>
+</Card>
+```
+
+- `variant="plain"` — 면과 테두리가 없다. 키보드 포커스는 칸 둘레의 2px 한 겹이라 칸 밖으로 4px 이상 비어 있어야 잘리지 않는다(CardContent 의 여백이면 된다). 오류(`aria-invalid`)일 때만 테두리가 보인다. `InputGroup` 으로 감싸지 않는다.
+- `autoSize` — 한 줄(`rows` 를 주면 그 줄 수가 아니라 글이 정한다)에서 시작해 글과 폭에 맞춰 자라고 줄며, `max-h-*` 를 넘으면 안에서 스크롤한다. `max-h-*` 를 주지 않으면 끝없이 자란다. 크기 손잡이는 없다.
+- `field-sizing: content` 가 없는 웹뷰(Safari 26.2 미만)에서는 컴포넌트가 글의 높이를 재어 `style` 의 `height` · `flexBasis` · `overflowY` 로 맞춘다. 앱은 이 셋을 주지 않는다. 이때 바로 뒤에 숨은 `textarea` 가 하나 더 있으니 입력 칸은 `ref` 나 역할(`textbox`)로 찾고, 부모의 간격은 `space-y-*` · `divide-y` 가 아니라 `gap-*` 으로 준다.
+- 값을 화면이 갖지 않을 때(비제어) `ref.current.value = …` 로 이벤트 없이 바꾼 글은 다음 입력이나 폭 변경 때 맞는다. 폼의 `reset` 은 바로 맞는다.
+- 확인 범위 — Playwright Chromium 과 `field-sizing` 을 끈 Chromium 에서 검사했다(`e2e/textarea-autosize.spec.ts`). 실제 구형 WebKit · macOS Tauri WKWebView 와 한글 입력기는 손으로 확인하지 않았다.
+
 박힌 글자는 `labels` 로 바꾼다. 주지 않은 키 · 빈 글자는 한글 기본값을 쓴다.
 `InstallSnippet` 은 `copy` · `copied` · `failed`(복사 버튼의 이름과 낭독), `FormField` 는 `required`(라벨 옆의 "필수". 컨트롤 이름에도 붙는다),
 `SidebarTrigger` · `SidebarRail` 은 `toggle`(Trigger 의 숨은 글자, Rail 의 `aria-label` · `title`)이다.

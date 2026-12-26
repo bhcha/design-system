@@ -174,7 +174,7 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
 ## 앱 톤 화면
 
 `tone.html` 은 세 번째 진입점이다. `<html data-ui-tone="app" data-ui-theme="dark">` 로 앱 톤을 켠 작은 화면이다(`src/ToneScreen.tsx`).
-`npm run preview` 로 띄워 `/tone.html` 로 연다. `e2e/tone.spec.ts` 가 서체 파일(Geist · Pretendard)과 톤의 값을 Playwright Chromium 에서 검사한다.
+`npm run preview` 로 띄워 `/tone.html` 로 연다. `e2e/tone.spec.ts` 가 서체 파일(Geist · Pretendard)과 톤의 값, 카드 안 메모(`Textarea` 의 `plain` · `autoSize`)를 Playwright Chromium 에서 검사한다.
 Tauri WKWebView 에서는 확인하지 않았다.
 
 ## 보증 목록 화면

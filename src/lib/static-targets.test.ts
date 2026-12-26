@@ -175,6 +175,8 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     expect(deps).toContain("button.json");
     expect(deps).toContain("input-group.json");
     expect(deps).toContain("item.json");
+    // 높이 보완(useTextareaAutosize)은 textarea 가 갖는다(#129).
+    expect(deps).toContain("textarea.json");
     expect(deps).not.toContain("chat-message.json");
     expect(files).toContain("src/components/ui/chat-composer.tsx");
     expect(files).toContain("src/components/ui/input-group.tsx");

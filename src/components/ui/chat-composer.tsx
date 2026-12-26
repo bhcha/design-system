@@ -188,6 +188,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from "@/components/ui/input-group"
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item"
+import { textareaNeedsHeightFallback, useTextareaAutosize } from "@/components/ui/textarea"
 
 type ChatComposerStatus = "idle" | "sending" | "responding"
 type ChatComposerLayout = "stacked" | "inline"
@@ -480,106 +481,8 @@ const TILE_PREVIEW =
 const NO_ATTACHMENTS: ChatComposerAttachment[] = []
 const NO_CONTEXT_TAGS: ChatComposerContextTag[] = []
 
-/** 화면을 그리지 않는 시험용 DOM 은 재지 않는다. CSS 가 없거나, escape 만 채운 CSS 이거나, ResizeObserver 가 없다. */
-function chatComposerNeedsHeightFallback(): boolean {
-  if (typeof CSS === "undefined" || typeof CSS.supports !== "function") return false
-  if (typeof ResizeObserver === "undefined") return false
-  return !CSS.supports("field-sizing", "content")
-}
-
-/**
- * 글의 높이를 재는 사본. 입력 칸을 줄였다 재면 옆의 대화 목록이 그 사이 늘어나 스크롤 자리를 잃는다.
- * 넣고 뺄 때마다 문서의 스타일을 다시 계산하므로 입력 칸 뒤에 붙여 둔다. 자리를 차지하지 않고 읽히지도 않는다.
- */
-function createHeightProbe(input: HTMLTextAreaElement) {
-  const probe = input.cloneNode(false) as HTMLTextAreaElement
-  probe.setAttribute("aria-hidden", "true")
-  probe.removeAttribute("aria-label")
-  probe.removeAttribute("placeholder")
-  probe.tabIndex = -1
-  // 껍데기가 비활성 입력이 있는지 본다. 사본은 늘 활성이다.
-  probe.disabled = false
-  Object.assign(probe.style, {
-    position: "absolute",
-    visibility: "hidden",
-    height: "0",
-    minHeight: "0",
-    maxHeight: "none",
-    flex: "none",
-    overflow: "hidden",
-  })
-  return probe
-}
-
-/** 이 폭과 글에서 스크롤 없이 다 보이는 테두리 상자의 높이. */
-function measureInputHeight(input: HTMLTextAreaElement, probe: HTMLTextAreaElement, text: string) {
-  if (probe.previousSibling !== input) input.after(probe)
-  probe.className = input.className
-  probe.style.width = getComputedStyle(input).width
-  probe.value = text
-  const height = probe.scrollHeight + probe.offsetHeight - probe.clientHeight
-  // 쓰던 글을 문서에 두 벌 두지 않는다.
-  probe.value = ""
-  return height
-}
-
-/**
- * field-sizing 이 없는 웹뷰에서 입력 칸의 높이를 글에 맞춘다. 있으면 아무것도 하지 않는다.
- * emptyText 는 빈 칸일 때 대신 재는 글(여러 줄 안내 글)이고, layoutKey 가 바뀌면 다시 잰다.
- */
-function useInputHeightFallback(
-  inputRef: React.RefObject<HTMLTextAreaElement | null>,
-  value: string,
-  emptyText: string,
-  layoutKey: string,
-) {
-  const probeRef = React.useRef<HTMLTextAreaElement | null>(null)
-
-  const fit = React.useCallback(() => {
-    const input = inputRef.current
-    // 숨어 있으면 폭이 없다. 다시 보일 때 잰다.
-    if (!input || input.clientWidth === 0 || !chatComposerNeedsHeightFallback()) return
-    probeRef.current ??= createHeightProbe(input)
-    const height = measureInputHeight(input, probeRef.current, input.value || emptyText)
-    const limit = parseFloat(getComputedStyle(input).maxHeight)
-    input.style.height = `${height}px`
-    // stacked 의 입력 칸은 세로 flex 의 flex-1 이라 height 대신 flex-basis 를 듣는다.
-    input.style.flexBasis = `${height}px`
-    // 폭을 차지하는 스크롤 막대가 옛 높이에서 잠깐 생기면 줄이 더 바뀌어 막대가 남는다. 한도를 넘을 때만 스크롤을 켠다.
-    input.style.overflowY = height > limit ? "" : "hidden"
-  }, [inputRef, emptyText])
-
-  React.useLayoutEffect(() => {
-    fit()
-  }, [fit, value, layoutKey])
-
-  React.useEffect(() => {
-    const input = inputRef.current
-    if (!input || !chatComposerNeedsHeightFallback()) return
-    let width = -1
-    let frame = 0
-    const schedule = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(fit)
-    }
-    // 여기서 바꾼 높이로 다시 불리면 폭이 같아 그친다. 숨었다 보이는 것은 0 에서 바뀐 폭으로 온다.
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry.contentRect.width === width) return
-      width = entry.contentRect.width
-      schedule()
-    })
-    observer.observe(input)
-    // 시험용 DOM 에는 document.fonts 가 없을 수 있다.
-    document.fonts?.addEventListener("loadingdone", schedule)
-    return () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-      document.fonts?.removeEventListener("loadingdone", schedule)
-      probeRef.current?.remove()
-      probeRef.current = null
-    }
-  }, [inputRef, fit])
-}
+/** 높이 보완은 Textarea 의 autoSize 와 함께 쓴다. 이 이름은 전부터 내보내던 것이다. */
+const chatComposerNeedsHeightFallback = textareaNeedsHeightFallback
 
 function ChatComposer({
   label,
@@ -748,12 +651,11 @@ function ChatComposer({
   const hasTile = attachments.some((attachment) => chatComposerAttachmentShape(attachment) === "tile")
   const wideTileRow = labeled && chatComposerWideTileRow(attachments)
   // inline 의 안내 글은 한 줄로 잘리므로 재지 않는다. 껍데기를 넓히는 타일 수도 폭을 바꾸므로 그 커밋에서 다시 잰다.
-  useInputHeightFallback(
-    inputRef,
+  useTextareaAutosize(inputRef, {
     value,
-    inline ? "" : (placeholder ?? ""),
-    `${layout} ${submitDisplay} ${wideTileRow}`,
-  )
+    emptyText: inline ? "" : placeholder,
+    layoutKey: `${layout} ${submitDisplay} ${wideTileRow}`,
+  })
   const submitLabel = mode === "send" ? merged.send : merged.stop
   const submit = (
     <Button
