@@ -54,16 +54,17 @@ for (const [name, ok, english, korean] of [
         while (!(result = node.querySelector('[data-slot="copy-button-result"]'))) await new Promise(requestAnimationFrame);
         return {
           text: result.textContent,
-          visible: result.checkVisibility() && result.getBoundingClientRect().width > 10,
+          visible: result.checkVisibility() && result.scrollWidth <= result.clientWidth && result.clientWidth > 0,
           name: button.getAttribute("aria-label"),
           spoken: node.querySelector('[aria-live="polite"]')!.textContent,
           moved: Math.round(place() - before),
           inset: Math.round(node.getBoundingClientRect().right - button.getBoundingClientRect().right),
           overflow: node.scrollWidth - node.clientWidth,
+          alert: button.querySelector("svg")!.classList.contains("lucide-circle-alert"),
           buttons: node.querySelectorAll("button").length,
         };
       });
-      expect(seen).toEqual({ text, visible: true, name: text, spoken: text, moved: 0, inset: 16, overflow: 0, buttons: 1 });
+      expect(seen).toEqual({ text, visible: true, name: text, spoken: text, moved: 0, inset: 16, overflow: 0, alert: !ok, buttons: 1 });
       const result = root.locator('[data-slot="copy-button-result"]');
       await expect(result).toHaveCount(0);
       await expect(button).toHaveAccessibleName(idle);

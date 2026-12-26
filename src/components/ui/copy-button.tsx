@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { CheckIcon, CopyIcon } from "lucide-react"
+import { CheckIcon, CircleAlertIcon, CopyIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils"
  * 상태
  *   대기 / 복사됨(2초) / 복사 실패(2초)
  *   resultDisplay="text" 면 결과가 있는 2초 동안 버튼 앞에 그 글을 보인다. 버튼은 움직이지 않고 앞의 것이 밀린다.
+ *   자리가 모자라면 글이 줄므로 실패는 아이콘도 경고로 바꾼다.
  *
  * 키보드·ARIA
  *   <button>. aria-label 이 상태를 따라 "{label}" → "복사됨" → "복사 실패" 로 바뀌고,
@@ -92,6 +93,8 @@ export function CopyButton({
       <Button variant="ghost" size="icon-sm" onClick={copy} aria-label={current}>
         {state === "copied" ? (
           <CheckIcon aria-hidden="true" />
+        ) : state === "failed" && resultDisplay === "text" ? (
+          <CircleAlertIcon aria-hidden="true" className="text-status-danger" />
         ) : (
           <CopyIcon aria-hidden="true" />
         )}
