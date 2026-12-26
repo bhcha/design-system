@@ -148,12 +148,15 @@ import { cn } from "@/lib/utils";
  *   스페이서는 aria-hidden 이고 내용이 없다. spacer 는 Tab 순서와 패널의 이름을 바꾸지 않는다.
  *   손잡이는 role=separator 이고 이름(resizeLabels) · 현재값 · 최소 · 최대(px)가 있다. Tab 순서의 맨 앞이다(폭 → 높이).
  *   폭은 ←(넓게) · →(좁게), 높이는 ↑(높게) · ↓(낮게)로 16px 씩, Home 은 최소 · End 는 최대, Enter 는 두 번 누르기처럼 기본 크기로.
+ *   손잡이에는 키보드로만 포커스가 간다. 마우스나 터치로 누르거나 끌거나 두 번 눌러도 포커스는 있던 곳에 남는다.
+ *   끄는 동안 두 손잡이는 키를 듣지 않는다.
  *   fill 에서 스크롤 영역의 키보드 접근은 스크롤하는 자식(ScrollArea 의 뷰포트)이 맡는다.
  *
  * 수용 기준
  *   - resizable 을 주지 않거나 레일이면 DOM 이 이전과 같다.
  *   - 손잡이로 크기를 바꿔도 오른쪽 · 바닥 여백이 그대로이고, 크기는 최소와 최대 사이다.
  *   - 움직이지 않고 누르기만 하거나 제자리로 돌아와 놓으면 크기가 그대로이고 onSizeChange 도 불리지 않는다.
+ *   - 입력 칸에서 쓰다가 변을 끌어도 이어 쓸 수 있고, Enter 는 입력 칸이 받아 크기가 그대로다.
  *   - 자리를 지키는 스페이서는 바뀐 폭을 따른다. lg 미만에서는 손잡이가 없고 전폭이다.
  *   - closeHref 나 onClose 를 주면 헤더 우상단에 ✕ 이 있고 접근 가능한 이름이 closeLabel 이다.
  *   - lg 이상에서 페이지 스크롤과 무관하게 상단 띠 아래~화면 바닥에 항상 온전히 보인다.
@@ -454,8 +457,9 @@ function ResizeHandle({
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const aside = event.currentTarget.parentElement;
-    // 끄는 중의 키는 받지 않는다 — 놓을 때 정해지는 크기와 알린 크기가 어긋난다.
-    if (!aside || drag.current || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!aside || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    // 끄는 중의 키는 받지 않는다 — 놓을 때 정해지는 크기와 알린 크기가 어긋난다. 끄는 것이 다른 손잡이일 수도 있다.
+    if (aside.querySelector(":scope > [data-dragging]")) return;
     if (event.key === "Enter") {
       event.preventDefault();
       onReset(axis);
@@ -483,6 +487,8 @@ function ResizeHandle({
       data-axis={axis}
       data-dragging={dragging ? "" : undefined}
       className={cn(HANDLE.base, HANDLE[axis])}
+      // 눌러도 포커스를 가져오지 않는다 — 가져오면 입력 칸에 쓰던 글이 끊기고, 이어 누른 Enter 가 크기를 되돌린다.
+      onMouseDown={(event) => event.preventDefault()}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerEnd}
