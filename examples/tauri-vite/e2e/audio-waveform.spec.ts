@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * 보증 목록 화면(guarantee.html)의 audio-waveform 구역 — #125 의 파형 줄을
+ * 보증 목록 화면(guarantee.html)의 audio-waveform 구역 — #125 의 파형 줄과 #130 의 녹음 줄을
  * Next 없는 빌드 산출물(dist)에서 실제 조작으로 본다.
  */
 
@@ -51,4 +51,14 @@ test("재생하고, 화살표와 누르기로 위치를 옮기고, 뺀다", asyn
   await expect(slider).toHaveAttribute("aria-valuetext", /^00:(29|30) \/ 01:00$/);
   await root.getByRole("button", { name: "음성 메모 빼기" }).click();
   await expect(section(page).getByText("뺀 메모")).toBeVisible();
+});
+
+test("녹음 줄을 멈췄다 잇고, 재생 위치가 없다", async ({ page }) => {
+  const root = section(page).getByRole("group", { name: "음성 녹음" });
+  await expect(root.getByRole("slider")).toHaveCount(0);
+  await expect(root.getByText("0:00:16 / 1:30:00")).toBeVisible();
+  await root.getByRole("button", { name: "녹음 일시정지" }).click();
+  await expect(root.getByRole("status")).toHaveText("녹음 일시정지됨");
+  await root.getByRole("button", { name: "녹음 계속" }).click();
+  await expect(root.getByRole("status")).toHaveText("녹음 중");
 });

@@ -308,8 +308,8 @@ Tauri WKWebView 에서는 확인하지 않았다.
 - 마크다운 편집기 구역(`markdown-editor`) — CodeMirror 6 을 붙인 원문 편집 칸 하나.
   - `e2e/markdown-editor.spec.ts` 가 Playwright Chromium 에서 검사한다 — 문법 색 · 찾은 곳 · 서체가 토큰 값이고, 키보드 포커스가 틀에 보이며, 글을 고칠 수 있음. 콘솔 오류 · 실패한 요청 · 화면 밖 주소로 가는 요청이 없다.
   - **Tauri WKWebView 는 아직 확인하지 않았다.**
-- 음성 메모 파형 구역(`audio-waveform`) — 소리 없이 재생 여부와 위치만 화면이 갖는 줄 하나.
-  - `e2e/audio-waveform.spec.ts` 가 Playwright Chromium 에서 검사한다 — 재생과 일시정지 · 화살표와 누르기로 위치 옮기기 · 빼기. 콘솔 오류 · 실패한 요청 · 화면 밖 주소로 가는 요청이 없다.
+- 음성 메모 파형 구역(`audio-waveform`) — 소리 없이 재생 여부와 위치만 화면이 갖는 줄 하나와, 그 위의 녹음 줄(`AudioWaveformRecording`) 하나.
+  - `e2e/audio-waveform.spec.ts` 가 Playwright Chromium 에서 검사한다 — 재생과 일시정지 · 화살표와 누르기로 위치 옮기기 · 빼기 · 녹음 일시정지와 계속. 콘솔 오류 · 실패한 요청 · 화면 밖 주소로 가는 요청이 없다.
   - **Tauri WKWebView 는 아직 확인하지 않았다.**
 - 상세 화면 구역(`tabs` · `combobox` · `command` · `code-viewer`) — 탭 넷, 2,000개 가운데 고르는 컬럼 검색, 용어 명령 목록, SQL · YAML · Turtle 을 바꿔 보는 코드 보기.
   - `e2e/detail-targets.spec.ts` 가 Playwright Chromium 에서 검사한다 — 탭의 화살표와 Enter · 2,000개에서 좁혀 고르기와 `limit` · 명령 목록의 거르기와 실행 · 코드의 구문 색과 줄 번호, 원문 그대로 복사 · 고른 언어의 문법만 불러옴. 콘솔 오류 · 실패한 요청 · 화면 밖 주소로 가는 요청이 없다.
