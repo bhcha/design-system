@@ -19,7 +19,7 @@
  *
  * 토큰
  *   입력 — Input 의 클래스(file: 제외) + TextInput 의 text-foreground · disabled:placeholder:text-mute.
- *     h-control · rounded-control · border-input · bg-background · ui-focus · aria-invalid:border-destructive · disabled:bg-muted.
+ *     h-control · rounded-control · border-input-strong · bg-background · ui-focus · aria-invalid:border-destructive · disabled:bg-muted.
  *   라벨 FieldLabel · 안내 FieldDescription · 오류 FieldError 그대로. 상태 줄 min-h-5 text-sm text-charcoal(한 줄 자리를 늘 차지한다).
  *   새 색 · 곡률 · 크기 없음.
  *
@@ -312,7 +312,7 @@ function SecretInput({
         disabled={disabled}
         placeholder={placeholder}
         className={cn(
-          "ui-control ui-text-entry h-control w-full min-w-0 rounded-control border border-input bg-background px-4 py-1 text-base text-foreground transition-colors duration-fast ui-focus placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-mute disabled:placeholder:text-mute aria-invalid:border-destructive dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 tone-app:px-3 tone-app:font-normal tone-app:dark:bg-muted",
+          "ui-control ui-text-entry h-control w-full min-w-0 rounded-control border border-input-strong bg-background px-4 py-1 text-base text-foreground transition-colors duration-fast ui-focus placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-muted disabled:text-mute disabled:placeholder:text-mute aria-invalid:border-destructive dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 tone-app:px-3 tone-app:font-normal tone-app:dark:bg-muted",
         )}
       />
       {hasError ? <FieldError id={errorId}>{error}</FieldError> : null}

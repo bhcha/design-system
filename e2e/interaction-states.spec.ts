@@ -5150,21 +5150,71 @@ test("SidePanel — 크기 조절: 창이 줄면 안으로 줄었다가 돌아�
 });
 
 test("SidePanel — 크기 조절: 끌었다가 제자리에서 놓으면 알리지 않고 기본 크기로 남아 창 폭을 따라간다", async ({ page }) => {
-  const { widthHandle, width, changes, box } = await openResizePanel(page);
+  const { widthHandle, heightHandle, width, height, changes, box } = await openResizePanel(page);
   const start = await box();
+  await widthHandle.focus();
   await page.mouse.move(start.x + 3, 400);
   await page.mouse.down();
   await page.mouse.move(start.x - 47, 400, { steps: 3 });
   await expect.poll(async () => (await box()).width).toBe(434);
   await page.mouse.move(start.x + 3, 400, { steps: 3 });
   await expect.poll(async () => (await box()).width).toBe(384);
-  // 누른 채 누른 키는 듣지 않는다.
+  // 누른 채 누른 키는 끄는 손잡이도, 포커스를 가진 다른 손잡이도 듣지 않는다.
+  await expect(widthHandle).toBeFocused();
   await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Tab");
+  await expect(heightHandle).toBeFocused();
+  await page.keyboard.press("ArrowDown");
   await page.mouse.up();
   await expect(changes).toHaveText("0");
   await expect(width).toHaveText("기본");
+  await expect(height).toHaveText("기본");
   // 기본 폭은 창 1280px 아래에서 320 이다. 384 로 굳었으면 따라가지 않는다.
   await page.setViewportSize({ width: 1200, height: 900 });
   await expect.poll(async () => (await box()).width).toBe(320);
   await expect(widthHandle).toHaveAttribute("aria-valuemin", "320");
+});
+
+test("SidePanel — 크기 조절: 마우스나 터치로 손잡이를 눌러도 포커스가 있던 곳에 남는다 (이슈 #113)", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto("/design", { waitUntil: "networkidle" });
+  const { panel, widthHandle, heightHandle, width, height, changes, box } = await openResizePanel(page);
+  const start = await box();
+  const edge = { x: start.x + 3, y: 400 };
+  const action = panel.getByRole("button", { name: "크기 조절 표본 새 대화" });
+
+  // 다른 요소에 있을 때 — 누르기만 함, 터치로 누름, 두 번 누름.
+  await action.focus();
+  await page.mouse.click(edge.x, edge.y);
+  await expect(action).toBeFocused();
+  await page.touchscreen.tap(edge.x, edge.y);
+  await expect(action).toBeFocused();
+  await expect(changes).toHaveText("0");
+  await widthHandle.press("ArrowLeft");
+  await expect(width).toHaveText("400");
+  await action.focus();
+  await page.mouse.dblclick(edge.x - 16, edge.y);
+  await expect(width).toHaveText("기본");
+  await expect(action).toBeFocused();
+
+  // 키보드로 간 다른 손잡이에 있을 때 — 포커스 표시도 그대로고, 놓은 뒤의 키는 그 손잡이가 듣는다.
+  await page.keyboard.press("Shift+Tab");
+  await expect(heightHandle).toBeFocused();
+  await page.mouse.move(edge.x, edge.y);
+  await page.mouse.down();
+  await page.mouse.move(edge.x - 50, edge.y, { steps: 3 });
+  await page.mouse.up();
+  await expect(width).toHaveText("434");
+  await expect(heightHandle).toBeFocused();
+  await expect(heightHandle).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("ArrowDown");
+  await expect(height).toHaveText("804");
+  await expect(width).toHaveText("434");
+
+  // 아무 데도 없을 때.
+  await heightHandle.blur();
+  await page.mouse.click(edge.x - 50, edge.y);
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  await context.close();
 });
