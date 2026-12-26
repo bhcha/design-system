@@ -1,4 +1,6 @@
-import { codeToTokens, createCssVariablesTheme } from "shiki"
+import { use, useMemo } from "react"
+import { createCssVariablesTheme, createHighlighterCore, type HighlighterCore } from "shiki/core"
+import { createOnigurumaEngine } from "shiki/engine/oniguruma"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import { CopyButton } from "@/components/ui/copy-button"
@@ -7,12 +9,12 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
 /**
- * CodeViewer — 새 화면에서 쓰지 않는다. 코드 블록이 필요하면 MarkdownBody 를 쓴다.
+ * CodeViewer — 읽기 전용 코드 보기 (이슈 #3 · #103). 구문 강조는 Shiki 가 한다.
  *
- * CodeViewer — 읽기 전용 코드 보기 (이슈 #3). 구문 강조는 Shiki 가 서버에서 한다.
- *
- * 서버 컴포넌트(async)다. 브라우저로 가는 JS 는 복사 버튼(CopyButton)뿐이다.
- * 클라이언트 컴포넌트 안에서는 쓸 수 없다 — 서버 화면에서 그리고 props 로 넘긴다.
+ * "use client" 가 없는 한 파일이다. Next 서버 화면에서는 서버 컴포넌트로 돌아 브라우저로 가는 JS 가
+ * 복사 버튼(CopyButton)뿐이고, Vite · Tauri 나 클라이언트 컴포넌트 안에서는 브라우저에서 돈다.
+ * shiki 는 4.5.x 로 묶는다 — 4.6 부터 WASM 을 풀 때 Response.bytes 를 써서 Safari 18 · Chrome 132 미만에서 색이 모두 사라진다.
+ * 문법은 쓰는 언어만 따로 불러온다. 언어마다 처음 한 번 멈추므로(use) Suspense 로 감싼다.
  * 편집은 이 컴포넌트의 책임이 아니다(별도 Editor 로 요청한다). 실행 결과를 보여 주는 자리도 아니다.
  *
  * 해부도
@@ -31,6 +33,8 @@ import { cn } from "@/lib/utils"
  *
  * 상태
  *   기본 / 빈 값(code="") / 로딩(CodeViewerSkeleton — Suspense fallback) / 오류(error)
+ *   언어가 한 번 준비되면 code 가 바뀌어도 다시 멈추지 않는다.
+ *   문법을 불러오지 못하면(오프라인 · CSP) 색 없이 원문을 보이고 콘솔에 남긴다. 브라우저는 새로 고칠 때까지, 서버는 다시 띄울 때까지 다시 불러오지 않는다.
  *   줄 바꿈 wrap(기본 끔 — 가로 스크롤) · 강조 범위 highlight · 시작 줄 startLine
  *   fill — 부모 높이를 채우고 본문만 스크롤한다(ResizablePanel 안에서 쓴다)
  *
@@ -45,6 +49,7 @@ import { cn } from "@/lib/utils"
  *   - 긴 SQL 은 wrap 이 꺼져 있으면 가로로, 켜져 있으면 줄을 바꿔 보인다. 문서 전체는 늘지 않는다.
  *   - 빈 값·오류는 코드처럼 보이지 않는다.
  *   - 구문 색은 코드 면 위에서 4.5:1 이상이다.
+ *   - Next 없이(Vite) 그려도 같은 DOM 이고, 쓰지 않는 언어의 문법은 불러오지 않는다.
  */
 
 export type CodeLanguage =
@@ -56,6 +61,8 @@ export type CodeLanguage =
   | "tsx"
   | "javascript"
   | "bash"
+  | "yaml"
+  | "turtle"
   | "text"
 
 const LANGUAGE_LABEL: Record<CodeLanguage, string> = {
@@ -67,10 +74,13 @@ const LANGUAGE_LABEL: Record<CodeLanguage, string> = {
   tsx: "TSX",
   javascript: "JavaScript",
   bash: "Bash",
+  yaml: "YAML",
+  turtle: "Turtle",
   text: "Text",
 }
 
-const theme = createCssVariablesTheme({ name: "design-system", variablePrefix: "--shiki-" })
+const THEME_NAME = "design-system"
+const theme = createCssVariablesTheme({ name: THEME_NAME, variablePrefix: "--shiki-" })
 
 /** Shiki css-variables 테마가 내는 색 이름 → 토큰 유틸리티. */
 const TOKEN_CLASS: Record<string, string> = {
@@ -86,11 +96,55 @@ const TOKEN_CLASS: Record<string, string> = {
 
 type Token = { content: string; className: string }
 
-async function tokenize(code: string, language: CodeLanguage): Promise<Token[][]> {
-  if (language === "text") {
-    return code.split("\n").map((line) => [{ content: line, className: "" }])
+type Highlighted = Exclude<CodeLanguage, "text">
+
+/** 문법은 쓰는 언어만 따로 불러온다 — 번들러가 언어마다 조각을 나눈다. */
+const LANGUAGE_MODULE = {
+  sql: () => import("shiki/langs/sql.mjs"),
+  python: () => import("shiki/langs/python.mjs"),
+  java: () => import("shiki/langs/java.mjs"),
+  json: () => import("shiki/langs/json.mjs"),
+  typescript: () => import("shiki/langs/typescript.mjs"),
+  tsx: () => import("shiki/langs/tsx.mjs"),
+  javascript: () => import("shiki/langs/javascript.mjs"),
+  bash: () => import("shiki/langs/bash.mjs"),
+  yaml: () => import("shiki/langs/yaml.mjs"),
+  turtle: () => import("shiki/langs/turtle.mjs"),
+} satisfies Record<Highlighted, () => Promise<unknown>>
+
+let core: Promise<HighlighterCore> | undefined
+const loaded = new Map<Highlighted, Promise<HighlighterCore | null>>()
+
+/**
+ * 언어 하나가 준비된 하이라이터. 같은 언어는 같은 Promise 를 돌려줘 use 가 다시 멈추지 않는다.
+ * 불러오지 못하면 null 이고 그 결과도 남긴다 — 지우고 새 Promise 를 주면 그릴 때마다 다시 멈춰 끝나지 않는다.
+ */
+function loadLanguage(language: Highlighted): Promise<HighlighterCore | null> {
+  let ready = loaded.get(language)
+  if (!ready) {
+    core ??= createHighlighterCore({
+      themes: [theme],
+      langs: [],
+      engine: createOnigurumaEngine(import("shiki/wasm")),
+    })
+    ready = Promise.all([core, LANGUAGE_MODULE[language]()])
+      .then(async ([highlighter, grammar]) => {
+        await highlighter.loadLanguage(grammar.default)
+        return highlighter
+      })
+      .catch((reason: unknown) => {
+        console.error(`CodeViewer: ${language} 문법을 불러오지 못해 색 없이 보인다.`, reason)
+        return null
+      })
+    loaded.set(language, ready)
   }
-  const { tokens } = await codeToTokens(code, { lang: language, theme })
+  return ready
+}
+
+/** highlighter 가 없으면(text · 불러오지 못함) 색 없이 줄만 나눈다. */
+function tokenize(highlighter: HighlighterCore | null, code: string, language: CodeLanguage): Token[][] {
+  if (!highlighter) return code.split("\n").map((line) => [{ content: line, className: "" }])
+  const { tokens } = highlighter.codeToTokens(code, { lang: language, theme: THEME_NAME })
   return tokens.map((line) =>
     line.map((token) => ({
       content: token.content,
@@ -137,7 +191,7 @@ export type CodeViewerProps = {
   className?: string
 }
 
-export async function CodeViewer({
+export function CodeViewer({
   code,
   language,
   filename,
@@ -153,7 +207,12 @@ export async function CodeViewer({
 }: CodeViewerProps) {
   const title = filename ?? LANGUAGE_LABEL[language]
   const empty = code.trim() === ""
-  const lines = error || empty ? [] : await tokenize(code.replace(/\n$/, ""), language)
+  const highlighter = language === "text" || error || empty ? null : use(loadLanguage(language))
+  // 브라우저에서는 부모가 다시 그려질 때마다 돌므로, 원문과 언어가 그대로면 다시 나누지 않는다.
+  const lines = useMemo(
+    () => (error || empty ? [] : tokenize(highlighter, code.replace(/\n$/, ""), language)),
+    [highlighter, code, language, error, empty]
+  )
   const marked = highlightedLines(highlight)
 
   return (
