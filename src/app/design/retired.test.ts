@@ -7,7 +7,7 @@ import { Specimen } from "./_catalog";
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 
-/** 이슈 #86 의 묶음 가 · 나 열둘과, 소유자 댓글로 더해진 묶음 다 셋. */
+/** 이슈 #86 의 묶음 가 · 나 열둘과, 소유자 댓글로 더해진 묶음 다 둘. code-viewer 는 쓰는 제품이 생겨 #103 에서 뺐다. */
 const RETIRED = [
   "lozenge",
   "radio-group",
@@ -22,7 +22,6 @@ const RETIRED = [
   "data-grid",
   "data-grid-selectable",
   "graph-view",
-  "code-viewer",
   "resizable",
 ];
 

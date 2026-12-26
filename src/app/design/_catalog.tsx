@@ -46,7 +46,6 @@ const RETIRED: Record<string, string> = {
   // data-grid-selectable 은 따로 거는 액자가 없고 data-grid 액자 안에 그려진다.
   "data-grid": "table · data-table (data-grid-selectable 도 같다)",
   "graph-view": "지금 쓰는 제품 없음",
-  "code-viewer": "코드 블록은 MarkdownBody",
   "resizable": "지금 쓰는 제품 없음",
 };
 
