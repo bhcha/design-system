@@ -93,7 +93,9 @@ test("code-viewer — SQL 이 색과 줄 번호와 함께 보이고 원문 그�
     return color;
   });
   await expect(keyword).toHaveCSS("color", expected);
+  await expect(root.getByRole("group", { name: "revenue.sql 코드", exact: true })).toBeVisible();
   await root.getByRole("button", { name: "revenue.sql 복사" }).click();
+  await expect(root.locator('[data-slot="copy-button-result"]')).toHaveText("복사됨");
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toBe("-- 월 매출\nSELECT SUM(amount) AS revenue\nFROM orders\nWHERE paid_at >= DATE '2026-12-01';");

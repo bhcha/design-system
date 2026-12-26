@@ -36,6 +36,14 @@ const JSON_SAMPLE = `{
   "confidence": 0.82
 }`;
 
+const ENGLISH = {
+  code: "{title} code",
+  copy: "Copy {title}",
+  copied: "Copied",
+  failed: "Copy failed",
+  empty: "No code to show.",
+};
+
 export function CodeSection() {
   return (
     <Section
@@ -97,6 +105,17 @@ export function CodeSection() {
               error="SQL 을 만들지 못했다 — 스키마에서 'region' 컬럼을 찾지 못함."
             />
             <CodeViewerSkeleton filename="generated.sql" lines={3} />
+          </div>
+        </Specimen>
+
+        <Specimen
+          name="code-viewer.tsx"
+          state="labels 로 글자 바꾸기"
+          note="{title} 자리에 파일 이름이 들어간다. 복사 결과는 버튼 앞에 2초 동안 보인다."
+        >
+          <div className="flex w-full flex-col gap-3">
+            <CodeViewer id="sample-labels" code={SQL} language="sql" filename="top_customers_en.sql" labels={ENGLISH} />
+            <CodeViewer code="" language="sql" filename="empty_en.sql" labels={ENGLISH} />
           </div>
         </Specimen>
 

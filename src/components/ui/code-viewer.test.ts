@@ -102,4 +102,37 @@ describe("CodeViewer", () => {
     report.mockRestore();
     vi.doUnmock("shiki/langs/java.mjs");
   });
+
+  describe("labels", () => {
+    const now = (props: Partial<Props>) =>
+      renderToStaticMarkup(createElement(CodeViewer, { code: "a", language: "text", filename: "top.sql", ...props }));
+    const ENGLISH = { code: "{title} code", copy: "Copy {title}", copied: "Copied", failed: "Copy failed", empty: "No code to show." };
+
+    it("주지 않은 키 · 빈 글자 · 공백은 한글 기본값이다", () => {
+      const plain = now({});
+      expect(plain).toMatch(/role="group"[^>]*aria-label="top.sql 코드"/);
+      expect(plain).toContain('aria-label="top.sql 복사"');
+      expect(now({ labels: {} })).toBe(plain);
+      expect(now({ labels: { code: "", copy: "  ", copied: undefined } })).toBe(plain);
+      expect(now({ code: "", labels: { empty: " " } })).toContain("표시할 코드가 없다.");
+    });
+
+    it("{title} 이 파일 이름으로, 없으면 언어 이름으로 바뀐다", () => {
+      const html = now({ labels: ENGLISH });
+      expect(html).toContain('aria-label="top.sql code"');
+      expect(html).toContain('aria-label="Copy top.sql"');
+      expect(html).not.toMatch(/[가-힣]/);
+      expect(html.match(/<button/g)).toHaveLength(1);
+      expect(now({ labels: ENGLISH, filename: undefined })).toContain('aria-label="Copy Text"');
+      const empty = now({ code: "", labels: ENGLISH });
+      expect(empty).toContain("No code to show.");
+      expect(empty).not.toContain("<button");
+    });
+
+    it("파일 이름의 $& · {title} 은 글자 그대로 들어간다", () => {
+      expect(now({ labels: ENGLISH, filename: "a$&.sql" })).toContain('aria-label="Copy a$&amp;.sql"');
+      expect(now({ labels: ENGLISH, filename: "{title}.sql" })).toContain('aria-label="Copy {title}.sql"');
+      expect(now({ labels: { copy: "Copy" } })).toContain('aria-label="Copy"');
+    });
+  });
 });
