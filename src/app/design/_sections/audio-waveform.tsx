@@ -37,6 +37,24 @@ function Memo({ label = "음성 메모" }: { label?: string }) {
   );
 }
 
+/** 1분 뒤는 재생할 수 없는 메모. 옮기다가 오류가 되면 파형의 포커스가 재생 버튼으로 간다. */
+function BrokenMemo() {
+  const [time, setTime] = useState(26);
+  return (
+    <AudioWaveform
+      label="뒤가 깨진 메모"
+      peaks={PEAKS}
+      playing={false}
+      onPlayingChange={noop}
+      currentTime={time}
+      duration={65.4}
+      onSeek={setTime}
+      onRemove={() => setTime(0)}
+      status={time > 60 ? "error" : "ready"}
+    />
+  );
+}
+
 export function AudioWaveformToneSpecimen() {
   return (
     <div className="flex w-full max-w-md flex-col gap-3">
@@ -157,6 +175,13 @@ export function AudioWaveformSection() {
               disabled
             />
           </div>
+        </Specimen>
+        <Specimen
+          name="audio-waveform.tsx"
+          state="옮기다 난 오류"
+          note="1분 뒤로 옮기면 재생할 수 없게 되고 포커스가 재생 버튼으로 간다. 빼기를 누르면 처음으로 돌아온다."
+        >
+          <BrokenMemo />
         </Specimen>
         <Specimen name="audio-waveform.tsx" state="labels 로 글자 바꾸기">
           <AudioWaveform

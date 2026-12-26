@@ -142,6 +142,19 @@ test("상태 — 길이 확인 전 · 불러오는 중 · 재생할 수 없음 �
   expect(violations.map(({ id }) => id)).toEqual([]);
 });
 
+test("파형에 포커스가 있는 채로 오류가 되면 재생 버튼으로 옮긴다", async ({ page }) => {
+  await open(page);
+  const root = row(page, "뒤가 깨진 메모");
+  await root.getByRole("slider").focus();
+  await page.keyboard.press("End");
+  await expect(root.getByRole("status")).toHaveText("재생할 수 없음");
+  await expect(root.getByRole("button", { name: "재생", exact: true })).toBeFocused();
+  await root.getByRole("button", { name: "뒤가 깨진 메모 빼기" }).click();
+  await expect(root.getByRole("slider")).toBeEnabled();
+  // 파형을 떠난 뒤의 오류는 포커스를 끌어오지 않는다.
+  await expect(root.getByRole("button", { name: "뒤가 깨진 메모 빼기" })).toBeFocused();
+});
+
 /** 두 색을 캔버스에 칠해 읽은 값의 대비. 반투명 색은 바탕 위에 겹친다. */
 const contrasts = (root: Locator) =>
   root.evaluate((node) => {

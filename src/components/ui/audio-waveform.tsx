@@ -28,7 +28,7 @@
  *   ← → ↑ ↓ seekStep(1초), Shift+방향키 · PageUp · PageDown seekLargeStep(5초), Home · End 양 끝.
  *   누르거나 끌면 간격과 상관없이 그 자리로 간다. 시간축은 dir 과 상관없이 왼쪽에서 오른쪽이다.
  *   오류와 불러오는 중은 role=status 로 알린다. 재생 중의 시간은 알리지 않는다.
- *   파형에 포커스가 있는 채로 움직일 수 없게 되면 재생 버튼으로 옮긴다.
+ *   파형에 포커스가 있는 채로 움직일 수 없게 되면 재생 버튼으로 옮긴다(disabled 는 버튼도 막혀 옮길 곳이 없다).
  *
  * 수용 기준
  *   - 폭이 좁으면 막대 수를 줄이고(구간의 최대값) 가로로 넘치지 않는다. 더 좁으면 시간 글자를 … 로 줄인다.
@@ -38,6 +38,7 @@
  *   - 색 · 곡률은 globals.css 의 시맨틱 토큰에서만 나온다.
  */
 import * as React from "react"
+import { DirectionProvider } from "@base-ui/react/direction-provider"
 import { Slider as SliderPrimitive } from "@base-ui/react/slider"
 import { CircleAlert, Pause, Play, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -226,7 +227,7 @@ function AudioWaveform({
   const labels = resolveLabels(labelOverrides)
   const errorId = React.useId()
   const toggleRef = React.useRef<HTMLButtonElement>(null)
-  const seekRef = React.useRef<HTMLDivElement>(null)
+  const seekFocusedRef = React.useRef(false)
   /** 끄는 동안의 값. 재생이 밀어 올리는 위치와 다투지 않게 놓을 때까지 이것을 보인다. */
   const [held, setHeld] = React.useState<number | null>(null)
   const lastSeekRef = React.useRef(0)
@@ -249,11 +250,11 @@ function AudioWaveform({
 
   const bars = React.useMemo(() => normalizeAudioPeaks(peaks), [peaks])
 
-  // 비활성이 된 input 에 남은 포커스는 곧 문서로 떨어진다.
+  // Base UI 는 비활성이 된 파형의 포커스를 먼저 뺀다. 그때의 blur 는 아래 onBlur 가 지나쳐 여기까지 남는다.
   React.useLayoutEffect(() => {
-    if (seekDisabled && seekRef.current?.contains(document.activeElement)) {
-      toggleRef.current?.focus({ preventScroll: true })
-    }
+    if (!seekDisabled || !seekFocusedRef.current) return
+    seekFocusedRef.current = false
+    toggleRef.current?.focus({ preventScroll: true })
   }, [seekDisabled])
 
   function seek(value: number, reason: string) {
@@ -305,36 +306,43 @@ function AudioWaveform({
       </Button>
 
       {onSeek ? (
-        <SliderPrimitive.Root
-          ref={seekRef}
-          dir="ltr"
-          data-slot="audio-waveform-seek"
-          className="min-w-8 flex-1"
-          value={position}
-          min={0}
-          max={known ? length : 1}
-          step={FINE_STEP}
-          largeStep={positive(seekLargeStep, 5)}
-          disabled={seekDisabled}
-          onValueChange={(value, details) => seek(value, details.reason)}
-          onValueCommitted={() => {
-            setHeld(null)
-            onSeekCommit?.(lastSeekRef.current)
-          }}
-        >
-          <SliderPrimitive.Control
-            data-slot="audio-waveform-control"
-            className="relative flex h-control-sm w-full touch-none items-center rounded-control select-none ui-group-focus pointer-coarse:h-control-touch"
+        <DirectionProvider direction="ltr">
+          <SliderPrimitive.Root
+            dir="ltr"
+            onFocus={() => {
+              seekFocusedRef.current = true
+            }}
+            onBlur={(event) => {
+              if (!(event.target as HTMLInputElement).disabled) seekFocusedRef.current = false
+            }}
+            data-slot="audio-waveform-seek"
+            className="min-w-8 flex-1"
+            value={position}
+            min={0}
+            max={known ? length : 1}
+            step={FINE_STEP}
+            largeStep={positive(seekLargeStep, 5)}
+            disabled={seekDisabled}
+            onValueChange={(value, details) => seek(value, details.reason)}
+            onValueCommitted={() => {
+              setHeld(null)
+              onSeekCommit?.(lastSeekRef.current)
+            }}
           >
-            <SliderPrimitive.Track className="w-full">{picture}</SliderPrimitive.Track>
-            <SliderPrimitive.Thumb
-              data-slot="audio-waveform-thumb"
-              getAriaLabel={() => labels.seek}
-              getAriaValueText={() => spokenTime}
-              className={cn("h-6", line)}
-            />
-          </SliderPrimitive.Control>
-        </SliderPrimitive.Root>
+            <SliderPrimitive.Control
+              data-slot="audio-waveform-control"
+              className="relative flex h-control-sm w-full touch-none items-center rounded-control select-none ui-group-focus pointer-coarse:h-control-touch"
+            >
+              <SliderPrimitive.Track className="w-full">{picture}</SliderPrimitive.Track>
+              <SliderPrimitive.Thumb
+                data-slot="audio-waveform-thumb"
+                getAriaLabel={() => labels.seek}
+                getAriaValueText={() => spokenTime}
+                className={cn("h-6", line)}
+              />
+            </SliderPrimitive.Control>
+          </SliderPrimitive.Root>
+        </DirectionProvider>
       ) : (
         <div
           role="img"
