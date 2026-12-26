@@ -600,13 +600,15 @@ export function TreeView({
         return
       }
       const { key, index, cut } = topRow.current
-      if (measured.current > 0) {
-        const top = anchoredScrollTop(
+      const next = flat.indexByKey.get(key)
+      const moved = next !== undefined && next !== index
+      // 보통 스크롤에서는 스크롤 위치를 다시 쓰지 않는다. 쓰면 부드러운 스크롤이 끊길 수 있다.
+      if (measured.current > 0 && (moved || concealed.current || height !== measured.current)) {
+        root.scrollTop = anchoredScrollTop(
           { top: root.scrollTop, max: root.scrollHeight - root.clientHeight, lost: concealed.current },
-          { index, next: flat.indexByKey.get(key), cut },
+          { index, next, cut },
           { before: measured.current, now: height }
         )
-        if (top !== root.scrollTop) root.scrollTop = top
       }
       concealed.current = false
       measured.current = height
