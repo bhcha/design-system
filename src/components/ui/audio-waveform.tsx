@@ -254,6 +254,8 @@ function AudioWaveform({
   React.useLayoutEffect(() => {
     if (!seekDisabled || !seekFocusedRef.current) return
     seekFocusedRef.current = false
+    // 파형이 사라지며 blur 를 놓쳤을 수 있다. 다른 곳에 있는 포커스는 끌어오지 않는다.
+    if (document.activeElement !== document.body) return
     toggleRef.current?.focus({ preventScroll: true })
   }, [seekDisabled])
 

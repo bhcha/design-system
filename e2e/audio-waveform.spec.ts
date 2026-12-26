@@ -151,7 +151,7 @@ test("파형에 포커스가 있는 채로 오류가 되면 재생 버튼으로 
   await expect(root.getByRole("button", { name: "재생", exact: true })).toBeFocused();
   await root.getByRole("button", { name: "뒤가 깨진 메모 빼기" }).click();
   await expect(root.getByRole("slider")).toBeEnabled();
-  // 파형을 떠난 뒤의 오류는 포커스를 끌어오지 않는다.
+  // 다시 옮길 수 있게 되어도 포커스는 누른 버튼에 남는다.
   await expect(root.getByRole("button", { name: "뒤가 깨진 메모 빼기" })).toBeFocused();
 });
 
