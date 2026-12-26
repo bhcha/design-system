@@ -927,6 +927,14 @@ function ChatComposerTileSpecimen() {
   const [labeled, setLabeled] = useState(false);
   const [disabled, setDisabled] = useState(false);
   const [locked, setLocked] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [pending, setPending] = useState(false);
+  // 올리다 실패한 그림은 넓은 행이 되고, 미리보기가 아직 없는 그림은 그림 자리 없는 행이다.
+  const shown = attachments.map((item) => {
+    if (item.id === "p2" && failed) return { ...item, invalid: true, invalidReason: "올리지 못했습니다" };
+    if (item.id === "p3" && pending) return { ...item, media: undefined };
+    return item;
+  });
 
   return (
     <div className="flex w-full flex-col gap-3">
@@ -936,6 +944,12 @@ function ChatComposerTileSpecimen() {
         </Button>
         <Button variant="outline" size="sm" aria-pressed={labeled} onClick={() => setLabeled((on) => !on)}>
           이름 버튼으로 보기
+        </Button>
+        <Button variant="outline" size="sm" aria-pressed={failed} onClick={() => setFailed((on) => !on)}>
+          올리기 실패로 보기
+        </Button>
+        <Button variant="outline" size="sm" aria-pressed={pending} onClick={() => setPending((on) => !on)}>
+          미리보기 없이 보기
         </Button>
         <Button variant="outline" size="sm" aria-pressed={disabled} onClick={() => setDisabled((on) => !on)}>
           비활성으로 보기
@@ -956,7 +970,7 @@ function ChatComposerTileSpecimen() {
           onValueChange={setValue}
           onSubmit={() => setValue("")}
           disabled={disabled}
-          attachments={attachments}
+          attachments={shown}
           onRemoveAttachment={
             locked ? undefined : (id) => setAttachments((list) => list.filter((item) => item.id !== id))
           }

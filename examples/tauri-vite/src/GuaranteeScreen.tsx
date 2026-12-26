@@ -148,6 +148,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ThemeScope } from "@/components/ui/theme-scope";
 import { ThumbnailButton } from "@/components/ui/thumbnail-button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { TreeView, type TreeViewNode } from "@/components/ui/tree-view";
 import { WindowTitlebar } from "@/components/ui/window-titlebar";
 
 /**
@@ -156,7 +157,8 @@ import { WindowTitlebar } from "@/components/ui/window-titlebar";
  * #25 의 side-panel(떠 있는 변형 — 상단 띠가 없는 셸), #24 의 theme-scope(어두운 테마 범위),
  * #27 의 thumbnail-button(그림을 눌러 고르는 썸네일), #29 의 window-titlebar(데스크톱 창 상단 띠),
  * #40 의 radio-list(한 상자 안에서 하나를 고르는 행 목록), #41 의 progress(진행 막대와 단계 막대),
- * #52 의 promo-banner(안내 · 광고 띠), #66 의 markdown-body(대화 본문의 마크다운), #103 의 tabs · combobox · command · code-viewer(상세 화면의 탭 · 고르기 · 코드 보기),
+ * #52 의 promo-banner(안내 · 광고 띠), #66 의 markdown-body(대화 본문의 마크다운), #102 의 tree-view(펼칠 때 읽는 트리),
+ * #103 의 tabs · combobox · command · code-viewer(상세 화면의 탭 · 고르기 · 코드 보기),
  * #85 로 캔버스 예제에서 옮긴 side-nav · app-shell 을 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
  * 화면은 조립만 한다 — 배치 · 간격 · 글자 클래스 외의 모양은 컴포넌트가 정한다.
@@ -787,6 +789,51 @@ function PromoBannerTarget() {
       <Button variant="outline" className="self-start" onClick={() => setArrived(true)}>
         내용 도착
       </Button>
+    </div>
+  );
+}
+
+const TREE_ROOTS = ["main"];
+
+/** #102 — 펼치면 테이블 셋을 읽고, 더 보기로 둘을 더 읽는다. */
+function TreeViewTarget() {
+  const [nodes, setNodes] = useState<ReadonlyMap<string, TreeViewNode>>(
+    new Map([["main", { label: "운영 창고", hasChildren: true }]]),
+  );
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [selected, setSelected] = useState<string | null>(null);
+  const [loads, setLoads] = useState(0);
+
+  function answer(names: string[], status: TreeViewNode["status"]) {
+    setLoads((count) => count + 1);
+    setNodes((current) => new Map(current).set("main", { ...current.get("main")!, status: "loading" }));
+    window.setTimeout(() => {
+      setNodes((current) => {
+        const main = current.get("main")!;
+        const next = new Map(current);
+        for (const name of names) next.set(name, { label: name });
+        return next.set("main", { ...main, status, children: [...(main.children ?? []), ...names] });
+      });
+    }, 100);
+  }
+
+  return (
+    <div className="flex max-w-96 flex-col gap-3">
+      <TreeView
+        label="창고"
+        className="h-60"
+        nodes={nodes}
+        rootIds={TREE_ROOTS}
+        expanded={expanded}
+        onExpandedChange={setExpanded}
+        selected={selected}
+        onSelect={setSelected}
+        onLoadChildren={() => answer(["orders", "customers", "refunds"], "partial")}
+        onLoadMore={() => answer(["stock", "events"], "idle")}
+      />
+      <p className="text-sm">
+        읽기 <span data-testid="tree-loads">{loads}</span>회 · 고른 것 <span data-testid="tree-value">{selected ?? ""}</span>
+      </p>
     </div>
   );
 }
@@ -1608,6 +1655,9 @@ export function GuaranteeScreen() {
           <PromoBannerTarget />
         </Target>
 
+        <Target name="tree-view">
+          <TreeViewTarget />
+        </Target>
         <Target name="tabs">
           <TabsTarget />
         </Target>

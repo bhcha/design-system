@@ -14,6 +14,7 @@ import {
   chatComposerPressGuard,
   chatComposerSendability,
   chatComposerSubmitPlacement,
+  chatComposerWideTileRow,
 } from "./chat-composer";
 
 // 기대값은 모두 손으로 적은 글자다 — 피검사 함수로 계산하지 않는다.
@@ -332,6 +333,25 @@ describe("chatComposerAttachmentShape", () => {
 
   it("받지 못하는 첨부는 이유 글이 들어가는 넓은 행이다", () => {
     expect(chatComposerAttachmentShape({ media, mediaDisplay: "tile", invalid: true })).toBe("row");
+  });
+});
+
+describe("chatComposerWideTileRow", () => {
+  const media = createElement("img", { alt: "" });
+  const tile = { media, mediaDisplay: "tile" as const };
+
+  it("타일이 셋 이상일 때만 껍데기를 넓힌다", () => {
+    expect(chatComposerWideTileRow([])).toBe(false);
+    expect(chatComposerWideTileRow([tile, tile])).toBe(false);
+    expect(chatComposerWideTileRow([tile, tile, tile])).toBe(true);
+    expect(chatComposerWideTileRow([tile, tile, tile, tile])).toBe(true);
+  });
+
+  it("넓은 행(파일 · 받지 못하는 그림 · 미리보기가 없는 그림)은 세지 않는다", () => {
+    expect(
+      chatComposerWideTileRow([tile, tile, { media }, { ...tile, invalid: true }, { mediaDisplay: "tile" }]),
+    ).toBe(false);
+    expect(chatComposerWideTileRow([tile, { media }, tile, tile])).toBe(true);
   });
 });
 

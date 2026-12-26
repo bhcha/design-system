@@ -93,6 +93,7 @@ import { ThemeScope } from "@/components/ui/theme-scope";
 import { Tone } from "@/components/ui/tone";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { MarkdownToneSpecimen } from "../_sections/markdown";
+import { TreeViewDialogSpecimen, TreeViewToneSpecimen } from "../_sections/tree";
 
 const PLACES = [
   { label: "내 컴퓨터", value: "local" },
@@ -135,13 +136,14 @@ const TILE_SEED = ["등대.png", "항구.png", "지도.png"].map((name) => ({
   media: <Image src="/design-samples/figure-placeholder.svg" alt="" width={640} height={360} />,
 }));
 
-function TileComposer() {
+function TileComposer({ labeled = false }: { labeled?: boolean }) {
   const [attachments, setAttachments] = useState(TILE_SEED);
   const [value, setValue] = useState("");
   return (
     <ChatComposer
       layout="inline"
-      label="그림을 붙인 메시지 입력"
+      submitDisplay={labeled ? "label" : "icon"}
+      label={labeled ? "그림을 붙인 메시지 입력(이름 버튼)" : "그림을 붙인 메시지 입력"}
       value={value}
       onValueChange={setValue}
       onSubmit={() => setValue("")}
@@ -789,6 +791,9 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
         <div data-testid="composer-tiles" className="w-77">
           <TileComposer />
         </div>
+        <div data-testid="composer-tiles-label" className="w-77">
+          <TileComposer labeled />
+        </div>
         <div className="flex items-center gap-4 text-sm">
           <Switch aria-label="자동 저장" />
           <Switch aria-label="알림 받기" defaultChecked />
@@ -813,6 +818,10 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
       <PanelAndTour />
       <Group title="대화 본문">
         <MarkdownToneSpecimen />
+      </Group>
+      <Group title="트리 보기">
+        <TreeViewToneSpecimen />
+        <TreeViewDialogSpecimen />
       </Group>
       <Toaster />
     </main>

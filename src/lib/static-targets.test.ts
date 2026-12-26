@@ -516,6 +516,16 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     ]);
   });
 
+  it("tree-view 는 하나만 설치해도 파일이 모두 오고 새 npm 패키지가 필요 없다 (이슈 #102)", () => {
+    expect(STATIC_TARGETS).toContain("tree-view");
+    expect(byName.get("tree-view")?.dependencies).toEqual(["lucide-react@^1.57.0"]);
+    expect(filesOf("tree-view")).toEqual([
+      "src/components/ui/spinner.tsx",
+      "src/components/ui/tree-view.tsx",
+      "src/lib/utils.ts",
+    ]);
+  });
+
   it("tabs · combobox · command · code-viewer 는 하나만 설치해도 파일이 모두 오고 cmdk · shiki 를 npm 의존으로 적는다 (이슈 #103)", () => {
     for (const name of ["tabs", "combobox", "command", "code-viewer"]) expect(STATIC_TARGETS).toContain(name);
     expect(byName.get("command")?.dependencies).toEqual(["cmdk@^1.1.1", "lucide-react@^1.57.0"]);
