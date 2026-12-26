@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils"
  *   엔진의 .cm-content 가 role=textbox · aria-multiline 이다. 이름과 tabindex="0" 은 쓰는 쪽이 EditorView.contentAttributes 로 준다
  *   (EditorView.editable 을 끄면 글 칸이 Tab 순서에서 빠진다).
  *   읽기 전용은 EditorState.readOnly.of(true) 와 EditorView.editable.of(false) 를 함께 준다. 하나만 주면 접근성 트리에 읽기 전용으로 나오지 않는다(Chromium).
- *   이때 브라우저의 키보드 선택이 없어지므로 엔진의 defaultKeymap 을 넣는다.
+ *   이때 브라우저의 키보드 선택이 없어지므로 keymap.of(defaultKeymap) 을 확장에 넣는다.
  *   글 안에 키보드 포커스가 있으면 틀에 포커스가 보인다. Tab 을 글에 넣을지는 엔진 설정이 정한다.
  *
  * 수용 기준

@@ -1179,7 +1179,7 @@ useEffect(() => {
   제목은 굵기만 바꾸고 크기는 그대로다. `cm-md-heading-1` ~ `-6` 에는 모양이 없다.
 - **높이** — 틀이 부모의 높이를 채우고 안에서 스크롤한다. 부모에 높이가 없으면 글 높이만큼 자란다.
 - **읽기 전용** — `EditorState.readOnly.of(true)` 와 `EditorView.editable.of(false)` 를 함께 준다. 하나만 줘도 틀의 면은 바뀌지만, Chromium 의 접근성 트리에는 읽기 전용으로 나오지 않는다. `editable` 을 끄면 엔진이 글 칸을 Tab 순서에서 빼므로 위처럼 `tabindex: "0"` 을 준다.
-  브라우저의 키보드 선택(Shift+화살표, 편집기 안의 전체 선택)도 함께 없어지므로 `@codemirror/commands` 의 `defaultKeymap` 을 넣는다. 어두운 기본 톤에서는 편집 면과 읽기 전용 면의 차이가 작다.
+  브라우저의 키보드 선택(Shift+화살표, 편집기 안의 전체 선택)도 함께 없어지므로 `keymap.of(defaultKeymap)` 을 확장에 넣는다(`@codemirror/view` 와 `@codemirror/commands`). 어두운 기본 톤에서는 편집 면과 읽기 전용 면의 차이가 작다.
 - **확인 범위** — Playwright Chromium 에서 검사했다(카탈로그 `e2e/markdown-editor.spec.ts`, 예제 `e2e/markdown-editor.spec.ts`). macOS Tauri WKWebView 와 한글 입력기의 조합은 확인하지 않았다.
 
 ### 떠 있는 대화 패널 — SidePanel 의 floating · headerActions · bodyLayout
