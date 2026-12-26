@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { animationsSettled } from "./settled";
 
 /**
  * 트리 보기(이슈 #102) — 카탈로그 #tree 의 두 표본과 앱 톤 화면의 작은 트리를 실제 조작으로 본다.
@@ -26,7 +27,7 @@ async function open(page: Page, state: string) {
 const active = (tree: Locator) =>
   tree.evaluate((node) => {
     const id = node.getAttribute("aria-activedescendant");
-    return (id && document.getElementById(id)?.querySelector("[id$='-l']")?.textContent) || null;
+    return (id && document.getElementById(id)?.querySelector("[id$=':l']")?.textContent) || null;
   });
 
 const expectActive = (tree: Locator, name: string) => expect.poll(() => active(tree)).toBe(name);
@@ -39,7 +40,7 @@ const topRow = (tree: Locator) =>
       const box = item.getBoundingClientRect();
       return box.top <= top + 1 && box.bottom > top + 1;
     });
-    return row?.querySelector("[id$='-l']")?.textContent ?? null;
+    return row?.querySelector("[id$=':l']")?.textContent ?? null;
   });
 
 test("4만 줄을 펼쳐도 보이는 만큼만 그리고, 끝까지 내려가면 마지막 줄이 보인다", async ({ page }) => {
@@ -296,4 +297,138 @@ test("키보드로 온 활성 줄에만 포커스 표시가 있고, axe 위반�
     const tone = await new AxeBuilder({ page }).include('[data-slot="tree-view"]').analyze();
     expect(tone.violations).toEqual([]);
   }
+});
+
+test("대화상자가 커지며 열려도 줄 높이를 옳게 재, 끝까지 가도 마지막 줄이 보인다", async ({ page }) => {
+  await page.goto("/design/tone-page");
+  await page.getByRole("button", { name: "컬럼 고르기" }).click();
+  const tree = page.getByRole("dialog").getByRole("tree", { name: "컬럼 500개" });
+  await expect(tree).toBeVisible();
+  await animationsSettled(page);
+  await tree.focus();
+  await page.keyboard.press("End");
+  const last = tree.getByRole("treeitem", { name: "column_500" });
+  await expect(last).toBeInViewport({ ratio: 1 });
+  await expect(last).toHaveAttribute("data-active", "true");
+  await tree.evaluate((node) => {
+    node.scrollTop = 250 * 36;
+  });
+  await expect(tree.getByRole("treeitem", { name: "column_251" })).toBeInViewport({ ratio: 1 });
+});
+
+test("줄이 낮아져도 끝 가까이에서 맨 위 줄을 지킨다", async ({ page }) => {
+  const tree = await open(page, WIDE);
+  const density = (value: string) =>
+    tree.evaluate((node, next) => node.closest("[data-ui-density]")!.setAttribute("data-ui-density", next), value);
+  await density("default");
+  await expect.poll(() => tree.evaluate((node) => node.scrollHeight)).toBe(40_040 * 36);
+  await tree.evaluate((node) => {
+    node.scrollTop = 39_900 * 36;
+  });
+  const top = "t40.c861";
+  await expect.poll(() => topRow(tree)).toBe(top);
+  await density("compact");
+  await expect.poll(() => tree.evaluate((node) => node.scrollHeight)).toBe(40_040 * 32);
+  await expect.poll(() => topRow(tree)).toBe(top);
+});
+
+test("가려진 동안 위쪽에 줄이 끼어들어도 다시 보이면 맨 위 줄이 그대로다", async ({ page }) => {
+  const tree = await open(page, LIVE);
+  await tree.getByRole("treeitem", { name: "public" }).locator('[data-slot="tree-view-toggle"]').click();
+  await expect(tree.getByRole("treeitem", { name: "table_0001" })).toBeVisible();
+  // 첫 테이블을 펼치고 멀리 내려간 뒤, 0.3초 뒤에 올 컬럼보다 먼저 가린다. 늦지 않게 한 번에 한다.
+  const grown = await tree.evaluate(async (node) => {
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    const row = [...node.querySelectorAll('[role="treeitem"]')].find((item) => item.textContent?.startsWith("table_0001"))!;
+    row.querySelector<HTMLElement>('[data-slot="tree-view-toggle"]')!.click();
+    await frame();
+    node.scrollTop = 100 * 36;
+    await frame();
+    await frame();
+    const start = node.scrollHeight;
+    node.parentElement!.style.display = "none";
+    await new Promise((done) => setTimeout(done, 600));
+    node.parentElement!.style.display = "";
+    return node.scrollHeight - start;
+  });
+  expect(grown).toBe(2 * 36); // 읽는 중 한 줄이 가려진 사이에 컬럼 세 줄로 바뀌었다.
+  // 운영 창고 · public · table_0001 · 읽는 중 다음이 table_0002 이므로, 100번째 줄은 table_0098 이다.
+  await expect.poll(() => topRow(tree)).toBe("table_0098");
+});
+
+test("줄 끝 메뉴로 그 줄을 지우면 포커스가 트리로 온다", async ({ page }) => {
+  const tree = await open(page, LIVE);
+  await tree.focus();
+  for (const key of ["ArrowDown", "ArrowDown", "Tab", "Enter"]) await page.keyboard.press(key);
+  const remove = page.getByRole("menuitem", { name: "지우기" });
+  await expect(remove).toBeVisible();
+  await remove.press("Enter");
+  await expect(tree.getByRole("treeitem", { name: "broken" })).toHaveCount(0);
+  await expect(tree).toBeFocused();
+  await expectActive(tree, "운영 창고");
+  await page.keyboard.press("ArrowDown");
+  await expectActive(tree, "public");
+});
+
+test("고른 줄이 화면 밖일 때 Tab 으로 들어오면 그 줄을 보인다", async ({ page }) => {
+  const tree = await open(page, WIDE);
+  await tree.getByRole("treeitem", { name: "t1.c2", exact: true }).click();
+  await tree.evaluate((node) => {
+    (node as HTMLElement).blur();
+    node.scrollTop = 500_000;
+  });
+  await expect(tree.getByRole("treeitem", { name: "t16.c620", exact: true })).toBeVisible();
+  // 앞의 표본에서 Tab 한 것과 같다.
+  await tree.evaluate((node) => {
+    const before = document.createElement("button");
+    before.textContent = "앞";
+    node.before(before);
+    before.focus();
+  });
+  await page.keyboard.press("Tab");
+  await expect(tree).toBeFocused();
+  await expect(tree.getByRole("treeitem", { name: "t1.c2", exact: true })).toBeInViewport({ ratio: 1 });
+});
+
+test("터치로 줄 오른쪽 끝을 처음 누르면 고르고, 보인 단추는 다음 누름에서만 눌린다", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 }, baseURL });
+  const page = await context.newPage();
+  const tree = await open(page, LIVE);
+  const selected = page.getByTestId("tree-selected");
+  const row = tree.getByRole("treeitem", { name: "public" });
+  const action = tree.getByRole("button", { name: "public 동작" });
+  await expect(action).toHaveCount(0);
+  const box = (await row.boundingBox())!;
+  const point = [box.x + box.width - 24, box.y + box.height / 2] as const;
+  await page.touchscreen.tap(...point);
+  await expect(selected).toHaveText("public");
+  await expect(action).toBeVisible();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await page.touchscreen.tap(...point);
+  await expect(page.getByRole("menuitem", { name: "이름 복사" })).toBeVisible();
+  await context.close();
+});
+
+test("줄 단추에서 Tab 하면 올린 다른 줄의 단추에 걸리지 않고 트리를 떠난다", async ({ page }) => {
+  const tree = await open(page, LIVE);
+  await tree.focus();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Tab");
+  await expect(tree.getByRole("button", { name: "public 동작" })).toBeFocused();
+  await tree.getByRole("treeitem", { name: "blank" }).hover();
+  await expect(tree.getByRole("button", { name: "blank 동작" })).toBeVisible();
+  await page.keyboard.press("Tab");
+  expect(await tree.evaluate((node) => node.contains(document.activeElement))).toBe(false);
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(false);
+});
+
+test("흐린 줄에 마우스를 올리면 이름이 본문 색이 된다", async ({ page }) => {
+  const tree = await open(page, LIVE);
+  const row = tree.getByRole("treeitem", { name: "옛 창고" });
+  const plain = await tree
+    .getByRole("treeitem", { name: "운영 창고" })
+    .evaluate((node) => getComputedStyle(node).color);
+  await expect(row).not.toHaveCSS("color", plain);
+  await row.hover();
+  await expect(row).toHaveCSS("color", plain);
 });

@@ -24,7 +24,8 @@
  *
  * 키보드·ARIA
  *   포커스는 스크롤 상자에 머물고 활성 줄을 aria-activedescendant 로 가리킨다. 활성 줄은 화면 밖이어도 그려 두어 스크롤로 포커스를 잃지 않는다.
- *   활성 줄이 화면 밖이면 키를 누를 때 먼저 보이게 한다.
+ *   활성 줄이 화면 밖이면 Tab 으로 들어올 때와 키를 누를 때 먼저 보이게 한다.
+ *   포커스가 있던 줄 끝 동작이 줄과 함께 없어지면 포커스는 트리로 온다.
  *   ↑ · ↓ 이웃 줄, → 펼치기 · 첫 자식, ← 접기 · 부모, Home · End 처음 · 끝, Enter · Space 고르기(꼬리 줄은 더 보기 · 다시 시도).
  *   글자를 치면 이름의 앞부분으로 찾는다. 한글은 낱자로 풀어 견준다(ㄱㅏㅂ → 값 · 가방).
  *   Tab 은 활성 줄의 동작으로 간다. Shift+F10 · ContextMenu 키는 onMenuRequest 를 부른다(메뉴는 앱이 그린다).
@@ -34,7 +35,8 @@
  * 수용 기준
  *   - 4만 줄을 펼쳐도 DOM 의 줄은 보이는 창과 여유만큼이다.
  *   - onLoadChildren 은 펼친 노드마다 한 번 불리고, 접었다 다시 펴도 읽는 동안 다시 불리지 않는다.
- *   - 위쪽에서 줄이 끼어들거나 빠져도 맨 위에 보이던 줄이 그대로다.
+ *   - 위쪽에서 줄이 끼어들거나 빠져도, 줄 높이가 바뀌어도, 가려졌다 다시 보여도 맨 위에 보이던 줄이 그대로다.
+ *   - 터치로 줄을 처음 누르면 고르기다. 줄 끝 동작은 보인 다음에만 눌린다.
  *   - 활성 줄이 접히거나 지워지면 가까운 조상, 없으면 같은 자리의 줄이 활성이 된다.
  *   - 색·크기는 globals.css 의 시맨틱 토큰에서만 나온다.
  */
@@ -90,11 +92,11 @@ export type TreeViewProps = {
   onExpandedChange: (next: ReadonlySet<string>, change: { id: string; expanded: boolean }) => void
   selected: string | null
   onSelect: (id: string) => void
-  /** 펼친 노드의 자식을 아직 읽지 않았을 때, 그리고 첫 읽기의 다시 시도. */
+  /** 펼친 노드의 자식을 아직 읽지 않았을 때, 그리고 첫 읽기의 다시 시도. 부르면 곧바로 status 를 "loading" 으로 바꾼다. */
   onLoadChildren: (id: string) => void
-  /** 더 보기, 그리고 다음 쪽 읽기의 다시 시도. */
+  /** 더 보기, 그리고 다음 쪽 읽기의 다시 시도. 곧바로 status 를 "loading" 으로 바꾸지 않으면 거듭 누를 때마다 불린다. */
   onLoadMore?: (id: string) => void
-  /** 줄 끝의 동작(IconButton · DropdownMenu). 활성 줄과 포인터가 올라간 줄에만 그린다. */
+  /** 줄 끝의 동작(IconButton · DropdownMenu). 활성 줄과 포인터가 올라간 줄에만 그린다. 터치에서는 줄을 누른 뒤에 나타나므로 되돌릴 수 없는 동작은 한 번 더 묻는다. */
   renderActions?: (id: string, node: TreeViewNode) => React.ReactNode
   /** 우클릭 · Shift+F10 · ContextMenu 키. 앱이 ContextMenu 를 그린다. */
   onMenuRequest?: (id: string, request: TreeViewMenuRequest) => void
@@ -421,7 +423,8 @@ const TreeViewRowView = React.memo(function TreeViewRowView({
   const isNode = row.kind === "node"
   const description = isNode ? node?.description : undefined
   const badge = isNode ? node?.badge : undefined
-  const describedBy = [description && `${domId}-d`, badge && `${domId}-b`].filter(Boolean).join(" ")
+  // 노드 id 의 : 는 domId 에서 %3A 가 되므로 이 붙임말은 다른 줄의 id 와 겹치지 않는다.
+  const describedBy = [description && `${domId}:d`, badge && `${domId}:b`].filter(Boolean).join(" ")
   return (
     <div
       id={domId}
@@ -438,12 +441,12 @@ const TreeViewRowView = React.memo(function TreeViewRowView({
       aria-selected={isNode ? selected : undefined}
       aria-busy={isNode && node?.status === "loading" ? true : undefined}
       aria-disabled={row.kind === "loading" || row.kind === "empty" ? true : undefined}
-      aria-labelledby={`${domId}-l`}
+      aria-labelledby={`${domId}:l`}
       aria-describedby={describedBy || undefined}
       className={cn(
         "group/row absolute inset-x-0 flex h-(--tree-row) items-center gap-2 pe-2 text-sm text-foreground outline-ring -outline-offset-2 select-none",
         "hover:bg-accent aria-selected:bg-selected aria-selected:font-medium",
-        "data-dimmed:not-aria-selected:text-muted-foreground",
+        "data-dimmed:not-aria-selected:not-hover:text-muted-foreground",
         "group-focus-visible/tree:data-active:outline-2 forced-colors:outline-[Highlight]",
         "forced-colors:aria-selected:border-s-4 forced-colors:aria-selected:border-[Highlight]"
       )}
@@ -476,12 +479,12 @@ const TreeViewRowView = React.memo(function TreeViewRowView({
               {node.icon}
             </span>
           ) : null}
-          <span id={`${domId}-l`} className="min-w-0 truncate">
+          <span id={`${domId}:l`} className="min-w-0 truncate">
             {node?.label}
           </span>
           {description ? (
             <span
-              id={`${domId}-d`}
+              id={`${domId}:d`}
               className="min-w-0 truncate text-xs text-muted-foreground group-hover/row:text-foreground group-aria-selected/row:text-foreground"
             >
               {description}
@@ -489,7 +492,7 @@ const TreeViewRowView = React.memo(function TreeViewRowView({
           ) : null}
           <span className="ms-auto flex shrink-0 items-center gap-1">
             {badge ? (
-              <span id={`${domId}-b`} className="flex items-center">
+              <span id={`${domId}:b`} className="flex items-center">
                 {badge}
               </span>
             ) : null}
@@ -502,7 +505,7 @@ const TreeViewRowView = React.memo(function TreeViewRowView({
         </>
       ) : (
         <span
-          id={`${domId}-l`}
+          id={`${domId}:l`}
           className={cn(
             "flex min-w-0 gap-2 text-muted-foreground group-hover/row:text-foreground",
             row.kind === "more" && "underline underline-offset-4"
@@ -558,9 +561,15 @@ export function TreeView({
 
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const probeRef = React.useRef<HTMLDivElement>(null)
-  /** 맨 위에 보이는 줄. 줄이 끼어들어도 이 줄을 제자리에 둔다. */
-  const topRow = React.useRef({ key: rows[0].key, index: 0 })
+  /** 맨 위에 보이는 줄과 그 줄이 위로 잘린 만큼. 줄이 끼어들거나 줄 높이가 바뀌어도 제자리에 둔다. */
+  const topRow = React.useRef({ key: rows[0].key, index: 0, cut: 0 })
   const measured = React.useRef(0)
+  /** 가려진(display: none) 동안에는 높이도 스크롤 위치도 알 수 없다. */
+  const concealed = React.useRef(false)
+  /** 포커스가 있는 줄 끝 동작, 또는 거기서 연 메뉴 안의 요소. */
+  const focusedAction = React.useRef<Element | null>(null)
+  /** 창을 떠나며 포커스를 놓았다. 돌아올 때 스크롤을 옮기지 않는다. */
+  const leftWindow = React.useRef(false)
   const requested = React.useRef<ReadonlySet<string>>(new Set())
   const typed = React.useRef({ buffer: "", timer: 0 })
 
@@ -573,45 +582,61 @@ export function TreeView({
     [ref]
   )
 
-  React.useEffect(() => {
-    const [root, probe] = [rootRef.current, probeRef.current]
-    if (!root || !probe) return
-    const observer = new ResizeObserver(() => {
-      const height = probe.getBoundingClientRect().height
-      // 밀도 · 톤 · 포인터가 바뀌어 줄 높이가 달라져도 맨 위 줄을 지킨다.
-      if (measured.current > 0 && height > 0 && height !== measured.current) {
-        root.scrollTop = (root.scrollTop / measured.current) * height
-      }
-      measured.current = height
-      setRowHeight(height)
-      setViewportHeight(root.clientHeight)
-    })
-    observer.observe(root)
-    observer.observe(probe)
-    return () => observer.disconnect()
-  }, [])
-
-  /** 맨 위 줄을 스크롤 위치에 맞춘다. scroll 이벤트를 기다리면 멀리 옮겼을 때 빈 상자가 한 번 그려진다. */
+  /**
+   * 줄 높이를 재고 맨 위 줄을 제자리에 둔 뒤, 보이는 창을 스크롤 위치에 맞춘다.
+   * scroll 이벤트를 기다리면 멀리 옮겼을 때 빈 상자가 한 번 그려지므로 옮긴 쪽이 바로 부른다.
+   */
   const syncTop = React.useCallback(
     (root: HTMLElement) => {
-      const at = measured.current > 0 ? Math.floor(root.scrollTop / measured.current) : 0
-      const index = Math.min(Math.max(0, at), flat.rows.length - 1)
-      topRow.current = { key: flat.rows[index].key, index }
-      setFirst(index)
+      // 조상이 커지며 열리는 중(Dialog · Popover)에도 맞도록 transform 을 뺀 높이를 잰다.
+      const height = probeRef.current?.offsetHeight ?? 0
+      if (height === 0 || root.clientHeight === 0) {
+        concealed.current = true
+        return
+      }
+      const { key, index, cut } = topRow.current
+      const next = flat.indexByKey.get(key)
+      const before = measured.current
+      if (before > 0 && (height !== before || concealed.current)) {
+        // 브라우저가 스크롤 위치를 이미 자르거나 잃었을 수 있어, 적어 둔 줄로 되돌린다.
+        root.scrollTop = (next ?? index) * height + (cut / before) * height
+      } else if (before > 0) {
+        const moved = anchoredScrollTop(root.scrollTop, height, index, next)
+        if (moved !== root.scrollTop) root.scrollTop = moved
+      }
+      concealed.current = false
+      measured.current = height
+      const first = Math.min(Math.max(0, Math.floor(root.scrollTop / height)), flat.rows.length - 1)
+      topRow.current = { key: flat.rows[first].key, index: first, cut: root.scrollTop - first * height }
+      setFirst(first)
+      setRowHeight(height)
+      setViewportHeight(root.clientHeight)
     },
     [flat]
   )
 
   React.useLayoutEffect(() => {
-    const root = rootRef.current
-    if (!root) return
-    const { key, index } = topRow.current
-    const next = flat.indexByKey.get(key)
-    if (measured.current > 0 && next !== undefined && next !== index) {
-      root.scrollTop = anchoredScrollTop(root.scrollTop, measured.current, index, next)
-    }
-    syncTop(root)
-  }, [flat, syncTop])
+    if (rootRef.current) syncTop(rootRef.current)
+  }, [syncTop])
+
+  const resize = React.useEffectEvent(() => {
+    if (rootRef.current) syncTop(rootRef.current)
+  })
+  React.useEffect(() => {
+    const [root, probe] = [rootRef.current, probeRef.current]
+    if (!root || !probe) return
+    const observer = new ResizeObserver(() => resize())
+    observer.observe(root)
+    observer.observe(probe)
+    return () => observer.disconnect()
+  }, [])
+
+  // 포커스가 있던 동작이 줄과 함께 없어지면 포커스를 트리로 거둔다.
+  React.useLayoutEffect(() => {
+    if (focusedAction.current === null || focusedAction.current.isConnected) return
+    focusedAction.current = null
+    if (document.activeElement === document.body) rootRef.current?.focus({ preventScroll: true })
+  })
 
   const load = React.useEffectEvent((id: string) => onLoadChildren(id))
   React.useEffect(() => {
@@ -679,6 +704,8 @@ export function TreeView({
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    // 포인터가 올라간 다른 줄의 동작으로 가지 않게 거둔다. 포인터가 떠나면 없어질 단추다.
+    if (event.key === "Tab") setHoverKey(null)
     // 줄 끝 동작과 거기서 연 메뉴의 키는 그쪽 것이다.
     if (event.target !== event.currentTarget) return
     const row = rows[activeIndex]
@@ -696,8 +723,6 @@ export function TreeView({
     }
     if (event.ctrlKey || event.metaKey || event.altKey || event.nativeEvent.isComposing || event.key === "Process") return
     if (event.key === "Tab") {
-      // 포인터가 올라간 다른 줄의 동작으로 가지 않게 거둔다. 포인터가 떠나면 없어질 단추다.
-      setHoverKey(null)
       if (event.shiftKey) return
       reveal(activeIndex)
       const action = document
@@ -730,6 +755,7 @@ export function TreeView({
     const hit = rowAt(event.target)
     if (!hit || hit.target.closest('[data-slot="tree-view-actions"]')) return
     const row = rows[hit.index]
+    setActive(anchorAt(flat, hit.index))
     if (row.expanded !== undefined && hit.target.closest('[data-slot="tree-view-toggle"]')) {
       run({ type: "toggle", id: row.id, expanded: !row.expanded })
     } else {
@@ -741,6 +767,7 @@ export function TreeView({
     const hit = rowAt(event.target)
     if (!hit || rows[hit.index].kind !== "node" || !onMenuRequest) return
     event.preventDefault()
+    setActive(anchorAt(flat, hit.index))
     onMenuRequest(rows[hit.index].id, { point: { x: event.clientX, y: event.clientY }, source: "pointer" })
   }
 
@@ -766,14 +793,26 @@ export function TreeView({
       )}
       onScroll={handleScroll}
       onKeyDown={handleKeyDown}
-      onFocus={() => {
+      onFocus={(event) => {
+        const own = event.target === event.currentTarget
+        focusedAction.current = own ? null : event.target
         if (active === null) setActive(anchorAt(flat, activeIndex))
+        // 활성 줄이 화면 밖이면 포커스 표시도 보이지 않는다.
+        if (own && !leftWindow.current && event.target.matches(":focus-visible")) reveal(activeIndex)
+        leftWindow.current = false
+      }}
+      onBlur={(event) => {
+        focusedAction.current = null
+        leftWindow.current = document.activeElement === event.target
       }}
       onPointerDown={(event) => {
+        // 터치는 누르는 순간 동작을 그리면 손을 뗄 때 그 동작이 눌린다. click 에서 활성으로 한다.
+        if (event.pointerType === "touch") return
         const hit = rowAt(event.target)
         if (hit) setActive(anchorAt(flat, hit.index))
       }}
       onPointerOver={(event) => {
+        if (event.pointerType === "touch") return
         const hit = rowAt(event.target)
         if (hit) setHoverKey(rows[hit.index].key)
       }}

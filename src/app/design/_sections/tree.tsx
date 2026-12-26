@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuItem } from "@/components/ui/context-menu";
 import { Density } from "@/components/ui/density";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -74,6 +75,13 @@ function CatalogSpecimen() {
     }, 300);
   };
 
+  const remove = (id: string) =>
+    setNodes((current) => {
+      const next = new Map(current);
+      next.delete(id);
+      return next;
+    });
+
   const loadMore = (id: string) => {
     const known = nodes.get(id)?.children ?? [];
     patch(id, { status: "loading" });
@@ -109,6 +117,7 @@ function CatalogSpecimen() {
             />
             <DropdownMenuContent>
               <DropdownMenuItem onClick={() => setLast(`이름 복사 ${id}`)}>이름 복사</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => remove(id)}>지우기</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )}
@@ -188,6 +197,36 @@ export function TreeViewToneSpecimen() {
         </Button>
       )}
     />
+  );
+}
+
+const COLUMNS = Array.from({ length: 500 }, (_, index) => `column_${String(index + 1).padStart(3, "0")}`);
+const COLUMN_NODES: Nodes = new Map(COLUMNS.map((id) => [id, { label: id, icon: <TypeIcon /> }]));
+const NONE: ReadonlySet<string> = new Set();
+
+/** 대화상자 안의 트리. 열리며 커지는 동안에도 줄 높이를 옳게 잰다. */
+export function TreeViewDialogSpecimen() {
+  const [selected, setSelected] = useState<string | null>(null);
+  return (
+    <Dialog>
+      <DialogTrigger render={<Button variant="outline" />}>컬럼 고르기</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>컬럼 고르기</DialogTitle>
+        </DialogHeader>
+        <TreeView
+          label="컬럼 500개"
+          className="h-80"
+          nodes={COLUMN_NODES}
+          rootIds={COLUMNS}
+          expanded={NONE}
+          onExpandedChange={() => {}}
+          selected={selected}
+          onSelect={setSelected}
+          onLoadChildren={() => {}}
+        />
+      </DialogContent>
+    </Dialog>
   );
 }
 

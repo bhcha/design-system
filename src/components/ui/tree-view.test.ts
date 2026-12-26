@@ -262,6 +262,25 @@ describe("TreeView 서버 렌더", () => {
     expect(html).not.toContain('role="group"');
   });
 
+  it("노드 id 가 다른 id 에 -l · -d · -b 를 붙인 꼴이어도 DOM id 가 겹치지 않는다", () => {
+    const ids = ["plan", "plan-l", "plan-d", "plan-b", "plan:l"];
+    const html = renderToStaticMarkup(
+      createElement(TreeView, {
+        label: "계획",
+        nodes: new Map(ids.map((id) => [id, { label: id, description: "글", badge: "1" }])),
+        rootIds: ids,
+        expanded: new Set<string>(),
+        onExpandedChange: () => {},
+        selected: null,
+        onSelect: () => {},
+        onLoadChildren: () => {},
+      }),
+    );
+    const found = [...html.matchAll(/ id="([^"]*)"/g)].map((match) => match[1]);
+    expect(found).toHaveLength(ids.length * 4);
+    expect(new Set(found).size).toBe(found.length);
+  });
+
   it("뿌리가 비면 비었음 줄이고 글자를 바꿀 수 있다", () => {
     const render = (labels?: { empty: string }) =>
       renderToStaticMarkup(

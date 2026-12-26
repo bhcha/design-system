@@ -1122,8 +1122,10 @@ const ROOTS = ["main"]; // 컴포넌트 밖에 두거나 useMemo 로 같은 배�
   id 하나는 한 자리에만 보인다. 부모가 둘인 항목은 자리마다 다른 id 를 준다. 같은 id 를 두 자리에 주면 하나만 그린다. `rootIds` 는 바뀌지 않는 동안 같은 배열을 준다 — 새 배열이면 줄을 처음부터 다시 편다.
 - **읽기** — 펼쳤는데 `children` 이 없는 노드마다 `onLoadChildren` 이 한 번 불린다. 답이 오기 전에는 접었다 다시 펴도 다시 불리지 않는다. 처음부터 `expanded` 에 든 노드도 같다.
   `partial` 이면 자식 뒤에 "더 보기" 줄이, `error` 면 "다시 시도" 줄이 생긴다. 첫 읽기의 다시 시도는 `onLoadChildren`, 다음 쪽의 다시 시도는 `onLoadMore` 다.
+  두 콜백은 부르자마자 `status` 를 `"loading"` 으로 바꾼다. 늦게 바꾸면 그 사이 다시 시도나 더 보기를 누른 만큼 불린다.
 - **높이** — 호출부가 `className` 으로 준다. 주지 않으면 내용만큼 자라고 화면 높이에서 멈춘다. 줄 높이는 36px, compact 32px, 터치 44px 다.
-- **키보드** — ↑ · ↓ · ← · → · Home · End, Enter · Space 로 고르기, 글자를 쳐서 찾기. Tab 은 활성 줄의 동작으로 간다. 포커스는 트리에 머물고 활성 줄을 `aria-activedescendant` 로 알리므로 멀리 스크롤해도 포커스를 잃지 않는다.
+- **키보드** — ↑ · ↓ · ← · → · Home · End, Enter · Space 로 고르기, 글자를 쳐서 찾기. Tab 은 활성 줄의 동작으로 간다. 포커스는 트리에 머물고 활성 줄을 `aria-activedescendant` 로 알리므로 멀리 스크롤해도 포커스를 잃지 않는다. 포커스가 있던 줄 끝 동작이 줄과 함께 없어지면 포커스는 트리로 온다.
+- **터치** — 줄 끝 동작은 줄을 누른 뒤에 나타난다. 같은 자리를 이어 누르면 그 동작이 눌리므로, 지우기처럼 되돌릴 수 없는 동작은 한 번 더 묻는다.
 - **접근성 구조** — 줄은 평탄한 `treeitem` 이고 `aria-level` · `aria-setsize` · `aria-posinset` 으로 구조를 알린다. 보이는 창이 묶음을 가로질러 잘리므로 `role="group"` 은 쓰지 않는다.
 - **메뉴** — 우클릭 · Shift+F10 에 `onMenuRequest` 를 부른다. 앱이 `ContextMenu` 에 `point` 를 넘기고 `finalFocus` 로 트리의 `ref` 를 준다.
 - **확인 범위** — Playwright Chromium 에서 검사했다(카탈로그 `e2e/tree-view.spec.ts`, 예제 `e2e/tree-view.spec.ts`). macOS Tauri WKWebView, 스크린 리더가 실제로 읽는 소리, 한글 입력기로 치는 글자 찾기는 확인하지 않았다.
