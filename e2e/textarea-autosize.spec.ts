@@ -193,7 +193,7 @@ test("plain 의 오류는 테두리로, 비활성은 글자색으로 보인다",
       return seen;
     }, value);
   await expect(of("오류 메모")).toHaveCSS("border-top-color", await token("var(--destructive)"));
-  await expect(of("비활성 메모")).toHaveCSS("color", await token("var(--mute)"));
+  await expect(of("비활성 메모")).toHaveCSS("color", await token("var(--color-mute)"));
   await expect(of("비활성 메모")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(of("읽기 전용 메모")).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
 });
