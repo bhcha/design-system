@@ -1416,6 +1416,21 @@
       ]
     },
     {
+      "name": "markdown-editor",
+      "type": "registry:ui",
+      "title": "markdown-editor",
+      "description": "MarkdownEditorSurface — CodeMirror 6 을 붙일 편집기 틀과 엔진 테마(이슈 #104). 엔진은 쓰는 쪽이 갖는다.",
+      "registryDependencies": [
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
+      ],
+      "files": [
+        {
+          "path": "src/components/ui/markdown-editor.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "miller-columns",
       "type": "registry:ui",
       "title": "miller-columns",
@@ -2564,6 +2579,7 @@
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/link-tabs.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/lozenge.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/markdown-body.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/markdown-editor.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/miller-columns.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/miller-navigator.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/modal-dialog.json",

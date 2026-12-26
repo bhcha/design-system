@@ -1,4 +1,7 @@
 import { Activity, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { SearchQuery, findNext, openSearchPanel, search, setSearchQuery } from "@codemirror/search";
+import { EditorState } from "@codemirror/state";
+import { Decoration, EditorView } from "@codemirror/view";
 import { HistoryIcon, PaperclipIcon, SquarePenIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -86,6 +89,7 @@ import { InstallSnippet } from "@/components/ui/install-snippet";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
 import { MarkdownBody } from "@/components/ui/markdown-body";
+import { MarkdownEditorSurface, markdownEditorTheme } from "@/components/ui/markdown-editor";
 import {
   Popover,
   PopoverContent,
@@ -158,6 +162,7 @@ import { WindowTitlebar } from "@/components/ui/window-titlebar";
  * #27 의 thumbnail-button(그림을 눌러 고르는 썸네일), #29 의 window-titlebar(데스크톱 창 상단 띠),
  * #40 의 radio-list(한 상자 안에서 하나를 고르는 행 목록), #41 의 progress(진행 막대와 단계 막대),
  * #52 의 promo-banner(안내 · 광고 띠), #66 의 markdown-body(대화 본문의 마크다운), #102 의 tree-view(펼칠 때 읽는 트리),
+ * #104 의 markdown-editor(마크다운 편집기 표면),
  * #103 의 tabs · combobox · command · code-viewer(상세 화면의 탭 · 고르기 · 코드 보기),
  * #85 로 캔버스 예제에서 옮긴 side-nav · app-shell 을 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
@@ -834,6 +839,38 @@ function TreeViewTarget() {
       <p className="text-sm">
         읽기 <span data-testid="tree-loads">{loads}</span>회 · 고른 것 <span data-testid="tree-value">{selected ?? ""}</span>
       </p>
+    </div>
+  );
+}
+
+/** 붙일 때마다 만들면 스타일 규칙이 쌓인다. 밖에서 한 번만 만든다. */
+const editorTheme = EditorView.theme(markdownEditorTheme);
+
+/** #104 — 틀과 테마만 디자인 시스템의 것이다. 엔진과 문법 클래스는 화면(쓰는 쪽)이 붙인다. */
+function MarkdownEditorTarget() {
+  const surface = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!surface.current) return;
+    const view = new EditorView({
+      parent: surface.current,
+      state: EditorState.create({
+        doc: "[참조] 를 보고\n토큰을 고친다",
+        extensions: [
+          editorTheme,
+          EditorView.contentAttributes.of({ "aria-label": "마크다운 원문", tabindex: "0" }),
+          EditorView.decorations.of(Decoration.set([Decoration.mark({ class: "cm-md-label" }).range(0, 4)])),
+          search({ createPanel: () => ({ dom: document.createElement("div") }) }),
+        ],
+      }),
+    });
+    openSearchPanel(view);
+    view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: "토큰" })) });
+    findNext(view);
+    return () => view.destroy();
+  }, []);
+  return (
+    <div className="h-40">
+      <MarkdownEditorSurface ref={surface} />
     </div>
   );
 }
@@ -1657,6 +1694,9 @@ export function GuaranteeScreen() {
 
         <Target name="tree-view">
           <TreeViewTarget />
+        </Target>
+        <Target name="markdown-editor">
+          <MarkdownEditorTarget />
         </Target>
         <Target name="tabs">
           <TabsTarget />

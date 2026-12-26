@@ -212,7 +212,7 @@
   --color-status-danger: #8a3030;
   --color-status-danger-soft: #f6e9e9;
 
-  /* 구문 강조 — design.md 에 없다(이슈 #3, CodeViewer 전용). 코드 면(--muted #fafafa) 위 4.5:1 이상.
+  /* 구문 강조 — design.md 에 없다(이슈 #3, CodeViewer · 이슈 #104, MarkdownEditorSurface). 코드 면(--muted #fafafa) 위 4.5:1 이상.
      상태 색과 같은 계열을 써서 팔레트를 늘리지 않는다. 보라(function)만 새 값이다. */
   --color-syntax-keyword: #255d84; /* = status-info */
   --color-syntax-string: #176b52; /* = status-ok */
@@ -829,6 +829,7 @@
   outline: none;
   &:has([data-slot="input-group-control"]:focus-visible),
   &:has([data-slot="combobox-chip-input"]:focus-visible),
+  &:has(.cm-content:focus-visible),
   &[data-slot="slider-thumb"]:has(:focus-visible) {
     outline: var(--focus-width) solid var(--ring);
     outline-offset: var(--focus-offset);

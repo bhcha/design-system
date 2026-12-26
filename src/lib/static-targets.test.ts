@@ -526,6 +526,12 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     ]);
   });
 
+  it("markdown-editor 는 하나만 설치해도 파일이 모두 오고 CodeMirror 를 의존으로 적지 않는다 (이슈 #104)", () => {
+    expect(STATIC_TARGETS).toContain("markdown-editor");
+    expect(byName.get("markdown-editor")?.dependencies ?? []).toEqual([]);
+    expect(filesOf("markdown-editor")).toEqual(["src/components/ui/markdown-editor.tsx", "src/lib/utils.ts"]);
+  });
+
   it("tabs · combobox · command · code-viewer 는 하나만 설치해도 파일이 모두 오고 cmdk · shiki 를 npm 의존으로 적는다 (이슈 #103)", () => {
     for (const name of ["tabs", "combobox", "command", "code-viewer"]) expect(STATIC_TARGETS).toContain(name);
     expect(byName.get("command")?.dependencies).toEqual(["cmdk@^1.1.1", "lucide-react@^1.57.0"]);
