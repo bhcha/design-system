@@ -137,10 +137,31 @@ describe("보이는 창", () => {
     expect(revealScrollTop(5, 32, 100, 320)).toBe(100);
   });
 
-  it("위에 끼어든 줄만큼 스크롤을 옮기고, 맨 위 줄이 없어졌으면 그대로 둔다", () => {
-    expect(anchoredScrollTop(330, 32, 10, 19)).toBe(618);
-    expect(anchoredScrollTop(330, 32, 10, 7)).toBe(234);
-    expect(anchoredScrollTop(330, 32, 10, undefined)).toBe(330);
+  const far = { max: 9000, lost: false };
+  const same = { before: 32, now: 32 };
+
+  it("위에 끼어들거나 빠진 줄만큼 스크롤을 옮기고, 맨 위 줄이 없어졌으면 그대로 둔다", () => {
+    const row = { index: 10, cut: 10 };
+    expect(anchoredScrollTop({ top: 330, ...far }, { ...row, next: 19 }, same)).toBe(618);
+    expect(anchoredScrollTop({ top: 330, ...far }, { ...row, next: 7 }, same)).toBe(234);
+    expect(anchoredScrollTop({ top: 330, ...far }, { ...row, next: undefined }, same)).toBe(330);
+  });
+
+  it("브라우저가 끝으로 자른 스크롤은 적어 둔 자리에서 셈한다", () => {
+    const row = { index: 100, cut: 8 };
+    // 위에서 열 줄이 빠지며 3208 이 3000 으로 잘렸다.
+    expect(anchoredScrollTop({ top: 3000, max: 3000, lost: false }, { ...row, next: 90 }, same)).toBe(90 * 32 + 8);
+    // 줄이 36 에서 32 로 낮아지며 3608 이 3300 으로 잘렸다.
+    const lower = { before: 36, now: 32 };
+    expect(Math.floor(anchoredScrollTop({ top: 3300, max: 3300, lost: false }, { ...row, next: 100 }, lower) / 32)).toBe(100);
+    // 가려져 0 이 되었다.
+    expect(anchoredScrollTop({ top: 0, max: 9000, lost: true }, { ...row, next: 103 }, same)).toBe(103 * 32 + 8);
+  });
+
+  it("줄 높이가 바뀌는 사이에 옮긴 스크롤은 버리지 않는다", () => {
+    const row = { index: 100, cut: 0, next: 100 };
+    expect(anchoredScrollTop({ top: 200 * 32, ...far }, row, { before: 32, now: 36 })).toBe(200 * 36);
+    expect(anchoredScrollTop({ top: 50 * 32, ...far }, row, { before: 32, now: 36 })).toBe(50 * 36);
   });
 });
 

@@ -332,6 +332,23 @@ test("줄이 낮아져도 끝 가까이에서 맨 위 줄을 지킨다", async (
   await expect.poll(() => topRow(tree)).toBe(top);
 });
 
+test("끝 가까이에서 위쪽이 접혀도 맨 위 줄을 지킨다", async ({ page }) => {
+  const tree = await open(page, WIDE);
+  await tree.focus();
+  await expectActive(tree, "테이블 1");
+  await tree.evaluate((node) => {
+    node.scrollTop = 40_020 * 32;
+  });
+  await expect.poll(() => topRow(tree)).toBe("t40.c981");
+  // 활성 줄은 화면 밖이어도 그려져 있다. 앱이 위쪽을 접은 것처럼 스크롤 없이 접는다.
+  await tree.evaluate((node) => {
+    const row = [...node.querySelectorAll('[role="treeitem"]')].find((item) => item.textContent === "테이블 1")!;
+    row.querySelector<HTMLElement>('[data-slot="tree-view-toggle"]')!.click();
+  });
+  await expect.poll(() => tree.evaluate((node) => node.scrollHeight)).toBe(39_040 * 32);
+  await expect.poll(() => topRow(tree)).toBe("t40.c981");
+});
+
 test("가려진 동안 위쪽에 줄이 끼어들어도 다시 보이면 맨 위 줄이 그대로다", async ({ page }) => {
   const tree = await open(page, LIVE);
   await tree.getByRole("treeitem", { name: "public" }).locator('[data-slot="tree-view-toggle"]').click();

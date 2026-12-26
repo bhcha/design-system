@@ -277,14 +277,19 @@ export function revealScrollTop(index: number, rowHeight: number, scrollTop: num
   return scrollTop
 }
 
-/** 맨 위 줄이 옮겨 간 만큼 스크롤도 옮긴다. 그 줄이 없어졌으면 그대로 둔다. */
+/**
+ * 줄이 바뀌거나 줄 높이가 바뀐 뒤의 스크롤 위치. 맨 위 줄을 제자리에 둔다. 그 줄이 없어졌으면 같은 순번에 둔다.
+ * 목록이 짧아지면 브라우저가 스크롤 위치를 먼저 끝(max)으로 자르므로, 그때는 적어 둔 자리에서 셈한다.
+ */
 export function anchoredScrollTop(
-  scrollTop: number,
-  rowHeight: number,
-  previous: number,
-  next: number | undefined
+  scroll: { top: number; max: number; lost: boolean },
+  row: { index: number; next: number | undefined; cut: number },
+  height: { before: number; now: number }
 ): number {
-  return next === undefined ? scrollTop : scrollTop + (next - previous) * rowHeight
+  const kept = row.index * height.before + row.cut
+  const clipped = scroll.lost || (scroll.top < kept - 1 && scroll.top >= scroll.max - 1)
+  const from = clipped ? kept : scroll.top
+  return (from * height.now) / height.before + ((row.next ?? row.index) - row.index) * height.now
 }
 
 export function anchorAt(flat: TreeViewFlat, index: number): TreeViewAnchor {
@@ -595,14 +600,13 @@ export function TreeView({
         return
       }
       const { key, index, cut } = topRow.current
-      const next = flat.indexByKey.get(key)
-      const before = measured.current
-      if (before > 0 && (height !== before || concealed.current)) {
-        // 브라우저가 스크롤 위치를 이미 자르거나 잃었을 수 있어, 적어 둔 줄로 되돌린다.
-        root.scrollTop = (next ?? index) * height + (cut / before) * height
-      } else if (before > 0) {
-        const moved = anchoredScrollTop(root.scrollTop, height, index, next)
-        if (moved !== root.scrollTop) root.scrollTop = moved
+      if (measured.current > 0) {
+        const top = anchoredScrollTop(
+          { top: root.scrollTop, max: root.scrollHeight - root.clientHeight, lost: concealed.current },
+          { index, next: flat.indexByKey.get(key), cut },
+          { before: measured.current, now: height }
+        )
+        if (top !== root.scrollTop) root.scrollTop = top
       }
       concealed.current = false
       measured.current = height
