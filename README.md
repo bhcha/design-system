@@ -249,7 +249,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — 컴포넌트 예순하나 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
+- **지원 범위** — 컴포넌트 예순셋 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
   - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
     - `app-shell` · `side-nav` 는 새 화면에서 쓰지 않는다. 대신 `sidebar` 를 쓴다(예제 캔버스가 그렇게 한다). 보증 목록에는 남아 있다.
   - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
@@ -264,6 +264,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
   - 행 목록(하나) — `radio-list`
   - 진행 막대(하나) — `progress`
   - 안내 · 광고 띠(하나) — `promo-banner`
+  - 트리 보기(하나) — `tree-view`. 쓰는 법은 아래 "트리 보기 — TreeView".
   - 앱 톤(하나) — `tone`. 쓰는 법은 아래 "앱 톤 — data-ui-tone".
   - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `slider` · `use-mobile` · `copy-button`. 이들은 목록의 항목을 거쳐서만 검사된다.
     `use-mobile` 은 `sidebar` 가 끌어오는 훅이고 `src/hooks/use-mobile.ts` 로 설치된다.
@@ -278,7 +279,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list @bhcha/progress @bhcha/promo-banner @bhcha/tone --overwrite @bhcha/markdown-body
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list @bhcha/progress @bhcha/promo-banner @bhcha/tone --overwrite @bhcha/markdown-body @bhcha/tree-view
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -1095,6 +1096,45 @@ const blocked = files.some((f) => f.invalid);
   이 배치의 앱 톤(밝은 · 어두운 범위)과 동작 줄이기, 이름표를 지운 뒤 포커스는 Chromium 에서 손으로 한 번 쟀을 뿐 자동 검사가 없다. 실제 입력기로 조합하는 도중의 동작, 스크린 리더의 실제 낭독, 실제 고대비 환경(Windows), macOS Tauri WKWebView 에서의 줄바꿈과 높이는 확인하지 않았다.
   조합 중 Enter 는 합성 이벤트(`isComposing` · `keyCode` 229)와 CDP 로 만든 조합으로 규칙의 연결을 확인했을 뿐이다.
   macOS Tauri WKWebView 에서는 손으로 확인하지 않았다(한글 입력기 · `field-sizing` 이 없을 때의 높이 포함). 뒤의 것은 `field-sizing` 을 끈 Chromium 으로만 확인했다. 스크린 리더가 낭독 영역과 버튼 이름 변화를 실제로 읽는지도 확인하지 않았다.
+
+### 트리 보기 — TreeView
+
+`tree-view` 는 펼칠 때 자식을 읽고 보이는 줄만 그리는 트리다. 자료와 펼침, 고름은 앱이 갖는다. 새 npm 패키지는 필요 없다.
+
+```tsx
+const [nodes, setNodes] = useState<ReadonlyMap<string, TreeViewNode>>(roots);
+const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+const [selected, setSelected] = useState<string | null>(null);
+const ROOTS = ["main"]; // 컴포넌트 밖에 두거나 useMemo 로 같은 배열을 준다
+
+<TreeView
+  label="데이터베이스 카탈로그"
+  className="min-h-0 flex-1"
+  nodes={nodes}
+  rootIds={ROOTS}
+  expanded={expanded}
+  onExpandedChange={setExpanded}
+  selected={selected}
+  onSelect={setSelected}
+  onLoadChildren={(id) => load(id)}   // status 를 "loading" 으로, 끝나면 children 을 채운다
+  onLoadMore={(id) => loadNextPage(id)}
+  renderActions={(id, node) => <Button variant="ghost" size="icon-xs" aria-label={`${node.label} 동작`}>…</Button>}
+  onMenuRequest={(id, { point }) => openMenu(id, point)}
+/>
+```
+
+- **노드** — `nodes` 는 id 로 찾는 Map 이다. 노드는 `{ label, description?, icon?, badge?, hasChildren?, children?, status?, dimmed? }` 다.
+  `children` 이 없으면 아직 읽지 않은 것이고 `[]` 는 읽었고 비었다는 뜻이다. `status` 는 `"idle"`(기본) · `"loading"` · `"error"` · `"partial"`(더 읽을 쪽이 있음)이고, 흐림은 따로 `dimmed` 다. 바꿀 때는 새 Map 을 준다.
+  id 하나는 한 자리에만 보인다. 부모가 둘인 항목은 자리마다 다른 id 를 준다. 같은 id 를 두 자리에 주면 하나만 그린다. `rootIds` 는 바뀌지 않는 동안 같은 배열을 준다 — 새 배열이면 줄을 처음부터 다시 편다.
+- **읽기** — 펼쳤는데 `children` 이 없는 노드마다 `onLoadChildren` 이 한 번 불린다. 답이 오기 전에는 접었다 다시 펴도 다시 불리지 않는다. 처음부터 `expanded` 에 든 노드도 같다.
+  `partial` 이면 자식 뒤에 "더 보기" 줄이, `error` 면 "다시 시도" 줄이 생긴다. 첫 읽기의 다시 시도는 `onLoadChildren`, 다음 쪽의 다시 시도는 `onLoadMore` 다.
+  두 콜백은 부르자마자 `status` 를 `"loading"` 으로 바꾼다. 늦게 바꾸면 그 사이 다시 시도나 더 보기를 누른 만큼 불린다.
+- **높이** — 호출부가 `className` 으로 준다. 주지 않으면 내용만큼 자라고 화면 높이에서 멈춘다. 줄 높이는 36px, compact 32px, 터치 44px 다.
+- **키보드** — ↑ · ↓ · ← · → · Home · End, Enter · Space 로 고르기, 글자를 쳐서 찾기. Tab 은 활성 줄의 동작으로 간다. 포커스는 트리에 머물고 활성 줄을 `aria-activedescendant` 로 알리므로 멀리 스크롤해도 포커스를 잃지 않는다. 포커스가 있던 줄 끝 동작이 줄과 함께 없어지면 포커스는 트리로 온다.
+- **터치** — 줄 끝 동작은 줄을 누른 뒤에 나타난다. 같은 자리를 이어 누르면 그 동작이 눌리므로, 지우기처럼 되돌릴 수 없는 동작은 한 번 더 묻는다.
+- **접근성 구조** — 줄은 평탄한 `treeitem` 이고 `aria-level` · `aria-setsize` · `aria-posinset` 으로 구조를 알린다. 보이는 창이 묶음을 가로질러 잘리므로 `role="group"` 은 쓰지 않는다.
+- **메뉴** — 우클릭 · Shift+F10 에 `onMenuRequest` 를 부른다. 앱이 `ContextMenu` 에 `point` 를 넘기고 `finalFocus` 로 트리의 `ref` 를 준다.
+- **확인 범위** — Playwright Chromium 에서 검사했다(카탈로그 `e2e/tree-view.spec.ts`, 예제 `e2e/tree-view.spec.ts`). macOS Tauri WKWebView, 스크린 리더가 실제로 읽는 소리, 한글 입력기로 치는 글자 찾기는 확인하지 않았다.
 
 ### 떠 있는 대화 패널 — SidePanel 의 floating · headerActions · bodyLayout
 

@@ -516,6 +516,16 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     ]);
   });
 
+  it("tree-view 는 하나만 설치해도 파일이 모두 오고 새 npm 패키지가 필요 없다 (이슈 #102)", () => {
+    expect(STATIC_TARGETS).toContain("tree-view");
+    expect(byName.get("tree-view")?.dependencies).toEqual(["lucide-react@^1.57.0"]);
+    expect(filesOf("tree-view")).toEqual([
+      "src/components/ui/spinner.tsx",
+      "src/components/ui/tree-view.tsx",
+      "src/lib/utils.ts",
+    ]);
+  });
+
   it("예제의 vite.config.ts 와 tsconfig.json 이 next/link 를 static-link 로 돌린다", () => {
     const vite = read("examples/tauri-vite/vite.config.ts");
     expect(vite).toMatch(/next\\\/link.*static-link\.tsx/);
