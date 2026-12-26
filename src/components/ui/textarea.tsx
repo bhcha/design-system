@@ -98,6 +98,7 @@ function useTextareaAutosize(
   }: { enabled?: boolean; value?: unknown; emptyText?: string; layoutKey?: string } = {},
 ) {
   const probeRef = React.useRef<HTMLTextAreaElement | null>(null)
+  const frameRef = React.useRef(0)
   const uncontrolled = value === undefined || value === null
 
   const fit = React.useCallback(() => {
@@ -118,6 +119,8 @@ function useTextareaAutosize(
     const input = inputRef.current
     if (!enabled || !input || !textareaNeedsHeightFallback()) return
     return () => {
+      // 예약해 둔 재기가 끈 뒤에 돌아 높이를 다시 넣지 않게 한다.
+      cancelAnimationFrame(frameRef.current)
       Object.assign(input.style, { height: "", flexBasis: "", overflowY: "" })
     }
   }, [inputRef, enabled])
@@ -130,10 +133,9 @@ function useTextareaAutosize(
     const input = inputRef.current
     if (!enabled || !input || !textareaNeedsHeightFallback()) return
     let width = -1
-    let frame = 0
     const schedule = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(fit)
+      cancelAnimationFrame(frameRef.current)
+      frameRef.current = requestAnimationFrame(fit)
     }
     // 여기서 바꾼 높이로 다시 불리면 폭이 같아 그친다. 숨었다 보이는 것은 0 에서 바뀐 폭으로 온다.
     const observer = new ResizeObserver(([entry]) => {
@@ -151,7 +153,7 @@ function useTextareaAutosize(
     // 시험용 DOM 에는 document.fonts 가 없을 수 있다.
     document.fonts?.addEventListener("loadingdone", schedule)
     return () => {
-      cancelAnimationFrame(frame)
+      cancelAnimationFrame(frameRef.current)
       observer.disconnect()
       document.removeEventListener("reset", onReset)
       input.removeEventListener("input", fit)

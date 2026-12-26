@@ -497,7 +497,7 @@ import { Density } from "@/components/ui/density";
 
 - `variant="plain"` — 면과 테두리가 없다. 키보드 포커스는 칸 둘레의 2px 한 겹이라 칸 밖으로 4px 이상 비어 있어야 잘리지 않는다(CardContent 의 여백이면 된다). 오류(`aria-invalid`)일 때만 테두리가 보인다. `InputGroup` 으로 감싸지 않는다.
 - `autoSize` — 한 줄(`rows` 를 주면 그 줄 수가 아니라 글이 정한다)에서 시작해 글과 폭에 맞춰 자라고 줄며, `max-h-*` 를 넘으면 안에서 스크롤한다. `max-h-*` 를 주지 않으면 끝없이 자란다. 크기 손잡이는 없다.
-- `field-sizing: content` 가 없는 웹뷰(Safari 26.2 미만)에서는 컴포넌트가 글의 높이를 재어 `style` 의 `height` · `flexBasis` · `overflowY` 로 맞춘다. 앱은 이 셋을 주지 않는다. 이때 바로 뒤에 숨은 `textarea` 가 하나 더 있으니 입력 칸은 `ref` 나 역할(`textbox`)로 찾는다.
+- `field-sizing: content` 가 없는 웹뷰(Safari 26.2 미만)에서는 컴포넌트가 글의 높이를 재어 `style` 의 `height` · `flexBasis` · `overflowY` 로 맞춘다. 앱은 이 셋을 주지 않는다. 이때 바로 뒤에 숨은 `textarea` 가 하나 더 있으니 입력 칸은 `ref` 나 역할(`textbox`)로 찾고, 부모의 간격은 `space-y-*` · `divide-y` 가 아니라 `gap-*` 으로 준다.
 - 값을 화면이 갖지 않을 때(비제어) `ref.current.value = …` 로 이벤트 없이 바꾼 글은 다음 입력이나 폭 변경 때 맞는다. 폼의 `reset` 은 바로 맞는다.
 - 확인 범위 — Playwright Chromium 과 `field-sizing` 을 끈 Chromium 에서 검사했다(`e2e/textarea-autosize.spec.ts`). 실제 구형 WebKit · macOS Tauri WKWebView 와 한글 입력기는 손으로 확인하지 않았다.
 

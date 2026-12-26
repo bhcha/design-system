@@ -219,9 +219,12 @@ test("강제 색상에서 칸의 경계와 포커스가 보인다", async ({ pag
 
 test.describe("터치", () => {
   test.use({ hasTouch: true, isMobile: true });
-  test("빈 칸이 44px 이상이고 글자가 16px 이상이다", async ({ page }) => {
-    await open(page, "/design/tone-page");
-    expect(await height(memo(page))).toBeGreaterThanOrEqual(44);
-    expect(parseFloat(await memo(page).evaluate((node) => getComputedStyle(node).fontSize))).toBeGreaterThanOrEqual(16);
-  });
+  for (const without of [false, true]) {
+    test(`빈 칸이 44px 이상이고 글자가 16px 이상이다 — field-sizing ${without ? "없음" : "있음"}`, async ({ page }) => {
+      if (without) await disableFieldSizing(page);
+      await open(page, "/design/tone-page");
+      expect(await height(memo(page))).toBeGreaterThanOrEqual(44);
+      expect(parseFloat(await memo(page).evaluate((node) => getComputedStyle(node).fontSize))).toBeGreaterThanOrEqual(16);
+    });
+  }
 });
