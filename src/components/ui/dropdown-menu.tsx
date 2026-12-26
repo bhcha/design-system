@@ -16,11 +16,13 @@
  * 키보드·ARIA
  *   Base UI Menu — role=menu·menuitem. 화살표로 이동, Enter·Space 실행, Esc 닫고 트리거로 포커스 복귀,
  *   하위 메뉴는 →/← 로 열고 닫는다. 트리거는 Button(pill) 을 render 로 넘긴다. 아이콘만 있으면 aria-label 필수.
+ *   열려 있는 동안 Base UI 의 포커스 가드(aria-hidden · tabindex 0)가 트리거와 패널의 앞뒤에 있다. 포커스를 받으면 곧바로 넘기는 자리라 그대로 둔다.
  *   `anchor` · `positionMethod` 는 트리거 없이 좌표에 여는 `ContextMenu` 가 쓴다.
  *
  * 수용 기준
  *   - 패널에 그림자·blur 가 없다(hairline 링만).
  *   - 비활성 항목은 opacity 가 아니라 text-mute 다.
+ *   - 트리거가 화면 어디에 있든 열린 메뉴에서 axe 의 aria-hidden-focus 위반이 없다.
  *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
  */
 import * as React from "react"
@@ -44,6 +46,29 @@ function DropdownMenuTrigger({ ...props }: MenuPrimitive.Trigger.Props) {
   return <MenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />
 }
 
+const onGuardFocus = () => {}
+
+/**
+ * 가드에 onfocus 를 단다(이슈 #123). 포커스 순서 · 이름 · 모양은 바뀌지 않는다.
+ * axe 는 포커스를 받으면 넘기는 요소를 onfocus 로 알아보는데 React 는 처리기를 루트에 모아 달아 비어 보인다.
+ * 이것이 없으면 axe 가 화면의 다섯 점에서 배경막을 찾아 모달인지 짐작하고, 트리거가 그 점을 덮은 자리에서만 위반이 된다.
+ * 가드는 트리거 옆과 포털에 따로, 메뉴가 뜨는 동안 차례로 생기므로 열려 있는 동안 지켜본다.
+ */
+function FocusGuardMarks() {
+  React.useEffect(() => {
+    const mark = () => {
+      for (const guard of document.querySelectorAll<HTMLElement>("[data-base-ui-focus-guard]")) {
+        guard.onfocus ??= onGuardFocus
+      }
+    }
+    mark()
+    const observer = new MutationObserver(mark)
+    observer.observe(document.body, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [])
+  return null
+}
+
 function DropdownMenuContent({
   align = "start",
   alignOffset = 0,
@@ -62,6 +87,7 @@ function DropdownMenuContent({
   const theme = useThemeScope()
   return (
     <MenuPrimitive.Portal data-ui-density={density} data-ui-theme={theme}>
+      <FocusGuardMarks />
       <MenuPrimitive.Positioner
         className="isolate z-50 outline-none"
         align={align}
