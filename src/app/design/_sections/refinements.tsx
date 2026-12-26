@@ -3,7 +3,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Density } from "@/components/ui/density";
 import { FormField } from "@/components/ui/form-field";
 import { InstallSnippet } from "@/components/ui/install-snippet";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { RadiusSample } from "@/components/ui/token-sample";
@@ -83,8 +91,21 @@ export function RefinementsSection() {
             <FormField label="Project name" required labels={{ required: "Required" }}>
               <Input name="labels-field" />
             </FormField>
-            <SidebarProvider className="min-h-0">
+            {/* 넓은 창에서는 늘 접혀 보이지 않는다. 좁은 창에서 버튼을 누르면 이름을 바꾼 서랍이 열린다. */}
+            <SidebarProvider open={false} className="min-h-0">
               <SidebarTrigger labels={{ toggle: "Toggle sidebar" }} />
+              <Sidebar labels={{ mobileTitle: "Settings menu", mobileDescription: "Choose a settings page." }}>
+                <SidebarContent>
+                  <SidebarMenu>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton isActive>General</SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton>Account</SidebarMenuButton>
+                    </SidebarMenuItem>
+                  </SidebarMenu>
+                </SidebarContent>
+              </Sidebar>
             </SidebarProvider>
           </div>
         </Specimen>
