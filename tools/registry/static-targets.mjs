@@ -35,4 +35,6 @@ export const STATIC_TARGETS = [
   "tone",
   // #66 — 대화 본문의 마크다운
   "markdown-body",
+  // #102 — 펼칠 때 읽는 트리
+  "tree-view",
 ];
