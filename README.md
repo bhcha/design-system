@@ -215,7 +215,6 @@ npx shadcn@latest add https://raw.githubusercontent.com/bhcha/design-system/main
 | `data-grid` | table · data-table |
 | `data-grid-selectable` | table · data-table |
 | `graph-view` | 지금 쓰는 제품 없음 |
-| `code-viewer` | 코드 블록은 MarkdownBody |
 | `resizable` | 지금 쓰는 제품 없음 |
 
 ### 3. 서체 연결
@@ -249,7 +248,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — 컴포넌트 예순넷 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
+- **지원 범위** — 컴포넌트 예순여덟 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
   - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
     - `app-shell` · `side-nav` 는 새 화면에서 쓰지 않는다. 대신 `sidebar` 를 쓴다(예제 캔버스가 그렇게 한다). 보증 목록에는 남아 있다.
   - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
@@ -266,21 +265,30 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
   - 안내 · 광고 띠(하나) — `promo-banner`
   - 트리 보기(하나) — `tree-view`. 쓰는 법은 아래 "트리 보기 — TreeView".
   - 마크다운 편집기 표면(하나) — `markdown-editor`. 엔진(CodeMirror 6)은 쓰는 쪽이 설치한다. 쓰는 법은 아래 "마크다운 편집기 표면 — MarkdownEditorSurface".
+  - 상세 화면(넷) — `tabs` · `combobox` · `command` · `code-viewer`. npm 패키지 `cmdk`(command) · `shiki`(code-viewer)를 함께 설치한다.
   - 앱 톤(하나) — `tone`. 쓰는 법은 아래 "앱 톤 — data-ui-tone".
   - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `slider` · `use-mobile` · `copy-button`. 이들은 목록의 항목을 거쳐서만 검사된다.
     `use-mobile` 은 `sidebar` 가 끌어오는 훅이고 `src/hooks/use-mobile.ts` 로 설치된다.
-  - `badge-variants.ts` · `button-variants.ts` 는 따로 받는 이름이 없다. `badge` · `button` 에 담겨 함께 온다.
+  - `badge-variants.ts` · `button-variants.ts` · `tabs-variants.ts` 는 따로 받는 이름이 없다. `badge` · `button` · `tabs` 에 담겨 함께 온다.
   - **밀도** — `Density value="compact"` 는 768px 이상 · fine pointer 에서만 값이 바뀐다. `Sheet` 를 비롯한 포털은 연 곳의 `data-ui-density` 를 이어받는다.
     사이드바가 `Sheet` 로 바뀌는 768px 미만에서는 속성은 이어지지만 값은 기본 밀도다.
   - **result-callout** — 기본은 역할이 없고, `live` 를 주면 `role="status"` · `aria-live="polite"` 다. `role="alert"` 는 쓰지 않는다. 실패 · 차단은 `Alert` 를 쓴다.
   - `ChoiceCardLink` 는 `next/link` 별칭(`static-link`)을 쓴다.
   - `sonner` 항목은 npm 패키지 `sonner` 를 함께 설치한다. `<Toaster />` 를 앱에 한 번 두고, `toast()` 는 `sonner` 패키지에서 import 한다.
+  - **code-viewer** — `"use client"` 가 없는 한 파일이라 Next 서버 화면과 Vite 에서 같은 이름으로 쓴다. 언어마다 처음 한 번 문법을 불러오느라 멈추므로
+    `<Suspense fallback={<CodeViewerSkeleton />}>` 로 감싼다. 그 뒤에는 `code` 가 바뀌어도 멈추지 않는다.
+    언어는 `sql` · `yaml` · `turtle` · `python` · `java` · `json` · `typescript` · `tsx` · `javascript` · `bash` · `text` 다. 쓰는 언어의 문법만 조각으로 불러온다.
+    구문 분석은 WebAssembly(파일 요청 없이 번들에 든다)로 한다. CSP 를 켠 앱은 `script-src` 에 `'wasm-unsafe-eval'` 이 필요하다.
+    문법을 불러오지 못하면 색 없이 원문을 보이고 콘솔에 오류를 남긴다.
+    `shiki` 는 `~4.5.0` 으로 설치한다. 4.6 부터는 `Response.bytes` 가 없는 웹뷰(Safari 18 · Chrome 132 미만)에서 구문 색이 모두 사라진다.
+  - **combobox · command** — 가상 스크롤이 없다. 수천 개에서 고를 때 `Combobox` 는 `limit` 으로 그리는 수를 줄인다(예제는 2,000개에 `limit={50}`).
+    `Command` 에는 그런 값이 없어 항목을 앱이 줄여 넘긴다. 수천 개를 한 번에 그렸을 때의 성능은 재지 않았다.
   - **Label** — `Checkbox` · `Switch` 를 `Label` 로 감싸면 라벨 글자가 컨트롤의 이름이 되고, 라벨을 눌러도 Space 를 눌러도 바뀐다.
     확인 범위는 [예제 README 의 "보증 목록 화면"](examples/tauri-vite/README.md#보증-목록-화면) 에 있다.
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list @bhcha/progress @bhcha/promo-banner @bhcha/tone --overwrite @bhcha/markdown-body @bhcha/tree-view @bhcha/markdown-editor
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list @bhcha/progress @bhcha/promo-banner @bhcha/tone --overwrite @bhcha/markdown-body @bhcha/tree-view @bhcha/markdown-editor @bhcha/tabs @bhcha/combobox @bhcha/command @bhcha/code-viewer
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.

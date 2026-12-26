@@ -39,4 +39,6 @@ export const STATIC_TARGETS = [
   "tree-view",
   // #104 — 마크다운 편집기 표면
   "markdown-editor",
+  // #103 — 상세 화면의 탭 · 고르기 · 코드 보기
+  "tabs", "combobox", "command", "code-viewer",
 ];

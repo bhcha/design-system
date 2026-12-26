@@ -1,4 +1,4 @@
-import { Activity, useEffect, useRef, useState, type ReactNode } from "react";
+import { Activity, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { SearchQuery, findNext, openSearchPanel, search, setSearchQuery } from "@codemirror/search";
 import { EditorState } from "@codemirror/state";
 import { Decoration, EditorView } from "@codemirror/view";
@@ -37,7 +37,24 @@ import {
 } from "@/components/ui/chat-message";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ChoiceCard, ChoiceCardLink } from "@/components/ui/choice-card";
+import { CodeViewer, CodeViewerSkeleton, type CodeLanguage } from "@/components/ui/code-viewer";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/components/ui/combobox";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import { CountBadge } from "@/components/ui/count-badge";
 import { DefinitionList } from "@/components/ui/definition-list";
 import { Density } from "@/components/ui/density";
@@ -130,6 +147,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { ThemeScope } from "@/components/ui/theme-scope";
 import { ThumbnailButton } from "@/components/ui/thumbnail-button";
@@ -145,6 +163,7 @@ import { WindowTitlebar } from "@/components/ui/window-titlebar";
  * #40 의 radio-list(한 상자 안에서 하나를 고르는 행 목록), #41 의 progress(진행 막대와 단계 막대),
  * #52 의 promo-banner(안내 · 광고 띠), #66 의 markdown-body(대화 본문의 마크다운), #102 의 tree-view(펼칠 때 읽는 트리),
  * #104 의 markdown-editor(마크다운 편집기 표면),
+ * #103 의 tabs · combobox · command · code-viewer(상세 화면의 탭 · 고르기 · 코드 보기),
  * #85 로 캔버스 예제에서 옮긴 side-nav · app-shell 을 한 번씩 그린다.
  * 구역마다 data-target 이 레지스트리 이름과 같다. e2e/guarantee.spec.ts 가 빌드 산출물에서 검사한다.
  * 화면은 조립만 한다 — 배치 · 간격 · 글자 클래스 외의 모양은 컴포넌트가 정한다.
@@ -856,6 +875,126 @@ function MarkdownEditorTarget() {
   );
 }
 
+/** #103 — 상세 화면의 구획 넷. */
+function TabsTarget() {
+  return (
+    <Tabs defaultValue="definition">
+      <TabsList variant="line" aria-label="용어 상세">
+        <TabsTrigger value="definition">정의</TabsTrigger>
+        <TabsTrigger value="fields">필드</TabsTrigger>
+        <TabsTrigger value="metrics">메트릭</TabsTrigger>
+        <TabsTrigger value="source">원본</TabsTrigger>
+      </TabsList>
+      <TabsContent value="definition">주문 한 건의 결제 금액 합계다.</TabsContent>
+      <TabsContent value="fields">order_id · amount · paid_at</TabsContent>
+      <TabsContent value="metrics">월 매출 · 평균 주문 금액</TabsContent>
+      <TabsContent value="source">warehouse.orders</TabsContent>
+    </Tabs>
+  );
+}
+
+/** #103 — 이천 개 가운데 하나를 고른다. limit 으로 그리는 수를 쉰 개로 줄인다. */
+const COLUMNS = Array.from({ length: 2000 }, (_, index) => `column_${String(index + 1).padStart(4, "0")}`);
+
+function ComboboxTarget() {
+  const [value, setValue] = useState<string | null>(null);
+  return (
+    <div className="flex flex-col gap-3">
+      <Combobox items={COLUMNS} limit={50} value={value} onValueChange={setValue}>
+        <ComboboxInput aria-label="컬럼 검색" placeholder="컬럼 검색…" showClear className="w-72" />
+        <ComboboxContent>
+          <ComboboxEmpty>일치하는 컬럼이 없습니다.</ComboboxEmpty>
+          <ComboboxList>
+            {(item: string) => (
+              <ComboboxItem key={item} value={item}>
+                {item}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>
+      <p className="text-sm">
+        고른 컬럼 <span data-testid="combobox-value">{value ?? ""}</span>
+      </p>
+    </div>
+  );
+}
+
+const TERMS = ["매출", "주문", "고객", "환불", "재고"];
+
+function CommandTarget() {
+  const [picked, setPicked] = useState("");
+  return (
+    <div className="flex flex-col gap-3">
+      <Card size="sm" className="w-full max-w-96 gap-0 overflow-hidden py-0">
+        <Command>
+          <CommandInput aria-label="용어 검색" placeholder="용어 검색…" />
+          <CommandList>
+            <CommandEmpty>결과가 없습니다.</CommandEmpty>
+            <CommandGroup heading="용어">
+              {TERMS.map((term) => (
+                <CommandItem key={term} value={term} onSelect={setPicked}>
+                  {term}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </Card>
+      <p className="text-sm">
+        고른 용어 <span data-testid="command-value">{picked}</span>
+      </p>
+    </div>
+  );
+}
+
+const CODE_SAMPLES: { language: CodeLanguage; label: string; filename: string; code: string }[] = [
+  {
+    language: "sql",
+    label: "SQL",
+    filename: "revenue.sql",
+    code: "-- 월 매출\nSELECT SUM(amount) AS revenue\nFROM orders\nWHERE paid_at >= DATE '2026-12-01';",
+  },
+  {
+    language: "yaml",
+    label: "YAML",
+    filename: "revenue.yaml",
+    code: '# 메트릭 정의\nname: revenue\nexpr: "SUM(amount)"\nfilters:\n  - paid: true',
+  },
+  {
+    language: "turtle",
+    label: "Turtle",
+    filename: "revenue.ttl",
+    code: '@prefix ex: <http://example.com/> .\nex:Revenue a ex:Metric ;\n  ex:label "매출"@ko .',
+  },
+];
+
+/** #103 — SQL · YAML · Turtle 원문. 문법은 고른 언어만 그때 불러온다. */
+function CodeViewerTarget() {
+  const [index, setIndex] = useState(0);
+  const sample = CODE_SAMPLES[index];
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        {CODE_SAMPLES.map((item, i) => (
+          <Button key={item.language} size="sm" variant="outline" aria-pressed={i === index} onClick={() => setIndex(i)}>
+            {item.label}
+          </Button>
+        ))}
+      </div>
+      <Suspense fallback={<CodeViewerSkeleton filename={sample.filename} lines={4} />}>
+        <CodeViewer
+          id="guarantee-code"
+          code={sample.code}
+          language={sample.language}
+          filename={sample.filename}
+          highlight={[2]}
+        />
+      </Suspense>
+    </div>
+  );
+}
+
 const MARKDOWN = `## 요약
 
 **필요한 것만** 받는다. 자세한 내용은 [문서](https://example.com/docs)를 본다.
@@ -1558,6 +1697,18 @@ export function GuaranteeScreen() {
         </Target>
         <Target name="markdown-editor">
           <MarkdownEditorTarget />
+        </Target>
+        <Target name="tabs">
+          <TabsTarget />
+        </Target>
+        <Target name="combobox">
+          <ComboboxTarget />
+        </Target>
+        <Target name="command">
+          <CommandTarget />
+        </Target>
+        <Target name="code-viewer">
+          <CodeViewerTarget />
         </Target>
 
         {/* 새 화면에서는 sidebar 를 쓴다(#85). 보증 목록에 남아 있는 동안만 여기서 본다. */}

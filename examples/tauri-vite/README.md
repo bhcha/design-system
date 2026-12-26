@@ -41,6 +41,8 @@ Windows · Linux 묶음과 서명 · 배포는 검증하지 않았다. 화면은
 | `sonner` | `sonner` 컴포넌트(알림)가 import 한다 |
 | `marked` · `remend` | `markdown-body` 가 import 한다(마크다운 해석 · 받는 중의 덜 닫힌 문법 고치기) |
 | `@codemirror/state` · `@codemirror/view` · `@codemirror/search` | 예제 화면이 직접 import 한다. `markdown-editor` 는 import 하지 않는다 |
+| `cmdk` | `command` 가 import 한다 |
+| `shiki` | `code-viewer` 가 import 한다(구문 강조. 쓰는 언어의 문법과 WASM 만 조각으로 불러온다) |
 | `@vitejs/plugin-react` · `vite` · `typescript` | 번들 · 타입 검사 |
 | `@tauri-apps/cli` | `npm run tauri` |
 
@@ -179,11 +181,11 @@ Tauri WKWebView 에서는 확인하지 않았다.
 
 `guarantee.html` 은 두 번째 진입점이다. 저장소 README 의 지원 범위 중 온보딩 · 연결 · 대화 스물일곱과 대화 `chat-message` · `chat-composer` 둘, 비밀 입력 `secret-input`, Google 로그인 `google-sign-in-button`, 셸 · 연결 · 대화 열(`bullet-list` · `empty` · `input-group` · `density` · `sheet` · `sidebar` · `choice-card` · `count-badge` · `field` · `result-callout`)을 한 번씩 그린다(`src/GuaranteeScreen.tsx`).
 그 뒤에 떠 있는 대화 패널 `side-panel` 구역이 하나 더 있다 — 이 화면에는 상단 띠가 없어 `topOffset="none"` 을 그대로 본다.
-그 뒤에 어두운 테마 범위 `theme-scope` 구역이 있고, 그다음은 그림을 눌러 고르는 썸네일 `thumbnail-button` 구역, 데스크톱 창 상단 띠 `window-titlebar` 구역, 한 상자 안에서 하나를 고르는 행 목록 `radio-list` 구역, 진행 막대와 단계 막대 `progress` 구역, 안내 · 광고 띠 `promo-banner` 구역이 차례로 있다. 이어서 트리 보기 `tree-view` 구역, 마크다운 편집기 `markdown-editor` 구역이 있고, 맨 끝에 새 화면에서 쓰지 않는 `side-nav` · `app-shell` 구역이 있다.
+그 뒤에 어두운 테마 범위 `theme-scope` 구역이 있고, 그다음은 그림을 눌러 고르는 썸네일 `thumbnail-button` 구역, 데스크톱 창 상단 띠 `window-titlebar` 구역, 한 상자 안에서 하나를 고르는 행 목록 `radio-list` 구역, 진행 막대와 단계 막대 `progress` 구역, 안내 · 광고 띠 `promo-banner` 구역이 차례로 있다. 이어서 트리 보기 `tree-view` 구역, 마크다운 편집기 `markdown-editor` 구역, 상세 화면의 `tabs` · `combobox` · `command` · `code-viewer` 구역이 있고, 맨 끝에 새 화면에서 쓰지 않는 `side-nav` · `app-shell` 구역이 있다.
 대화 본문의 마크다운 `markdown-body` 구역은 `chat-message` 구역 바로 뒤에 있다.
 `npm run build` 뒤 `npm run preview` 로 띄워 `/guarantee.html` 로 연다. 캔버스 예제에서 가는 링크는 없다.
 
-- 구역이 쉰셋이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 가운데 나머지 열하나는 캔버스 예제(`index.html`)가 쓴다.
+- 구역이 쉰일곱이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 가운데 나머지 열하나는 캔버스 예제(`index.html`)가 쓴다.
   그중 `side-panel` 만 이 화면에도 구역이 있다(캔버스 예제의 대화 패널은 레일, 이 화면의 구역은 떠 있는 변형).
 - Label 로 감싼 체크박스 · 스위치 — `<Label><Checkbox />…</Label>` · `<Label><Switch />…</Label>` 처럼 감싸면 라벨 글자 전체가 컨트롤의 이름이 된다
   (컨트롤에 `aria-label` · `id` 를 주지 않는다). 라벨 글자를 누르면 한 번 바뀌고, 컨트롤에 포커스를 두고 Space 를 눌러도 바뀐다. Tab 으로 닿는다.
@@ -305,5 +307,8 @@ Tauri WKWebView 에서는 확인하지 않았다.
   - **Tauri WKWebView 는 아직 확인하지 않았다.**
 - 마크다운 편집기 구역(`markdown-editor`) — CodeMirror 6 을 붙인 원문 편집 칸 하나.
   - `e2e/markdown-editor.spec.ts` 가 Playwright Chromium 에서 검사한다 — 문법 색 · 찾은 곳 · 서체가 토큰 값이고, 키보드 포커스가 틀에 보이며, 글을 고칠 수 있음. 콘솔 오류 · 실패한 요청 · 화면 밖 주소로 가는 요청이 없다.
+  - **Tauri WKWebView 는 아직 확인하지 않았다.**
+- 상세 화면 구역(`tabs` · `combobox` · `command` · `code-viewer`) — 탭 넷, 2,000개 가운데 고르는 컬럼 검색, 용어 명령 목록, SQL · YAML · Turtle 을 바꿔 보는 코드 보기.
+  - `e2e/detail-targets.spec.ts` 가 Playwright Chromium 에서 검사한다 — 탭의 화살표와 Enter · 2,000개에서 좁혀 고르기와 `limit` · 명령 목록의 거르기와 실행 · 코드의 구문 색과 줄 번호, 원문 그대로 복사 · 고른 언어의 문법만 불러옴. 콘솔 오류 · 실패한 요청 · 화면 밖 주소로 가는 요청이 없다.
   - **Tauri WKWebView 는 아직 확인하지 않았다.**
 - 스크린 리더가 실제로 읽는 소리, Windows · Linux WebView 는 확인하지 않았다.
