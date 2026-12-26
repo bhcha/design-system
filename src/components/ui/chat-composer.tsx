@@ -481,7 +481,7 @@ const NO_ATTACHMENTS: ChatComposerAttachment[] = []
 const NO_CONTEXT_TAGS: ChatComposerContextTag[] = []
 
 /** 화면을 그리지 않는 시험용 DOM 은 재지 않는다. CSS 가 없거나, escape 만 채운 CSS 이거나, ResizeObserver 가 없다. */
-function needsInputHeightFallback() {
+function chatComposerNeedsHeightFallback(): boolean {
   if (typeof CSS === "undefined" || typeof CSS.supports !== "function") return false
   if (typeof ResizeObserver === "undefined") return false
   return !CSS.supports("field-sizing", "content")
@@ -538,7 +538,7 @@ function useInputHeightFallback(
   const fit = React.useCallback(() => {
     const input = inputRef.current
     // 숨어 있으면 폭이 없다. 다시 보일 때 잰다.
-    if (!input || input.clientWidth === 0 || !needsInputHeightFallback()) return
+    if (!input || input.clientWidth === 0 || !chatComposerNeedsHeightFallback()) return
     probeRef.current ??= createHeightProbe(input)
     const height = measureInputHeight(input, probeRef.current, input.value || emptyText)
     const limit = parseFloat(getComputedStyle(input).maxHeight)
@@ -555,7 +555,7 @@ function useInputHeightFallback(
 
   React.useEffect(() => {
     const input = inputRef.current
-    if (!input || !needsInputHeightFallback()) return
+    if (!input || !chatComposerNeedsHeightFallback()) return
     let width = -1
     let frame = 0
     const schedule = () => {
@@ -1051,6 +1051,7 @@ export {
   chatComposerModeAnnouncement,
   chatComposerAttachmentShape,
   chatComposerWideTileRow,
+  chatComposerNeedsHeightFallback,
   chatComposerAttachmentLabel,
   chatComposerAttachmentReason,
   chatComposerInvalidAnnouncement,

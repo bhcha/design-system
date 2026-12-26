@@ -250,10 +250,10 @@ test("field-sizing 이 없을 때 타일 수가 바뀌어 폭이 달라져도 �
   expect(restored, "두 장에서 세 장").toEqual([three, 0]);
 });
 
+// ResizeObserver 가 없는 경우는 이 화면의 다른 컴포넌트가 먼저 멈추므로 단위 시험이 본다.
 const MISSING: { name: string; remove: () => void }[] = [
   // 시험용 DOM 에 escape 만 채워 넣은 CSS 가 있는 경우와 같다.
   { name: "CSS.supports", remove: () => Object.defineProperty(CSS, "supports", { value: undefined }) },
-  { name: "ResizeObserver", remove: () => Object.defineProperty(window, "ResizeObserver", { value: undefined }) },
   { name: "document.fonts", remove: () => Object.defineProperty(document, "fonts", { value: undefined }) },
 ];
 
