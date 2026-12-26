@@ -497,6 +497,24 @@ import { Density } from "@/components/ui/density";
 <Sidebar labels={{ mobileTitle: "Settings menu", mobileDescription: "Choose a settings page." }}>…</Sidebar>
 ```
 
+### 창의 버튼 줄 자리 — DialogFooter · AlertDialogFooter
+
+버튼 줄은 바깥 칸(`dialog-footer-wrapper` · `alert-dialog-footer-wrapper`) 안에 그려진다. 옛 WebKit(Safari 17–18)에서 창이 옆으로 밀리지 않게 하기 위해서다.
+`DialogFooter` 의 `className` 은 안쪽 줄에 붙으므로 `justify-start` · `gap-*` · `p-*` · `bg-*` 는 그대로 쓴다.
+**창 안의 자리를 정하던 클래스는 듣지 않는다.** `DialogContent` 의 `className` 으로 옮겨 바깥 칸에 준다. `AlertDialogContent` 에서는 이름이 `alert-dialog-footer-wrapper` 다.
+
+| 전에 `DialogFooter` 에 주던 것 | 이제 `DialogContent` 에 줄 것 |
+|---|---|
+| `mt-auto` (`flex flex-col` 창) | `[&>[data-slot=dialog-footer-wrapper]]:mt-auto` |
+| `sticky bottom-0` · `sticky -bottom-4` | `[&>[data-slot=dialog-footer-wrapper]]:sticky [&>[data-slot=dialog-footer-wrapper]]:bottom-0` |
+| `order-first` | `[&>[data-slot=dialog-footer-wrapper]]:order-first` |
+| `col-span-2` | `[&>[data-slot=dialog-footer-wrapper]]:col-span-2` |
+| `hidden sm:flex` | `[&>[data-slot=dialog-footer-wrapper]]:hidden sm:[&>[data-slot=dialog-footer-wrapper]]:grid` |
+
+- 자리를 정하는 다른 클래스(`self-*` · `row-*` · `shrink-*`, `sticky` 와 함께 쓰던 `z-*`)도 같은 방법으로 옮긴다.
+- 늘 숨길 것이면 `hidden` 대신 `DialogFooter` 를 그리지 않는다. 안쪽 줄만 숨기면 빈 칸의 간격(16px)이 남는다.
+- 바깥 칸을 `contents` 로 바꾸지 않는다. 옛 WebKit 에서 창이 다시 밀린다.
+
 ### 누른 위치에 여는 메뉴 — ContextMenu
 
 `ContextMenu` 는 트리거 없이 `point`(뷰포트 좌표, `null` 이면 닫힘)로 여닫는 메뉴다. 패널과 항목은
