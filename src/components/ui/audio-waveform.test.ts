@@ -3,11 +3,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   AudioWaveform,
+  AudioWaveformRecording,
   audioWaveformBarCount,
   formatAudioTime,
   normalizeAudioPeaks,
   resampleAudioPeaks,
+  tailAudioPeaks,
   type AudioWaveformProps,
+  type AudioWaveformRecordingProps,
 } from "./audio-waveform";
 
 const BASE: AudioWaveformProps = {
@@ -47,6 +50,16 @@ describe("AudioWaveform 의 계산", () => {
     expect([0, 59.9, 65, 3599].map((s) => formatAudioTime(s))).toEqual(["00:00", "00:59", "01:05", "59:59"]);
     expect(formatAudioTime(3725)).toBe("1:02:05");
     expect(formatAudioTime(5, true)).toBe("0:00:05");
+  });
+});
+
+describe("tailAudioPeaks", () => {
+  it("뒤에서 자르고 묶지 않는다. 모자라면 왼쪽을 0 으로 채운다", () => {
+    expect(tailAudioPeaks([90, 1, 2, 3], 3)).toEqual([1, 2, 3]);
+    expect(tailAudioPeaks([1, 2], 4)).toEqual([0, 0, 1, 2]);
+    expect(tailAudioPeaks([], 2)).toEqual([0, 0]);
+    expect(tailAudioPeaks([5, 7], 1)).toEqual([7]);
+    expect(tailAudioPeaks([5, 7], 2)).toEqual([5, 7]);
   });
 });
 
@@ -110,5 +123,55 @@ describe("AudioWaveform 의 마크업", () => {
     expect(english).toContain('aria-label="Memo remove"');
     expect(english).toContain('aria-label="Position, 00:12 / 01:05"');
     expect(html({ labels: { play: " " } })).toContain('aria-label="재생"');
+  });
+});
+
+describe("AudioWaveformRecording 의 마크업", () => {
+  const recording = (props: Partial<AudioWaveformRecordingProps> = {}) =>
+    renderToStaticMarkup(createElement(AudioWaveformRecording, { label: "음성 녹음", peaks: [10, 50, 100], elapsed: 16.9, ...props }));
+
+  it("재생 위치 · 탐색 · 재생이라는 글자가 없다", () => {
+    const markup = recording({ limit: 5400, onPausedChange: () => {} });
+    expect(markup).not.toMatch(/재생|role="img"|<input|data-state="(played|rest)"/);
+    expect(markup).toContain('data-state="live"');
+  });
+
+  it("버튼은 onPausedChange 를 줄 때만 있고 이름은 누르면 일어날 일이다", () => {
+    expect(recording()).not.toContain("<button");
+    expect(recording({ onPausedChange: () => {} })).toContain('aria-label="녹음 일시정지"');
+    expect(recording({ onPausedChange: () => {}, paused: true })).toContain('aria-label="녹음 계속"');
+  });
+
+  it("상태만 알리고 시간은 알리지 않는 읽을 수 있는 글자다", () => {
+    expect(recording()).toMatch(/role="status"[^>]*>녹음 중</);
+    expect(recording({ paused: true })).toMatch(/role="status"[^>]*>녹음 일시정지됨</);
+    const time = recording().match(/<span data-slot="audio-waveform-time"[^>]*>/)![0];
+    expect(time).not.toMatch(/aria-/);
+  });
+
+  it("시간은 경과 / 한도이고, 한도를 넘으면 한도에서 멈춘다", () => {
+    expect(recording({ limit: 5400 })).toContain(">0:00:16 / 1:30:00<");
+    expect(recording({ limit: 60 })).toContain(">00:16 / 01:00<");
+    expect(recording({ limit: 60, elapsed: 61 })).toContain(">01:00 / 01:00<");
+    expect(recording({ limit: 60, elapsed: Infinity })).toContain(">01:00 / 01:00<");
+    for (const elapsed of [Number.NaN, -1]) expect(recording({ limit: 60, elapsed })).toContain(">00:00 / 01:00<");
+    expect(recording({ elapsed: Infinity })).toContain(">00:00<");
+  });
+
+  it.each([0, -1, Number.NaN, Infinity, null, undefined])("한도가 %s 면 경과만 보인다", (limit) => {
+    expect(recording({ limit })).toContain(">00:16<");
+  });
+
+  it("값이 모자라거나 없어도 막대 수가 같고 최신이 끝에 있다", () => {
+    const heights = (peaks: number[]) => [...recording({ peaks }).matchAll(/height:(\d+)%/g)].map(([, height]) => Number(height));
+    expect(heights([])).toEqual(Array.from({ length: 64 }, () => 0));
+    expect(heights([10, 50, Number.NaN, 200])).toEqual([...Array.from({ length: 60 }, () => 0), 10, 50, 0, 100]);
+    expect(heights(Array.from({ length: 90 }, (_, index) => index))).toEqual(Array.from({ length: 64 }, (_, index) => index + 26));
+  });
+
+  it("글자는 labels 로 바뀌고 빈 글자는 기본값이다", () => {
+    const markup = recording({ onPausedChange: () => {}, labels: { recording: "Recording", pause: " " } });
+    expect(markup).toContain(">Recording<");
+    expect(markup).toContain('aria-label="녹음 일시정지"');
   });
 });

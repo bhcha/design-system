@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-/** AudioWaveform(#125) — 위치 옮기기, 폭에 따른 막대 수, 상태, 대비. */
+/** AudioWaveform(#125) — 위치 옮기기, 폭에 따른 막대 수, 상태, 대비. 녹음 표시(#130). */
 
 const section = (page: Page) => page.locator('section[aria-labelledby="audio-waveform"]');
 const row = (page: Page, name: string) => section(page).getByRole("group", { name, exact: true });
@@ -156,8 +156,8 @@ test("파형에 포커스가 있는 채로 오류가 되면 재생 버튼으로 
 });
 
 /** 두 색을 캔버스에 칠해 읽은 값의 대비. 반투명 색은 바탕 위에 겹친다. */
-const contrasts = (root: Locator) =>
-  root.evaluate((node) => {
+const contrasts = (root: Locator, strong = "played", soft = "rest") =>
+  root.evaluate((node, states) => {
     const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
     const layers: string[] = [];
     for (let at: Element | null = node; at; at = at.parentElement) layers.unshift(getComputedStyle(at).backgroundColor);
@@ -176,9 +176,9 @@ const contrasts = (root: Locator) =>
     };
     const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     const color = (state: string) => getComputedStyle(node.querySelector(`[data-state="${state}"]`)!).backgroundColor;
-    const [ground, played, rest] = [luminance(), luminance(color("played")), luminance(color("rest"))];
-    return { restOnGround: ratio(rest, ground), playedOnRest: ratio(played, rest) };
-  });
+    const [ground, played, rest] = [luminance(), luminance(color(states.strong)), luminance(color(states.soft))];
+    return { restOnGround: ratio(rest, ground), playedOnRest: ratio(played, rest), playedOnGround: ratio(played, ground) };
+  }, { strong, soft });
 
 for (const [name, url] of [["앱 톤 어두움", "/design/tone-page"], ["앱 톤 밝음", "/design/tone-page?theme=light"], ["기본", "/design"]]) {
   test(`${name} — 재생한 막대 · 남은 막대 · 바탕이 서로 3:1 이상이다`, async ({ page }) => {
@@ -211,5 +211,113 @@ test.describe("터치", () => {
     for (const target of [control(root), ...(await root.getByRole("button").all())]) {
       expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
+  });
+});
+
+test.describe("녹음 표시 (#130)", () => {
+  const states = (root: Locator) => bars(root).evaluateAll((all) => [...new Set(all.map((bar) => bar.getAttribute("data-state")))]);
+  const heights = (root: Locator) => bars(root).evaluateAll((all) => all.map((bar) => (bar as HTMLElement).style.height));
+
+  test("일시정지하고 이어 가도 같은 버튼에 포커스가 남고 상태만 알린다", async ({ page }) => {
+    await open(page);
+    const root = row(page, "음성 녹음");
+    await expect(root.getByRole("slider")).toHaveCount(0);
+    await expect(root.getByRole("img")).toHaveCount(0);
+    await expect(root.getByRole("status")).toHaveText("녹음 중");
+    expect(await states(root)).toEqual(["live"]);
+    await root.getByRole("button", { name: "녹음 일시정지", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(root.getByRole("button", { name: "녹음 계속" })).toBeFocused();
+    await expect(root.getByRole("status")).toHaveText("녹음 일시정지됨");
+    expect(await states(root)).toEqual(["paused"]);
+    await page.keyboard.press("Enter");
+    await expect(root.getByRole("status")).toHaveText("녹음 중");
+  });
+
+  test("새 값은 오른쪽 끝에 붙고 나머지가 한 칸씩 밀리며, 막대 수와 상태 글은 그대로다", async ({ page }) => {
+    await open(page);
+    const root = row(page, "좁은 녹음");
+    const before = await heights(root);
+    expect(before.length).toBeLessThan(64);
+    await section(page).locator('[data-specimen-state="녹음 — 좁은 폭"]').getByRole("button", { name: "1초 뒤" }).click();
+    await expect(root.getByText("0:00:17 / 1:30:00")).toBeVisible();
+    expect(await heights(root)).toEqual([...before.slice(1), "100%"]);
+    await expect(root.getByRole("status")).toHaveText("녹음 중");
+  });
+
+  test("값이 모자라도 막대 수는 폭이 정하고, 최신 값이 오른쪽에 있다", async ({ page }) => {
+    await open(page);
+    const started = await heights(row(page, "막 시작한 녹음"));
+    const empty = await heights(row(page, "소리가 오지 않은 녹음"));
+    expect(started).toHaveLength(empty.length);
+    expect(new Set(empty)).toEqual(new Set(["0%"]));
+    expect(new Set(started.slice(0, -12))).toEqual(new Set(["0%"]));
+    expect(started.slice(-12).every((height) => height !== "0%")).toBe(true);
+  });
+
+  test("폭이 줄면 막대 수가 줄고 가로로 넘치지 않는다", async ({ page }) => {
+    await open(page);
+    for (const name of ["음성 녹음", "버튼 없는 녹음"]) {
+      const root = row(page, name);
+      const counts: number[] = [];
+      for (const width of [520, 320, 240, 180]) {
+        await root.evaluate((node, value) => { node.style.width = `${value}px`; }, width);
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        const seen = await root.evaluate((node) => {
+          const rects = [...node.querySelectorAll('[data-slot="audio-waveform-bar"]')].map((bar) => bar.getBoundingClientRect());
+          return {
+            width: node.getBoundingClientRect().width,
+            count: rects.length,
+            overflow: node.scrollWidth - node.clientWidth,
+            gap: Math.min(...rects.slice(1).map((rect, index) => rect.left - rects[index].right)),
+          };
+        });
+        expect(seen.width).toBe(width);
+        expect(seen.overflow).toBe(0);
+        expect(seen.gap).toBeGreaterThanOrEqual(1.9);
+        counts.push(seen.count);
+      }
+      expect(counts).toEqual([...counts].sort((a, b) => b - a));
+      expect(counts[3]).toBeLessThan(counts[0]);
+    }
+  });
+
+  test("버튼이 없으면 Tab 이 서지 않고, 있는 줄과 높이가 같으며, 접근성 위반이 없다", async ({ page }) => {
+    await open(page);
+    const plain = row(page, "버튼 없는 녹음");
+    await expect(plain.getByRole("button")).toHaveCount(0);
+    expect(await plain.evaluate((node) => node.querySelectorAll("button, input, [tabindex]").length)).toBe(0);
+    const height = (root: Locator) => root.evaluate((node) => node.getBoundingClientRect().height);
+    expect(await height(plain)).toBe(await height(row(page, "음성 녹음")));
+    const { violations } = await new AxeBuilder({ page }).include('section[aria-labelledby="audio-waveform"]').analyze();
+    expect(violations.map(({ id }) => id)).toEqual([]);
+  });
+
+  for (const [name, url] of [["앱 톤 어두움", "/design/tone-page"], ["앱 톤 밝음", "/design/tone-page?theme=light"], ["기본", "/design"]]) {
+    test(`${name} — 녹음 중 · 멈춘 막대가 바탕과 3:1 이상이다`, async ({ page }) => {
+      await page.goto(url, { waitUntil: "networkidle" });
+      const live = await contrasts(page.getByRole("group", { name: url === "/design" ? "음성 녹음" : "녹음 중인 메모", exact: true }), "live", "live");
+      const paused = await contrasts(page.getByRole("group", { name: "멈춘 녹음", exact: true }), "paused", "paused");
+      expect(live.playedOnGround).toBeGreaterThanOrEqual(3);
+      expect(paused.restOnGround).toBeGreaterThanOrEqual(3);
+    });
+  }
+
+  test("강제 색상에서도 녹음 중과 멈춤이 바탕과 서로 구별된다", async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    await open(page);
+    const color = (locator: Locator) => locator.evaluate((node) => getComputedStyle(node).backgroundColor);
+    const live = await color(bars(row(page, "음성 녹음")).first());
+    const paused = await color(bars(row(page, "멈춘 녹음")).first());
+    expect(new Set([await color(page.locator("body")), live, paused]).size).toBe(3);
+  });
+});
+
+test.describe("녹음 표시 — 터치", () => {
+  test.use({ hasTouch: true, isMobile: true });
+  test("일시정지 버튼의 누르는 자리가 44px 이상이다", async ({ page }) => {
+    await open(page);
+    const box = (await row(page, "음성 녹음").getByRole("button").boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
   });
 });

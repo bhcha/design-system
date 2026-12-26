@@ -152,7 +152,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ThemeScope } from "@/components/ui/theme-scope";
 import { ThumbnailButton } from "@/components/ui/thumbnail-button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { AudioWaveform } from "@/components/ui/audio-waveform";
+import { AudioWaveform, AudioWaveformRecording } from "@/components/ui/audio-waveform";
 import { TreeView, type TreeViewNode } from "@/components/ui/tree-view";
 import { WindowTitlebar } from "@/components/ui/window-titlebar";
 
@@ -845,6 +845,23 @@ function TreeViewTarget() {
 }
 
 const MEMO_PEAKS = Array.from({ length: 64 }, (_, index) => (index % 16) * 6);
+
+/** #130 — 앱이 최근 세기와 경과 시간을 넘기는 녹음 줄. */
+function AudioWaveformRecordingTarget() {
+  const [paused, setPaused] = useState(false);
+  return (
+    <div className="max-w-md">
+      <AudioWaveformRecording
+        label="음성 녹음"
+        peaks={MEMO_PEAKS}
+        elapsed={16}
+        limit={5400}
+        paused={paused}
+        onPausedChange={setPaused}
+      />
+    </div>
+  );
+}
 
 /** #125 — 소리 없이 재생 여부와 위치만 갖는다. */
 function AudioWaveformTarget() {
@@ -1736,6 +1753,7 @@ export function GuaranteeScreen() {
           <CodeViewerTarget />
         </Target>
         <Target name="audio-waveform">
+          <AudioWaveformRecordingTarget />
           <AudioWaveformTarget />
         </Target>
 

@@ -266,7 +266,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
   - 트리 보기(하나) — `tree-view`. 쓰는 법은 아래 "트리 보기 — TreeView".
   - 마크다운 편집기 표면(하나) — `markdown-editor`. 엔진(CodeMirror 6)은 쓰는 쪽이 설치한다. 쓰는 법은 아래 "마크다운 편집기 표면 — MarkdownEditorSurface".
   - 상세 화면(넷) — `tabs` · `combobox` · `command` · `code-viewer`. npm 패키지 `cmdk`(command) · `shiki`(code-viewer)를 함께 설치한다.
-  - 음성 메모 파형(하나) — `audio-waveform`. 쓰는 법은 아래 "음성 메모 파형 — AudioWaveform".
+  - 음성 메모 파형(하나) — `audio-waveform`(재생 줄 `AudioWaveform` 과 녹음 줄 `AudioWaveformRecording`). 쓰는 법은 아래 "음성 메모 파형 — AudioWaveform".
   - 앱 톤(하나) — `tone`. 쓰는 법은 아래 "앱 톤 — data-ui-tone".
   - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `slider` · `use-mobile` · `copy-button`. 이들은 목록의 항목을 거쳐서만 검사된다.
     `use-mobile` 은 `sidebar` 가 끌어오는 훅이고 `src/hooks/use-mobile.ts` 로 설치된다.
@@ -1200,6 +1200,29 @@ const ROOTS = ["main"]; // 컴포넌트 밖에 두거나 useMemo 로 같은 배�
 - **글자** — `labels` 로 `play` · `pause` · `seek` · `remove` · `loading` · `error` · `unknownTime` 을 바꾼다.
 - **놓는 자리** — 부모의 폭을 채운다. 이미 면이 있는 Card · Item 안에는 `variant="plain"` 을 쓴다.
 - **확인 범위** — Playwright Chromium 에서 검사했다(카탈로그 `e2e/audio-waveform.spec.ts`, 예제 `e2e/audio-waveform.spec.ts`). macOS Tauri WKWebView 와 스크린 리더가 실제로 읽는 소리는 확인하지 않았다.
+
+#### 녹음하는 동안 — AudioWaveformRecording
+
+같은 항목(`audio-waveform`)이 녹음 중에 쓰는 줄도 낸다. 재생 위치 선 · 재생 전후 색 · 탐색이 없다. 소리 수집 · 타이머 · 권한은 앱이 맡고, 녹음을 마치면 `AudioWaveform` 으로 바꿔 그린다.
+
+```tsx
+<AudioWaveformRecording
+  label="음성 녹음"
+  peaks={recentPeaks} // 0~100, 뒤가 최신
+  elapsed={seconds}
+  limit={90 * 60}
+  // 엔진이 멈추고 이어 갈 수 있을 때만 준다. 주지 않으면 버튼이 없다.
+  paused={paused}
+  onPausedChange={setPaused}
+/>
+<Button onClick={finish}>끝내기</Button>
+```
+
+- **파형** — 폭에 들어가는 만큼 최신 값만 오른쪽에 붙여 그린다. 묶지 않으므로 막대 하나가 뜻하는 시간은 앱이 값을 넣는 간격 그대로다. 막대는 4px 에 하나라 폭 520 에 100개가 안 들어간다. 최근 값을 그만큼만 넘기면 된다. 값이 모자라면 왼쪽을 낮은 점으로 채운다.
+- **시간** — `경과 / 한도` 이고 한도에서 멈춘다. `limit` 이 유한한 양수가 아니면 경과만 보인다. 한도에서 녹음을 끝내는 일은 앱이 한다.
+- **읽히는 글** — 녹음 중 · 일시정지가 바뀔 때만 알린다. 시간은 찾아 읽는 글자이고 갱신마다 알리지 않는다. `labels` 로 `recording` · `paused` · `pause` · `resume` 을 바꾼다.
+- **버튼 없이 `paused` 만 줄 때** — 눈에 보이는 차이가 막대 색과 멈춘 시간뿐이다. 바깥 버튼이나 글로 멈춘 것을 보인다.
+- **동작 줄이기** — 컴포넌트에는 전환이나 깜빡임이 없다. 움직임은 `peaks` 를 바꾸는 빈도뿐이니 `prefers-reduced-motion` 에서는 앱이 갱신을 줄인다.
 
 ### 마크다운 편집기 표면 — MarkdownEditorSurface
 

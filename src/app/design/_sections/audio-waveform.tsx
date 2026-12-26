@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AudioWaveform } from "@/components/ui/audio-waveform";
+import { AudioWaveform, AudioWaveformRecording } from "@/components/ui/audio-waveform";
+import { Button } from "@/components/ui/button";
 import { Grid, Section, Specimen } from "../_catalog";
 
 /** 말 두 번과 사이의 쉼. 매번 같은 값이라 그림이 흔들리지 않는다. */
@@ -55,6 +56,27 @@ function BrokenMemo() {
   );
 }
 
+/** 타이머 대신 버튼으로 한 칸씩 민다. 매번 같은 그림이 나온다. */
+function Recorder({ label = "음성 녹음" }: { label?: string }) {
+  const [peaks, setPeaks] = useState<readonly number[]>(PEAKS);
+  const [paused, setPaused] = useState(false);
+  return (
+    <div className="flex w-full flex-col items-start gap-2">
+      <AudioWaveformRecording
+        label={label}
+        peaks={peaks}
+        elapsed={16 + peaks.length - PEAKS.length}
+        limit={5400}
+        paused={paused}
+        onPausedChange={setPaused}
+      />
+      <Button variant="outline" size="sm" disabled={paused} onClick={() => setPeaks((before) => [...before, 100])}>
+        1초 뒤
+      </Button>
+    </div>
+  );
+}
+
 export function AudioWaveformToneSpecimen() {
   return (
     <div className="flex w-full max-w-md flex-col gap-3">
@@ -78,6 +100,8 @@ export function AudioWaveformToneSpecimen() {
         onRemove={noop}
         status="error"
       />
+      <AudioWaveformRecording label="녹음 중인 메모" peaks={PEAKS} elapsed={16} limit={5400} onPausedChange={noop} />
+      <AudioWaveformRecording label="멈춘 녹음" peaks={PEAKS} elapsed={16} limit={5400} paused onPausedChange={noop} />
     </div>
   );
 }
@@ -195,6 +219,32 @@ export function AudioWaveformSection() {
             onRemove={noop}
             labels={ENGLISH}
           />
+        </Specimen>
+        <Specimen
+          name="audio-waveform.tsx"
+          state="녹음 중 · 일시정지와 계속"
+          span
+          note="AudioWaveformRecording. 오른쪽 끝이 최신이고 재생 위치가 없다. 끝내기와 버리기는 바깥의 Button 을 쓴다."
+        >
+          <Recorder />
+        </Specimen>
+        <Specimen
+          name="audio-waveform.tsx"
+          state="녹음 — 버튼 없음 · 한도 없음 · 값이 모자람 · 멈춤"
+          note="onPausedChange 를 주지 않으면 버튼이 없다. 값이 모자라면 왼쪽을 낮은 점으로 채운다."
+        >
+          <div className="flex w-full flex-col gap-3">
+            <AudioWaveformRecording label="버튼 없는 녹음" peaks={PEAKS} elapsed={16} limit={5400} />
+            <AudioWaveformRecording label="한도 없는 녹음" variant="plain" peaks={PEAKS} elapsed={16} />
+            <AudioWaveformRecording label="막 시작한 녹음" peaks={PEAKS.slice(4, 16)} elapsed={1} limit={600} />
+            <AudioWaveformRecording label="소리가 오지 않은 녹음" peaks={[]} elapsed={0} limit={600} />
+            <AudioWaveformRecording label="멈춘 녹음" peaks={PEAKS} elapsed={16} limit={5400} paused onPausedChange={noop} />
+          </div>
+        </Specimen>
+        <Specimen name="audio-waveform.tsx" state="녹음 — 좁은 폭" note="묶지 않고 최신 값만 남긴다.">
+          <div className="w-60">
+            <Recorder label="좁은 녹음" />
+          </div>
         </Specimen>
       </Grid>
     </Section>
