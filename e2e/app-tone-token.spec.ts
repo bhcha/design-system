@@ -75,7 +75,7 @@ test("카드 면은 #252525 이고, 그 위 입력 면과 테두리는 #2b2b2b �
   await page.evaluate(() =>
     document.body.insertAdjacentHTML("beforeend", `<div class="bg-card"><p data-face class="border border-input bg-input/30">가</p></div>`),
   );
-  const face = page.locator("[data-face]");
+  const face = page.locator("p[data-face]");
   expectGray(await face.evaluate(seen, "backgroundColor" as Channel), 0x2b, "bg-input/30");
   expectGray(await face.evaluate(seen, "borderTopColor" as Channel), 0x3f, "border-input");
 });

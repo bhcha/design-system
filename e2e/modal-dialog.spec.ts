@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectUnclippedFocusRing } from "./focus-ring";
+import { expectUnclippedFocusRing } from "./unclipped-focus-ring";
 import { animationsSettled } from "./settled";
 
 for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
