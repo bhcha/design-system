@@ -22,10 +22,12 @@
  *   │   │           │     · ItemDescription[id][data-slot=chat-composer-attachment-reason] CircleAlertIcon(장식) + 이유 글  (invalid 일 때만)
  *   │   │           └─ ItemActions: Button ghost icon-xs [data-slot=chat-composer-remove]
  *   │   │                 aria-label="{이름} 첨부 삭제" [aria-describedby=이유 줄](invalid 일 때만) > XIcon(장식)   (onRemoveAttachment 가 있을 때만)
- *   │   │       └─ li[data-slot=chat-composer-attachment][data-media-display=tile]        (mediaDisplay=tile · media 있음 · invalid 아님. 위의 Item 대신)
+ *   │   │       └─ li[data-slot=chat-composer-attachment][data-media-display=tile] > Item outline xs(테두리 · 여백 없음)
+ *   │   │           (mediaDisplay=tile · media 있음 · invalid 아님. 위와 같은 뼈대의 같은 자리라 모양이 바뀌어도 삭제 버튼이 같은 요소다)
  *   │   │           ├─ ItemMedia image [role=img][aria-label=이름, meta][title] [data-slot=chat-composer-attachment-preview] {media}
- *   │   │           └─ Button icon-xs [data-slot=chat-composer-remove] aria-label="{이름} 첨부 삭제"
- *   │   │                 > span[data-slot=chat-composer-remove-face] > XIcon(장식)           (onRemoveAttachment 가 있을 때만)
+ *   │   │           └─ ItemActions(그림 위에 겹친 자리. ::before 는 포커스 때의 바탕색 판)
+ *   │   │               └─ Button icon-xs [data-slot=chat-composer-remove] aria-label="{이름} 첨부 삭제"   (onRemoveAttachment 가 있을 때만)
+ *   │   │                     > span[data-slot=chat-composer-remove-face] > XIcon(장식). ::after 는 터치의 누르는 자리
  *   │   ├─ InputGroupTextarea [aria-label=label] rows=1 (data-slot=input-group-control)
  *   │   ├─ InputGroupAddon block-end
  *   │   │   ├─ div[data-slot=chat-composer-actions] {actions}                              (비어 있어도 그린다)
@@ -62,6 +64,10 @@
  *   그림 타일 size-16 · rounded-lg(파일 행과 같은 곡률) · 1px border-border · bg-muted, 그림은 object-cover 로 채운다.
  *   타일의 삭제 면 size-control-xs 원 · bg-primary · 1px border-background · text-primary-foreground, 타일의 위 · 오른쪽에서 한 칸(4px, 기본 톤 compact 3.2px).
  *   면과 고리가 서로 반대 밝기라 밝은 그림과 어두운 그림 위에서 모두 보인다. 눌림 bg-primary-active, 비활성 bg-background · border-border · text-mute. 새 토큰 없음.
+ *   타일의 삭제 버튼 상자는 두 포인터에서 보이는 면과 같다(size-control-xs — ui-control 의 터치 최소 크기를 이 버튼에서만 되돌린다).
+ *   터치의 누르는 자리는 버튼의 ::after — size-control-touch 원을 타일 사이 간격(2칸)만큼 위 · 오른쪽 밖으로 민다(-top-3 · -right-3).
+ *   포커스는 버튼의 ui-focus 그대로이고, 둘레에 bg-background 판을 깐다(ItemActions 의 ::before, 버튼 밖으로 --focus-offset × 2 + --focus-width).
+ *   타일의 그림 자리는 쉬는 모습과 같은 active:bg-muted 를 갖는다(터치 보정이 그림을 누름의 후보로 보게 한다).
  *   보내기 Button sm default + ArrowUpIcon, 막혔을 때 aria-disabled:bg-muted · aria-disabled:text-mute(Button 의 disabled 색과 같은 토큰).
  *   보내는 중 Button 의 loading 그대로 — 색은 default variant 그대로이고 막힘 색을 덮지 않는다. 새 토큰 없음.
  *   중지 같은 요소의 Button sm outline + SquareIcon.
@@ -72,6 +78,7 @@
  *   inline 버튼 Button icon-sm(size-control-sm). variant 와 막힘 색은 stacked 와 같다.
  *   이름 버튼 배치(submitDisplay=label) 루트 flex-wrap · items-end · justify-end · gap-2. 껍데기 flex-1 basis-40 + 줄 최소 높이
  *   --spacing-control-sm(안에 32px 버튼이 없어도 아이콘 배치와 같은 높이). 입력 칸 pr-3.5.
+ *   타일이 셋 이상이면 껍데기 basis-60 — 타일 석 장(52칸)과 테두리 · 여백이 들어가는 폭.
  *   이름 버튼 Button sm + box-content py-0.5(앱 톤 py-1.25) — 껍데기와 같은 식(테두리 + 여백 + 작은 컨트롤 높이)이라 높이가 같다.
  *   min-w-0 shrink(루트보다 길면 글자만 truncate). 얼굴은 같은 grid 칸에 겹쳐 폭이 넓은 쪽을 따른다. Enter 표시 CornerDownLeftIcon. 새 토큰 없음.
  *   끌어 놓기 틀 absolute -inset-px(껍데기 테두리 위) + border-2 border-dashed border-primary · rounded-[inherit] · pointer-events-none, 강제 색상은 Highlight. 전환 없음.
@@ -92,9 +99,11 @@
  *   inline 은 actions 가 비면 그 자리를 그리지 않는다. 글이 여러 줄이면 입력 칸만 자라고 actions 와 버튼은 아래 끝에 남는다.
  *   버튼 표시 icon(기본) / label(inline 에서만 듣는다. stacked 면 무시한다). label 은 버튼이 껍데기 밖 오른쪽에 있고,
  *   껍데기에 40칸이 남지 않으면 아래 줄 오른쪽 끝으로 내려간다. 글이 여러 줄이거나 첨부가 있어도 버튼은 한 줄 높이로 아래 끝에 남는다.
+ *   타일이 셋 이상이면 40칸이 아니라 60칸이다 — 332px 패널(입력기 308px)에서는 버튼이 내려가고 타일 세 장이 한 줄에 놓인다.
  *   첨부 있음 / 없음(없으면 첨부 줄을 그리지 않는다). 첨부마다 그림 있음 / 없음(없으면 그림 자리를 그리지 않는다).
  *   첨부마다 넓은 행(기본) / 그림 타일(mediaDisplay=tile). 타일은 옆으로 놓이고 넘치면 줄을 바꾼다. 순서는 배열 그대로다.
  *   타일은 간격 눈금을 따라 기본 톤 compact 에서 줄고(51.2px) 삭제 면은 24px 그대로다. invalid 는 이유 글이 들어가야 하므로 늘 넓은 행이다.
+ *   쓰는 도중 모양이 바뀌어도(올리기 실패 · 늦게 온 미리보기) 항목과 삭제 버튼은 같은 요소다.
  *   첨부마다 받지 못함(invalid) — 테두리 · 아이콘 · 이유 글. 이유 글이 없으면 labels.invalidAttachment. disabled 여도 남는다.
  *   끌어 온 중(dropActive) — 껍데기 위의 점선 틀. 배치에 끼지 않아 높이가 그대로다. disabled 면 없다.
  *   맥락 이름표 있음 / 없음(없으면 그 줄을 그리지 않는다), 지우기 버튼 있음 / 없음(onRemoveContextTag). 이름표는 누를 수 없는 글자다.
@@ -117,6 +126,9 @@
  *   버튼의 반복 Enter · Space 는 무시하고, 연속 누름(click 의 detail)에서 뜻이 바뀐 바로 다음 누름은 버린다.
  *   넓은 행의 첨부 그림은 aria-hidden 이다 — 이름이 바로 옆에 글자로 있다. 버튼이나 링크를 넣지 않는다.
  *   타일의 그림은 role=img 이고 이름과 title 이 "{이름}, {meta}"(meta 가 없으면 이름만)다. Tab 정지점을 더하지 않는다 — 키보드로는 삭제 버튼의 이름이 알린다.
+ *   타일의 포커스 테두리는 안쪽(면의 테두리 1 + 간격 2)과 바깥쪽 2px 가 바탕색이라 그림 색과 무관하다(밝은 쪽 3.68:1 · 어두운 쪽 4.87:1).
+ *   강제 색상에서는 판이 Canvas, 테두리가 Highlight 다. 터치에서도 테두리는 누르는 자리가 아니라 보이는 면을 두른다.
+ *   타일 ↔ 넓은 행으로 모양이 바뀌어도 삭제 버튼이 같은 요소라 포커스와 포커스 표시가 남는다. 컴포넌트는 이때 포커스를 옮기지 않는다.
  *   첨부 목록은 ul + 이름 "첨부", 삭제 버튼 이름은 "{이름} 첨부 삭제". 지운 뒤 포커스가 body 로 떨어졌으면
  *   다음 삭제 버튼 → 없으면 앞 삭제 버튼 → 목록이 비면 입력 칸으로 보낸다. 포커스가 다른 곳에 있으면 건드리지 않는다.
  *   받지 못하는 첨부의 이유 줄은 그 삭제 버튼의 aria-describedby 로 이어진다. aria-invalid 는 쓰지 않는다 —
@@ -148,7 +160,7 @@
  *   - inline 의 버튼 이름은 labels.send 이고 응답 중에는 같은 요소가 labels.stop 이 된다.
  *   - submitDisplay 를 주지 않거나 layout 이 stacked 면 DOM 이 전과 같다.
  *   - 이름 버튼 배치에서 버튼은 껍데기 밖 오른쪽에 있고 빈 입력일 때 높이가 껍데기와 같다. 글이 늘면 버튼은 한 줄 높이로 아래 끝에 남는다.
- *   - 껍데기에 40칸이 남지 않으면 버튼이 아래 줄 오른쪽 끝으로 내려간다. 화면 폭이 아니라 컴포넌트 폭과 글자 길이가 정한다.
+ *   - 껍데기에 40칸(타일이 셋 이상이면 60칸)이 남지 않으면 버튼이 아래 줄 오른쪽 끝으로 내려간다. 화면 폭이 아니라 컴포넌트 폭과 글자 길이가 정한다.
  *   - 이름 버튼 배치의 보내기 · 보내는 중 · 중지에서 버튼의 폭과 자리가 같다.
  *   - 이름 버튼의 이름은 labels.send · labels.stop 뿐이고 Enter 표시는 이름에 없다. 응답 중에는 같은 요소가 중지가 된다.
  *   - 이름 버튼은 터치에서 44px 이상이다.
@@ -159,7 +171,10 @@
  *   - 새 prop(dropActive · invalid · invalidReason · contextTags · onRemoveContextTag)을 쓰지 않으면 DOM 이 전과 같다.
  *   - mediaDisplay 를 쓰지 않으면 DOM 이 전과 같다.
  *   - 타일은 정사각이고 그림이 채운다. 삭제 버튼이 없거나 비활성이어도 이름이 남는다.
- *   - 타일의 삭제 버튼은 터치에서 44px 이상이고 자기 타일 안에 있어 이웃과 겹치지 않는다.
+ *   - 타일의 누르는 자리는 터치에서 44px 원이고 타일 한가운데를 눌러도 지워지지 않는다. 이웃 타일의 삭제 자리 · 그림과 겹치지 않고 껍데기 밖으로 나가지 않는다.
+ *   - 타일의 포커스 테두리는 안쪽과 바깥쪽 바로 옆이 바탕색이다 — 어떤 그림 위에서도 3:1 이상이고 강제 색상에서도 보인다.
+ *   - 첨부의 모양이 바뀌어도 포커스가 같은 첨부의 삭제 버튼에 남는다.
+ *   - 이름 버튼 배치의 308px 폭에서 타일 세 장이 한 줄에 놓인다. 타일이 두 장 이하면 배치가 전과 같다.
  *   - 색 · 곡률 · 크기는 globals.css 의 시맨틱 토큰에서만 나온다.
  */
 
@@ -331,6 +346,13 @@ function chatComposerAttachmentShape(
   return attachment.mediaDisplay === "tile" && Boolean(attachment.media) && !attachment.invalid ? "tile" : "row"
 }
 
+/** 이름 버튼 배치에서 껍데기를 타일 석 장이 한 줄에 놓이는 폭까지 넓힐지. 타일이 셋 이상일 때만이다(넓은 행은 세지 않는다). */
+function chatComposerWideTileRow(
+  attachments: Pick<ChatComposerAttachment, "media" | "mediaDisplay" | "invalid">[],
+): boolean {
+  return attachments.filter((attachment) => chatComposerAttachmentShape(attachment) === "tile").length >= 3
+}
+
 /** 타일의 읽어 주는 이름과 툴팁. */
 function chatComposerAttachmentLabel(attachment: Pick<ChatComposerAttachment, "name" | "meta">): string {
   return attachment.meta ? `${attachment.name}, ${attachment.meta}` : attachment.name
@@ -437,6 +459,20 @@ type ChatComposerProps = Omit<React.ComponentProps<"div">, "onSubmit" | "childre
   /** 입력 칸 요소. ChatToolCall 의 returnFocus 로 넘긴다. */
   ref?: React.Ref<HTMLTextAreaElement>
 }
+
+// 타일의 삭제 버튼 자리. 버튼 둘레에 바탕색 판을 깔 자리(::before)를 갖는다 — 포커스 테두리(간격 2 + 두께 2)의 안쪽과
+// 바깥쪽 2px 가 그림이 아니라 바탕색이 된다. 판은 배경이라 강제 색상에서도 남는다(box-shadow 는 사라진다).
+// 자리 자신은 누름을 받지 않는다 — 비활성 버튼 아래의 그림 툴팁이 전처럼 뜬다.
+const TILE_REMOVE_SLOT =
+  "pointer-events-none absolute top-1 right-1 before:absolute before:-inset-[calc(var(--focus-width)+var(--focus-offset)*2)] before:rounded-full has-focus-visible:before:bg-background"
+// 버튼 상자는 두 포인터에서 보이는 면(24px)과 같다 — 포커스 테두리가 면을 두른다.
+// 터치에서는 누르는 자리(::after, 44px 원)만 넓히고 타일 사이 간격(8px)만큼 위 · 오른쪽 밖으로 민다. 타일 한가운데가 그 원 밖이다.
+const TILE_REMOVE =
+  "pointer-events-auto rounded-full border-0 disabled:bg-transparent pointer-coarse:min-h-control-xs pointer-coarse:min-w-control-xs pointer-coarse:after:absolute pointer-coarse:after:-top-3 pointer-coarse:after:-right-3 pointer-coarse:after:size-control-touch pointer-coarse:after:rounded-full"
+// active:bg-muted 는 쉬는 모습과 같은 값이다. Chromium 의 터치 보정은 누름에 반응하는 요소만 후보로 삼는데,
+// 그림이 후보가 아니면 그림을 누른 손가락(둘레 10~16px)이 옆의 삭제 버튼으로 끌려간다.
+const TILE_PREVIEW =
+  "relative rounded-lg border border-border bg-muted group-data-[size=xs]/item:size-full active:bg-muted"
 
 const NO_ATTACHMENTS: ChatComposerAttachment[] = []
 const NO_CONTEXT_TAGS: ChatComposerContextTag[] = []
@@ -607,6 +643,7 @@ function ChatComposer({
   const labeled = chatComposerSubmitPlacement(layout, submitDisplay) === "inline-label"
   const hasActions = chatComposerHasActions(actions)
   const hasTile = attachments.some((attachment) => chatComposerAttachmentShape(attachment) === "tile")
+  const wideTileRow = labeled && chatComposerWideTileRow(attachments)
   const submitLabel = mode === "send" ? merged.send : merged.stop
   const submit = (
     <Button
@@ -696,6 +733,8 @@ function ChatComposer({
         className={cn(
           inline && "grid grid-cols-[auto_minmax(0,1fr)_auto] items-end p-0.5 tone-app:rounded-[calc(var(--spacing)*5)] tone-app:p-1.25 tone-app:not-has-disabled:bg-card",
           labeled && "flex-1 basis-40 auto-rows-[minmax(var(--spacing-control-sm),auto)]",
+          // 타일 석 장(16 × 3 + 간격 2 × 2 = 52칸)과 껍데기의 테두리 · 여백이 들어가는 폭. 남지 않으면 버튼이 아래 줄로 내려간다.
+          wideTileRow && "basis-60",
         )}
       >
         {contextTags.length > 0 ? (
@@ -744,7 +783,7 @@ function ChatComposer({
           <InputGroupAddon
             align="block-start"
             data-slot="chat-composer-attachments-row"
-            // 터치에서는 줄의 위 여백이 없어져 타일과 포커스 표시가 껍데기에 붙는다.
+            // 터치에서는 줄의 위 여백이 없어져 타일과 포커스 표시가 껍데기에 붙는다. 위로 8px 나가는 삭제 자리도 이 여백 안에 든다.
             className={cn(inline && "col-span-full", hasTile && "pointer-coarse:pt-2") || undefined}
           >
             <ul
@@ -753,96 +792,81 @@ function ChatComposer({
               className="flex w-full flex-wrap gap-2"
             >
               {attachments.map((attachment, index) => {
-                if (chatComposerAttachmentShape(attachment) === "tile") {
-                  const tileLabel = chatComposerAttachmentLabel(attachment)
-                  return (
-                    <li
-                      key={attachment.id}
-                      data-slot="chat-composer-attachment"
-                      data-media-display="tile"
-                      className="relative size-16 shrink-0"
-                    >
-                      <ItemMedia
-                        variant="image"
-                        role="img"
-                        aria-label={tileLabel}
-                        title={tileLabel}
-                        data-slot="chat-composer-attachment-preview"
-                        className="relative size-full rounded-lg border border-border bg-muted"
-                      >
-                        {attachment.media}
-                      </ItemMedia>
-                      {onRemoveAttachment ? (
-                        // variant 를 비운다 — ghost 의 올림 면은 앱 톤에서 그림 위에 반투명 네모로 남는다.
-                        // 터치에서는 버튼만 44px 로 커지고 보이는 면은 같은 자리에 남는다.
-                        <Button
-                          type="button"
-                          variant={null}
-                          size="icon-xs"
-                          data-slot="chat-composer-remove"
-                          aria-label={`${attachment.name} ${merged.remove}`}
-                          disabled={disabled}
-                          onClick={() => remove(attachment, index)}
-                          className="absolute top-1 right-1 items-start justify-end rounded-full border-0 disabled:bg-transparent pointer-coarse:top-0 pointer-coarse:right-0 pointer-coarse:p-1"
-                        >
-                          <span
-                            data-slot="chat-composer-remove-face"
-                            className="flex size-control-xs shrink-0 items-center justify-center rounded-full border border-background bg-primary text-primary-foreground group-active/button:bg-primary-active group-disabled/button:border-border group-disabled/button:bg-background group-disabled/button:text-mute"
-                          >
-                            <XIcon aria-hidden="true" />
-                          </span>
-                        </Button>
-                      ) : null}
-                    </li>
-                  )
-                }
+                // 타일과 넓은 행은 같은 뼈대(li > Item > 그림 · 글 · ItemActions > Button)의 같은 자리에 그린다.
+                // 모양이 바뀌어도 삭제 버튼이 같은 요소라 포커스가 남는다.
+                const tile = chatComposerAttachmentShape(attachment) === "tile"
+                const tileLabel = tile ? chatComposerAttachmentLabel(attachment) : undefined
                 const reason = chatComposerAttachmentReason(attachment, merged)
                 const reasonId = reason === null ? undefined : `${reasonIdBase}-reason-${index}`
                 return (
                   <li
                     key={attachment.id}
                     data-slot="chat-composer-attachment"
+                    data-media-display={tile ? "tile" : undefined}
                     data-invalid={reason === null ? undefined : "true"}
-                    className="max-w-full"
+                    className={tile ? "relative size-16 shrink-0" : "max-w-full"}
                   >
-                    <Item variant="outline" size="xs" className={cn("w-auto text-foreground", reason !== null && "border-destructive")}>
+                    <Item
+                      variant="outline"
+                      size="xs"
+                      className={cn(tile ? "size-full border-0 p-0" : "w-auto text-foreground", reason !== null && "border-destructive")}
+                    >
                       {attachment.media ? (
                         <ItemMedia
                           variant="image"
-                          aria-hidden="true"
-                          data-slot="chat-composer-attachment-media"
-                          className="relative group-data-[size=xs]/item:size-8 [&_svg:not([class*='size-'])]:size-4"
+                          role={tile ? "img" : undefined}
+                          aria-label={tileLabel}
+                          title={tileLabel}
+                          aria-hidden={tile ? undefined : "true"}
+                          data-slot={tile ? "chat-composer-attachment-preview" : "chat-composer-attachment-media"}
+                          className={
+                            tile
+                              ? TILE_PREVIEW
+                              : "relative group-data-[size=xs]/item:size-8 [&_svg:not([class*='size-'])]:size-4"
+                          }
                         >
                           {attachment.media}
                         </ItemMedia>
                       ) : null}
-                      <ItemContent className={attachment.media || labeled ? "wrap-anywhere" : undefined}>
-                        <ItemTitle>{attachment.name}</ItemTitle>
-                        {attachment.meta ? <ItemDescription>{attachment.meta}</ItemDescription> : null}
-                        {reason === null ? null : (
-                          <ItemDescription
-                            id={reasonId}
-                            data-slot="chat-composer-attachment-reason"
-                            className="line-clamp-none flex items-start gap-1 wrap-anywhere text-destructive"
-                          >
-                            <CircleAlertIcon aria-hidden="true" className="mt-0.5 size-control-icon-sm shrink-0" />
-                            <span>{reason}</span>
-                          </ItemDescription>
-                        )}
-                      </ItemContent>
+                      {tile ? null : (
+                        <ItemContent className={attachment.media || labeled ? "wrap-anywhere" : undefined}>
+                          <ItemTitle>{attachment.name}</ItemTitle>
+                          {attachment.meta ? <ItemDescription>{attachment.meta}</ItemDescription> : null}
+                          {reason === null ? null : (
+                            <ItemDescription
+                              id={reasonId}
+                              data-slot="chat-composer-attachment-reason"
+                              className="line-clamp-none flex items-start gap-1 wrap-anywhere text-destructive"
+                            >
+                              <CircleAlertIcon aria-hidden="true" className="mt-0.5 size-control-icon-sm shrink-0" />
+                              <span>{reason}</span>
+                            </ItemDescription>
+                          )}
+                        </ItemContent>
+                      )}
                       {onRemoveAttachment ? (
-                        <ItemActions>
+                        <ItemActions className={tile ? TILE_REMOVE_SLOT : undefined}>
                           <Button
                             type="button"
-                            variant="ghost"
+                            variant={tile ? null : "ghost"}
                             size="icon-xs"
                             data-slot="chat-composer-remove"
                             aria-label={`${attachment.name} ${merged.remove}`}
                             aria-describedby={reasonId}
                             disabled={disabled}
                             onClick={() => remove(attachment, index)}
+                            className={tile ? TILE_REMOVE : undefined}
                           >
-                            <XIcon aria-hidden="true" />
+                            {tile ? (
+                              <span
+                                data-slot="chat-composer-remove-face"
+                                className="flex size-control-xs shrink-0 items-center justify-center rounded-full border border-background bg-primary text-primary-foreground group-active/button:bg-primary-active group-disabled/button:border-border group-disabled/button:bg-background group-disabled/button:text-mute"
+                              >
+                                <XIcon aria-hidden="true" />
+                              </span>
+                            ) : (
+                              <XIcon aria-hidden="true" />
+                            )}
                           </Button>
                         </ItemActions>
                       ) : null}
@@ -916,6 +940,7 @@ export {
   chatComposerPressGuard,
   chatComposerModeAnnouncement,
   chatComposerAttachmentShape,
+  chatComposerWideTileRow,
   chatComposerAttachmentLabel,
   chatComposerAttachmentReason,
   chatComposerInvalidAnnouncement,

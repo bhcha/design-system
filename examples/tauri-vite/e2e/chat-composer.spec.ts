@@ -456,3 +456,29 @@ test("그림 타일 — 붙인 그림 셋이 64px 로 한 줄에 놓이고, 지�
   await expect(control(page, "photo-2.png 첨부 삭제")).toBeFocused();
   expect(problems).toEqual([]);
 });
+
+test.describe("터치", () => {
+  test.use({ hasTouch: true });
+
+  test("그림 타일 — 터치에서 그림 가운데를 눌러도 남고, 삭제 면을 누르면 지워진다", async ({ page }) => {
+    for (let index = 0; index < 3; index += 1) await control(page, "그림 붙이기").click();
+    const tiles = attachmentList(page).locator('[data-media-display="tile"]');
+    await expect(tiles).toHaveCount(3);
+    const tap = async (dx: number, dy: number) => {
+      const point = await tiles.first().evaluate((node, [x, y]) => {
+        node.scrollIntoView({ block: "center" });
+        const box = node.getBoundingClientRect();
+        return { x: box.left + x, y: box.top + y };
+      }, [dx, dy]);
+      await page.touchscreen.tap(point.x, point.y);
+    };
+    await tap(32, 32);
+    await expect(tiles).toHaveCount(3);
+    // 가운데 누름이 뒤늦게 지웠다면 다음 누름이 둘째 그림을 지운다. 그래서 남은 이름까지 본다.
+    await tap(48, 16);
+    await expect(control(page, "photo-1.png 첨부 삭제")).toHaveCount(0);
+    await expect(control(page, "photo-2.png 첨부 삭제")).toHaveCount(1);
+    await expect(tiles).toHaveCount(2);
+    expect(problems).toEqual([]);
+  });
+});

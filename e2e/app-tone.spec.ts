@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { denseContext, expectRingOnBand, labelLayout } from "./focus-ring";
 import { renderedFonts } from "./rendered-fonts";
 
 /**
@@ -201,6 +202,29 @@ for (const [name, url] of [["어두운", PAGE], ["밝은", LIGHT]] as const) {
     const remove = composer.getByRole("button", { name: "등대.png 첨부 삭제" });
     await remove.hover();
     await expect(remove).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  });
+}
+
+for (const [name, url] of [["어두운", PAGE], ["밝은", LIGHT]] as const) {
+  test(`${name} 화면 — 이름 버튼 배치의 패널 폭에서 타일 세 장이 한 줄이고, 포커스 테두리 옆은 바탕색 띠다`, async ({ browser, baseURL }) => {
+    const context = await denseContext(browser, baseURL);
+    const page = await context.newPage();
+    await page.goto(url, { waitUntil: "networkidle" });
+    const root = page.getByTestId("composer-tiles-label").locator('[data-slot="chat-composer"]');
+    await root.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    const layout = await labelLayout(root);
+    expect(layout.root.width).toBe(308);
+    expect(layout.tiles).toHaveLength(3);
+    expect(new Set(layout.tiles.map((tile) => tile.top)).size).toBe(1);
+    for (const tile of layout.tiles) expect(tile.right).toBeLessThan(layout.shell.right);
+    expect(layout.submit.top).toBeGreaterThanOrEqual(layout.shell.bottom);
+    expect(layout.submit.right).toBe(layout.root.right);
+
+    const composer = page.getByTestId("composer-tiles");
+    const removes = composer.locator('[data-slot="chat-composer-remove"]');
+    await composer.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    await expectRingOnBand(page, composer, composer.locator('[data-media-display="tile"]').first(), removes.first(), removes.nth(1));
+    await context.close();
   });
 }
 
