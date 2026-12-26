@@ -502,6 +502,7 @@ import { Density } from "@/components/ui/density";
 | `col-span-2` | `[&>[data-slot=dialog-footer-wrapper]]:col-span-2` |
 | `hidden sm:flex` | `[&>[data-slot=dialog-footer-wrapper]]:hidden sm:[&>[data-slot=dialog-footer-wrapper]]:grid` |
 
+- 자리를 정하는 다른 클래스(`self-*` · `row-*` · `shrink-*`, `sticky` 와 함께 쓰던 `z-*`)도 같은 방법으로 옮긴다.
 - 늘 숨길 것이면 `hidden` 대신 `DialogFooter` 를 그리지 않는다. 안쪽 줄만 숨기면 빈 칸의 간격(16px)이 남는다.
 - 바깥 칸을 `contents` 로 바꾸지 않는다. 옛 WebKit 에서 창이 다시 밀린다.
 
