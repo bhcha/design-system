@@ -94,6 +94,20 @@ describe("SidebarTrigger · SidebarRail labels", () => {
   });
 });
 
+/** #112 — 서랍의 글자는 넓은 창의 두 갈래에 나가지 않는다. 서랍 자체는 sidebar-mobile.test.ts 가 본다. */
+describe("Sidebar labels", () => {
+  it.each(["none", "offcanvas"] as const)("collapsible=%s 의 마크업은 labels 를 줘도 같다", (collapsible) => {
+    const render = (props: React.ComponentProps<typeof Sidebar>) =>
+      renderToStaticMarkup(createElement(SidebarProvider, null, createElement(Sidebar, { collapsible, ...props })));
+    expect(render({ labels: { mobileTitle: "Settings menu", mobileDescription: "Choose a page." } })).toBe(render({}));
+  });
+
+  it("버튼 글자의 타입은 toggle 하나 그대로다", () => {
+    const keys: Record<keyof SidebarLabels, string> = { toggle: "x" };
+    expect(Object.keys(keys)).toEqual(["toggle"]);
+  });
+});
+
 /** #85 — offcanvas 로 접히면 안의 컨트롤이 숨고 레일만 남는다. 실제 동작은 e2e 가 본다. */
 describe("Sidebar offcanvas 접힘", () => {
   const html = renderToStaticMarkup(

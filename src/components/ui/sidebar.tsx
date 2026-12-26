@@ -29,6 +29,9 @@
  *   호출자가 준 aria-label · title 이 이긴다: Trigger 는 aria-label 이 이름이 되고, Rail 은 그 값으로 바뀐다.
  *   isActive 는 모양만 바꾼다. 현재 위치는 호출자가 aria-current 로 알린다(page 인지 true 인지는 화면이 안다).
  *   메뉴는 ul/li 다. 모바일에서는 Sheet(Dialog)라 포커스 가둠·Esc 가 있다.
+ *   모바일 서랍의 이름은 숨은 제목 "사이드바", 설명은 "모바일 사이드바를 표시합니다."다. Sidebar 의
+ *   `labels.mobileTitle` · `labels.mobileDescription` 으로 바꾼다(없거나 빈 글자면 기본값). Sidebar 에 준 aria-label 은
+ *   서랍의 이름이 되지 않는다. 데스크톱과 collapsible="none" 에는 서랍이 없어 labels 가 쓰이지 않는다.
  *   모바일 서랍은 항목을 골라도 스스로 닫히지 않는다(고르기인지 하위 메뉴 여닫기인지 모른다). 앱이 setOpenMobile(false) 로 닫는다.
  *   offcanvas 로 접힐 때 포커스가 안에 있으면 같은 Provider 안, offcanvas 로 접힌 사이드바 밖의 첫 SidebarTrigger 로 옮긴다.
  *   그런 버튼이 없으면 포커스를 푼다. 레일에 있으면 그대로 두고, 다시 펴도 되돌리지 않는다.
@@ -40,6 +43,7 @@
  *   - offcanvas 로 접힌 사이드바 안의 컨트롤은 포커스를 받지 않고, 레일은 눌러서 다시 펼 수 있다.
  *   - 가로 SidebarSeparator 는 좌우 spacing×2(8px) 여백을 두고 부모 안에 그려진다.
  *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
+ *   - labels 는 어느 갈래에서도 DOM 속성으로 나가지 않는다.
  *   - size="md" 의 클래스는 모두 앱 톤 변형이다. 접힌 아이콘 모드의 정사각 칸은 md 에서도 그대로다.
  */
 import * as React from "react"
@@ -192,6 +196,31 @@ function SidebarProvider({
   )
 }
 
+type SidebarLabels = {
+  /** 여닫는 버튼의 이름. SidebarTrigger 의 숨은 글자, SidebarRail 의 aria-label · title 이다. */
+  toggle: string
+}
+
+const DEFAULT_LABELS: SidebarLabels = { toggle: "사이드바 열기·닫기" }
+
+/** 좁은 창(768px 미만)에서 Sidebar 가 여는 서랍(Sheet)의 글자. 데스크톱과 collapsible="none" 에서는 쓰이지 않는다. */
+type SidebarMobileLabels = {
+  /** 서랍의 이름. 화면에는 보이지 않고 화면 낭독기가 읽는다. */
+  mobileTitle: string
+  /** 서랍의 설명. 화면에는 보이지 않고 화면 낭독기가 읽는다. */
+  mobileDescription: string
+}
+
+const DEFAULT_MOBILE_LABELS: SidebarMobileLabels = {
+  mobileTitle: "사이드바",
+  mobileDescription: "모바일 사이드바를 표시합니다.",
+}
+
+/** 버튼 · 서랍의 하나뿐인 이름이라 없는 값 · 빈 글자 · 공백뿐인 글자는 기본값으로 돌린다. */
+function pickLabel(value: string | undefined, fallback: string) {
+  return value && value.trim() !== "" ? value : fallback
+}
+
 function Sidebar({
   side = "left",
   variant = "sidebar",
@@ -200,6 +229,7 @@ function Sidebar({
   className,
   children,
   dir,
+  labels,
   ...props
 }: React.ComponentProps<"div"> & {
   side?: "left" | "right"
@@ -207,6 +237,8 @@ function Sidebar({
   collapsible?: "offcanvas" | "icon" | "none"
   /** 메뉴의 치수. md 는 설정 화면용이고 앱 톤에서만 모양이 달라진다. */
   size?: "default" | "md"
+  /** 좁은 창에서 여는 서랍의 이름과 설명. 없는 키 · 빈 글자는 기본값이다. */
+  labels?: Partial<SidebarMobileLabels>
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
   const rootRef = React.useRef<HTMLDivElement>(null)
@@ -265,8 +297,10 @@ function Sidebar({
           side={side}
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>사이드바</SheetTitle>
-            <SheetDescription>모바일 사이드바를 표시합니다.</SheetDescription>
+            <SheetTitle>{pickLabel(labels?.mobileTitle, DEFAULT_MOBILE_LABELS.mobileTitle)}</SheetTitle>
+            <SheetDescription>
+              {pickLabel(labels?.mobileDescription, DEFAULT_MOBILE_LABELS.mobileDescription)}
+            </SheetDescription>
           </SheetHeader>
           <div className="flex h-full w-full flex-col">{children}</div>
         </SheetContent>
@@ -320,18 +354,6 @@ function Sidebar({
       </div>
     </div>
   )
-}
-
-type SidebarLabels = {
-  /** 여닫는 버튼의 이름. SidebarTrigger 의 숨은 글자, SidebarRail 의 aria-label · title 이다. */
-  toggle: string
-}
-
-const DEFAULT_LABELS: SidebarLabels = { toggle: "사이드바 열기·닫기" }
-
-/** 버튼의 하나뿐인 이름이라 없는 값 · 빈 글자 · 공백뿐인 글자는 기본값으로 돌린다. */
-function pickLabel(value: string | undefined, fallback: string) {
-  return value && value.trim() !== "" ? value : fallback
 }
 
 function SidebarTrigger({
@@ -822,4 +844,4 @@ export {
   useSidebar,
 }
 
-export type { SidebarLabels }
+export type { SidebarLabels, SidebarMobileLabels }
