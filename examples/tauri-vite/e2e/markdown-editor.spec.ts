@@ -68,6 +68,10 @@ test("Tab 으로 들어가면 틀에 포커스가 보이고 글을 고칠 수 �
   const text = section(page).getByRole("textbox", { name: "마크다운 원문" });
   await expect(surface).toHaveCSS("outline-style", "none");
   await text.focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(surface).toHaveCSS("outline-style", "none");
+  await page.keyboard.press("Tab");
+  await expect(text).toBeFocused();
   await page.keyboard.press("Control+End");
   await expect(surface).toHaveCSS("outline-style", "solid");
   await expect(surface).toHaveCSS("outline-width", "2px");

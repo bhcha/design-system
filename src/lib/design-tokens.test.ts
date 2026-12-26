@@ -272,6 +272,15 @@ describe("어두운 테마 범위 (이슈 #24)", () => {
     }
   });
 
+  it("밝은 쪽의 구문 색도 코드 면과 찾은 곳 위에서 4.5:1 이상이다 (이슈 #104)", () => {
+    for (const syntax of ["keyword", "string", "constant", "function", "comment", "punctuation"]) {
+      for (const surface of ["--muted", "--color-status-info-soft", "--color-status-warn-soft"]) {
+        const [text, face] = [`--color-syntax-${syntax}`, surface].map((name) => tokenValue(name)!);
+        expect(contrast(text, face), `syntax-${syntax} / ${surface}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   it("포커스 링이 어두운 면에서 3:1 이상이다", () => {
     for (const surface of ["--background", "--popover", "--selected"]) {
       expect(contrast(value("--ring"), value(surface)), surface).toBeGreaterThanOrEqual(3);

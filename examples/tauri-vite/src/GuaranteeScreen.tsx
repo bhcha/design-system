@@ -824,6 +824,9 @@ function TreeViewTarget() {
   );
 }
 
+/** 붙일 때마다 만들면 스타일 규칙이 쌓인다. 밖에서 한 번만 만든다. */
+const editorTheme = EditorView.theme(markdownEditorTheme);
+
 /** #104 — 틀과 테마만 디자인 시스템의 것이다. 엔진과 문법 클래스는 화면(쓰는 쪽)이 붙인다. */
 function MarkdownEditorTarget() {
   const surface = useRef<HTMLDivElement>(null);
@@ -834,7 +837,7 @@ function MarkdownEditorTarget() {
       state: EditorState.create({
         doc: "[참조] 를 보고\n토큰을 고친다",
         extensions: [
-          EditorView.theme(markdownEditorTheme),
+          editorTheme,
           EditorView.contentAttributes.of({ "aria-label": "마크다운 원문", tabindex: "0" }),
           EditorView.decorations.of(Decoration.set([Decoration.mark({ class: "cm-md-label" }).range(0, 4)])),
           search({ createPanel: () => ({ dom: document.createElement("div") }) }),

@@ -18,17 +18,18 @@ import { cn } from "@/lib/utils"
  *   @theme inline 의 이름(--color-foreground 등)은 :root 에서 풀려 어두운 범위를 따라오지 못한다. 쓰지 않는다
  *
  * 상태
- *   기본 / 포커스(틀의 2px 외곽선) / 읽기 전용(EditorState.readOnly · EditorView.editable 을 보고 면이 바뀐다)
+ *   기본 / 포커스(틀의 2px 외곽선) / 읽기 전용(엔진 상태를 보고 면이 바뀐다. 전역 ::selection 이 보이는 면이어야 한다)
  *   높이 — 부모의 높이를 채운다. 부모에 높이가 없으면 글 높이만큼 자란다
  *
  * 키보드·ARIA
  *   엔진의 .cm-content 가 role=textbox · aria-multiline 이다. 이름과 tabindex="0" 은 쓰는 쪽이 EditorView.contentAttributes 로 준다
  *   (EditorView.editable 을 끄면 글 칸이 Tab 순서에서 빠진다).
+ *   읽기 전용은 EditorState.readOnly.of(true) 와 EditorView.editable.of(false) 를 함께 준다. 하나만 주면 접근성 트리에 읽기 전용으로 나오지 않는다(Chromium).
  *   글 안에 키보드 포커스가 있으면 틀에 포커스가 보인다. Tab 을 글에 넣을지는 엔진 설정이 정한다.
  *
  * 수용 기준
  *   - 색·크기는 globals.css 의 토큰에서만 나온다.
- *   - 문법 색은 기본 · 읽기 전용 · 찾은 곳의 면 위에서 4.5:1 이상이다.
+ *   - 틀을 바탕 · 카드 · popover 위에 두면 문법 색은 기본 · 읽기 전용 · 찾은 곳의 면 위에서 4.5:1 이상이다.
  *   - 줄 높이가 캐럿의 자리에 따라 달라지지 않는다. .cm-line 에 margin 이 없고, 문법 클래스는 글자 크기와 줄 높이를 바꾸지 않는다.
  *   - 이 파일은 CodeMirror 를 import 하지 않는다.
  */
@@ -42,7 +43,8 @@ export type MarkdownEditorTheme = {
 
 /**
  * EditorView.theme(markdownEditorTheme) 으로 쓴다. `{ dark: true }` 는 주지 않는다 — 값이 토큰이라 테마를 따라간다.
- * 한 글자에 클래스가 여럿이면 뒤에 적은 것이 이긴다. 차례를 바꾸지 않는다.
+ * 컴포넌트 밖에서 한 번만 만든다. 부를 때마다 스타일 규칙이 새로 생기고 편집기를 없애도 남는다.
+ * 한 span 에 클래스가 여럿이면 뒤에 적은 것이 이긴다. 차례를 바꾸지 않는다.
  */
 export const markdownEditorTheme = {
   "&": { flexGrow: "1", minHeight: "0" },
@@ -110,7 +112,7 @@ function MarkdownEditorSurface({ className, ...props }: MarkdownEditorSurfacePro
         "flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden rounded-control border border-input-strong bg-background text-foreground transition-colors duration-fast ui-group-focus",
         "[--markdown-editor-inset:--spacing(4)] tone-app:[--markdown-editor-inset:--spacing(3)]",
         "has-[.cm-content[aria-readonly=true]]:bg-muted has-[.cm-content[contenteditable=false]]:bg-muted",
-        "dark:bg-input/30 dark:has-[.cm-content[aria-readonly=true]]:bg-input/80 dark:has-[.cm-content[contenteditable=false]]:bg-input/80",
+        "dark:bg-input/30 dark:has-[.cm-content[aria-readonly=true]]:bg-muted dark:has-[.cm-content[contenteditable=false]]:bg-muted",
         "tone-app:dark:bg-muted tone-app:dark:has-[.cm-content[aria-readonly=true]]:bg-input/80 tone-app:dark:has-[.cm-content[contenteditable=false]]:bg-input/80",
         className
       )}

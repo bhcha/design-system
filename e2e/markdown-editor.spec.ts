@@ -101,6 +101,8 @@ test("캐럿을 줄마다 옮겨도 줄 높이가 달라지지 않는다", async
   await page.keyboard.press("Control+Home");
   const before = await heights();
   expect(before.length).toBeGreaterThan(15);
+  // 문법 클래스가 붙은 줄도 줄 높이 토큰의 배수다(접힌 줄은 여러 배).
+  expect(before.filter((height) => height % 20 !== 0)).toEqual([]);
   for (let index = 1; index < before.length; index += 1) {
     await page.keyboard.press("ArrowDown");
     expect(await heights()).toEqual(before);
@@ -112,7 +114,10 @@ test("키보드로 들어가면 틀에만 포커스가 보이고 나가면 없�
   const root = surface(page, "원문");
   await expect(root).toHaveCSS("outline-style", "none");
   await root.getByRole("textbox").focus();
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Shift+Tab");
+  await expect(root).toHaveCSS("outline-style", "none");
+  await page.keyboard.press("Tab");
+  await expect(root.getByRole("textbox")).toBeFocused();
   await expect(root).toHaveCSS("outline-style", "solid");
   await expect(root).toHaveCSS("outline-width", "2px");
   await expect(root).toHaveCSS("outline-color", await token(root, "var(--ring)"));
@@ -175,13 +180,83 @@ test("읽기 전용은 테마마다 정한 면으로 바뀐다", async ({ page }
   await expectFace("원문", "var(--background)");
   await expectFace("읽기 전용 원문", "var(--muted)");
   await expectFace("어두운 원문", "color-mix(in oklab, var(--input) 30%, transparent)");
-  await expectFace("어두운 읽기 전용 원문", "color-mix(in oklab, var(--input) 80%, transparent)");
+  await expectFace("어두운 읽기 전용 원문", "var(--muted)");
   await visit(page, "/design/tone-page");
   await expectFace("앱 톤 원문", "var(--muted)");
   await expectFace("앱 톤 읽기 전용 원문", "color-mix(in oklab, var(--input) 80%, transparent)");
   await visit(page, "/design/tone-page?theme=light");
   await expectFace("앱 톤 원문", "var(--background)");
   await expectFace("앱 톤 읽기 전용 원문", "var(--muted)");
+});
+
+test("읽기 전용 면에서도 고른 글의 배경이 구분된다", async ({ page }) => {
+  const contrast = (label: string) =>
+    surface(page, label).evaluate((node) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1;
+      const context = canvas.getContext("2d", { willReadFrequently: true })!;
+      const paint = (color: string) => {
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data].slice(0, 3).map((value) => {
+          const channel = value / 255;
+          return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const layers: string[] = [];
+      for (let at: Element | null = node; at; at = at.parentElement) layers.unshift(getComputedStyle(at).backgroundColor);
+      const face = layers.map(paint).at(-1)!;
+      const selected = paint(getComputedStyle(node.querySelector(".cm-line")!, "::selection").backgroundColor);
+      return (Math.max(face, selected) + 0.05) / (Math.min(face, selected) + 0.05);
+    });
+  for (const [url, label] of [
+    ["/design", "읽기 전용 원문"],
+    ["/design", "어두운 읽기 전용 원문"],
+    ["/design/tone-page", "앱 톤 읽기 전용 원문"],
+    ["/design/tone-page?theme=light", "앱 톤 읽기 전용 원문"],
+  ]) {
+    await visit(page, url);
+    await expect.poll(() => contrast(label), `${url} ${label}`).toBeGreaterThan(1.12);
+  }
+});
+
+test("읽기 전용이 접근성 트리에 전달되고 Tab 으로 닿는다", async ({ page }) => {
+  await visit(page, "/design");
+  const root = surface(page, "읽기 전용 원문");
+  const client = await page.context().newCDPSession(page);
+  const { nodes } = await client.send("Accessibility.getFullAXTree");
+  const readOnly = (name: string) =>
+    nodes
+      .find((node) => node.role?.value === "textbox" && node.name?.value === name)
+      ?.properties?.find((property) => property.name === "readonly")?.value.value;
+  expect(readOnly("읽기 전용 원문")).toBe(true);
+  expect(readOnly("원문")).not.toBe(true);
+  await root.getByRole("textbox").focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(root.getByRole("textbox")).toBeFocused();
+  await expect(root).toHaveCSS("outline-style", "solid");
+});
+
+test("편집기를 여럿 붙여도 테마의 스타일 규칙은 한 벌이다", async ({ page }) => {
+  await visit(page, "/design");
+  const count = await page.evaluate(
+    () =>
+      [...document.adoptedStyleSheets, ...document.styleSheets]
+        .flatMap((sheet) => [...sheet.cssRules])
+        .filter((rule) => rule instanceof CSSStyleRule && /\.cm-md-mark$/.test(rule.selectorText)).length,
+  );
+  expect(count).toBe(1);
+});
+
+test("compact 밀도에서는 글과 여백이 함께 줄어든다", async ({ page }) => {
+  await visit(page, "/design");
+  const root = surface(page, "원문");
+  await root.evaluate((node) => node.parentElement!.setAttribute("data-ui-density", "compact"));
+  await expect(root.locator(".cm-scroller")).toHaveCSS("font-size", "12px");
+  await expect(root.locator(".cm-scroller")).toHaveCSS("line-height", "16px");
+  await expect(root.locator(".cm-line").first()).toHaveCSS("padding-left", "12.8px");
 });
 
 test("글자 대비를 포함해 axe 위반이 없다", async ({ page }) => {

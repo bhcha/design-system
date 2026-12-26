@@ -9,6 +9,9 @@ import { MarkdownEditorSurface, markdownEditorTheme } from "@/components/ui/mark
 import { ThemeScope } from "@/components/ui/theme-scope";
 import { Grid, Section, Specimen } from "../_catalog";
 
+/** 붙일 때마다 만들면 스타일 규칙이 쌓인다. 밖에서 한 번만 만든다. */
+const editorTheme = EditorView.theme(markdownEditorTheme);
+
 /** 글 조각과 문법 클래스. 실제 화면에서는 쓰는 쪽의 해석기가 붙인다. */
 type Piece = readonly [text: string, kind?: string];
 
@@ -87,11 +90,12 @@ function Editor({
       state: EditorState.create({
         doc: text,
         extensions: [
-          EditorView.theme(markdownEditorTheme),
+          editorTheme,
           EditorView.lineWrapping,
           highlightSpecialChars(),
           EditorView.contentAttributes.of({ "aria-label": label, tabindex: "0" }),
           EditorState.readOnly.of(readOnly),
+          EditorView.editable.of(!readOnly),
           search({ createPanel: () => ({ dom: document.createElement("div") }) }),
           ...(text === TEXT ? [marks()] : []),
           ...(hint ? [placeholder(hint)] : []),
