@@ -1,0 +1,67 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/** CodeViewer 의 labels 와 보이는 복사 결과(#124). 표본은 서버 컴포넌트에서 그린다. */
+
+const FILE = "top_customers_en.sql";
+
+const viewer = (page: Page, file: string) =>
+  page.locator('[data-slot="code-viewer"]').filter({ has: page.locator("figcaption", { hasText: file }) });
+
+test("영문 labels 를 주면 키보드로 닿는 버튼과 코드 영역이 파일 이름이 든 영문 이름을 가진다", async ({ page }) => {
+  await page.goto("/design", { waitUntil: "networkidle" });
+  const root = viewer(page, FILE);
+  const copy = root.getByRole("button", { name: `Copy ${FILE}`, exact: true });
+  await copy.focus();
+  await expect(copy).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(root.getByRole("group", { name: `${FILE} code`, exact: true })).toBeFocused();
+  await expect(root.getByRole("button")).toHaveCount(1);
+
+  const empty = viewer(page, "empty_en.sql");
+  await expect(empty.getByText("No code to show.")).toBeVisible();
+  await expect(empty.getByRole("button")).toHaveCount(0);
+});
+
+for (const [name, ok, english, korean] of [
+  ["성공", true, "Copied", "복사됨"],
+  ["실패", false, "Copy failed", "복사 실패"],
+] as const) {
+  test(`복사 ${name}의 글이 보이고 낭독되며, 버튼은 하나이고 움직이지 않는다`, async ({ page }) => {
+    await page.addInitScript((works) => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: () => (works ? Promise.resolve() : Promise.reject(new Error("막힘"))) },
+      });
+    }, ok);
+    await page.goto("/design", { waitUntil: "networkidle" });
+    for (const [file, idle, text] of [
+      [FILE, `Copy ${FILE}`, english],
+      ["before.sql", "before.sql 복사", korean],
+    ]) {
+      const root = viewer(page, file);
+      const button = root.getByRole("button");
+      await expect(button).toHaveAccessibleName(idle);
+      // 결과는 2초 뒤에 사라진다. 느린 화면에서도 같은 순간을 보도록 페이지 안에서 한 번에 잰다.
+      const seen = await root.evaluate(async (node) => {
+        const button = node.querySelector("button")!;
+        const place = () => button.getBoundingClientRect().left - node.getBoundingClientRect().left;
+        const before = place();
+        button.click();
+        let result: Element | null = null;
+        while (!(result = node.querySelector('[data-slot="copy-button-result"]'))) await new Promise(requestAnimationFrame);
+        return {
+          text: result.textContent,
+          visible: result.checkVisibility() && result.getBoundingClientRect().width > 20,
+          name: button.getAttribute("aria-label"),
+          spoken: node.querySelector('[aria-live="polite"]')!.textContent,
+          moved: place() - before,
+          overflow: node.scrollWidth - node.clientWidth,
+          buttons: node.querySelectorAll("button").length,
+        };
+      });
+      expect(seen).toEqual({ text, visible: true, name: text, spoken: text, moved: 0, overflow: 0, buttons: 1 });
+      const result = root.locator('[data-slot="copy-button-result"]');
+      await expect(result).toHaveCount(0);
+      await expect(button).toHaveAccessibleName(idle);
+    }
+  });
+}

@@ -280,6 +280,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
     언어는 `sql` · `yaml` · `turtle` · `python` · `java` · `json` · `typescript` · `tsx` · `javascript` · `bash` · `text` 다. 쓰는 언어의 문법만 조각으로 불러온다.
     구문 분석은 WebAssembly(파일 요청 없이 번들에 든다)로 한다. CSP 를 켠 앱은 `script-src` 에 `'wasm-unsafe-eval'` 이 필요하다.
     문법을 불러오지 못하면 색 없이 원문을 보이고 콘솔에 오류를 남긴다.
+    이름과 상태 글은 `labels` 로 바꾼다(아래 "박힌 글자"). `CodeViewerSkeleton` 의 글은 `filename` 으로 바꾼다.
     `shiki` 는 `~4.5.0` 으로 설치한다. 4.6 부터는 `Response.bytes` 가 없는 웹뷰(Safari 18 · Chrome 132 미만)에서 구문 색이 모두 사라진다.
   - **combobox · command** — 가상 스크롤이 없다. 수천 개에서 고를 때 `Combobox` 는 `limit` 으로 그리는 수를 줄인다(예제는 2,000개에 `limit={50}`).
     `Command` 에는 그런 값이 없어 항목을 앱이 줄여 넘긴다. 수천 개를 한 번에 그렸을 때의 성능은 재지 않았다.
@@ -488,12 +489,20 @@ import { Density } from "@/components/ui/density";
 `SidebarTrigger` · `SidebarRail` 은 `toggle`(Trigger 의 숨은 글자, Rail 의 `aria-label` · `title`)이다.
 `Sidebar` 는 `mobileTitle` · `mobileDescription`(768px 미만에서 여는 서랍의 이름과 설명. 기본 "사이드바" · "모바일 사이드바를 표시합니다.")이다.
 넓은 창과 `collapsible="none"` 에서는 쓰이지 않고, `Sidebar` 에 준 `aria-label` 은 서랍의 이름이 되지 않는다.
+`CodeViewer` 는 `code`(코드 영역의 이름) · `copy`(복사 버튼의 이름) · `copied` · `failed`(복사 결과. 2초 동안 보이고 낭독된다) · `empty`(빈 값)다.
+글 안의 `{title}` 은 파일 이름(없으면 언어 이름)이 된다. 빼면 한 화면의 여러 코드가 같은 이름이 되니 `code` · `copy` 에는 넣는다.
 글자만 든 객체라 서버 컴포넌트에서 넘길 수 있다. `SidebarTrigger` 에 `aria-label` 을 주면 그것이 이름이 된다.
 
 ```tsx
 <InstallSnippet command="npm run build" labels={{ copy: "Copy command", copied: "Copied", failed: "Copy failed" }} />
 <FormField label="Project name" required labels={{ required: "Required" }}>…</FormField>
 <SidebarTrigger labels={{ toggle: "Toggle sidebar" }} />
+<CodeViewer
+  code={sql}
+  language="sql"
+  filename="top.sql"
+  labels={{ code: "{title} code", copy: "Copy {title}", copied: "Copied", failed: "Copy failed", empty: "No code to show." }}
+/>
 <Sidebar labels={{ mobileTitle: "Settings menu", mobileDescription: "Choose a settings page." }}>…</Sidebar>
 ```
 

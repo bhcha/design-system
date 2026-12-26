@@ -10,6 +10,10 @@ describe("CopyButton", () => {
       createElement(CopyButton, { value: "x", label: "SQL 복사", labels: { copied: "Copied", failed: "Copy failed" } }),
     );
     expect(labelled).toBe(plain);
+    const text = renderToStaticMarkup(
+      createElement(CopyButton, { value: "x", label: "SQL 복사", resultDisplay: "text" }),
+    );
+    expect(text).toBe(plain);
     expect(plain).toContain('aria-label="SQL 복사"');
     expect(plain).not.toMatch(/Copied|복사됨/);
   });

@@ -36,11 +36,13 @@ import { cn } from "@/lib/utils"
  *   언어가 한 번 준비되면 code 가 바뀌어도 다시 멈추지 않는다.
  *   문법을 불러오지 못하면(오프라인 · CSP) 색 없이 원문을 보이고 콘솔에 남긴다. 브라우저는 새로 고칠 때까지, 서버는 다시 띄울 때까지 다시 불러오지 않는다.
  *   줄 바꿈 wrap(기본 끔 — 가로 스크롤) · 강조 범위 highlight · 시작 줄 startLine
+ *   복사 결과 — 2초 동안 복사 버튼 앞에 글로도 보인다(CopyButton resultDisplay="text")
  *   fill — 부모 높이를 채우고 본문만 스크롤한다(ResizablePanel 안에서 쓴다)
  *
  * 키보드·ARIA
- *   <figure> + <figcaption>(파일명). 본문 스크롤 영역은 tabIndex 0 + aria-label 이라
+ *   <figure> + <figcaption>(파일명). 본문 스크롤 영역은 role="group" + tabIndex 0 + aria-label 이라
  *   키보드로 스크롤할 수 있고 포커스가 보인다(ring-2 ring-ring).
+ *   이름과 상태 글은 labels 로 바꾼다. 글 안의 {title} 은 파일 이름(없으면 언어 이름)이 된다.
  *   줄 번호는 aria-hidden + select-none — 읽기와 선택·복사에서 빠진다.
  *   각 줄에 id `{id}-L{n}` 이 있어 `href="#{id}-L{n}"` 로 강조 줄로 이동할 수 있다.
  *
@@ -49,6 +51,7 @@ import { cn } from "@/lib/utils"
  *   - 긴 SQL 은 wrap 이 꺼져 있으면 가로로, 켜져 있으면 줄을 바꿔 보인다. 문서 전체는 늘지 않는다.
  *   - 빈 값·오류는 코드처럼 보이지 않는다.
  *   - 구문 색은 코드 면 위에서 4.5:1 이상이다.
+ *   - labels 를 주지 않으면 한글 기본값이고, 복사 버튼은 어느 때나 하나다.
  *   - Next 없이(Vite) 그려도 같은 DOM 이고, 쓰지 않는 언어의 문법은 불러오지 않는다.
  */
 
@@ -167,6 +170,36 @@ function highlightedLines(highlight: CodeViewerProps["highlight"]): Set<number> 
   return lines
 }
 
+/** 글자만 든 객체라 서버 컴포넌트에서 넘길 수 있다. 글 안의 `{title}` 은 머리에 보이는 이름으로 바뀐다. */
+export type CodeViewerLabels = {
+  /** 본문 스크롤 영역의 이름. */
+  code: string
+  /** 복사 버튼의 대기 이름. */
+  copy: string
+  /** 복사한 뒤 2초 동안 보이는 글이자 버튼 이름 · 낭독. */
+  copied: string
+  /** 복사하지 못했을 때 2초 동안 보이는 글이자 버튼 이름 · 낭독. */
+  failed: string
+  /** code 가 비었을 때 보이는 글. */
+  empty: string
+}
+
+const DEFAULT_LABELS: CodeViewerLabels = {
+  code: "{title} 코드",
+  copy: "{title} 복사",
+  copied: "복사됨",
+  failed: "복사 실패",
+  empty: "표시할 코드가 없다.",
+}
+
+/** 없는 값 · 빈 글자 · 공백뿐인 글자는 기본값으로 돌린다. */
+function resolveLabel(labels: Partial<CodeViewerLabels> | undefined, key: keyof CodeViewerLabels, title: string) {
+  const value = labels?.[key]
+  const template = value && value.trim() !== "" ? value : DEFAULT_LABELS[key]
+  // replace 는 파일 이름의 `$&` 같은 글자를 치환 문법으로 읽는다.
+  return template.split("{title}").join(title)
+}
+
 export type CodeViewerProps = {
   code: string
   language: CodeLanguage
@@ -188,6 +221,8 @@ export type CodeViewerProps = {
   actions?: React.ReactNode
   /** 본문 아래 — 출처 링크·설명. */
   footer?: React.ReactNode
+  /** 박힌 글자 바꾸기 — 예: `{ copy: "Copy {title}" }`. */
+  labels?: Partial<CodeViewerLabels>
   className?: string
 }
 
@@ -203,9 +238,11 @@ export function CodeViewer({
   error,
   actions,
   footer,
+  labels,
   className,
 }: CodeViewerProps) {
   const title = filename ?? LANGUAGE_LABEL[language]
+  const label = (key: keyof CodeViewerLabels) => resolveLabel(labels, key, title)
   const empty = code.trim() === ""
   const highlighter = language === "text" || error || empty ? null : use(loadLanguage(language))
   // 브라우저에서는 부모가 다시 그려질 때마다 돌므로, 원문과 언어가 그대로면 다시 나누지 않는다.
@@ -227,9 +264,16 @@ export function CodeViewer({
           {title}
         </figcaption>
         {filename ? <Badge variant="muted">{LANGUAGE_LABEL[language]}</Badge> : null}
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex min-w-0 items-center gap-1">
           {actions}
-          {!error && !empty ? <CopyButton value={code} label={`${title} 복사`} /> : null}
+          {!error && !empty ? (
+            <CopyButton
+              value={code}
+              label={label("copy")}
+              labels={{ copied: label("copied"), failed: label("failed") }}
+              resultDisplay="text"
+            />
+          ) : null}
         </div>
       </div>
       <Separator />
@@ -239,11 +283,12 @@ export function CodeViewer({
           {error}
         </p>
       ) : empty ? (
-        <p className="px-4 py-6 text-sm text-muted-foreground">표시할 코드가 없다.</p>
+        <p className="px-4 py-6 text-sm text-muted-foreground">{label("empty")}</p>
       ) : (
         <div
+          role="group"
           tabIndex={0}
-          aria-label={`${title} 코드`}
+          aria-label={label("code")}
           className={cn(
             "overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
             fill ? "min-h-0 flex-1" : "max-h-96"
@@ -297,7 +342,7 @@ export function CodeViewer({
   )
 }
 
-/** 로딩 — `<Suspense fallback={<CodeViewerSkeleton />}>` 로 쓴다. */
+/** 로딩 — `<Suspense fallback={<CodeViewerSkeleton />}>` 로 쓴다. 다른 언어의 화면은 `filename` 에 그 언어의 글을 준다. */
 export function CodeViewerSkeleton({
   filename = "불러오는 중",
   lines = 6,
