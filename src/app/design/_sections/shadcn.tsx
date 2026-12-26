@@ -183,6 +183,14 @@ export function ShadcnSection() {
           </div>
         </Specimen>
 
+        <Specimen name="field.tsx" state="라벨 + 설명">
+          <Field className="w-full">
+            <FieldLabel htmlFor="shadcn-field-name">프로젝트 이름</FieldLabel>
+            <Input id="shadcn-field-name" placeholder="예: 웹 대시보드 개편…" />
+            <FieldDescription>동사-명사로 짧게 적습니다.</FieldDescription>
+          </Field>
+        </Specimen>
+
         <Specimen
           name="textarea.tsx"
           state="plain · autoSize — 카드 안 메모"
@@ -223,14 +231,6 @@ export function ShadcnSection() {
               <Textarea variant="plain" autoSize aria-label="읽기 전용 메모" readOnly defaultValue="읽기만 하는 메모" />
             </CardContent>
           </Card>
-        </Specimen>
-
-        <Specimen name="field.tsx" state="라벨 + 설명">
-          <Field className="w-full">
-            <FieldLabel htmlFor="shadcn-field-name">프로젝트 이름</FieldLabel>
-            <Input id="shadcn-field-name" placeholder="예: 웹 대시보드 개편…" />
-            <FieldDescription>동사-명사로 짧게 적습니다.</FieldDescription>
-          </Field>
         </Specimen>
 
         <Specimen name="checkbox.tsx · radio-group.tsx" state="선택 / 미선택 / 비활성">
