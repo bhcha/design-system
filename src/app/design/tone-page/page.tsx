@@ -43,7 +43,10 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -555,8 +558,32 @@ function ToolbarSpecimen() {
   );
 }
 
+const TALKS = ["여름 휴가 일정과 준비물 정리", "초대장 문구 고치기", "주간 회의 요약", "사진 이름 바꾸기", "장보기 목록"];
+
+/** 제목 자리의 메뉴 — 이름이 길어 제목 줄을 채운다. */
+function PanelTitleMenu() {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="max-w-full justify-start" />}>
+        <span className="truncate">{TALKS.join(", ")}</span>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-60">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>최근 대화</DropdownMenuLabel>
+          {TALKS.map((talk) => (
+            <DropdownMenuItem key={talk}>{talk}</DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem>이름 바꾸기</DropdownMenuItem>
+        <DropdownMenuItem>모든 대화 보기</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function PanelAndTour() {
-  const [panel, setPanel] = useState<"closed" | "empty" | "talk">("closed");
+  const [panel, setPanel] = useState<"closed" | "empty" | "talk" | "menu">("closed");
   const [step, setStep] = useState<number | null>(null);
   const targetRef = useRef<HTMLButtonElement>(null);
   const steps: GuidedTourStep[] = [
@@ -587,6 +614,9 @@ function PanelAndTour() {
         <Button variant="outline" onClick={() => setPanel("talk")}>
           대화 열기
         </Button>
+        <Button variant="outline" onClick={() => setPanel("menu")}>
+          제목 메뉴 패널 열기
+        </Button>
         <Button variant="secondary" onClick={() => setStep(0)}>
           둘러보기
         </Button>
@@ -594,7 +624,7 @@ function PanelAndTour() {
       {panel === "closed" ? null : (
         <SidePanel
           id="tone-panel"
-          title="새 대화"
+          title={panel === "menu" ? <PanelTitleMenu /> : "새 대화"}
           variant="floating"
           topOffset="none"
           spacer="none"
