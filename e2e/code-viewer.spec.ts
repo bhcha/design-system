@@ -33,10 +33,14 @@ for (const [name, ok, english, korean] of [
       });
     }, ok);
     await page.goto("/design", { waitUntil: "networkidle" });
-    for (const [file, idle, text] of [
-      [FILE, `Copy ${FILE}`, english],
-      ["before.sql", "before.sql 복사", korean],
-    ]) {
+    // 390px 에서는 before.sql 의 카드가 167px 라 파일 이름이 잘린다.
+    for (const [file, idle, text, width] of [
+      [FILE, `Copy ${FILE}`, english, 1280],
+      ["before.sql", "before.sql 복사", korean, 1280],
+      [FILE, `Copy ${FILE}`, english, 390],
+      ["before.sql", "before.sql 복사", korean, 390],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
       const root = viewer(page, file);
       const button = root.getByRole("button");
       await expect(button).toHaveAccessibleName(idle);
@@ -50,15 +54,16 @@ for (const [name, ok, english, korean] of [
         while (!(result = node.querySelector('[data-slot="copy-button-result"]'))) await new Promise(requestAnimationFrame);
         return {
           text: result.textContent,
-          visible: result.checkVisibility() && result.getBoundingClientRect().width > 20,
+          visible: result.checkVisibility() && result.getBoundingClientRect().width > 10,
           name: button.getAttribute("aria-label"),
           spoken: node.querySelector('[aria-live="polite"]')!.textContent,
-          moved: place() - before,
+          moved: Math.round(place() - before),
+          inset: Math.round(node.getBoundingClientRect().right - button.getBoundingClientRect().right),
           overflow: node.scrollWidth - node.clientWidth,
           buttons: node.querySelectorAll("button").length,
         };
       });
-      expect(seen).toEqual({ text, visible: true, name: text, spoken: text, moved: 0, overflow: 0, buttons: 1 });
+      expect(seen).toEqual({ text, visible: true, name: text, spoken: text, moved: 0, inset: 16, overflow: 0, buttons: 1 });
       const result = root.locator('[data-slot="copy-button-result"]');
       await expect(result).toHaveCount(0);
       await expect(button).toHaveAccessibleName(idle);

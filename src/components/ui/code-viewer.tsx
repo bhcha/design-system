@@ -51,6 +51,7 @@ import { cn } from "@/lib/utils"
  *   - 긴 SQL 은 wrap 이 꺼져 있으면 가로로, 켜져 있으면 줄을 바꿔 보인다. 문서 전체는 늘지 않는다.
  *   - 빈 값·오류는 코드처럼 보이지 않는다.
  *   - 구문 색은 코드 면 위에서 4.5:1 이상이다.
+ *   - 좁은 폭에서도 복사 버튼은 잘리지 않고 복사 결과 글이 보인다.
  *   - labels 를 주지 않으면 한글 기본값이고, 복사 버튼은 어느 때나 하나다.
  *   - Next 없이(Vite) 그려도 같은 DOM 이고, 쓰지 않는 언어의 문법은 불러오지 않는다.
  */
@@ -260,7 +261,8 @@ export function CodeViewer({
       className={cn("gap-0 py-0", fill && "h-full", className)}
     >
       <div className="flex items-center gap-2 px-4 py-2">
-        <figcaption className="min-w-0 truncate font-mono text-sm text-foreground">
+        {/* 좁으면 파일 이름이 먼저 다 줄고, 그래도 모자랄 때만 복사 결과 글이 준다. 버튼은 줄지 않는다. */}
+        <figcaption className="min-w-0 shrink-[9999] truncate font-mono text-sm text-foreground">
           {title}
         </figcaption>
         {filename ? <Badge variant="muted">{LANGUAGE_LABEL[language]}</Badge> : null}
