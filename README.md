@@ -248,7 +248,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
 받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
 
-- **지원 범위** — 컴포넌트 예순여덟 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
+- **지원 범위** — 컴포넌트 예순아홉 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
   - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
     - `app-shell` · `side-nav` 는 새 화면에서 쓰지 않는다. 대신 `sidebar` 를 쓴다(예제 캔버스가 그렇게 한다). 보증 목록에는 남아 있다.
   - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
@@ -266,6 +266,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
   - 트리 보기(하나) — `tree-view`. 쓰는 법은 아래 "트리 보기 — TreeView".
   - 마크다운 편집기 표면(하나) — `markdown-editor`. 엔진(CodeMirror 6)은 쓰는 쪽이 설치한다. 쓰는 법은 아래 "마크다운 편집기 표면 — MarkdownEditorSurface".
   - 상세 화면(넷) — `tabs` · `combobox` · `command` · `code-viewer`. npm 패키지 `cmdk`(command) · `shiki`(code-viewer)를 함께 설치한다.
+  - 음성 메모 파형(하나) — `audio-waveform`. 쓰는 법은 아래 "음성 메모 파형 — AudioWaveform".
   - 앱 톤(하나) — `tone`. 쓰는 법은 아래 "앱 톤 — data-ui-tone".
   - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `slider` · `use-mobile` · `copy-button`. 이들은 목록의 항목을 거쳐서만 검사된다.
     `use-mobile` 은 `sidebar` 가 끌어오는 훅이고 `src/hooks/use-mobile.ts` 로 설치된다.
@@ -288,7 +289,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
 - **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list @bhcha/progress @bhcha/promo-banner @bhcha/tone --overwrite @bhcha/markdown-body @bhcha/tree-view @bhcha/markdown-editor @bhcha/tabs @bhcha/combobox @bhcha/command @bhcha/code-viewer
+  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list @bhcha/progress @bhcha/promo-banner @bhcha/tone --overwrite @bhcha/markdown-body @bhcha/tree-view @bhcha/markdown-editor @bhcha/tabs @bhcha/combobox @bhcha/command @bhcha/code-viewer @bhcha/audio-waveform
   ```
 
 - **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
@@ -1162,6 +1163,34 @@ const ROOTS = ["main"]; // 컴포넌트 밖에 두거나 useMemo 로 같은 배�
 - **접근성 구조** — 줄은 평탄한 `treeitem` 이고 `aria-level` · `aria-setsize` · `aria-posinset` 으로 구조를 알린다. 보이는 창이 묶음을 가로질러 잘리므로 `role="group"` 은 쓰지 않는다.
 - **메뉴** — 우클릭 · Shift+F10 에 `onMenuRequest` 를 부른다. 앱이 `ContextMenu` 에 `point` 를 넘기고 `finalFocus` 로 트리의 `ref` 를 준다.
 - **확인 범위** — Playwright Chromium 에서 검사했다(카탈로그 `e2e/tree-view.spec.ts`, 예제 `e2e/tree-view.spec.ts`). macOS Tauri WKWebView, 스크린 리더가 실제로 읽는 소리, 한글 입력기로 치는 글자 찾기는 확인하지 않았다.
+
+### 음성 메모 파형 — AudioWaveform
+
+`audio-waveform` 은 녹음한 메모 하나를 다시 듣는 줄이다. 재생 버튼 · 파형 · 시간 · 빼기를 그린다. 소리 파일을 읽거나 재생하지 않으므로
+세기 값 · 재생 여부 · 위치 · 길이는 앱이 넘긴다. 새 npm 패키지는 필요 없다.
+
+```tsx
+<audio ref={audio} src={url} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onEnded={() => setPlaying(false)} />
+<AudioWaveform
+  label="음성 메모"
+  peaks={peaks} // 0~100, 예: 64개
+  playing={playing}
+  onPlayingChange={(next) => { setPlaying(next); if (next) audio.current?.play(); else audio.current?.pause(); }}
+  currentTime={time}
+  duration={duration}
+  onSeek={(seconds) => { setTime(seconds); audio.current!.currentTime = seconds; }}
+  onRemove={remove}
+/>
+```
+
+- **시간은 초다.** `duration` 이 유한한 양수가 아니면 `--:-- / --:--` 이고 위치를 옮길 수 없다. 브라우저에서 갓 녹음한 파일은 길이가 `Infinity` 로 올 수 있으니 잰 길이를 넘긴다.
+- **세기 값** — 0~100 으로 자르고 빈 배열이면 점 줄이다. 가장 큰 값에 맞춰 키우지 않는다. 조용한 녹음을 크게 보이려면 앱이 키워서 넘긴다. 폭이 좁으면 막대 수를 줄이고 묶인 구간의 가장 큰 값을 그린다.
+- **위치 옮기기** — `onSeek` 을 주면 누르거나 끌고, ← → 는 `seekStep`(1초), Shift+방향키 · PageUp · PageDown 은 `seekLargeStep`(5초), Home · End 는 양 끝이다. 끄는 동안 이어서 불린다. 놓을 때 한 번만 받으려면 `onSeekCommit` 을 함께 쓴다. `onSeek` 을 주지 않으면 보기만 한다.
+- **상태** — `status="loading" | "error"`, `disabled`. 오류에서도 빼기는 된다.
+- **빼기** — `onRemove` 를 주면 버튼이 생기고 이름은 `{label} 빼기` 다. 줄이 사라진 뒤의 포커스는 앱이 녹음 버튼 같은 곳으로 옮긴다.
+- **글자** — `labels` 로 `play` · `pause` · `seek` · `remove` · `loading` · `error` · `unknownTime` 을 바꾼다.
+- **놓는 자리** — 부모의 폭을 채운다. 이미 면이 있는 Card · Item 안에는 `variant="plain"` 을 쓴다.
+- **확인 범위** — Playwright Chromium 에서 검사했다(카탈로그 `e2e/audio-waveform.spec.ts`, 예제 `e2e/audio-waveform.spec.ts`). macOS Tauri WKWebView 와 스크린 리더가 실제로 읽는 소리는 확인하지 않았다.
 
 ### 마크다운 편집기 표면 — MarkdownEditorSurface
 
