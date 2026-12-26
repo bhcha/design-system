@@ -117,7 +117,7 @@ type AudioWaveformRecordingProps = Omit<
 > & {
   /** 줄의 이름. 예: "음성 녹음". */
   label: string
-  /** 최근 구간의 세기 값 0~100. 뒤가 최신이다. 폭에 들어가는 만큼만 뒤에서부터 그린다. */
+  /** 최근 구간의 세기 값 0~100. 뒤가 최신이다. 폭에 들어가는 만큼만 뒤에서부터 그린다. 갱신마다 새 배열을 준다. */
   peaks: readonly number[]
   /** 녹음한 시간(초). */
   elapsed: number
@@ -531,7 +531,7 @@ function AudioWaveformRecording({
         aria-hidden="true"
         dir="ltr"
         data-slot="audio-waveform-view"
-        className="flex h-control-sm min-w-8 flex-1 items-center"
+        className="flex h-control-sm min-w-8 flex-1 items-center pointer-coarse:h-control-touch"
       >
         <Bars peaks={bars} recording={paused ? "paused" : "live"} />
       </div>

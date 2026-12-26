@@ -319,5 +319,7 @@ test.describe("녹음 표시 — 터치", () => {
     await open(page);
     const box = (await row(page, "음성 녹음").getByRole("button").boundingBox())!;
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    const height = (name: string) => row(page, name).evaluate((node) => node.getBoundingClientRect().height);
+    expect(await height("버튼 없는 녹음")).toBe(await height("음성 녹음"));
   });
 });
