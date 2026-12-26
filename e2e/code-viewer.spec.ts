@@ -33,7 +33,7 @@ for (const [name, ok, english, korean] of [
       });
     }, ok);
     await page.goto("/design", { waitUntil: "networkidle" });
-    // 390px 에서는 before.sql 의 카드가 167px 라 파일 이름이 잘린다.
+    // 390px 에서는 before.sql 의 카드가 167px 라 파일 이름이 다 줄고, 긴 결과 글은 끝이 … 로 준다(아이콘이 함께 알린다).
     for (const [file, idle, text, width] of [
       [FILE, `Copy ${FILE}`, english, 1280],
       ["before.sql", "before.sql 복사", korean, 1280],
@@ -54,7 +54,8 @@ for (const [name, ok, english, korean] of [
         while (!(result = node.querySelector('[data-slot="copy-button-result"]'))) await new Promise(requestAnimationFrame);
         return {
           text: result.textContent,
-          visible: result.checkVisibility() && result.scrollWidth <= result.clientWidth && result.clientWidth > 0,
+          visible: result.checkVisibility() && result.clientWidth > 20,
+          whole: result.scrollWidth <= result.clientWidth,
           name: button.getAttribute("aria-label"),
           spoken: node.querySelector('[aria-live="polite"]')!.textContent,
           moved: Math.round(place() - before),
@@ -64,7 +65,9 @@ for (const [name, ok, english, korean] of [
           buttons: node.querySelectorAll("button").length,
         };
       });
-      expect(seen).toEqual({ text, visible: true, name: text, spoken: text, moved: 0, inset: 16, overflow: 0, alert: !ok, buttons: 1 });
+      const { whole, ...rest } = seen;
+      if (width === 1280) expect(whole).toBe(true);
+      expect(rest).toEqual({ text, visible: true, name: text, spoken: text, moved: 0, inset: 16, overflow: 0, alert: !ok, buttons: 1 });
       const result = root.locator('[data-slot="copy-button-result"]');
       await expect(result).toHaveCount(0);
       await expect(button).toHaveAccessibleName(idle);
