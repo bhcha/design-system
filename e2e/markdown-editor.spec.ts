@@ -217,6 +217,8 @@ test("읽기 전용 면에서도 고른 글의 배경이 구분된다", async ({
     ["/design/tone-page?theme=light", "앱 톤 읽기 전용 원문"],
   ]) {
     await visit(page, url);
+    // 면이 바뀌는 전환이 끝난 값을 잰다.
+    await expect.poll(() => surface(page, label).evaluate((node) => node.getAnimations().length)).toBe(0);
     await expect.poll(() => contrast(label), `${url} ${label}`).toBeGreaterThan(1.12);
   }
 });
