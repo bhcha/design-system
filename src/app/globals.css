@@ -830,6 +830,7 @@
   &:has([data-slot="input-group-control"]:focus-visible),
   &:has([data-slot="combobox-chip-input"]:focus-visible),
   &:has(.cm-content:focus-visible),
+  &:has([data-slot="audio-waveform-thumb"] :focus-visible),
   &[data-slot="slider-thumb"]:has(:focus-visible) {
     outline: var(--focus-width) solid var(--ring);
     outline-offset: var(--focus-offset);

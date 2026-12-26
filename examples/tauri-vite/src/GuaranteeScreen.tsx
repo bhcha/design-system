@@ -152,6 +152,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ThemeScope } from "@/components/ui/theme-scope";
 import { ThumbnailButton } from "@/components/ui/thumbnail-button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { AudioWaveform } from "@/components/ui/audio-waveform";
 import { TreeView, type TreeViewNode } from "@/components/ui/tree-view";
 import { WindowTitlebar } from "@/components/ui/window-titlebar";
 
@@ -839,6 +840,30 @@ function TreeViewTarget() {
       <p className="text-sm">
         읽기 <span data-testid="tree-loads">{loads}</span>회 · 고른 것 <span data-testid="tree-value">{selected ?? ""}</span>
       </p>
+    </div>
+  );
+}
+
+const MEMO_PEAKS = Array.from({ length: 64 }, (_, index) => (index % 16) * 6);
+
+/** #125 — 소리 없이 재생 여부와 위치만 갖는다. */
+function AudioWaveformTarget() {
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(10);
+  const [removed, setRemoved] = useState(false);
+  if (removed) return <p className="text-sm">뺀 메모</p>;
+  return (
+    <div className="max-w-md">
+      <AudioWaveform
+        label="음성 메모"
+        peaks={MEMO_PEAKS}
+        playing={playing}
+        onPlayingChange={setPlaying}
+        currentTime={time}
+        duration={60}
+        onSeek={setTime}
+        onRemove={() => setRemoved(true)}
+      />
     </div>
   );
 }
@@ -1709,6 +1734,9 @@ export function GuaranteeScreen() {
         </Target>
         <Target name="code-viewer">
           <CodeViewerTarget />
+        </Target>
+        <Target name="audio-waveform">
+          <AudioWaveformTarget />
         </Target>
 
         {/* 새 화면에서는 sidebar 를 쓴다(#85). 보증 목록에 남아 있는 동안만 여기서 본다. */}

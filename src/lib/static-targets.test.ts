@@ -532,6 +532,17 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     expect(filesOf("markdown-editor")).toEqual(["src/components/ui/markdown-editor.tsx", "src/lib/utils.ts"]);
   });
 
+  it("audio-waveform 은 하나만 설치해도 파일이 모두 오고 새 npm 패키지가 필요 없다 (이슈 #125)", () => {
+    expect(STATIC_TARGETS).toContain("audio-waveform");
+    expect(byName.get("audio-waveform")?.dependencies).toEqual(["@base-ui/react@^1.9.0", "lucide-react@^1.57.0"]);
+    expect(filesOf("audio-waveform")).toEqual([
+      "src/components/ui/audio-waveform.tsx",
+      "src/components/ui/button-variants.ts",
+      "src/components/ui/button.tsx",
+      "src/lib/utils.ts",
+    ]);
+  });
+
   it("tabs · combobox · command · code-viewer 는 하나만 설치해도 파일이 모두 오고 cmdk · shiki 를 npm 의존으로 적는다 (이슈 #103)", () => {
     for (const name of ["tabs", "combobox", "command", "code-viewer"]) expect(STATIC_TARGETS).toContain(name);
     expect(byName.get("command")?.dependencies).toEqual(["cmdk@^1.1.1", "lucide-react@^1.57.0"]);

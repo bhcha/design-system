@@ -196,6 +196,26 @@
       ]
     },
     {
+      "name": "audio-waveform",
+      "type": "registry:ui",
+      "title": "audio-waveform",
+      "description": "AudioWaveform — 음성 메모 하나를 다시 듣는 한 줄: 재생 버튼 · 파형 · 시간 · 빼기 (이슈 #125).",
+      "dependencies": [
+        "@base-ui/react@^1.9.0",
+        "lucide-react@^1.57.0"
+      ],
+      "registryDependencies": [
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
+      ],
+      "files": [
+        {
+          "path": "src/components/ui/audio-waveform.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "avatar",
       "type": "registry:ui",
       "title": "avatar",
@@ -2512,6 +2532,7 @@
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/alert-dialog.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/alert.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/app-shell.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/audio-waveform.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/avatar.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/badge.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/breadcrumb.json",

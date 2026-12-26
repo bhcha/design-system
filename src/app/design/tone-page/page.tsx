@@ -97,6 +97,7 @@ import { Tone } from "@/components/ui/tone";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { MarkdownToneSpecimen } from "../_sections/markdown";
 import { MarkdownEditorToneSpecimen } from "../_sections/markdown-editor";
+import { AudioWaveformToneSpecimen } from "../_sections/audio-waveform";
 import { TreeViewDialogSpecimen, TreeViewToneSpecimen } from "../_sections/tree";
 
 const PLACES = [
@@ -856,6 +857,9 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
       <Group title="트리 보기">
         <TreeViewToneSpecimen />
         <TreeViewDialogSpecimen />
+      </Group>
+      <Group title="음성 메모 파형">
+        <AudioWaveformToneSpecimen />
       </Group>
       <Toaster />
     </main>

@@ -25,6 +25,7 @@ import { CodeSection } from "./_sections/code";
 import { MarkdownSection } from "./_sections/markdown";
 import { MarkdownEditorSection } from "./_sections/markdown-editor";
 import { TreeSection } from "./_sections/tree";
+import { AudioWaveformSection } from "./_sections/audio-waveform";
 import { GraphSection } from "./_sections/graph";
 import { DensitySection } from "./_sections/density";
 import { ThemeScopeSection } from "./_sections/theme-scope";
@@ -439,6 +440,7 @@ export default function DesignSystemPage() {
         <MarkdownSection />
         <MarkdownEditorSection />
         <TreeSection />
+        <AudioWaveformSection />
         <GraphSection />
         <DensitySection />
         <ThemeScopeSection />

@@ -41,4 +41,6 @@ export const STATIC_TARGETS = [
   "markdown-editor",
   // #103 — 상세 화면의 탭 · 고르기 · 코드 보기
   "tabs", "combobox", "command", "code-viewer",
+  // #125 — 음성 메모 파형
+  "audio-waveform",
 ];
