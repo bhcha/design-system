@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   chatComposerAttachmentLabel,
   chatComposerAttachmentReason,
@@ -11,6 +11,7 @@ import {
   chatComposerInvalidAnnouncement,
   chatComposerKeyAction,
   chatComposerModeAnnouncement,
+  chatComposerNeedsHeightFallback,
   chatComposerPressGuard,
   chatComposerSendability,
   chatComposerSubmitPlacement,
@@ -369,5 +370,31 @@ describe("chatComposerSubmitPlacement", () => {
     expect(chatComposerSubmitPlacement("stacked", "label")).toBe("stacked");
     expect(chatComposerSubmitPlacement("inline", "icon")).toBe("inline-icon");
     expect(chatComposerSubmitPlacement("inline", "label")).toBe("inline-label");
+  });
+});
+
+describe("chatComposerNeedsHeightFallback", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("field-sizing 이 없을 때만 재고, 있으면 재지 않는다", () => {
+    vi.stubGlobal("ResizeObserver", class {});
+    vi.stubGlobal("CSS", { supports: () => false });
+    expect(chatComposerNeedsHeightFallback()).toBe(true);
+    vi.stubGlobal("CSS", { supports: () => true });
+    expect(chatComposerNeedsHeightFallback()).toBe(false);
+  });
+
+  it("CSS 가 없거나 escape 만 있는 시험용 DOM 에서는 던지지 않고 재지 않는다", () => {
+    vi.stubGlobal("ResizeObserver", class {});
+    vi.stubGlobal("CSS", undefined);
+    expect(chatComposerNeedsHeightFallback()).toBe(false);
+    vi.stubGlobal("CSS", { escape: String });
+    expect(chatComposerNeedsHeightFallback()).toBe(false);
+  });
+
+  it("ResizeObserver 가 없으면 재지 않는다", () => {
+    vi.stubGlobal("CSS", { supports: () => false });
+    vi.stubGlobal("ResizeObserver", undefined);
+    expect(chatComposerNeedsHeightFallback()).toBe(false);
   });
 });
