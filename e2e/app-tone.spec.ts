@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { denseContext, expectRingOnBand, labelLayout } from "./focus-ring";
 import { renderedFonts } from "./rendered-fonts";
 
 /**
@@ -204,6 +205,29 @@ for (const [name, url] of [["어두운", PAGE], ["밝은", LIGHT]] as const) {
   });
 }
 
+for (const [name, url] of [["어두운", PAGE], ["밝은", LIGHT]] as const) {
+  test(`${name} 화면 — 이름 버튼 배치의 패널 폭에서 타일 세 장이 한 줄이고, 포커스 테두리 옆은 바탕색 띠다`, async ({ browser, baseURL }) => {
+    const context = await denseContext(browser, baseURL);
+    const page = await context.newPage();
+    await page.goto(url, { waitUntil: "networkidle" });
+    const root = page.getByTestId("composer-tiles-label").locator('[data-slot="chat-composer"]');
+    await root.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    const layout = await labelLayout(root);
+    expect(layout.root.width).toBe(308);
+    expect(layout.tiles).toHaveLength(3);
+    expect(new Set(layout.tiles.map((tile) => tile.top)).size).toBe(1);
+    for (const tile of layout.tiles) expect(tile.right).toBeLessThan(layout.shell.right);
+    expect(layout.submit.top).toBeGreaterThanOrEqual(layout.shell.bottom);
+    expect(layout.submit.right).toBe(layout.root.right);
+
+    const composer = page.getByTestId("composer-tiles");
+    const removes = composer.locator('[data-slot="chat-composer-remove"]');
+    await composer.evaluate((node) => node.scrollIntoView({ block: "center" }));
+    await expectRingOnBand(page, composer, composer.locator('[data-media-display="tile"]').first(), removes.first(), removes.nth(1));
+    await context.close();
+  });
+}
+
 test("한 줄 입력기는 높이 40 의 알약이고 안의 단추는 28 원이다", async ({ page }) => {
   await page.goto(PAGE);
   const composer = page.getByTestId("composer").locator('[data-slot="chat-composer"]');
@@ -320,6 +344,31 @@ test("떠 있는 패널의 크기 조절은 332×360 과 창의 2/3 · 위아래
   await page.setViewportSize({ width: 1280, height: 380 });
   await expect(height).toHaveAttribute("aria-valuenow", "348");
   expect((await panel.boundingBox())!.y).toBe(16);
+});
+
+test("입력 칸에서 쓰다가 패널의 변을 마우스로 끌어도 이어 써지고, Enter 는 글을 보내고 폭은 그대로다 (이슈 #113)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(PAGE);
+  await page.getByRole("button", { name: "빈 대화 열기" }).click();
+  const panel = page.getByRole("complementary", { name: "새 대화" });
+  const input = panel.getByRole("textbox", { name: "메시지 입력" });
+  await input.click();
+  await page.keyboard.type("hello ");
+
+  const box = (await panel.boundingBox())!;
+  const middle = box.y + box.height / 2;
+  await page.mouse.move(box.x + 3, middle);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 3 - 100, middle, { steps: 4 });
+  await page.mouse.up();
+  expect((await panel.boundingBox())!.width).toBe(432);
+  await expect(input).toBeFocused();
+
+  await page.keyboard.type("abc");
+  await expect(input).toHaveValue("hello abc");
+  await page.keyboard.press("Enter");
+  await expect(input).toHaveValue("");
+  expect((await panel.boundingBox())!.width).toBe(432);
 });
 
 test("대화상자와 확인 창의 아래 줄에 선과 띠가 없다", async ({ page }) => {

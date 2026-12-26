@@ -24,6 +24,7 @@ import { DiagramsSection } from "./_sections/diagrams";
 import { CodeSection } from "./_sections/code";
 import { MarkdownSection } from "./_sections/markdown";
 import { MarkdownEditorSection } from "./_sections/markdown-editor";
+import { TreeSection } from "./_sections/tree";
 import { GraphSection } from "./_sections/graph";
 import { DensitySection } from "./_sections/density";
 import { ThemeScopeSection } from "./_sections/theme-scope";
@@ -437,6 +438,7 @@ export default function DesignSystemPage() {
         <CodeSection />
         <MarkdownSection />
         <MarkdownEditorSection />
+        <TreeSection />
         <GraphSection />
         <DensitySection />
         <ThemeScopeSection />

@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { contrast, denseContext, expectRingOnBand, focusRingSamples, labelLayout, paint } from "./focus-ring";
 
 /**
  * /design#interaction-states — Button loading · FormField 연결을 실제 조작으로 검사한다.
@@ -1120,6 +1121,9 @@ function composerTileParts(page: Page) {
     removes: sample.locator('[data-slot="chat-composer-remove"]'),
     faces: sample.locator('[data-slot="chat-composer-remove-face"]'),
     shell: sample.locator('[data-slot="input-group"]'),
+    remove: (name: string) => sample.getByRole("button", { name: `${name} 첨부 삭제`, exact: true }),
+    status: sample.locator('[data-slot="chat-composer-status"]'),
+    control: (name: string) => sample.getByRole("button", { name, exact: true }),
     toggle: async (name: string) => {
       const button = sample.getByRole("button", { name, exact: true });
       await hydrated(button);
@@ -1129,7 +1133,7 @@ function composerTileParts(page: Page) {
 }
 
 test("ChatComposer — 그림 타일: 64px 정사각을 그림이 채우고, 패널 폭에서 세 장이 한 줄에 놓인다", async ({ page }) => {
-  const { sample, tiles, shell, toggle } = composerTileParts(page);
+  const { sample, tiles, shell, toggle, remove } = composerTileParts(page);
   await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
   await expect(tiles).toHaveCount(3);
   for (const tile of await tiles.all()) {
@@ -1161,12 +1165,31 @@ test("ChatComposer — 그림 타일: 64px 정사각을 그림이 채우고, 패
   await expect(sample.locator('[data-layout="inline"]')).toHaveCount(1);
   tops = await layout();
   expect(new Set(tops).size).toBe(1);
-  // 이름 버튼이 옆자리를 쓰는 배치에서는 두 장이고 셋째는 줄을 바꾼다.
+  // 이름 버튼 배치에서도 세 장이 한 줄이다.
   await toggle("이름 버튼으로 보기");
-  await expect(sample.locator('[data-submit-display="label"]')).toHaveCount(1);
-  tops = await layout();
-  expect(tops[1]).toBe(tops[0]);
-  expect(tops[2]).toBeGreaterThan(tops[0]);
+  const root = sample.locator('[data-slot="chat-composer"][data-submit-display="label"]');
+  await expect(root).toHaveCount(1);
+  let boxes = await labelLayout(root);
+  expect(boxes.root.width).toBe(308);
+  expect(boxes.tiles).toHaveLength(3);
+  expect(new Set(boxes.tiles.map((tile) => tile.top)).size).toBe(1);
+  for (const tile of boxes.tiles) {
+    expect(tile.left).toBeGreaterThan(boxes.shell.left);
+    expect(tile.right).toBeLessThan(boxes.shell.right);
+  }
+  // 세 장이 들어가도록 껍데기가 줄을 다 쓰고, 버튼은 아래 줄 오른쪽 끝이다.
+  expect(boxes.shell.width).toBe(308);
+  expect(boxes.submit.top).toBeGreaterThanOrEqual(boxes.shell.bottom);
+  expect(boxes.submit.right).toBe(boxes.root.right);
+
+  // 두 장이면 전과 같다 — 버튼이 껍데기 오른쪽 옆, 아래 끝이 같다.
+  await remove("지도.png").click();
+  boxes = await labelLayout(root);
+  expect(boxes.tiles).toHaveLength(2);
+  expect(boxes.tiles[1].top).toBe(boxes.tiles[0].top);
+  expect(boxes.submit.left).toBe(boxes.shell.right + 8);
+  expect(boxes.submit.bottom).toBe(boxes.shell.bottom);
+  expect(boxes.shell.width + 8 + boxes.submit.width).toBeCloseTo(308, 1);
 });
 
 test("ChatComposer — 그림 타일: 이름은 읽어 주는 이름과 툴팁에 남고, 비활성이거나 지울 수 없어도 남는다", async ({ page }) => {
@@ -1281,41 +1304,201 @@ test("ChatComposer — 그림 타일: 삭제 면은 그림과 무관하게 불�
   expect(forced.icon).not.toBe(forced.background);
 });
 
-test("ChatComposer — 그림 타일: 터치에서 삭제 버튼이 44px 이상이고 자기 타일 안에 있으며 보이는 면은 그대로다", async ({ browser, baseURL }) => {
+test("ChatComposer — 그림 타일: 터치에서 한가운데를 눌러도 지워지지 않고, 삭제 자리는 44px 이상이며 이웃의 삭제 자리와 겹치지 않는다", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ viewport: { width: 900, height: 900 }, hasTouch: true, baseURL });
   const page = await context.newPage();
-  await page.goto("/design");
+  await page.goto("/design", { waitUntil: "networkidle" });
   expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
-  const { tiles, shell } = composerTileParts(page);
+  const { sample, tiles, items, shell, status, remove } = composerTileParts(page);
+  await hydrated(remove("등대.png"));
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
   await expect(tiles).toHaveCount(3);
+
   for (const tile of await tiles.all()) {
-    // 화면이 움직여도 어긋나지 않게 한 번에 잰다.
-    const { own, button, face } = await tile.evaluate((node) => {
-      const box = (target: Element) => {
-        const { left, right, top, bottom, width, height } = target.getBoundingClientRect();
-        return { left, right, top, bottom, width, height };
-      };
+    // 실제로 눌리는 자리를 1px 격자로 잰다(삭제 면 둘레 68px 네모 — 카탈로그가 커서 넓게 재면 느리다). 화면이 움직여도 어긋나지 않게 한 번에 잰다.
+    const hit = await tile.evaluate((node) => {
+      const slot = '[data-slot="chat-composer-remove"]';
+      // elementFromPoint 는 화면 밖에서 null 이다.
+      node.scrollIntoView({ block: "center" });
+      const own = node.getBoundingClientRect();
+      const button = node.querySelector(slot)!;
+      const buttonBox = button.getBoundingClientRect();
+      const face = node.querySelector('[data-slot="chat-composer-remove-face"]')!.getBoundingClientRect();
+      const shell = node.closest('[data-slot="input-group"]')!.getBoundingClientRect();
+      const owner = (x: number, y: number) => document.elementFromPoint(x, y)?.closest(slot) ?? null;
+      let [minX, maxX, minY, maxY] = [Infinity, -Infinity, Infinity, -Infinity];
+      let shared = 0;
+      let onNeighbor = 0;
+      for (let dy = -20; dy < 48; dy += 1) {
+        for (let dx = 16; dx < 84; dx += 1) {
+          const [x, y] = [own.left + dx, own.top + dy];
+          if (owner(x, y) !== button) continue;
+          [minX, maxX, minY, maxY] = [Math.min(minX, dx), Math.max(maxX, dx), Math.min(minY, dy), Math.max(maxY, dy)];
+          const stack = document.elementsFromPoint(x, y);
+          if (new Set(stack.map((element) => element.closest(slot)).filter(Boolean)).size > 1) shared += 1;
+          const other = stack.map((element) => element.closest('[data-media-display="tile"]')).find(Boolean);
+          if (other && other !== node) onNeighbor += 1;
+        }
+      }
+      const faceCenter = { x: face.left + face.width / 2, y: face.top + face.height / 2 };
+      let faceCovered = true;
+      for (let angle = 0; angle < 360; angle += 15) {
+        const radian = (angle * Math.PI) / 180;
+        if (owner(faceCenter.x + 11 * Math.cos(radian), faceCenter.y + 11 * Math.sin(radian)) !== button) faceCovered = false;
+      }
       return {
-        own: box(node),
-        button: box(node.querySelector("button")!),
-        face: box(node.querySelector('[data-slot="chat-composer-remove-face"]')!),
+        own: [own.width, own.height],
+        button: [buttonBox.width, buttonBox.height, buttonBox.top - own.top, own.right - buttonBox.right],
+        face: [face.width, face.height, face.top - own.top, own.right - face.right],
+        box: [minX, minY, maxX - minX + 1, maxY - minY + 1],
+        center: owner(own.left + own.width / 2, own.top + own.height / 2) === button,
+        faceCovered,
+        shared,
+        onNeighbor,
+        insideShell: own.top + minY >= shell.top && own.left + maxX < shell.right,
       };
     });
-    expect([own.width, own.height]).toEqual([64, 64]);
-    expect(button.width).toBeGreaterThanOrEqual(44);
-    expect(button.height).toBeGreaterThanOrEqual(44);
-    expect(button.left).toBeGreaterThanOrEqual(own.left);
-    expect(button.right).toBeLessThanOrEqual(own.right);
-    expect(button.top).toBeGreaterThanOrEqual(own.top);
-    expect(button.bottom).toBeLessThanOrEqual(own.bottom);
-    expect([face.width, face.height, face.top - own.top, own.right - face.right]).toEqual([24, 24, 4, 4]);
+    expect(hit.own).toEqual([64, 64]);
+    expect(hit.face).toEqual([24, 24, 4, 4]);
+    // 버튼은 보이는 면과 같은 상자라 포커스 테두리가 면을 두른다. 누르는 자리만 넓다.
+    expect(hit.button).toEqual([24, 24, 4, 4]);
+    // 타일의 위 · 오른쪽 밖으로 8px(타일 사이 간격) 나간 44px 원이다.
+    expect(hit.box).toEqual([28, -8, 44, 44]);
+    expect(hit.center).toBe(false);
+    expect(hit.faceCovered).toBe(true);
+    expect(hit.shared).toBe(0);
+    expect(hit.onNeighbor).toBe(0);
+    expect(hit.insideShell).toBe(true);
   }
+
   const gap = await shell.evaluate((node) => {
     const tile = node.querySelector('[data-media-display="tile"]')!;
     return tile.getBoundingClientRect().top - node.getBoundingClientRect().top;
   });
   expect(gap).toBeGreaterThanOrEqual(8);
+
+  // 손가락으로 두드린다. 반지름 1 은 Playwright 의 tap 과 같고 16 은 Chromium 이 보정에 쓰는 가장 큰 손가락이다.
+  const client = await context.newCDPSession(page);
+  await page.evaluate(() => addEventListener("touchstart", (event) => Object.assign(window, { touched: event.target }), true));
+  const tap = async (tile: Locator, dx: number, dy: number, radius: number) => {
+    // 카탈로그는 뜬 직후 스스로 움직인다. 누르기 직전에 자리를 다시 잡는다.
+    const point = await tile.evaluate((node, [x, y]) => {
+      node.scrollIntoView({ block: "center" });
+      const box = node.getBoundingClientRect();
+      return { x: box.left + x, y: box.top + y };
+    }, [dx, dy]);
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ ...point, radiusX: radius, radiusY: radius, force: 1, id: 1 }],
+    });
+    await client.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  // 그 사이에 화면이 움직였다면 다른 곳을 누른 것이다. 누른 자리가 그 타일 안이었는지 본다.
+  const landedOn = (tile: Locator) =>
+    tile.evaluate((node) => node.contains((window as unknown as { touched: Node }).touched));
+  for (const radius of [1, 16]) {
+    // 한가운데, 그리고 삭제 자리(가운데 (50, 14) · 반지름 22 인 원) 밖에서 손가락이 조금 어긋난 자리.
+    for (const [dx, dy] of [[32, 32], [38, 38], [26, 26], [26, 38], [32, 44], [20, 32]]) {
+      await tap(tiles.first(), dx, dy, radius);
+      expect(await landedOn(tiles.first())).toBe(true);
+    }
+    // 이웃 타일의 왼쪽 가장자리에서 6px 안쪽을 눌러도 앞 타일이 지워지지 않는다.
+    // 맞닿은 모서리의 2~3px 은 넓은 손가락에서 앞 타일의 삭제 자리로 갈 수 있어 여기서 보지 않는다.
+    await tap(tiles.nth(1), 6, 14, radius);
+    expect(await landedOn(tiles.nth(1))).toBe(true);
+  }
+  await expect(status).toHaveText("");
+  await expect(tiles).toHaveCount(3);
+  await expect(items).toHaveCount(5);
+
+  // 보이는 면을 누르면 지워진다.
+  await tap(tiles.first(), 48, 16, 16);
+  await expect(status).toHaveText("등대.png 첨부 삭제됨");
+  await expect(tiles).toHaveCount(2);
   await context.close();
+});
+
+test("ChatComposer — 그림 타일: 포커스 테두리의 안쪽과 바깥쪽 바로 옆이 바탕색 띠라 어떤 그림 위에서도 3:1 이상이다", async ({ browser, baseURL }) => {
+  const context = await denseContext(browser, baseURL);
+  const page = await context.newPage();
+  await page.goto("/design", { waitUntil: "networkidle" });
+  const { sample, tiles, removes } = composerTileParts(page);
+  await hydrated(removes.first());
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await expectRingOnBand(page, sample, tiles.first(), removes.first(), removes.nth(1));
+
+  // 강제 색상에서도 띠가 남아 테두리가 그림에 묻히지 않는다.
+  await page.emulateMedia({ forcedColors: "active" });
+  await paint(tiles.first(), "#808080");
+  await expect(removes.first()).toBeFocused();
+  const { inner, line, outer } = await focusRingSamples(page, removes.first());
+  for (const band of [...inner, ...outer]) {
+    expect(band).toEqual(inner[0]);
+    expect(contrast(line[0], band)).toBeGreaterThanOrEqual(3);
+  }
+  for (const stroke of line) expect(stroke).toEqual(line[0]);
+  await context.close();
+});
+
+test("ChatComposer — 그림 타일: 모양이 타일과 넓은 행 사이로 바뀌어도 포커스가 같은 삭제 버튼에 남는다", async ({ page }) => {
+  const { sample, items, remove, control } = composerTileParts(page);
+  await hydrated(remove("항구.png"));
+  await sample.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  // 화면이 스스로 바뀌는 것을 흉내 낸다 — element.click() 은 포커스를 옮기지 않는다.
+  const flip = (name: string) => control(name).evaluate((node: HTMLElement) => node.click());
+  const kept = (name: string) =>
+    remove(name).evaluate((node) => ({
+      same: (node as HTMLElement & { kept?: boolean }).kept === true,
+      visible: node.matches(":focus-visible"),
+    }));
+  const hold = async (name: string, after: string) => {
+    await remove(after).focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(remove(name)).toBeFocused();
+    await remove(name).evaluate((node) => Object.assign(node, { kept: true }));
+  };
+
+  // 올리다 실패해 invalid 가 되면 넓은 행이 된다.
+  await hold("항구.png", "지도.png");
+  await flip("올리기 실패로 보기");
+  await expect(items.nth(1)).toHaveAttribute("data-invalid", "true");
+  await expect(items.nth(1)).not.toHaveAttribute("data-media-display");
+  await expect(remove("항구.png")).toBeFocused();
+  expect(await kept("항구.png")).toEqual({ same: true, visible: true });
+  await expect(remove("항구.png")).toHaveAccessibleDescription("올리지 못했습니다");
+  await flip("올리기 실패로 보기");
+  await expect(items.nth(1)).toHaveAttribute("data-media-display", "tile");
+  await expect(remove("항구.png")).toBeFocused();
+  expect(await kept("항구.png")).toEqual({ same: true, visible: true });
+
+  // 미리보기가 늦게 오면 그림 없는 행이었다가 타일이 된다.
+  await hold("지도.png", "계약서.pdf");
+  await flip("미리보기 없이 보기");
+  await expect(items.nth(2)).not.toHaveAttribute("data-media-display");
+  await expect(items.nth(2)).toContainText("지도.png");
+  await expect(remove("지도.png")).toBeFocused();
+  await flip("미리보기 없이 보기");
+  await expect(items.nth(2)).toHaveAttribute("data-media-display", "tile");
+  await expect(remove("지도.png")).toBeFocused();
+  expect(await kept("지도.png")).toEqual({ same: true, visible: true });
+
+  // 포커스가 다른 곳에 있으면 건드리지 않는다.
+  const input = sample.getByRole("textbox", { name: "타일 표본 메시지 입력" });
+  await input.focus();
+  await flip("올리기 실패로 보기");
+  await expect(items.nth(1)).toHaveAttribute("data-invalid", "true");
+  await expect(input).toBeFocused();
+  await input.evaluate((node: HTMLElement) => node.blur());
+  await flip("올리기 실패로 보기");
+  await expect(items.nth(1)).toHaveAttribute("data-media-display", "tile");
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+
+  // 모양이 바뀐 뒤에도 삭제 뒤 옮기기는 전과 같다 — 다음 삭제 버튼으로 간다.
+  await hold("항구.png", "지도.png");
+  await flip("올리기 실패로 보기");
+  await expect(remove("항구.png")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(remove("지도.png")).toBeFocused();
 });
 
 test("ChatComposer — 첨부만 보내기: 조합 중 · 반복 Enter 는 거르고 맨 Enter 만 보내며, 응답 중에는 막는다", async ({ page }) => {
@@ -5150,21 +5333,71 @@ test("SidePanel — 크기 조절: 창이 줄면 안으로 줄었다가 돌아�
 });
 
 test("SidePanel — 크기 조절: 끌었다가 제자리에서 놓으면 알리지 않고 기본 크기로 남아 창 폭을 따라간다", async ({ page }) => {
-  const { widthHandle, width, changes, box } = await openResizePanel(page);
+  const { widthHandle, heightHandle, width, height, changes, box } = await openResizePanel(page);
   const start = await box();
+  await widthHandle.focus();
   await page.mouse.move(start.x + 3, 400);
   await page.mouse.down();
   await page.mouse.move(start.x - 47, 400, { steps: 3 });
   await expect.poll(async () => (await box()).width).toBe(434);
   await page.mouse.move(start.x + 3, 400, { steps: 3 });
   await expect.poll(async () => (await box()).width).toBe(384);
-  // 누른 채 누른 키는 듣지 않는다.
+  // 누른 채 누른 키는 끄는 손잡이도, 포커스를 가진 다른 손잡이도 듣지 않는다.
+  await expect(widthHandle).toBeFocused();
   await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Tab");
+  await expect(heightHandle).toBeFocused();
+  await page.keyboard.press("ArrowDown");
   await page.mouse.up();
   await expect(changes).toHaveText("0");
   await expect(width).toHaveText("기본");
+  await expect(height).toHaveText("기본");
   // 기본 폭은 창 1280px 아래에서 320 이다. 384 로 굳었으면 따라가지 않는다.
   await page.setViewportSize({ width: 1200, height: 900 });
   await expect.poll(async () => (await box()).width).toBe(320);
   await expect(widthHandle).toHaveAttribute("aria-valuemin", "320");
+});
+
+test("SidePanel — 크기 조절: 마우스나 터치로 손잡이를 눌러도 포커스가 있던 곳에 남는다 (이슈 #113)", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, hasTouch: true });
+  const page = await context.newPage();
+  await page.goto("/design", { waitUntil: "networkidle" });
+  const { panel, widthHandle, heightHandle, width, height, changes, box } = await openResizePanel(page);
+  const start = await box();
+  const edge = { x: start.x + 3, y: 400 };
+  const action = panel.getByRole("button", { name: "크기 조절 표본 새 대화" });
+
+  // 다른 요소에 있을 때 — 누르기만 함, 터치로 누름, 두 번 누름.
+  await action.focus();
+  await page.mouse.click(edge.x, edge.y);
+  await expect(action).toBeFocused();
+  await page.touchscreen.tap(edge.x, edge.y);
+  await expect(action).toBeFocused();
+  await expect(changes).toHaveText("0");
+  await widthHandle.press("ArrowLeft");
+  await expect(width).toHaveText("400");
+  await action.focus();
+  await page.mouse.dblclick(edge.x - 16, edge.y);
+  await expect(width).toHaveText("기본");
+  await expect(action).toBeFocused();
+
+  // 키보드로 간 다른 손잡이에 있을 때 — 포커스 표시도 그대로고, 놓은 뒤의 키는 그 손잡이가 듣는다.
+  await page.keyboard.press("Shift+Tab");
+  await expect(heightHandle).toBeFocused();
+  await page.mouse.move(edge.x, edge.y);
+  await page.mouse.down();
+  await page.mouse.move(edge.x - 50, edge.y, { steps: 3 });
+  await page.mouse.up();
+  await expect(width).toHaveText("434");
+  await expect(heightHandle).toBeFocused();
+  await expect(heightHandle).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("ArrowDown");
+  await expect(height).toHaveText("804");
+  await expect(width).toHaveText("434");
+
+  // 아무 데도 없을 때.
+  await heightHandle.blur();
+  await page.mouse.click(edge.x - 50, edge.y);
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  await context.close();
 });

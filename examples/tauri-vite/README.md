@@ -179,11 +179,11 @@ Tauri WKWebView 에서는 확인하지 않았다.
 
 `guarantee.html` 은 두 번째 진입점이다. 저장소 README 의 지원 범위 중 온보딩 · 연결 · 대화 스물일곱과 대화 `chat-message` · `chat-composer` 둘, 비밀 입력 `secret-input`, Google 로그인 `google-sign-in-button`, 셸 · 연결 · 대화 열(`bullet-list` · `empty` · `input-group` · `density` · `sheet` · `sidebar` · `choice-card` · `count-badge` · `field` · `result-callout`)을 한 번씩 그린다(`src/GuaranteeScreen.tsx`).
 그 뒤에 떠 있는 대화 패널 `side-panel` 구역이 하나 더 있다 — 이 화면에는 상단 띠가 없어 `topOffset="none"` 을 그대로 본다.
-그 뒤에 어두운 테마 범위 `theme-scope` 구역이 있고, 그다음은 그림을 눌러 고르는 썸네일 `thumbnail-button` 구역, 데스크톱 창 상단 띠 `window-titlebar` 구역, 한 상자 안에서 하나를 고르는 행 목록 `radio-list` 구역, 진행 막대와 단계 막대 `progress` 구역, 안내 · 광고 띠 `promo-banner` 구역이 차례로 있다. 이어서 마크다운 편집기 `markdown-editor` 구역이 있고, 맨 끝에 새 화면에서 쓰지 않는 `side-nav` · `app-shell` 구역이 있다.
+그 뒤에 어두운 테마 범위 `theme-scope` 구역이 있고, 그다음은 그림을 눌러 고르는 썸네일 `thumbnail-button` 구역, 데스크톱 창 상단 띠 `window-titlebar` 구역, 한 상자 안에서 하나를 고르는 행 목록 `radio-list` 구역, 진행 막대와 단계 막대 `progress` 구역, 안내 · 광고 띠 `promo-banner` 구역이 차례로 있다. 이어서 트리 보기 `tree-view` 구역, 마크다운 편집기 `markdown-editor` 구역이 있고, 맨 끝에 새 화면에서 쓰지 않는 `side-nav` · `app-shell` 구역이 있다.
 대화 본문의 마크다운 `markdown-body` 구역은 `chat-message` 구역 바로 뒤에 있다.
 `npm run build` 뒤 `npm run preview` 로 띄워 `/guarantee.html` 로 연다. 캔버스 예제에서 가는 링크는 없다.
 
-- 구역이 쉰둘이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 가운데 나머지 열하나는 캔버스 예제(`index.html`)가 쓴다.
+- 구역이 쉰셋이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 가운데 나머지 열하나는 캔버스 예제(`index.html`)가 쓴다.
   그중 `side-panel` 만 이 화면에도 구역이 있다(캔버스 예제의 대화 패널은 레일, 이 화면의 구역은 떠 있는 변형).
 - Label 로 감싼 체크박스 · 스위치 — `<Label><Checkbox />…</Label>` · `<Label><Switch />…</Label>` 처럼 감싸면 라벨 글자 전체가 컨트롤의 이름이 된다
   (컨트롤에 `aria-label` · `id` 를 주지 않는다). 라벨 글자를 누르면 한 번 바뀌고, 컨트롤에 포커스를 두고 Space 를 눌러도 바뀐다. Tab 으로 닿는다.
@@ -211,7 +211,7 @@ Tauri WKWebView 에서는 확인하지 않았다.
   - `승인 요청 추가` 는 승인 대기 `delete_file` 요청을 곧바로 더한다. 요청의 `returnFocus` 는 입력기의 ref 다. `거절` 이면 그 요청을 `denied` 로 바꾼다.
   - `입력기 잠금` 은 입력기를 `disabled` 로 한다. 기록 줄이 보냄 · 중지 · 첨부 삭제 횟수와 마지막으로 보낸 글(JSON 글자)을 보인다.
   - `e2e/chat-composer.spec.ts` 가 Playwright Chromium 에서 여러 줄 입력과 Enter · Shift+Enter · 빈 값과 공백 막기 · 한 버튼의 이름 전환과 응답 중 Enter 막기 · 낭독 ·
-    두 번 누름과 길게 누름 · 조합 중 Enter(합성 이벤트와 CDP 로 만든 조합) · 승인에서 넘어온 반복 Enter · 첨부와 지운 뒤 포커스 · 잠금 · 높이 · 모양 토큰을 검사한다.
+    두 번 누름과 길게 누름 · 조합 중 Enter(합성 이벤트와 CDP 로 만든 조합) · 승인에서 넘어온 반복 Enter · 첨부와 지운 뒤 포커스 · 그림 타일(터치에서 가운데를 눌러도 남는지 포함) · 잠금 · 높이 · 모양 토큰을 검사한다.
     CDP 조합은 macOS 한글 입력기가 내는 이벤트 순서를 재현하지 않는다.
   - Tauri WKWebView 에서는 손으로 확인하지 않았다(한글 입력기 · 입력 칸이 자라는지 포함).
 - 비밀 입력 구역(`secret-input`) — 폼 안에 비밀 입력 `접속 토큰` 과 버튼 줄, 그 아래 기록 줄, 대화상자를 여는 버튼이 있다.
@@ -299,6 +299,9 @@ Tauri WKWebView 에서는 확인하지 않았다.
   - **Tauri WKWebView 는 아직 확인하지 않았다.**
 - 대화 본문 구역(`markdown-body`) — 처음에는 비어 있다. `끝까지` 를 누르면 제목 · 굵게 · 링크 · 두 열 표 · `ts` 코드 블록 · 글자로 보이는 `<b>HTML</b>` 이 나온다. `처음부터` 뒤 `아홉 글자 더` 로 받는 중의 모습을 한 걸음씩 보고, 누른 링크는 아래 `누른 링크` 에 적힌다(이동하지 않는다).
   - `e2e/markdown-body.spec.ts` 가 Playwright Chromium 에서 검사한다 — 제목 · 표 · 복사 버튼 · HTML 이 요소가 되지 않음 · 링크 클릭과 가운데 클릭이 콜백으로만 옴 · 글이 늘어도 코드 블록의 요소가 그대로임 · 화면 밖 주소로 가는 요청이 없음. 콘솔 오류 · 실패한 요청이 없다.
+  - **Tauri WKWebView 는 아직 확인하지 않았다.**
+- 트리 보기 구역(`tree-view`) — 창고를 펼치면 테이블을 읽고, 더 보기로 다음 쪽을 읽는다.
+  - `e2e/tree-view.spec.ts` 가 Playwright Chromium 에서 검사한다 — 화살표로 펼치기와 읽기 한 번 · 더 보기 · Enter 로 고르기. 콘솔 오류 · 실패한 요청 · 화면 밖 주소로 가는 요청이 없다.
   - **Tauri WKWebView 는 아직 확인하지 않았다.**
 - 마크다운 편집기 구역(`markdown-editor`) — CodeMirror 6 을 붙인 원문 편집 칸 하나.
   - `e2e/markdown-editor.spec.ts` 가 Playwright Chromium 에서 검사한다 — 문법 색 · 찾은 곳 · 서체가 토큰 값이고, 키보드 포커스가 틀에 보이며, 글을 고칠 수 있음. 콘솔 오류 · 실패한 요청 · 화면 밖 주소로 가는 요청이 없다.
