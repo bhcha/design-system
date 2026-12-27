@@ -532,6 +532,23 @@ import { Density } from "@/components/ui/density";
 - 값을 화면이 갖지 않을 때(비제어) `ref.current.value = …` 로 이벤트 없이 바꾼 글은 다음 입력이나 폭 변경 때 맞는다. 폼의 `reset` 은 바로 맞는다.
 - 확인 범위 — Playwright Chromium 과 `field-sizing` 을 끈 Chromium 에서 검사했다(`e2e/textarea-autosize.spec.ts`). 실제 구형 WebKit · macOS Tauri WKWebView 와 한글 입력기는 손으로 확인하지 않았다.
 
+한 줄에 버튼이 여럿이라 어느 버튼의 이야기인지 가리켜야 하면 `PopoverContent` 에 `arrow` 를 준다. 기본은 꼬리가 없다.
+
+```tsx
+<Popover>
+  <PopoverTrigger render={<Button variant="outline" size="sm" />}>내보내기</PopoverTrigger>
+  <PopoverContent arrow side="top">
+    <PopoverTitle>저장할 곳이 없습니다</PopoverTitle>
+    <PopoverDescription>폴더를 정하면 바로 내보낼 수 있습니다.</PopoverDescription>
+    <Button size="sm" className="self-start">설정하기</Button>
+  </PopoverContent>
+</Popover>
+```
+
+- 꼬리는 면의 바깥으로 나온다. `PopoverContent` 에 `overflow-*` 를 주면 잘리므로 스크롤은 안쪽 칸에 준다.
+- `sideOffset` 의 기본값이 4 에서 12 로 커진다. 직접 줄 때는 꼬리(약 7px)보다 크게 준다.
+- 확인 범위 — Playwright Chromium 에서 검사했다(`e2e/popover-arrow.spec.ts`). macOS Tauri WKWebView 와 실제 Windows 고대비 화면은 손으로 확인하지 않았다.
+
 박힌 글자는 `labels` 로 바꾼다. 주지 않은 키 · 빈 글자는 한글 기본값을 쓴다.
 `InstallSnippet` 은 `copy` · `copied` · `failed`(복사 버튼의 이름과 낭독), `FormField` 는 `required`(라벨 옆의 "필수". 컨트롤 이름에도 붙는다),
 `SidebarTrigger` · `SidebarRail` 은 `toggle`(Trigger 의 숨은 글자, Rail 의 `aria-label` · `title`)이다.
