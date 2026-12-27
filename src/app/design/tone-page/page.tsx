@@ -98,6 +98,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { MarkdownToneSpecimen } from "../_sections/markdown";
 import { MarkdownEditorToneSpecimen } from "../_sections/markdown-editor";
 import { AudioWaveformToneSpecimen } from "../_sections/audio-waveform";
+import { DatePickerToneSpecimen } from "../_sections/date-picker";
 import { TreeViewDialogSpecimen, TreeViewToneSpecimen } from "../_sections/tree";
 
 const PLACES = [
@@ -914,6 +915,9 @@ export default function TonePageSpecimen({ searchParams }: { searchParams: Promi
       </Group>
       <Group title="음성 메모 파형">
         <AudioWaveformToneSpecimen />
+      </Group>
+      <Group title="날짜 고르기">
+        <DatePickerToneSpecimen />
       </Group>
       <Toaster />
     </main>

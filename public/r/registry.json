@@ -747,6 +747,30 @@
       ]
     },
     {
+      "name": "date-picker",
+      "type": "registry:ui",
+      "title": "date-picker",
+      "description": "DatePicker — 버튼에서 여는 달력으로 날짜(와 시간)를 고르는 칸 (이슈 #143)",
+      "dependencies": [
+        "date-fns@^4.4.0",
+        "lucide-react@^1.57.0",
+        "react-day-picker@^10.0.2"
+      ],
+      "registryDependencies": [
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/button.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/calendar.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/popover.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/select.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
+      ],
+      "files": [
+        {
+          "path": "src/components/ui/date-picker.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "definition-list",
       "type": "registry:ui",
       "title": "definition-list",
@@ -2577,6 +2601,7 @@
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/data-grid-selectable.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/data-grid.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/data-table.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/date-picker.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/definition-list.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/density.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/dialog.json",
@@ -2722,6 +2747,7 @@
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/data-grid-selectable.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/data-grid.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/data-table.json",
+        "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/date-picker.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/definition-list.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/density.json",
         "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/dialog.json",
