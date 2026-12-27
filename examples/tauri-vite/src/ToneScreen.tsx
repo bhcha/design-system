@@ -43,6 +43,9 @@ export function ToneScreen() {
             { value: "once", title: "한 번에", description: "끝까지 만든 뒤 보여 줍니다." },
           ]}
         />
+        <Button variant="ghost" size="sm" weight="normal" className="max-w-full justify-start self-start">
+          <span className="truncate">봄 소개 영상 초안의 첫 줄</span>
+        </Button>
         <div className="flex justify-end gap-2">
           <Button variant="outline" size="sm">미리보기</Button>
           <Popover>

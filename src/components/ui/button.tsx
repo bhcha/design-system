@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils"
  *   {component.button-pill-on-dark}   → variant="on-dark"  어두운 면 위의 흰 버튼(이름만 원문 키)
  *   {component.button-disabled}       → disabled           bg-muted · text-mute
  *   곡률 rounded-control(8px) · 라벨 {typography.button-md} 14px/500
+ *   weight="normal" → font-normal(400). 동작 이름이 아니라 내용을 보이는 버튼에만 쓴다. 굵기 말고는 바뀌지 않는다.
  *   높이 h-control(기본 36px · compact 32px) · sm h-control-sm 32px · md h-control-md 32px(톤 · 밀도와 상관없이) · lg h-control-lg 40px · xs 24px
  *   아이콘 size-control-icon(16px) · xs 계열 size-control-icon-sm(12px) · icon-md size-control-md(32px) · icon-lg size-control-touch(44px)
  *   앱 톤(적용 차이 22) — sm 은 28px 이고 md 는 기본 크기와 여백 · 글자가 같은 32px 이다. 어두운 쪽의 주 단추 면은 전경 85%,
@@ -59,6 +60,7 @@ import { cn } from "@/lib/utils"
  *
  * 수용 기준
  *   - 기본 높이 36px · 곡률 8px · 14px/500. 일반 Button 은 pill 이 아니다.
+ *   - weight="normal" 은 굵기만 400 이고 글자 크기 · 높이 · 상태별 색 · 포커스가 기본(500)과 같다.
  *   - md · icon-md 는 두 톤에서 32px 이다. 기본 톤의 md 는 sm 과 같은 모양이다.
  *   - 비활성은 opacity 가 아니라 토큰(bg-muted · text-mute)이다.
  *   - loading 전후 폭·높이가 같고, 처리 중에도 포커스가 유지되며 중복 실행되지 않는다.
@@ -85,6 +87,7 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  weight = "medium",
   loading,
   loadingLabel = "처리 중",
   notice,
@@ -119,7 +122,7 @@ function Button({
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      className={cn(buttonVariants({ variant, size, weight, className }))}
       {...props}
       disabled={busy || disabled}
       focusableWhenDisabled={busy || focusableWhenDisabled}

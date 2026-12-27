@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
  *   buttonVariants 는 지시어 없는 button-variants.ts 에서 직접 가져온다 — 서버 컴포넌트에서도 호출된다.
  *
  * 토큰
- *   Button 과 같다(variant · size · rounded-control · ui-focus · ui-control).
+ *   Button 과 같다(variant · size · weight · rounded-control · ui-focus · ui-control).
  *
  * 상태
  *   링크 / 비활성 — 비활성 링크는 표준이 없어 **비활성 shadcn Button** 을 렌더한다.
@@ -33,13 +33,14 @@ export function ButtonLink({
   className,
   variant,
   size,
+  weight,
   disabled = false,
   children,
   ...props
 }: ButtonLinkProps) {
   if (disabled) {
     return (
-      <Button variant={variant} size={size} className={className} disabled>
+      <Button variant={variant} size={size} weight={weight} className={className} disabled>
         {children}
       </Button>
     )
@@ -47,7 +48,7 @@ export function ButtonLink({
   return (
     <Link
       data-slot="button"
-      className={cn(buttonVariants({ variant, size }), className)}
+      className={cn(buttonVariants({ variant, size, weight }), className)}
       {...props}
     >
       {children}
