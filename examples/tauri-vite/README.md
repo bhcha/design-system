@@ -38,6 +38,7 @@ Windows · Linux 묶음과 배포용 서명 · 공증은 검증하지 않았다.
 저장소 루트에서 최초 한 번 `npx playwright install chromium` 을 실행한다.
 
 - `npm run check:parity` 는 `parity` 기능을 켠 디버그 앱을 만든다. 릴리스에는 검사 스크립트나 결과 전송 명령이 없다.
+  macOS에서 검사 창이 완전히 가려지면 첫 화면 갱신이 멈출 수 있어 측정 중에만 검사 창을 다른 창 위에 띄운다.
   `parity/compare.mjs` 가 앱을 실행한 뒤 같은 `dist` 를 Chromium에서 연다. 양쪽에서 `parity/probe.js` 를 실행한다.
 - UI 파일 추가 시 레지스트리와 전시 목록을 대조한다. 파일명이 제목에 없으면 `covers` 로 연결한다.
   비어 있거나 같은 이름 · 상태가 중복된 표본, 측정 시간 초과, 등록되지 않은 항목도 실패다.
