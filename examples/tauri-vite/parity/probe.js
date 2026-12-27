@@ -130,6 +130,23 @@ async function probe() {
   specimens.push(measure(bubble, "popover / arrow open", ["popover"]));
   balloon.click();
   await waitFor(() => balloon.getAttribute("aria-expanded") === "false" && !tail.isConnected, "꼬리 있는 Popover 닫기");
+
+  const picker = document.querySelector('[data-slot="date-picker"][aria-label="알림 시각"]');
+  check(picker, "DatePicker 열기 버튼");
+  picker.scrollIntoView({ block: "center" });
+  picker.click();
+  const panel = await waitFor(() => document.querySelector('[data-slot="date-picker-panel"]'), "DatePicker 열기");
+  const face = panel.closest('[data-slot="popover-content"]');
+  await waitFor(() => face.getAnimations().every((a) => a.playState === "finished"), "DatePicker 등장 끝");
+  check(document.activeElement?.dataset.day === "2026-12-24", "DatePicker 가 고른 날에 포커스를 주지 않음");
+  check(face.scrollHeight === face.clientHeight, "DatePicker 안에 스크롤이 생김");
+  specimens.push(measure(face, "date-picker / open", ["date-picker", "calendar"]));
+  panel.querySelector('[data-day="2026-12-26"] button').click();
+  await waitFor(() => panel.querySelector('[data-day="2026-12-26"][data-selected]'), "DatePicker 날짜 고르기");
+  check(picker.textContent.includes("12월 24일"), "DatePicker 가 설정 전에 값을 바꿈");
+  [...panel.querySelectorAll("button")].find((b) => b.textContent === "설정").click();
+  await waitFor(() => !panel.isConnected && picker.textContent === "2026년 12월 26일 (토) 오후 02:30", "DatePicker 설정");
+  check(document.activeElement === picker, "DatePicker 를 닫은 뒤 포커스가 버튼에 없음");
   scrollTo(0, 0);
 
   // 문서 전체에 적용되는 테마와 톤은 카탈로그의 실제 링크로 연다.

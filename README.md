@@ -1246,6 +1246,26 @@ const ROOTS = ["main"]; // 컴포넌트 밖에 두거나 useMemo 로 같은 배�
 - **메뉴** — 우클릭 · Shift+F10 에 `onMenuRequest` 를 부른다. 앱이 `ContextMenu` 에 `point` 를 넘기고 `finalFocus` 로 트리의 `ref` 를 준다.
 - **확인 범위** — Playwright Chromium 에서 검사했다(카탈로그 `e2e/tree-view.spec.ts`, 예제 `e2e/tree-view.spec.ts`). macOS Tauri WKWebView, 스크린 리더가 실제로 읽는 소리, 한글 입력기로 치는 글자 찾기는 확인하지 않았다.
 
+### 날짜 고르기 — DatePicker
+
+`date-picker` 는 버튼에서 여는 달력이다. 운영체제의 날짜 · 시간 선택기를 띄우지 않는다. `Input type="date"` 를 쓰던 자리에 바꿔 넣는다.
+
+```tsx
+<FormField label="기한">
+  <DatePicker value={due} onValueChange={setDue} disablePast />
+</FormField>
+<DatePicker aria-label="알림" withTime minuteStep={10} value={remindAt} onValueChange={setRemindAt} />
+```
+
+- **값은 글자다.** `"2026-12-24"`, `withTime` 이면 `"2026-12-24T09:00"`, 비어 있으면 `null`. 시간대가 없다. 형식이 틀리거나 달력에 없는 날은 빈 값으로 보인다. `name` 을 주면 폼에 실린다(빈 값은 `""`). 폼의 `reset` 은 따라가지 않으니 값을 화면이 갖는다.
+- **정하는 때** — 날짜만이면 누르는 즉시 정해지고 닫힌다. `withTime` 이면 `설정` 을 눌러야 정해지고, Esc 나 바깥을 누르면 고르던 것을 버린다.
+- **고를 수 있는 날** — `min` · `max` · `disablePast`. 지난 날은 고를 수 있어도 흐리게 보인다. "오늘"은 열 때 기기의 날짜이고 `today` 로 바꾼다.
+- **시간** — `minuteStep`(기본 30분) 간격의 목록에서 고른다. 값이 간격에 맞지 않으면(09:07) 그 값도 목록에 넣는다. 날짜가 비어 있을 때 처음 시간은 `defaultTime`(기본 `"09:00"`)이다.
+- **비우기** — 값이 있으면 팝오버 아래에 `지우기` 가 있다. 비울 수 없는 칸이면 `clearable={false}` 를 준다.
+- **글자** — `labels` 로 `dialog` · `time` · `apply` · `clear` · `am` · `pm` 을, `locale` 로 달과 요일을 바꾼다.
+- **달력만 쓸 때** — `Calendar variant="plain"` 이 같은 모양이다. 폭은 308px 이고 안쪽 여백은 놓는 쪽이 준다. `mode` 는 single · multiple 만 다룬다. `variant` 를 주지 않은 `Calendar` 는 전과 같다.
+- **확인 범위** — `e2e/date-picker.spec.ts` 와 예제 `e2e/date-picker.spec.ts` 가 Playwright Chromium 에서 검사한다. macOS Tauri WKWebView 의 실제 키 입력, 스크린 리더가 읽는 소리, 터치 기기는 손으로 확인하지 않았다.
+
 ### 음성 메모 파형 — AudioWaveform
 
 `audio-waveform` 은 녹음한 메모 하나를 다시 듣는 줄이다. 재생 버튼 · 파형 · 시간 · 빼기를 그린다. 소리 파일을 읽거나 재생하지 않으므로

@@ -10,6 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { DatePicker } from "@/components/ui/date-picker";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
@@ -28,6 +29,12 @@ export function ToneScreen() {
         <h1 className="font-heading text-3xl font-book tracking-heading">새 프로젝트 Studio</h1>
         <FormField label="이름">
           <Input defaultValue="봄 소개 영상" />
+        </FormField>
+        <FormField label="기한">
+          <DatePicker name="due" today="2026-12-16" defaultValue="2026-12-24" />
+        </FormField>
+        <FormField label="알림">
+          <DatePicker name="remind" withTime today="2026-12-16" />
         </FormField>
         <Card size="sm">
           <CardContent>
