@@ -1,13 +1,16 @@
 # Tauri 2 · React 19 · Vite 예제
 
-Next 없이 이 디자인 시스템을 쓰는 최소 데스크톱 앱이다.
-좌측 메뉴 · 중앙 캔버스 자리 · 우측 대화 패널 세 영역이 있고, 메뉴 선택 · 패널 여닫기 · 도구 선택은 모두 앱 상태(`useState`)로 동작한다.
-캔버스 그리기와 대화 전송은 구현하지 않는다. 실제 앱은 캔버스 자리(`data-testid="canvas"`)에 자기 캔버스를 넣는다.
+React 웹과 Tauri의 시작 화면은 같은 컴포넌트 카탈로그(`/`)다. 소스는 저장소 루트의 `src/components/ui` 와 `src/app/design` 이다.
+Vite가 만드는 `dist/` 는 웹 배포 폴더이자 Tauri가 넣는 프런트엔드다. 앱용 화면을 별도로 작성하지 않는다.
+
+- `/` 에서 공용 표본을 확인한다. `/?view=theme-page`, `/?view=tone-page`, `/?view=tone-page&theme=light` 는 문서 전체에 적용하는 표본이다.
+- `/canvas.html` 은 기존 캔버스 예제다. 좌측 메뉴, 중앙 캔버스 자리, 우측 대화 패널의 배치와 조작을 확인한다.
+- `/guarantee.html` 과 `/tone.html` 은 기존 상호작용 테스트 전용 화면이다.
 
 ## 실행
 
 ```bash
-npm install
+npm ci
 npm run dev          # Vite 개발 서버 (http://localhost:1420)
 npm run build        # tsc --noEmit + vite build → dist/
 npm run preview      # dist 를 정적 서버로 연다
@@ -15,17 +18,37 @@ npm run tauri dev    # 데스크톱 창으로 연다 (Rust 필요)
 npm run tauri build  # 앱 묶음을 만든다 (Rust 필요)
 ```
 
-저장소 루트에서는 `npm run example:install` · `npm run example:build` · `npm run e2e:example` 로 같은 일을 한다.
+저장소 루트에서 `npm ci` 와 `npm --prefix examples/tauri-vite ci` 로 의존성을 설치한다.
+웹만 만들 때는 `npm run build:web`, 두 결과물은 `npm run build:both` 로 만든다.
+macOS에서 `npm run build:both -- --bundles app` 을 실행하면 이 폴더에 `dist/` 와 `src-tauri/target/release/bundle/macos/*.app` 이 생긴다.
 `e2e:example` 은 `dist` 를 `vite preview` 로 띄워 Playwright 로 검사한다 — 먼저 `example:build` 를 돌린다.
 
 `npm run dev` · `npm run build` 는 시작 전에 `npm run sync` 를 돌린다.
 `scripts/sync-design-system.mjs` 가 저장소의 레지스트리 정의를 따라 필요한 파일을
-`src/components/ui` · `src/lib` · `src/app` · `src/hooks` 로 복사한다(바이트 그대로, git 무시).
+`src/components/ui` · `src/lib` · `src/app` · `src/hooks` 로 복사한다. 공용 표본과 `public/design-samples` 의 로컬 자료도 복사한다.
+이 경로의 사본은 매번 교체하며 git이 무시한다. 원본에서만 수정한다.
 실제 프로젝트는 이 스크립트 대신 `shadcn add` 로 받아 커밋한다 — 저장소 README 의 "Vite · Tauri 에서 쓰기".
 
 `tauri dev` · `tauri build` 에는 Rust(`cargo` · `rustc`)와 운영체제별 Tauri 준비물이 필요하다
 (https://tauri.app/start/prerequisites/). macOS(Apple Silicon)에서 `npx tauri build --bundles app` 으로 앱을 만들어 실행해 봤다.
-Windows · Linux 묶음과 서명 · 배포는 검증하지 않았다. 화면은 `vite build` 산출물로도 검사한다.
+Windows · Linux 묶음과 배포용 서명 · 공증은 검증하지 않았다. 화면은 `vite build` 산출물로도 검사한다.
+
+## 동등성 검사
+
+저장소 루트에서 최초 한 번 `npx playwright install chromium` 을 실행한다.
+
+- `npm run check:parity` 는 `parity` 기능을 켠 디버그 앱을 만든다. 릴리스에는 검사 스크립트나 결과 전송 명령이 없다.
+  `parity/compare.mjs` 가 앱을 실행한 뒤 같은 `dist` 를 Chromium에서 연다. 양쪽에서 `parity/probe.js` 를 실행한다.
+- UI 파일 추가 시 레지스트리와 전시 목록을 대조한다. 파일명이 제목에 없으면 `covers` 로 연결한다.
+  비어 있거나 같은 이름 · 상태가 중복된 표본, 측정 시간 초과, 등록되지 않은 항목도 실패다.
+- 표본의 본문과 바로 아래 요소, 모든 `data-slot` 의 태그 · 역할 · 일부 ARIA 상태 · 글자 · 배경 · 간격 · 가시성 · 불투명도 · 테두리 두께와 곡률을 비교한다.
+  글자는 크기 · 행간 · 굵기 · 색을 잰다. 테두리 두께 · 곡률 · 패딩 · gap은 0.001 CSS px, 바깥 여백은 0.01 CSS px 단위, 불투명 색과 알파는 완전 일치,
+  반투명 색은 알파를 곱한 sRGB 채널당 최대 1단계(0~255)를 허용한다.
+- 첫 명령과 마크다운 검색 결과를 선택해도 초기 화면이 문서 상단에 있는지 확인한다.
+- 검사할 때만 `parity/init.js` 가 스크롤바와 애니메이션을 끈다. 양쪽 표시 폭을 맞춘 뒤 파형 막대 수 등 반응형 결과까지 비교한다.
+  스크롤바가 차지하는 실제 폭 · 글꼴 래스터화 · 동작 중인 애니메이션 · OS 입력기와 창 제어는 직접 검토한다.
+- 동작을 바꿀 때는 `probe.js` 에 해당 상태의 조작과 기대 결과를 추가한다. 키보드 등 실제 입력 테스트는 `e2e/` 에 둔다.
+  `npm run check:all` 은 저장소 검사와 위 비교, 정적 웹의 Playwright 시나리오를 실행한다. Next 사이트의 화면 회귀 검사는 `npm run e2e` 로 따로 실행한다.
 
 ## 의존성
 
@@ -41,6 +64,9 @@ Windows · Linux 묶음과 서명 · 배포는 검증하지 않았다. 화면은
 | `sonner` | `sonner` 컴포넌트(알림)가 import 한다 |
 | `marked` · `remend` | `markdown-body` 가 import 한다(마크다운 해석 · 받는 중의 덜 닫힌 문법 고치기) |
 | `@codemirror/state` · `@codemirror/view` · `@codemirror/search` | 예제 화면이 직접 import 한다. `markdown-editor` 는 import 하지 않는다 |
+| `@dagrejs/dagre` · `@xyflow/react` | 그래프 배치와 표시 |
+| `date-fns` · `react-day-picker` | 달력과 날짜 |
+| `input-otp` · `react-resizable-panels` | 일회용 코드와 패널 크기 조절 |
 | `cmdk` | `command` 가 import 한다 |
 | `shiki` | `code-viewer` 가 import 한다(구문 강조. 쓰는 언어의 문법과 WASM 만 조각으로 불러온다) |
 | `@vitejs/plugin-react` · `vite` · `typescript` | 번들 · 타입 검사 |
@@ -48,30 +74,11 @@ Windows · Linux 묶음과 서명 · 배포는 검증하지 않았다. 화면은
 
 `next` 는 없다.
 
-## `next/link` 별칭 — 두 곳
+## Next 별칭
 
-링크를 그리는 컴포넌트(`ButtonLink` · `IconButtonLink` · `GlobalNav` 링크)는
-`import Link from "next/link"` 를 그대로 둔다. 번들러와 타입 검사기에서 `next/link` 를
-`<a>` 를 그리는 `src/lib/static-link.tsx` 로 돌린다. 하나라도 빠지면 "next/link 를 찾을 수 없다" 오류로 드러난다.
-
-`vite.config.ts`
-
-```ts
-resolve: {
-  alias: [
-    { find: /^next\/link$/, replacement: `${src}/lib/static-link.tsx` },
-    { find: "@", replacement: src },
-  ],
-},
-```
-
-`tsconfig.json`
-
-```json
-"paths": { "@/*": ["./src/*"], "next/link": ["./src/lib/static-link.tsx"] }
-```
-
-Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준다.
+`vite.config.ts` 와 `tsconfig.json` 양쪽에서 같은 별칭을 지정한다. `next/link` 는 `src/catalog-static-link.tsx` 에서
+카탈로그 경로를 정적 주소로 바꾼 뒤 `src/lib/static-link.tsx` 에 넘긴다. `next/image` 는 `src/lib/static-image.tsx` 에서
+그림의 크기와 `fill` 배치를 처리한다. 일반 프로젝트의 설정은 [저장소 README](../../README.md#vite--tauri-에서-쓰기)에 있다.
 
 ## CSS 와 서체
 
@@ -86,7 +93,7 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
 이 두 변수를 `<html>` 에 심고, Vite 에서는 `fonts-static.css` 가 정의한다. 빠뜨리면 서체 선언 전체가 무효가 된다.
 서체 파일은 모두 `dist/assets` 로 복사되고 외부 주소를 쓰지 않는다.
 
-이 예제의 `index.css` 에는 `@source "./components/ui"` · `@source "./lib"` 두 줄이 더 있다.
+이 예제의 `index.css` 에는 `@source "./components/ui"` · `@source "./lib"` · `@source "./app/design"` 세 줄이 더 있다.
 복사본이 git 무시 대상이라 Tailwind 가 자동으로 훑지 않기 때문이다. 받아서 커밋하는 실제 프로젝트에는 필요 없다.
 
 ## 라우터 없이 쓰기
@@ -173,19 +180,19 @@ Vitest 처럼 같은 소스를 읽는 다른 도구에도 같은 별칭을 준�
 
 ## 앱 톤 화면
 
-`tone.html` 은 세 번째 진입점이다. `<html data-ui-tone="app" data-ui-theme="dark">` 로 앱 톤을 켠 작은 화면이다(`src/ToneScreen.tsx`).
+`tone.html` 은 앱 톤을 검사하는 진입점이다. `<html data-ui-tone="app" data-ui-theme="dark">` 로 앱 톤을 켠 작은 화면이다(`src/ToneScreen.tsx`).
 `npm run preview` 로 띄워 `/tone.html` 로 연다. `e2e/tone.spec.ts` 가 서체 파일(Geist · Pretendard)과 톤의 값, 카드 안 메모(`Textarea` 의 `plain` · `autoSize`)를 Playwright Chromium 에서 검사한다.
 Tauri WKWebView 에서는 확인하지 않았다.
 
 ## 보증 목록 화면
 
-`guarantee.html` 은 두 번째 진입점이다. 저장소 README 의 지원 범위 중 온보딩 · 연결 · 대화 스물일곱과 대화 `chat-message` · `chat-composer` 둘, 비밀 입력 `secret-input`, Google 로그인 `google-sign-in-button`, 셸 · 연결 · 대화 열(`bullet-list` · `empty` · `input-group` · `density` · `sheet` · `sidebar` · `choice-card` · `count-badge` · `field` · `result-callout`)을 한 번씩 그린다(`src/GuaranteeScreen.tsx`).
+`guarantee.html` 은 상호작용 검사 진입점이다. 저장소 README 의 지원 범위 중 온보딩 · 연결 · 대화 스물일곱과 대화 `chat-message` · `chat-composer` 둘, 비밀 입력 `secret-input`, Google 로그인 `google-sign-in-button`, 셸 · 연결 · 대화 열(`bullet-list` · `empty` · `input-group` · `density` · `sheet` · `sidebar` · `choice-card` · `count-badge` · `field` · `result-callout`)을 한 번씩 그린다(`src/GuaranteeScreen.tsx`).
 그 뒤에 떠 있는 대화 패널 `side-panel` 구역이 하나 더 있다 — 이 화면에는 상단 띠가 없어 `topOffset="none"` 을 그대로 본다.
 그 뒤에 어두운 테마 범위 `theme-scope` 구역이 있고, 그다음은 그림을 눌러 고르는 썸네일 `thumbnail-button` 구역, 데스크톱 창 상단 띠 `window-titlebar` 구역, 한 상자 안에서 하나를 고르는 행 목록 `radio-list` 구역, 진행 막대와 단계 막대 `progress` 구역, 안내 · 광고 띠 `promo-banner` 구역이 차례로 있다. 이어서 트리 보기 `tree-view` 구역, 마크다운 편집기 `markdown-editor` 구역, 상세 화면의 `tabs` · `combobox` · `command` · `code-viewer` 구역과 음성 메모 파형 `audio-waveform` 구역이 있고, 맨 끝에 새 화면에서 쓰지 않는 `side-nav` · `app-shell` 구역이 있다.
 대화 본문의 마크다운 `markdown-body` 구역은 `chat-message` 구역 바로 뒤에 있다.
 `npm run build` 뒤 `npm run preview` 로 띄워 `/guarantee.html` 로 연다. 캔버스 예제에서 가는 링크는 없다.
 
-- 구역이 쉰여덟이고, 구역마다 `data-target` 이 `tools/registry/static-targets.mjs` 의 이름과 같다. 앱 틀 · 캔버스 가운데 나머지 열하나는 캔버스 예제(`index.html`)가 쓴다.
+- 구역마다 `data-target` 이 레지스트리 이름과 같다. 전체 목록은 공용 카탈로그가 검사한다. 캔버스 예제는 `canvas.html` 에 있다.
   그중 `side-panel` 만 이 화면에도 구역이 있다(캔버스 예제의 대화 패널은 레일, 이 화면의 구역은 떠 있는 변형).
 - Label 로 감싼 체크박스 · 스위치 — `<Label><Checkbox />…</Label>` · `<Label><Switch />…</Label>` 처럼 감싸면 라벨 글자 전체가 컨트롤의 이름이 된다
   (컨트롤에 `aria-label` · `id` 를 주지 않는다). 라벨 글자를 누르면 한 번 바뀌고, 컨트롤에 포커스를 두고 Space 를 눌러도 바뀐다. Tab 으로 닿는다.
@@ -276,8 +283,8 @@ Tauri WKWebView 에서는 확인하지 않았다.
 - 어두운 테마 범위 구역(`theme-scope`) — 위에 `화면 전체 어둡게` 토글(`aria-pressed`) 하나, 아래에 `ThemeScope value="dark"` 로 감싼 카드가 있다.
   - 카드 안: 색을 정하지 않은 글자 · charcoal 글자, 상태 Badge 넷(승인 · 검토 중 · 확인 필요 · 반려), 오류 `FormField`,
     포털 넷(`어두운 대화상자` · `어두운 팝오버` · `실행 위치 (어두운 범위)` 선택 · `어두운 메뉴`), Google 버튼(기본 · 비활성).
-    상태 표시는 `Lozenge` 가 보증 목록에 없어 Badge 상태 variant 로 보인다.
-  - 토글은 `<html>` 에 `data-ui-theme="dark"` 를 달고 뗀다(예제 화면이라 DOM API 로 다룬다. 구역이 사라지면 뗀다). 처음에는 밝다 — `index.html` · `guarantee.html` 은 고치지 않았다.
+    상태 표시는 Badge 상태 variant 로 보인다.
+  - 토글은 `<html>` 에 `data-ui-theme="dark"` 를 달고 뗀다(예제 화면이라 DOM API 로 다룬다. 구역이 사라지면 뗀다). 처음에는 밝다 — `canvas.html` · `guarantee.html` 은 모두 밝게 시작한다.
   - 그 옆의 `이 화면만 어둡게` 는 `ThemeScope extent="page"` 로 감싼 짧은 글을 넣고 빼고, `감춰 두기` 는 그 글을 `<Activity>` 로 숨긴다. 떠 있는 동안만 문서 전체가 어둡고, 숨기거나 빼면 돌아오는 것을 같은 스펙이 검사한다.
   - `e2e/theme-scope.spec.ts` 가 Playwright Chromium 에서 빌드 산출물(theme-static 의 `globals.css`)을 검사한다 — 범위 안 카드 면 · 글자가 범위 토큰 값이고 범위 밖과 다름 ·
     색을 정하지 않은 글자 · 상태 Badge 넷과 오류 글자의 대비 4.5:1 이상 · 범위 안에서 연 Dialog · Popover · Select · DropdownMenu 의 면이 범위의 popover 이고 포털이 `data-ui-theme` 을 닮 ·

@@ -699,7 +699,7 @@ function PanelAndTour() {
 }
 
 /** /design#tone 의 표본. 톤은 문서 전체에 걸려 화면을 따로 둔다. 어두운 화면이 기준이고 ?theme=light 는 밝다. */
-export default function TonePageSpecimen({ searchParams }: PageProps<"/design/tone-page">) {
+export default function TonePageSpecimen({ searchParams }: { searchParams: Promise<{ theme?: string | string[] }> }) {
   const light = use(searchParams).theme === "light";
   const screen = (
     <main className="mx-auto flex w-full max-w-160 flex-1 flex-col gap-10 px-6 py-10">

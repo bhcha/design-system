@@ -59,6 +59,7 @@ function retiredNotes(name: string) {
 
 export function Specimen({
   name,
+  covers,
   state,
   span,
   note,
@@ -66,6 +67,8 @@ export function Specimen({
 }: {
   /** design.md 컴포넌트 키 또는 컴포넌트 파일 이름. 추적 가능한 원문 이름을 쓴다. */
   name: string;
+  /** 제목에 파일명이 없는 표본이 함께 보여 주는 레지스트리 항목. */
+  covers?: string;
   /** 상태 매트릭스에서의 자리 — 기본 / 비활성 / 선택 등. */
   state?: string;
   /** true 면 전시 액자가 한 행을 통째로 쓴다. */
@@ -79,6 +82,7 @@ export function Specimen({
       // 스냅샷 회귀가 이 두 속성으로 액자를 하나씩 집어간다.
       // 같은 컴포넌트를 상태별로 여러 액자에 걸므로 이름만으로는 유일하지 않다.
       data-specimen={name}
+      data-covers={covers}
       data-specimen-state={state}
       className={cn("flex", span ? "col-span-full" : undefined)}
     >

@@ -1,21 +1,18 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { STATIC_TARGETS } from "../../../tools/registry/static-targets.mjs";
 
 /**
  * 보증 목록 화면(guarantee.html) — #23 에서 STATIC_TARGETS 에 더한 항목이
  * Next 없는 빌드 산출물(dist)에서 그려지고 키보드로 동작하는지 본다.
- * 캔버스 예제(index.html)는 example.spec.ts 가 본다.
+ * 캔버스 예제(canvas.html)는 example.spec.ts 가 본다.
  */
 
-/** 캔버스 예제가 보는 것 — #23 이전의 STATIC_TARGETS 열다섯에서 이 화면으로 옮긴 `app-shell` · `side-nav` 를 뺀 것(#85). `side-panel` 만 떠 있는 변형을 보이는 구역이 따로 있다(#25). */
-const CANVAS_TARGETS = [
-  "theme-static", "static-link",
-  "side-panel", "icon-button", "button-link", "popover", "textarea",
-  "global-nav", "context-menu", "selection-toolbar", "video-player", "guided-tour", "help-overlay",
-];
-
-/** 톤은 문서 단위라 이 화면에 구역을 둘 수 없다 — tone.html 을 tone.spec.ts 가 본다. */
-const TONE_TARGETS = ["tone"];
+// 기존 상호작용 시나리오를 유지한다. 전체 UI는 공용 카탈로그에서 검사한다.
+const screen = readFileSync(new URL("../src/GuaranteeScreen.tsx", import.meta.url), "utf8");
+const scenarios = [...screen.matchAll(/from "@\/components\/ui\/([\w-]+)"/g)]
+  .map((match) => match[1])
+  .filter((name) => name !== "popover" && name !== "textarea");
 
 /** #23 이 요청한 스물일곱 — 보증 목록 화면에 구역이 하나씩 있다. */
 const ISSUE_23_TARGETS = [
@@ -72,11 +69,9 @@ test("구역 — 목록의 모든 항목이 화면에 있다", async ({ page }) 
     .locator("section[data-target]")
     .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-target") ?? ""));
   expect(new Set(values).size).toBe(values.length);
-  expect(
-    STATIC_TARGETS.filter(
-      (name) => !values.includes(name) && !CANVAS_TARGETS.includes(name) && !TONE_TARGETS.includes(name),
-    ),
-  ).toEqual([]);
+  expect(values.length).toBeGreaterThanOrEqual(58);
+  expect([...values].sort()).toEqual([...new Set(scenarios)].sort());
+  expect(values.filter((name) => !STATIC_TARGETS.includes(name))).toEqual([]);
 
   for (const name of ISSUE_23_TARGETS) {
     const section = target(page, name);

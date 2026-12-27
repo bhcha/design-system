@@ -100,7 +100,7 @@ export function DataSection() {
       note="읽기 전용 표는 DataTable 을 쓰고, 행을 고르는 표는 Table 로 조립한다. 행 클릭형 목록 DataGrid 는 새 화면에서 쓰지 않는다."
     >
       <Specimen
-        name="data-grid.tsx"
+        name="data-grid.tsx" covers="data-grid-selectable"
         state="기본 / hover / 선택 / 물러남"
         span
         note="마우스는 pointerdown 에서 선택이 확정된다 — 길게 눌렀다 떼도 선택이 사라지지 않는다. ↑↓ Home End Enter 로 키보드 조작."
@@ -116,7 +116,7 @@ export function DataSection() {
         />
       </Specimen>
 
-      <Specimen name="data-grid.tsx" state="빈 목록" span>
+      <Specimen name="data-grid.tsx" covers="data-grid-selectable" state="빈 목록" span>
         <SelectableDataGrid
           label="빈 프로젝트 목록"
           columns={COLUMNS}

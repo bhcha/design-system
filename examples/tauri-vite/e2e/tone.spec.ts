@@ -61,7 +61,7 @@ test("톤의 값이 화면과 포털에 걸린다", async ({ page }) => {
   await expect(dialog.locator('[data-slot="dialog-footer"]')).toHaveCSS("border-top-width", "0px");
 });
 
-for (const path of ["/index.html", "/guarantee.html"]) {
+for (const path of ["/index.html", "/canvas.html", "/guarantee.html"]) {
   test(`${path} 에는 톤이 걸리지 않고 톤의 서체를 받지 않는다`, async ({ page }) => {
     const urls: string[] = [];
     page.on("request", (request) => urls.push(request.url()));

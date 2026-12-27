@@ -84,7 +84,7 @@ export function PanelsSection() {
         </Specimen>
 
         <Specimen
-          name="popover.tsx"
+          name="popover.tsx" covers="info-popover"
           state="트리거 → 팝오버"
           note="배경을 가리지 않고 포커스를 가두지 않는다. 읽고 지나가는 보충 설명용."
         >

@@ -6,15 +6,16 @@ import { defineConfig } from "vite";
 const src = fileURLToPath(new URL("./src", import.meta.url));
 
 /**
- * Next 가 없는 번들이다. 디자인 시스템 컴포넌트의 `import Link from "next/link"` 는
- * 그대로 두고, `next/link` 만 정적 <a> 모듈(src/lib/static-link.tsx)로 돌린다.
+ * next/link 는 카탈로그 경로를 변환한 뒤 static-link 에 넘긴다.
+ * next/image 는 Figure와 카탈로그의 그림을 static-image 로 표시한다.
  * tsconfig.json 의 paths 에도 같은 대응이 있어야 한다.
  */
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: [
-      { find: /^next\/link$/, replacement: `${src}/lib/static-link.tsx` },
+      { find: /^next\/link$/, replacement: `${src}/catalog-static-link.tsx` },
+      { find: /^next\/image$/, replacement: `${src}/lib/static-image.tsx` },
       { find: "@", replacement: src },
     ],
   },
@@ -24,9 +25,10 @@ export default defineConfig({
   server: { port: 1420, strictPort: true },
   build: {
     target: "es2022",
-    // 진입점 셋 — 캔버스 예제(index.html), 보증 목록 화면(guarantee.html), 앱 톤 화면(tone.html).
+    // 웹과 Tauri의 시작 화면은 같은 카탈로그다. 기존 시나리오도 함께 빌드한다.
     rolldownOptions: {
       input: {
+        canvas: fileURLToPath(new URL("./canvas.html", import.meta.url)),
         index: fileURLToPath(new URL("./index.html", import.meta.url)),
         guarantee: fileURLToPath(new URL("./guarantee.html", import.meta.url)),
         tone: fileURLToPath(new URL("./tone.html", import.meta.url)),

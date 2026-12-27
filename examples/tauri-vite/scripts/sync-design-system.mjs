@@ -7,9 +7,9 @@
  * `target ?? path` 위치에 쓴다. 쓰기 전에 src/components/ui · src/lib · src/app · src/hooks 를 비운다.
  * 복사본은 git 이 무시한다(실제 프로젝트는 shadcn CLI 로 받아 커밋한다).
  *
- * next/link 외의 next import(next/font · next/image · next/navigation …)가 있으면 실패한다.
+ * next/link 와 Figure의 next/image 외에 Next import가 있으면 실패한다.
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildRegistry } from "../../../tools/registry/generate.mjs";
@@ -44,7 +44,8 @@ const forbidden = [];
 for (const [, source] of files) {
   const text = readFileSync(path.join(ROOT, source), "utf8");
   for (const m of text.matchAll(/(?:from\s*|import\s*)["'](next(?:\/[^"']*)?)["']/g)) {
-    if (m[1] !== "next/link") forbidden.push(`${source}: ${m[1]}`);
+    if (m[1] === "next/link" || (source === "src/components/ui/figure.tsx" && m[1] === "next/image")) continue;
+    forbidden.push(`${source}: ${m[1]}`);
   }
 }
 if (forbidden.length) {
@@ -59,6 +60,16 @@ for (const [target, source] of files) {
   const out = path.join(EXAMPLE, target);
   mkdirSync(path.dirname(out), { recursive: true });
   writeFileSync(out, readFileSync(path.join(ROOT, source)));
+}
+
+// Next 카탈로그와 같은 표본과 로컬 자산만 포함한다. 목업과 다른 public 자료는 제외한다.
+for (const dir of ["src/app/design", "public/design-samples"]) {
+  const destination = path.join(EXAMPLE, dir);
+  rmSync(destination, { recursive: true, force: true });
+  cpSync(path.join(ROOT, dir), destination, {
+    recursive: true,
+    filter: (source) => !source.includes(".test."),
+  });
 }
 
 console.log(`디자인 시스템 파일 ${files.size}개를 복사했다 (항목 ${seen.size}개).`);

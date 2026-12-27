@@ -212,6 +212,46 @@ function ComboboxChipsDemo() {
   );
 }
 
+function InlineCommandDemo() {
+  // cmdk가 마운트 때 첫 항목으로 문서까지 스크롤하지 않게 선택을 첫 프레임 뒤에 적용한다.
+  const [value, setValue] = React.useState("초기화 중");
+  React.useEffect(() => {
+    const frame = requestAnimationFrame(() => setValue("프로젝트"));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return (
+    <Command value={value} onValueChange={setValue}>
+      <CommandInput aria-label="작업 명령 검색" placeholder="명령 검색…" />
+      <CommandList>
+        <CommandEmpty>결과가 없습니다.</CommandEmpty>
+        <CommandGroup heading="이동">
+          <CommandItem value="프로젝트" keywords={["⌘P"]}>
+            <FolderIcon aria-hidden="true" />
+            프로젝트
+            <CommandShortcut>⌘P</CommandShortcut>
+          </CommandItem>
+          <CommandItem>
+            <MilestoneIcon aria-hidden="true" />
+            마일스톤
+            <CommandShortcut>⌘M</CommandShortcut>
+          </CommandItem>
+        </CommandGroup>
+        <CommandSeparator />
+        <CommandGroup heading="작업">
+          <CommandItem>
+            <SearchCheckIcon aria-hidden="true" />
+            리뷰 요청
+          </CommandItem>
+          <CommandItem disabled>
+            <ArchiveIcon aria-hidden="true" />
+            보관 (권한 없음)
+          </CommandItem>
+        </CommandGroup>
+      </CommandList>
+    </Command>
+  );
+}
+
 function CommandDialogDemo() {
   const [open, setOpen] = React.useState(false);
   return (
@@ -609,35 +649,7 @@ export function ShadcnMoreSection() {
           note="대화상자 표본은 버튼으로 연다 — 정적 전시에서는 닫혀 있다."
         >
           <Card size="sm" className="w-full max-w-96 gap-0 overflow-hidden py-0">
-            <Command>
-              <CommandInput aria-label="작업 명령 검색" placeholder="명령 검색…" />
-              <CommandList>
-                <CommandEmpty>결과가 없습니다.</CommandEmpty>
-                <CommandGroup heading="이동">
-                  <CommandItem>
-                    <FolderIcon aria-hidden="true" />
-                    프로젝트
-                    <CommandShortcut>⌘P</CommandShortcut>
-                  </CommandItem>
-                  <CommandItem>
-                    <MilestoneIcon aria-hidden="true" />
-                    마일스톤
-                    <CommandShortcut>⌘M</CommandShortcut>
-                  </CommandItem>
-                </CommandGroup>
-                <CommandSeparator />
-                <CommandGroup heading="작업">
-                  <CommandItem>
-                    <SearchCheckIcon aria-hidden="true" />
-                    리뷰 요청
-                  </CommandItem>
-                  <CommandItem disabled>
-                    <ArchiveIcon aria-hidden="true" />
-                    보관 (권한 없음)
-                  </CommandItem>
-                </CommandGroup>
-              </CommandList>
-            </Command>
+            <InlineCommandDemo />
           </Card>
           <CommandDialogDemo />
         </Specimen>

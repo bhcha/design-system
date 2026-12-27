@@ -50,6 +50,7 @@ type VideoPlayerMedia = Pick<
   HTMLVideoElement,
   "paused" | "ended" | "seeking" | "currentTime" | "duration" | "readyState" | "networkState" | "error"
 > &
+  Partial<Pick<HTMLVideoElement, "preload">> &
   Pick<EventTarget, "addEventListener" | "removeEventListener">
 
 type VideoPlayerSnapshot = {
@@ -178,7 +179,8 @@ function createVideoPlayerStore(media: VideoPlayerMedia, options?: { loadingDela
   const isWaiting = () =>
     media.error == null &&
     media.readyState < HAVE_FUTURE_DATA &&
-    (!media.paused || media.seeking || media.networkState === NETWORK_LOADING)
+    // WebKit 은 preload="none" 으로 멈춰 있을 때도 NETWORK_LOADING 을 보고할 수 있다.
+    (!media.paused || media.seeking || (media.preload !== "none" && media.networkState === NETWORK_LOADING))
 
   function clearTimer() {
     if (timer !== null) clearTimeout(timer)

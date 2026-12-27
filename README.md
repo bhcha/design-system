@@ -115,7 +115,7 @@ export function WritingGuide() {
 |------|---------|
 | `npm run lint` | `src` · `tools` · `e2e` ESLint (경고 0개 기준) |
 | `npm run check:guards` | lint 규칙이 심어 둔 위반을 실제로 잡는지 검사 |
-| `npm run typecheck` | `tsc --noEmit` |
+| `npm run typecheck` | `next typegen` 뒤 `tsc --noEmit` |
 | `npm run test` | Vitest 단위 테스트 (토큰 · 카탈로그 등재 · 스펙 주석) |
 | `npm run e2e` | Playwright (카탈로그 · 토큰 · 접근성) |
 | `npm run registry:build` | `registry.json` 과 `public/r/*.json` 을 다시 만든다 (컴포넌트·토큰·lint 를 바꾼 뒤) |
@@ -123,6 +123,45 @@ export function WritingGuide() {
 | `npm run example:install` | `examples/tauri-vite` 의 의존성 설치 (`next` 없음) |
 | `npm run example:build` | 예제를 Next 없이 빌드 (`tsc --noEmit` + `vite build`) |
 | `npm run e2e:example` | 예제의 `dist` 를 정적 서버로 띄워 Playwright 로 검사 (`example:build` 뒤에) |
+| `npm run build:web` | React 카탈로그를 한 번 빌드해 `examples/tauri-vite/dist/` 에 출력 |
+| `npm run build:both` | 같은 웹 빌드를 실행하고 그 `dist/` 를 Tauri에 내장해 앱도 생성 |
+| `npm run check:parity` | 검사 전용 Tauri 앱과 Chromium에서 같은 빌드의 표본과 동작 비교 |
+| `npm run check:all` | `check` → `check:parity` → `e2e:example` |
+
+## 웹과 Tauri 동등성
+
+React UI 정본은 `src/components/ui`, 토큰은 `src/app/globals.css`, 공용 표본은 `src/app/design` 이다.
+정적 웹과 데스크톱은 `examples/tauri-vite/index.html` 과 `src/catalog.tsx` 를 공유한다.
+Tauri의 `beforeBuildCommand` 가 Vite를 한 번 실행한다. `frontendDist` 가 가리키는 `../dist` 를 그대로 웹 서버의 루트에 배포할 수 있다.
+기존 Next.js 사이트(`npm run build`, `/design`)와 Next용 `@bhcha/all` 도 유지한다.
+
+처음에는 Node.js와 [Tauri 빌드 도구](https://v2.tauri.app/start/prerequisites/)를 준비하고 저장소 루트에서 실행한다.
+실제 앱 창을 열 수 있는 환경이 필요하다. 자동 비교의 기준 환경은 macOS다.
+
+```bash
+npm ci
+npm --prefix examples/tauri-vite ci
+npx playwright install chromium
+npm run build:both -- --bundles app  # macOS에서 dist와 .app을 한 번에 생성
+npm --prefix examples/tauri-vite run preview  # 웹에서 확인
+```
+
+컴포넌트를 하나 추가하거나 수정할 때마다 다음 순서로 검토한다.
+
+1. `src/app/design` 에서 변경된 상태를 `<Specimen name="button.tsx" state="비활성">` 같은 표본으로 실제 표시한다.
+   제목에 이름이 없는 경우 `covers="button-link"` 로 연결한다. 등록 이름은 파일명에서 확장자를 뺀 값이다.
+   변형 파일(`*-variants.ts`)과 토큰의 변경도 사용하는 컴포넌트의 표본에서 확인한다.
+2. 동작이 달라지면 [공용 검사](examples/tauri-vite/parity/probe.js)에 두 환경에서 실행할 조작과 기대 결과를 추가한다.
+   키보드 입력은 Playwright에서, OS 단축키 · 입력기 · 창 조작은 실제 앱에서도 확인한다.
+3. `npm run registry:build` 로 설치 파일을 갱신하고 `npm run check:all` 로 검증한다. 화면을 바꿨으면 `npm run e2e` 도 돌린다.
+   빠르게 차이만 재현하려면 `npm run check:parity` 를 쓴다. [CI](.github/workflows/parity.yml)도 push와 PR에서 `check:all` 을 실행한다.
+4. 실패한 표본 이름 · 상태 · 속성으로 두 화면을 대조한다. 화면별로 컴포넌트 사본을 수정하지 않는다.
+   비교를 통과하면 `examples/tauri-vite/test-results/parity.md` 와 GitHub Actions 실행 요약에서 컴포넌트별로 일치한 표본을 볼 수 있다.
+   PR에는 바꾼 컴포넌트마다 검사 결과와 확인하지 못한 동작을 적는다.
+
+검사는 레지스트리 전체와 표본 이름, 비어 있는 표본, 하위 요소 수, 역할과 상태, 글자 크기 · 행간 · 굵기, 곡률 · 패딩, 글자색 · 배경색을 비교한다.
+이미지 로드, 재생 전 영상 대기, 체크박스 전환, 대화상자 열기 · 입력 포커스 · 닫기, 페이지 테마와 톤 전환도 확인한다.
+[세부 범위](examples/tauri-vite/README.md#동등성-검사)를 참고한다. 모든 조작이나 화면 픽셀 전체가 같다는 보장은 없다.
 
 ## 폴더
 
@@ -137,7 +176,7 @@ tools/eslint-rules/        자체 가드 규칙 (lint 묶음이 쓴다)
 tools/registry/            shadcn 레지스트리 생성기
 registry.json · public/r/  shadcn 레지스트리 (생성물 — 직접 고치지 않는다)
 e2e/                       Playwright 테스트
-examples/tauri-vite/       Next 없이 쓰는 Tauri 2 · React · Vite 예제
+examples/tauri-vite/       React 웹 · Tauri 공용 빌드와 동등성 검사
 ```
 
 ## 다른 프로젝트에서 쓰기
@@ -245,31 +284,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
 ### Vite · Tauri 에서 쓰기
 
-Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에서도 아래 컴포넌트를 그대로 쓴다.
-받은 컴포넌트 소스는 고치지 않는다. 쓰는 쪽이 고치는 것은 자기 설정 파일뿐이다.
+React 19 · Vite 웹과 Tauri 2 앱은 `@bhcha/all-static` 으로 같은 컴포넌트를 받는다.
+컴포넌트 코드 수정 없이 번들러와 타입 검사기에서 Next 전용 링크 · 이미지의 별칭을 지정한다.
 
-- **지원 범위** — 컴포넌트 예순아홉 (`tools/registry/static-targets.mjs` 의 목록, 단위 테스트가 지킨다). `figure`(`next/image`)는 지원하지 않는다.
-  - 앱 틀 · 캔버스(열셋) — `app-shell` · `side-nav` · `side-panel` · `icon-button` · `button-link` · `popover` · `textarea` · `global-nav` · `context-menu` · `selection-toolbar` · `video-player` · `guided-tour` · `help-overlay`
-    - `app-shell` · `side-nav` 는 새 화면에서 쓰지 않는다. 대신 `sidebar` 를 쓴다(예제 캔버스가 그렇게 한다). 보증 목록에는 남아 있다.
-  - 온보딩 · 연결 · 대화(스물일곱) — `alert` · `sonner` · `button` · `avatar` · `dropdown-menu` · `spinner` · `card` · `radio-card` · `badge` · `separator` · `item` · `alert-dialog` · `dialog` · `checkbox` · `switch` · `install-snippet` · `tooltip` · `skeleton` · `form-field` · `input` · `select` · `scroll-area` · `empty-state` · `collapsible` · `definition-list` · `table` · `label`
-  - 대화(둘) — `chat-message` · `chat-composer`
-  - 대화 본문(하나) — `markdown-body`. npm 패키지 `marked` · `remend` 를 함께 설치한다.
-  - 비밀 입력(하나) — `secret-input`
-  - Google 로그인(하나) — `google-sign-in-button`
-  - 셸 · 연결 · 대화(열) — `bullet-list` · `empty` · `input-group` · `sidebar` · `density` · `sheet` · `choice-card` · `count-badge` · `field` · `result-callout`
-  - 어두운 테마(하나) — `theme-scope`. 포털 컴포넌트가 이것을 함께 끌어온다. 쓰는 법은 아래 "어두운 테마 — data-ui-theme".
-  - 썸네일(하나) — `thumbnail-button`
-  - 데스크톱 창(하나) — `window-titlebar`. 창 설정과 권한은 아래 "데스크톱 창 상단 띠 — WindowTitlebar".
-  - 행 목록(하나) — `radio-list`
-  - 진행 막대(하나) — `progress`
-  - 안내 · 광고 띠(하나) — `promo-banner`
-  - 트리 보기(하나) — `tree-view`. 쓰는 법은 아래 "트리 보기 — TreeView".
-  - 마크다운 편집기 표면(하나) — `markdown-editor`. 엔진(CodeMirror 6)은 쓰는 쪽이 설치한다. 쓰는 법은 아래 "마크다운 편집기 표면 — MarkdownEditorSurface".
-  - 상세 화면(넷) — `tabs` · `combobox` · `command` · `code-viewer`. npm 패키지 `cmdk`(command) · `shiki`(code-viewer)를 함께 설치한다.
-  - 음성 메모 파형(하나) — `audio-waveform`(재생 줄 `AudioWaveform` 과 녹음 줄 `AudioWaveformRecording`). 쓰는 법은 아래 "음성 메모 파형 — AudioWaveform".
-  - 앱 톤(하나) — `tone`. 쓰는 법은 아래 "앱 톤 — data-ui-tone".
-  - 목록에 없지만 함께 설치되는 전이 의존이 있다 — `utils` · `slider` · `use-mobile` · `copy-button`. 이들은 목록의 항목을 거쳐서만 검사된다.
-    `use-mobile` 은 `sidebar` 가 끌어오는 훅이고 `src/hooks/use-mobile.ts` 로 설치된다.
+- **지원 범위** — `registry:ui` 전체. `all` 과 `all-static` 을 같은 목록에서 생성한다.
+  `tools/registry/static-targets.mjs` 도 이 목록을 읽는다. 새 UI 추가 시 별도 목록에 등록할 필요가 없다.
+  - 기존 앱과의 호환을 위해 남긴 항목도 검사한다. 카탈로그의 ‘새 화면에서 쓰지 않음’ 표시는 계속 적용된다.
+    새 화면에는 `app-shell` · `side-nav` 대신 `sidebar` 를 쓴다.
+  - `Figure` 는 정적 빌드에서 `static-image` 를 통해 원본 이미지를 쓴다. `priority` 는 즉시 로딩과 높은 요청 우선순위로 연결한다.
+    Next 앱은 기존 `next/image` 의 최적화를 유지한다.
+  - `use-mobile` 은 `sidebar` 가 끌어오는 훅이고 `src/hooks/use-mobile.ts` 로 설치된다.
   - `badge-variants.ts` · `button-variants.ts` · `tabs-variants.ts` 는 따로 받는 이름이 없다. `badge` · `button` · `tabs` 에 담겨 함께 온다.
   - **밀도** — `Density value="compact"` 는 768px 이상 · fine pointer 에서만 값이 바뀐다. `Sheet` 를 비롯한 포털은 연 곳의 `data-ui-density` 를 이어받는다.
     사이드바가 `Sheet` 로 바뀌는 768px 미만에서는 속성은 이어지지만 값은 기본 밀도다.
@@ -287,13 +311,15 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
     `Command` 에는 그런 값이 없어 항목을 앱이 줄여 넘긴다. 수천 개를 한 번에 그렸을 때의 성능은 재지 않았다.
   - **Label** — `Checkbox` · `Switch` 를 `Label` 로 감싸면 라벨 글자가 컨트롤의 이름이 되고, 라벨을 눌러도 Space 를 눌러도 바뀐다.
     확인 범위는 [예제 README 의 "보증 목록 화면"](examples/tauri-vite/README.md#보증-목록-화면) 에 있다.
-- **설치** — `theme` · `all` 대신 `theme-static` 과 `static-link` 를 받는다.
+- **설치** — `main` 에 공개된 레지스트리를 사용한다. 전체 묶음에는 `theme-static` · `static-link` · `static-image` 가 포함된다.
 
   ```bash
-  npx shadcn@latest add @bhcha/theme-static @bhcha/static-link @bhcha/app-shell @bhcha/side-nav @bhcha/side-panel @bhcha/icon-button @bhcha/button-link @bhcha/popover @bhcha/textarea @bhcha/global-nav @bhcha/context-menu @bhcha/selection-toolbar @bhcha/video-player @bhcha/guided-tour @bhcha/help-overlay @bhcha/alert @bhcha/sonner @bhcha/button @bhcha/avatar @bhcha/dropdown-menu @bhcha/spinner @bhcha/card @bhcha/radio-card @bhcha/badge @bhcha/separator @bhcha/item @bhcha/alert-dialog @bhcha/dialog @bhcha/checkbox @bhcha/switch @bhcha/install-snippet @bhcha/tooltip @bhcha/skeleton @bhcha/form-field @bhcha/input @bhcha/select @bhcha/scroll-area @bhcha/empty-state @bhcha/collapsible @bhcha/definition-list @bhcha/table @bhcha/label @bhcha/chat-message @bhcha/chat-composer @bhcha/secret-input @bhcha/google-sign-in-button @bhcha/bullet-list @bhcha/empty @bhcha/input-group @bhcha/sidebar @bhcha/density @bhcha/sheet @bhcha/choice-card @bhcha/count-badge @bhcha/field @bhcha/result-callout @bhcha/theme-scope @bhcha/thumbnail-button @bhcha/window-titlebar @bhcha/radio-list @bhcha/progress @bhcha/promo-banner @bhcha/tone --overwrite @bhcha/markdown-body @bhcha/tree-view @bhcha/markdown-editor @bhcha/tabs @bhcha/combobox @bhcha/command @bhcha/code-viewer @bhcha/audio-waveform
+  npx shadcn@latest add @bhcha/all-static
   ```
 
-- **`next/link` 별칭** — 컴포넌트의 `import Link from "next/link"` 를 `src/lib/static-link.tsx` 로 돌린다.
+  필요한 컴포넌트만 받으려면 `@bhcha/theme-static`, 두 어댑터와 필요한 항목을 개별 설치한다.
+
+- **링크와 이미지 별칭** — `next/link` 는 `static-link.tsx`, `next/image` 는 `static-image.tsx` 로 연결한다.
   번들러와 타입 검사기 두 곳에 모두 둔다(Vitest 같은 다른 도구도 같은 별칭이 필요하다).
 
   ```ts
@@ -309,6 +335,7 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: [
+        { find: /^next\/image$/, replacement: `${src}/lib/static-image.tsx` },
         { find: /^next\/link$/, replacement: `${src}/lib/static-link.tsx` },
         { find: "@", replacement: src },
       ],
@@ -318,7 +345,11 @@ Next 가 없는 React 19 · Vite 프로젝트(예: Tauri 2 데스크톱 앱)에�
 
   ```json
   // tsconfig.json 의 compilerOptions
-  "paths": { "@/*": ["./src/*"], "next/link": ["./src/lib/static-link.tsx"] }
+  "paths": {
+    "@/*": ["./src/*"],
+    "next/link": ["./src/lib/static-link.tsx"],
+    "next/image": ["./src/lib/static-image.tsx"]
+  }
   ```
 
 - **CSS · 서체** — CSS 진입 파일에서 `globals.css` 다음에 `fonts-static.css` 를 불러온다.
@@ -452,7 +483,7 @@ import { Density } from "@/components/ui/density";
   - 처음부터 숨긴 `<Activity mode="hidden">` 안에는 두지 않는다.
 - **갱신** — `theme`(Vite 는 `theme-static`)과 쓰는 컴포넌트를 함께 받는다. 하나만 받으면 여백과 글자 단계가 어긋난다.
 - **확인 범위** — Playwright Chromium 에서 `next build`(`e2e/app-tone.spec.ts`)와 Vite 빌드(예제 `tone.html`)를 검사했다.
-  표본은 `/design/tone-page`. macOS Tauri WKWebView 는 확인하지 않았다.
+  표본은 `/design/tone-page`. 정적 웹과 macOS Tauri의 밝은 톤과 어두운 톤은 `check:parity` 에서 비교한다.
 
 ### 상호작용과 폼
 
