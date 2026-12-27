@@ -45,14 +45,19 @@ async function probe() {
     value.replace(/[\d.]+(?=px)/g, (n) => String(Math.round(Number(n) * scale) / scale));
   function sample(node) {
     const css = node.ownerDocument.defaultView.getComputedStyle(node);
+    const hasBox = node.getClientRects().length > 0;
+    const option = node.localName === "option";
     return {
       tag: node.localName, slot: node.dataset.slot, role: node.getAttribute("role"),
       fontSize: css.fontSize, lineHeight: css.lineHeight, fontWeight: css.fontWeight,
       // 줄임 처리는 엔진마다 display 문자열이 다르다. 실제 상자 유무와 줄 수를 본다.
-      hasBox: node.getClientRects().length > 0, lineClamp: css.webkitLineClamp,
+      hasBox, lineClamp: css.webkitLineClamp,
+      ...(option ? { label: node.label, value: node.value, selected: node.selected } : {}),
       visibility: css.visibility, opacity: css.opacity, position: css.position,
       border: lengths(css.borderWidth), radius: lengths(css.borderRadius),
-      padding: lengths(css.padding), margin: lengths(css.margin, 100), gap: lengths(css.gap),
+      padding: lengths(css.padding), margin: lengths(css.margin, 100),
+      // 닫힌 네이티브 메뉴에서 상자도 자식 요소도 없는 option의 기본 gap은 배치에 쓰이지 않는다.
+      gap: option && !hasBox && !node.childElementCount ? null : lengths(css.gap),
       color: rgba(css.color), background: rgba(css.backgroundColor),
       ...Object.fromEntries([
         "hidden", "disabled", "readonly", "required", "aria-hidden", "aria-checked", "aria-expanded",
@@ -136,6 +141,7 @@ async function probe() {
   check(!window.__parityErrors.length, `조작 중 실행 오류 — ${window.__parityErrors.join(", ")}`);
   return {
     viewport: { width: innerWidth, height: innerHeight },
+    reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduce" : "no-preference",
     specimens,
   };
 }

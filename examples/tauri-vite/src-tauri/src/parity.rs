@@ -17,7 +17,14 @@ pub fn configure(builder: Builder<Wry>) -> Builder<Wry> {
         .invoke_handler(tauri::generate_handler![parity_result])
         .setup(|_app| {
             #[cfg(target_os = "macos")]
-            _app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            {
+                _app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+                // 완전히 가려진 WKWebView는 첫 requestAnimationFrame도 중단한다.
+                // 사용자 앱의 포커스를 요청하지 않고 측정이 끝날 때까지만 검사 창을 띄운다.
+                _app.get_webview_window("main")
+                    .expect("검사 창이 없다")
+                    .set_always_on_top(true)?;
+            }
             let app = _app.handle().clone();
             // 가려진 WKWebView는 타이머를 멈출 수 있다. 문서가 준비될 때까지 호스트에서
             // 확인하고, 검사 중에도 웹뷰가 이벤트를 처리하도록 한다.

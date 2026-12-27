@@ -22,6 +22,8 @@ export function compareReports(expected, web, tauri) {
     assert(names.length && new Set(names).size === names.length, `${name} — 표본·상태가 비었거나 중복됨`);
   }
   assert.deepEqual(web.viewport, tauri.viewport);
+  assert(["reduce", "no-preference"].includes(tauri.reducedMotion), "동작 줄이기 설정 누락");
+  assert.equal(web.reducedMotion, tauri.reducedMotion, "동작 줄이기 설정 불일치");
   assert.deepEqual(web.specimens.map((s) => s.name), tauri.specimens.map((s) => s.name), "표본·상태 불일치");
   assert.deepEqual(web.specimens.map((s) => s.components), tauri.specimens.map((s) => s.components), "표본별 컴포넌트 불일치");
   const differences = [];
