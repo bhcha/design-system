@@ -31,6 +31,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button-link";
 import { ButtonGroup } from "@/components/ui/button-group";
 import {
   Card,
@@ -584,7 +585,7 @@ export function ShadcnSection() {
           </Button>
         </Specimen>
 
-        <Specimen name="button.tsx" state="보통 굵기 weight=normal · ghost sm">
+        <Specimen name="button.tsx" covers="button-link" state="보통 굵기 weight=normal · ghost sm">
           <Button variant="ghost" size="sm">
             기본 굵기
           </Button>
@@ -594,6 +595,12 @@ export function ShadcnSection() {
           <Button variant="ghost" size="sm" weight="normal" disabled>
             비활성
           </Button>
+          <ButtonLink href="/design" variant="ghost" size="sm" weight="normal">
+            링크
+          </ButtonLink>
+          <ButtonLink href="/design" variant="ghost" size="sm" weight="normal" disabled>
+            비활성 링크
+          </ButtonLink>
           <Button variant="ghost" size="sm" weight="normal" className="max-w-full justify-start">
             <span className="truncate">첨부한 글의 첫 부분을 한 줄로 보이고, 자리가 모자라면 끝을 줄인다. 누르면 글 전체를 연다.</span>
           </Button>

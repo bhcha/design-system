@@ -234,6 +234,16 @@ test.describe("토큰 실측", () => {
     expect(box.fontWeight).toBe("500");
   });
 
+  test("보통 굵기 표본에 Button 과 ButtonLink(링크 · 비활성)가 있고 400 으로 그린다", async ({ page }) => {
+    await page.goto("/design");
+    const specimen = page.locator('[data-specimen="button.tsx"][data-specimen-state^="보통 굵기"]');
+    await expect(specimen.getByRole("button", { name: "보통 굵기", exact: true })).toHaveCSS("font-weight", "400");
+    await expect(specimen.getByRole("link", { name: "링크" })).toHaveCSS("font-weight", "400");
+    const disabled = specimen.getByRole("button", { name: "비활성 링크" });
+    await expect(disabled).toBeDisabled();
+    await expect(disabled).toHaveCSS("font-weight", "400");
+  });
+
   test("전역 내비의 높이", async ({ page }) => {
     await page.goto("/design");
 
