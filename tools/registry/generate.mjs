@@ -5,7 +5,8 @@
  *   - `@/components/ui/x`  → 이 레지스트리의 항목 x (registryDependencies, 전체 URL)
  *   - `@/hooks/x`·`@/lib/x` → 이 레지스트리의 hook·lib 항목
  *   - 그 밖의 패키지         → npm dependencies (버전은 package.json 범위)
- * 로 나눈다. `x-variants.ts` 는 항목 x 에 함께 담는다.
+ * 로 나눈다. 상대 경로(`./x`)와 그 밖의 `@/…` 는 의존으로 적을 수 없어 오류로 멈춘다.
+ * `x-variants.ts` 는 항목 x 에 함께 담는다.
  *
  * 쓰는 법:
  *   node tools/registry/generate.mjs           # registry.json 을 다시 쓴다
@@ -50,6 +51,22 @@ function ownerOf(uiFile) {
   return uiFile.replace(/\.(tsx|ts)$/, "").replace(/-variants$/, "");
 }
 
+/** import 경로 하나 → { registry: 항목 이름 } 또는 { npm: 패키지 이름 }. 의존으로 적을 수 없으면 던진다. */
+export function classifyImport(spec) {
+  if (spec.startsWith("@/components/ui/")) {
+    return { registry: ownerOf(spec.slice("@/components/ui/".length)) };
+  }
+  if (spec.startsWith("@/hooks/") || spec.startsWith("@/lib/")) {
+    return { registry: spec.split("/").pop() };
+  }
+  if (spec.startsWith(".") || spec.startsWith("@/")) {
+    throw new Error(
+      `${spec} — 레지스트리 의존으로 적을 수 없는 경로다. @/components/ui · @/hooks · @/lib 경로로 쓴다.`,
+    );
+  }
+  return { npm: packageName(spec) };
+}
+
 export function buildRegistry(registryUrl = DEFAULT_REGISTRY_URL) {
   const pkg = JSON.parse(read("package.json"));
   const versions = { ...pkg.dependencies, ...pkg.devDependencies };
@@ -62,15 +79,17 @@ export function buildRegistry(registryUrl = DEFAULT_REGISTRY_URL) {
     const regDeps = new Set();
     for (const file of files) {
       for (const spec of importsOf(read(file))) {
-        if (spec.startsWith("@/components/ui/")) {
-          const owner = ownerOf(spec.slice("@/components/ui/".length));
-          if (owner !== self) regDeps.add(url(owner));
-        } else if (spec.startsWith("@/hooks/") || spec.startsWith("@/lib/")) {
-          const name = spec.split("/").pop();
-          if (name !== self) regDeps.add(url(name));
-        } else if (!spec.startsWith(".") && !spec.startsWith("node:")) {
-          const name = packageName(spec);
-          if (!PROVIDED.has(name)) deps.add(npm(name));
+        if (spec.startsWith("node:")) continue;
+        let target;
+        try {
+          target = classifyImport(spec);
+        } catch (error) {
+          throw new Error(`${file}: ${error.message}`);
+        }
+        if (target.registry) {
+          if (target.registry !== self) regDeps.add(url(target.registry));
+        } else if (!PROVIDED.has(target.npm)) {
+          deps.add(npm(target.npm));
         }
       }
     }
@@ -186,6 +205,14 @@ export function buildRegistry(registryUrl = DEFAULT_REGISTRY_URL) {
     registryDependencies: [url("theme"), ...componentNames.map(url)],
     files: [],
   });
+
+  // 없는 항목을 가리키는 의존은 설치할 때에야 실패한다. 여기서 먼저 막는다.
+  const known = new Set(items.map((item) => url(item.name)));
+  for (const item of items) {
+    for (const dep of item.registryDependencies ?? []) {
+      if (!known.has(dep)) throw new Error(`${item.name}: 레지스트리에 없는 항목을 의존으로 적었다 — ${dep}`);
+    }
+  }
 
   return {
     $schema: "https://ui.shadcn.com/schema/registry.json",

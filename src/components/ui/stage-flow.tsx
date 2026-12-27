@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Card, CardDescription, CardTitle } from "@/components/ui/card";
-import { Lozenge } from "./lozenge";
+import { Lozenge } from "@/components/ui/lozenge";
 
 /**
  * StageFlow — 새 화면에서 쓰지 않는다. 대신 item · progress · numbered-steps 를 쓴다.

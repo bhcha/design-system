@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Item } from "@/components/ui/item";
-import { CountBadge } from "./count-badge";
+import { CountBadge } from "@/components/ui/count-badge";
 
 /**
  * MillerColumns — 새 화면에서 쓰지 않는다. 대신 table · data-table 을 쓴다.
