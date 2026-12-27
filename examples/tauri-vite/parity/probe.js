@@ -45,14 +45,19 @@ async function probe() {
     value.replace(/[\d.]+(?=px)/g, (n) => String(Math.round(Number(n) * scale) / scale));
   function sample(node) {
     const css = node.ownerDocument.defaultView.getComputedStyle(node);
+    const hasBox = node.getClientRects().length > 0;
+    const option = node.localName === "option";
     return {
       tag: node.localName, slot: node.dataset.slot, role: node.getAttribute("role"),
       fontSize: css.fontSize, lineHeight: css.lineHeight, fontWeight: css.fontWeight,
       // 줄임 처리는 엔진마다 display 문자열이 다르다. 실제 상자 유무와 줄 수를 본다.
-      hasBox: node.getClientRects().length > 0, lineClamp: css.webkitLineClamp,
+      hasBox, lineClamp: css.webkitLineClamp,
+      ...(option ? { label: node.label, value: node.value, selected: node.selected } : {}),
       visibility: css.visibility, opacity: css.opacity, position: css.position,
       border: lengths(css.borderWidth), radius: lengths(css.borderRadius),
-      padding: lengths(css.padding), margin: lengths(css.margin, 100), gap: lengths(css.gap),
+      padding: lengths(css.padding), margin: lengths(css.margin, 100),
+      // 닫힌 네이티브 메뉴에서 상자도 자식 요소도 없는 option의 기본 gap은 배치에 쓰이지 않는다.
+      gap: option && !hasBox && !node.childElementCount ? null : lengths(css.gap),
       color: rgba(css.color), background: rgba(css.backgroundColor),
       ...Object.fromEntries([
         "hidden", "disabled", "readonly", "required", "aria-hidden", "aria-checked", "aria-expanded",
@@ -111,6 +116,22 @@ async function probe() {
   await waitFor(() => trigger.getAttribute("aria-expanded") === "false"
     && (!dialog.isConnected || dialog.hasAttribute("data-closed")), "ModalDialog 닫기");
 
+  const balloon = [...document.querySelectorAll("button")].find((b) => b.textContent === "말풍선 아래");
+  check(balloon, "꼬리 있는 Popover 열기 버튼");
+  balloon.scrollIntoView({ block: "center" });
+  balloon.click();
+  const tail = await waitFor(() => document.querySelector('[data-slot="popover-arrow"]'), "꼬리 있는 Popover 열기");
+  const bubble = tail.closest('[data-slot="popover-content"]');
+  await waitFor(() => bubble.getAnimations().every((a) => a.playState === "finished"), "Popover 등장 끝");
+  const [from, to] = [balloon, tail].map((el) => el.getBoundingClientRect());
+  const across = ["left", "right"].includes(tail.dataset.side) ? ["top", "bottom"] : ["left", "right"];
+  const center = (to[across[0]] + to[across[1]]) / 2;
+  check(center > from[across[0]] && center < from[across[1]], "꼬리가 트리거를 가리키지 않음");
+  specimens.push(measure(bubble, "popover / arrow open", ["popover"]));
+  balloon.click();
+  await waitFor(() => balloon.getAttribute("aria-expanded") === "false" && !tail.isConnected, "꼬리 있는 Popover 닫기");
+  scrollTo(0, 0);
+
   // 문서 전체에 적용되는 테마와 톤은 카탈로그의 실제 링크로 연다.
   for (const [view, light] of [["theme-page", false], ["tone-page", false], ["tone-page", true]]) {
     const name = `${view} / ${light ? "light" : "dark"}`;
@@ -136,6 +157,7 @@ async function probe() {
   check(!window.__parityErrors.length, `조작 중 실행 오류 — ${window.__parityErrors.join(", ")}`);
   return {
     viewport: { width: innerWidth, height: innerHeight },
+    reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduce" : "no-preference",
     specimens,
   };
 }

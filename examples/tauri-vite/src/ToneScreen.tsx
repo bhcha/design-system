@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { RadioList } from "@/components/ui/radio-list";
 import { Textarea } from "@/components/ui/textarea";
 import { Tone } from "@/components/ui/tone";
@@ -45,6 +46,17 @@ export function ToneScreen() {
         <Button variant="ghost" size="sm" weight="normal" className="max-w-full justify-start self-start">
           <span className="truncate">봄 소개 영상 초안의 첫 줄</span>
         </Button>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" size="sm">미리보기</Button>
+          <Popover>
+            <PopoverTrigger render={<Button variant="outline" size="sm" />}>내보내기</PopoverTrigger>
+            <PopoverContent arrow>
+              <PopoverTitle>저장할 곳이 없습니다</PopoverTitle>
+              <PopoverDescription>폴더를 정하면 바로 내보낼 수 있습니다.</PopoverDescription>
+              <Button size="sm" className="self-start">설정하기</Button>
+            </PopoverContent>
+          </Popover>
+        </div>
         <Dialog>
           <DialogTrigger render={<Button className="self-start" />}>만들기</DialogTrigger>
           <DialogContent>

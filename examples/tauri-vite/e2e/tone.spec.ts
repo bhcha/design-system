@@ -95,3 +95,27 @@ test("내용을 보이는 버튼은 보통 굵기이고 높이와 글자 크기�
   await expect(content).toHaveCSS("height", "28px");
   await expect(page.getByRole("button", { name: "만들기" })).toHaveCSS("font-weight", "500");
 });
+
+test("폭 520 창에서 말풍선이 창 안에 들고 꼬리가 버튼을 가리킨다", async ({ page }) => {
+  await page.setViewportSize({ width: 520, height: 800 });
+  await page.goto("/tone.html");
+  const button = page.getByRole("button", { name: "내보내기" });
+  await button.click();
+  const popup = page.locator('[data-slot="popover-content"]');
+  await expect(popup.getByRole("button", { name: "설정하기" })).toBeVisible();
+  const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+  const target = (await button.boundingBox())!;
+  await expect
+    .poll(async () => {
+      const tail = await box('[data-slot="popover-arrow"]');
+      const center = tail.x + tail.width / 2;
+      return center > target.x && center < target.x + target.width;
+    })
+    .toBe(true);
+  const face = await box('[data-slot="popover-content"]');
+  expect(face.x).toBeGreaterThanOrEqual(0);
+  expect(face.x + face.width).toBeLessThanOrEqual(520);
+  await page.keyboard.press("Escape");
+  await expect(popup).toHaveCount(0);
+  await expect(button).toBeFocused();
+});

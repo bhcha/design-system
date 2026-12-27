@@ -383,6 +383,22 @@ function canvasMenu(page: Page) {
   return page.getByRole("menu", { name: "캔버스 메뉴" });
 }
 
+// 클릭 전에 리스너 등록을 끝낸다. 전파를 막는 도구는 캡처 때 이벤트를 받아
+// 실제 클릭 처리가 끝난 뒤 기본 메뉴가 차단됐는지 읽는다.
+async function expectBlockedContextMenu(page: Page, x: number, y: number, capture = false) {
+  const observed = await page.evaluateHandle((capture) => {
+    const result: { event?: MouseEvent } = {};
+    window.addEventListener("contextmenu", (event) => { result.event = event; }, { once: true, capture });
+    return result;
+  }, capture);
+  try {
+    await page.mouse.click(x, y, { button: "right" });
+    await expect.poll(() => observed.evaluate(({ event }) => event?.defaultPrevented)).toBe(true);
+  } finally {
+    await observed.dispose();
+  }
+}
+
 /** 열리는 애니메이션(zoom-in)이 끝난 뒤의 사각형. */
 async function settledBox(locator: Locator) {
   await expect(locator).toBeVisible();
@@ -557,11 +573,7 @@ test("캔버스 메뉴 — 열린 채 캔버스 바깥을 우클릭하면 기본
   const { x, y } = await emptyCanvasPoint(page);
   await page.mouse.click(x, y, { button: "right" });
   await expect(canvasMenu(page)).toBeVisible();
-  const prevented = page.evaluate(() => new Promise<boolean>((resolve) => {
-    window.addEventListener("contextmenu", (event) => resolve(event.defaultPrevented), { once: true });
-  }));
-  await page.mouse.click(5, 5, { button: "right" });
-  expect(await prevented).toBe(true);
+  await expectBlockedContextMenu(page, 5, 5);
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(page.getByTestId("last-command")).toHaveText("없음");
   expect(problems).toEqual([]);
@@ -785,16 +797,12 @@ test("선택 도구 — 도구를 눌러도 선택 · 이동 · 포커스가 그
   await expectCanvasUntouched();
 
   // 우클릭 — 브라우저 기본 메뉴 · 캔버스 메뉴 없이 아무 일도 없다.
-  const prevented = page.evaluate(() => new Promise<boolean>((resolve) => {
-    window.addEventListener("contextmenu", (event) => resolve(event.defaultPrevented), { once: true, capture: true });
-  }));
-  await page.mouse.click(splitBox.x + splitBox.width / 2, splitBox.y + splitBox.height / 2, { button: "right" });
+  await expectBlockedContextMenu(page, splitBox.x + splitBox.width / 2, splitBox.y + splitBox.height / 2, true);
   await page.waitForTimeout(200);
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(command).toHaveText("컷 분리 → 스토리보드 3×3 · 3회");
   await expectCanvasUntouched();
-  // 캡처 단계 리스너는 전파 차단 전에 불린다 — 기본 동작은 루트에서 막힌다.
-  await prevented;
+  // 직접 전달한 이벤트에서도 기본 동작을 막는다.
   expect(
     await page.evaluate(() => {
       const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
