@@ -6,3 +6,4 @@
    파일을 자동으로 훑지 않으므로 명시한다. shadcn CLI 로 받아 커밋하는 실제 프로젝트에는 필요 없다. */
 @source "./components/ui";
 @source "./lib";
+@source "./app/design";

@@ -10,7 +10,7 @@ const bars = (root: Locator) => root.locator('[data-slot="audio-waveform-bar"]')
 
 async function open(page: Page) {
   await page.goto("/design", { waitUntil: "networkidle" });
-  // 명령 목록 표본(cmdk)은 살아날 때 첫 항목을 고르며 문서를 스크롤한다. 그 뒤에 자리를 잰다.
+  // 명령 목록의 첫 항목이 선택될 때까지 기다려 초기 렌더를 마친 뒤 조작한다.
   await expect(page.locator('[data-slot="command-item"][aria-selected="true"]').first()).toBeVisible({ timeout: 20_000 });
   await row(page, "음성 메모").scrollIntoViewIfNeeded();
 }

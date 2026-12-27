@@ -129,7 +129,7 @@ export function AppFrameSection() {
           </Card>
         </Specimen>
 
-        <Specimen name="avatar.tsx" state="neutral / accent · sm / md / lg">
+        <Specimen name="avatar.tsx" covers="code-avatar" state="neutral / accent · sm / md / lg">
           <CodeAvatar initials="SA" size="sm" />
           <CodeAvatar initials="SA" size="md" />
           <CodeAvatar initials="SA" size="lg" />
@@ -137,7 +137,7 @@ export function AppFrameSection() {
           <CodeAvatar initials="TM" tone="primary" size="lg" label="팀 관점" />
         </Specimen>
 
-        <Specimen name="breadcrumb.tsx" state="관계 라벨 포함" span>
+        <Specimen name="breadcrumb.tsx" covers="path-breadcrumb" state="관계 라벨 포함" span>
           <PathBreadcrumb items={CRUMBS} />
         </Specimen>
 

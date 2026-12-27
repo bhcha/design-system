@@ -1,0 +1,26 @@
+name: Web and Tauri parity
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            examples/tauri-vite/package-lock.json
+      - run: npm ci
+      - run: npm --prefix examples/tauri-vite ci
+      - run: npx playwright install chromium
+      - run: npm run check:all

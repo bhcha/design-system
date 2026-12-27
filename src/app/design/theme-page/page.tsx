@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -12,7 +11,7 @@ import {
 import { TextLink } from "@/components/ui/text-link";
 import { ThemeScope } from "@/components/ui/theme-scope";
 
-export const metadata: Metadata = {
+export const metadata = {
   title: "화면 전체를 어둡게",
   description: "ThemeScope extent=page 표본. 이 화면이 떠 있는 동안만 문서 전체가 어둡다.",
 };

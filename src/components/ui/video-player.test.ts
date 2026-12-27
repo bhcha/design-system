@@ -20,6 +20,7 @@ type FakeMedia = VideoPlayerMedia & {
   duration: number;
   readyState: number;
   networkState: number;
+  preload?: HTMLVideoElement["preload"];
   error: MediaError | null;
   fire(type: string): void;
   listenerCount(): number;
@@ -219,6 +220,19 @@ describe("createVideoPlayerStore", () => {
     store.subscribe(() => {});
     vi.advanceTimersByTime(1000);
     expect(store.getSnapshot()).toEqual({ status: "ready", playback: "paused", currentTime: 0, duration: null });
+  });
+
+  it("WebKit 이 재생 전 로딩을 보고해도 preload=none 은 재생 요청부터 기다린다", () => {
+    vi.useFakeTimers();
+    const media = fakeMedia({ preload: "none", networkState: 2, readyState: 0 });
+    const store = createVideoPlayerStore(media);
+    store.subscribe(() => {});
+    vi.advanceTimersByTime(1000);
+    expect(store.getSnapshot().status).toBe("ready");
+    media.paused = false;
+    media.fire("waiting");
+    vi.advanceTimersByTime(300);
+    expect(store.getSnapshot().status).toBe("loading");
   });
 
   it("오류는 기다림이 아니고 error 다", () => {

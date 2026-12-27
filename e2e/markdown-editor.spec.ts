@@ -98,7 +98,7 @@ test("캐럿을 줄마다 옮겨도 줄 높이가 달라지지 않는다", async
   const heights = () =>
     root.locator(".cm-line").evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
   await root.getByRole("textbox").focus();
-  await page.keyboard.press("Control+Home");
+  await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowUp" : "Control+Home");
   const before = await heights();
   expect(before.length).toBeGreaterThan(15);
   // 문법 클래스가 붙은 줄도 줄 높이 토큰의 배수다(접힌 줄은 여러 배).
@@ -164,9 +164,9 @@ test("찾기 패널이 열려 있어도 고른 곳과 캐럿이 있는 줄이 �
   await expect(root.locator(".cm-panels")).toHaveCount(1);
   expect(await inside(root.locator(".cm-searchMatch-selected"))).toBe(true);
   await root.getByRole("textbox").focus();
-  await page.keyboard.press("Control+End");
+  await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowDown" : "Control+End");
   await expect.poll(() => inside(lines.last())).toBe(true);
-  await page.keyboard.press("Control+Home");
+  await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowUp" : "Control+Home");
   await expect.poll(() => inside(lines.first())).toBe(true);
 });
 

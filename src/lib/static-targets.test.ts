@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildRegistry } from "../../tools/registry/generate.mjs";
@@ -78,12 +78,13 @@ function filesOf(start: string): string[] {
 }
 
 describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
-  it("전이 의존 파일 어디에도 next/link 외의 next import 가 없다", () => {
+  it("정적 어댑터로 처리하는 next/link와 Figure의 next/image만 허용한다", () => {
     const offenders = files
       .filter((f) => /\.(tsx?|mjs)$/.test(f))
       .flatMap((f) =>
         importsOf(read(f))
-          .filter((spec) => /^next(\/|$)/.test(spec) && spec !== "next/link")
+          .filter((spec) => /^next(\/|$)/.test(spec) && spec !== "next/link"
+            && !(f === "src/components/ui/figure.tsx" && spec === "next/image"))
           .map((spec) => `${f}: ${spec}`),
       );
     expect(offenders).toEqual([]);
@@ -93,6 +94,7 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     expect(files).not.toContain("src/lib/fonts.ts");
     expect(files).toContain("src/lib/fonts-static.css");
     expect(files).toContain("src/lib/static-link.tsx");
+    expect(files).toContain("src/lib/static-image.tsx");
   });
 
   it("side-nav 가 count-badge 를 레지스트리 의존으로 적고, 대상 컴포넌트에 상대 import 가 없다", () => {
@@ -322,22 +324,16 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
     expect(unresolved).toEqual([]);
   });
 
-  it("예제 화면이 대상 컴포넌트를 모두 import 한다", () => {
+  it("정적 빌드에 포함하는 카탈로그에서 모든 대상 UI를 직접 가져온다", () => {
+    const catalog = join(root, "src/app/design");
     const specs = new Set(
-      ["examples/tauri-vite/src/App.tsx", "examples/tauri-vite/src/GuaranteeScreen.tsx"].flatMap(
-        (f) => importsOf(read(f)),
-      ),
+      readdirSync(catalog, { recursive: true, withFileTypes: true })
+        .filter((file) => file.isFile() && file.name.endsWith(".tsx") && !file.name.includes(".test."))
+        .flatMap((file) => importsOf(readFileSync(join(file.parentPath, file.name), "utf8"))),
     );
-    // theme-static 은 index.css 가, static-link 는 next/link 별칭이 쓴다(위 테스트가 본다).
-    // button-link 는 #23 이전부터 목록에 있었지만 캔버스 예제가 import 하지 않는다 — 타입 검사로만 본다.
-    const notImported = ["theme-static", "static-link", "button-link"];
-    expect(notImported.filter((name) => !STATIC_TARGETS.includes(name))).toEqual([]);
-    // 톤은 문서 단위라 다른 화면에 섞지 않는다 — tone 만 앱 톤 화면에서 찾는다. 나머지는 거기 있어도 세지 않는다.
-    const toneSpecs = importsOf(read("examples/tauri-vite/src/ToneScreen.tsx"));
-    const missing = STATIC_TARGETS.filter((name) => !notImported.includes(name)).filter((name) =>
-      name === "tone" ? !toneSpecs.includes("@/components/ui/tone") : !specs.has(`@/components/ui/${name}`),
-    );
-    expect(missing).toEqual([]);
+    const ui = STATIC_TARGETS.filter((name: string) => !["theme-static", "static-link", "static-image"].includes(name));
+    expect(ui.filter((name: string) => !specs.has(`@/components/ui/${name}`))).toEqual([]);
+    expect(importsOf(read("examples/tauri-vite/src/ToneScreen.tsx"))).toContain("@/components/ui/tone");
   });
 
   it("이슈 #26 이 요청한 열이 모두 STATIC_TARGETS 에 있고, 목록에 중복이 없다", () => {
@@ -565,11 +561,14 @@ describe("Next 없이 쓰는 항목 (STATIC_TARGETS)", () => {
 
   it("예제의 vite.config.ts 와 tsconfig.json 이 next/link 를 static-link 로 돌린다", () => {
     const vite = read("examples/tauri-vite/vite.config.ts");
+    expect(vite).toMatch(/next\\\/image.*static-image\.tsx/);
     expect(vite).toMatch(/next\\\/link.*static-link\.tsx/);
 
     const tsconfig = JSON.parse(read("examples/tauri-vite/tsconfig.json")) as {
       compilerOptions: { paths: Record<string, string[]> };
     };
-    expect(tsconfig.compilerOptions.paths["next/link"]).toEqual(["./src/lib/static-link.tsx"]);
+    expect(tsconfig.compilerOptions.paths["next/image"]).toEqual(["./src/lib/static-image.tsx"]);
+    expect(tsconfig.compilerOptions.paths["next/link"]).toEqual(["./src/catalog-static-link.tsx"]);
+    expect(read("examples/tauri-vite/src/catalog-static-link.tsx")).toContain('from "./lib/static-link"');
   });
 });

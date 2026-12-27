@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
     if (message.type() === "error") problems.push(`콘솔 오류: ${message.text()}`);
   });
   page.on("pageerror", (error) => problems.push(`페이지 오류: ${error.message}`));
-  await page.goto("/");
+  await page.goto("/canvas.html");
   await page.evaluate(() => document.fonts.ready);
 });
 
