@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { compareReports } from "../../examples/tauri-vite/parity/assertions.mjs";
 
 const report = (attrs = {}) => ({
+  reducedMotion: "no-preference",
   viewport: { width: 1280, height: 800 },
   specimens: [{
     name: "button.tsx / 기본",
     components: ["button"],
-    slots: [{ tag: "button", color: [0, 0, 0, 255], padding: "4px", ...attrs }],
+    slots: [{ tag: "button", hasBox: true, gap: "8px", color: [0, 0, 0, 255], padding: "4px", ...attrs }],
   }],
 });
 
@@ -35,7 +36,24 @@ describe("웹과 Tauri 동등성 판정", () => {
     expect(() => compareReports(["button"], report(), native)).toThrow("중복");
   });
 
+  it("동작 줄이기 설정이 다르거나 양쪽에서 누락되면 실패한다", () => {
+    const native = { ...report(), reducedMotion: "reduce" };
+    expect(compareReports(["button"], native, native)).toBe(1);
+    expect(() => compareReports(["button"], report(), native)).toThrow("동작 줄이기 설정 불일치");
+    const missing = { ...report(), reducedMotion: undefined };
+    expect(() => compareReports(["button"], missing, missing)).toThrow("동작 줄이기 설정 누락");
+  });
+
+  it.each([{ label: "선택" }, { value: "other" }, { selected: false }])(
+    "배치되지 않은 option의 문구, 값, 선택 상태도 비교한다 (%o)", (change) => {
+      const option = { tag: "option", hasBox: false, gap: null, label: "첫째", value: "one", selected: true };
+      expect(() => compareReports(["button"], report(option), report({ ...option, ...change })))
+        .toThrow(Object.keys(change)[0]);
+    },
+  );
+
   it.each([
+    { hasBox: false }, { gap: "normal" },
     { padding: "5px" }, { color: [0, 0, 1, 255] }, { "aria-pressed": "true" }, { role: "tab" },
   ])("표본과 달라진 속성을 오류에 표시한다 (%o)", (change) => {
     expect(() => compareReports(["button"], report(), report(change))).toThrow(

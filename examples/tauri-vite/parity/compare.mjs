@@ -25,13 +25,13 @@ function nativeReport() {
   return report;
 }
 
-async function webReport(viewport) {
+async function webReport({ viewport, reducedMotion }) {
   const source = readFileSync(new URL("./probe.js", import.meta.url), "utf8");
   const server = await preview({ root, configFile: false, preview: { host: "127.0.0.1", port: 0 } });
   let browser;
   try {
     browser = await chromium.launch();
-    const page = await browser.newPage({ viewport });
+    const page = await browser.newPage({ viewport, reducedMotion });
     await page.addInitScript({ path: fileURLToPath(new URL("./init.js", import.meta.url)) });
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -50,7 +50,8 @@ const reportDir = resolve(root, "test-results");
 const reportFile = resolve(reportDir, "parity.md");
 rmSync(reportFile, { force: true });
 const tauri = nativeReport();
-const web = await webReport(tauri.viewport);
+const web = await webReport(tauri);
+console.log("prefers-reduced-motion", { web: web.reducedMotion, tauri: tauri.reducedMotion });
 const total = compareReports(expected, web, tauri);
 const summary = `Chromium ↔ Tauri 동등성 통과 — UI ${expected.length}개, 표본·상태 ${web.specimens.length}개, 요소 ${total}개`;
 const rows = expected.map((id) => {
@@ -59,7 +60,7 @@ const rows = expected.map((id) => {
 });
 const md = [
   `## ${summary}`, "",
-  `${process.platform} · ${process.arch} · ${web.viewport.width} × ${web.viewport.height} CSS px`,
+  `${process.platform} · ${process.arch} · ${web.viewport.width} × ${web.viewport.height} CSS px · prefers-reduced-motion ${web.reducedMotion}`,
   "등록된 표본의 구조, 주요 스타일과 일부 동작을 검사했다. 모든 입력과 화면 픽셀 전체를 비교하지 않는다.", "",
   "| 컴포넌트 | 두 환경에서 일치한 표본과 상태 |", "|---|---|", ...rows, "",
 ].join("\n");
