@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { DataGrid, type DataGridProps } from "./data-grid";
+import { DataGrid, type DataGridProps } from "@/components/ui/data-grid";
 import { cn } from "@/lib/utils";
 
 /**
