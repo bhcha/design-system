@@ -9,9 +9,37 @@ import { InfoPopover } from "@/components/ui/info-popover";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { SectionPanel } from "@/components/ui/section-panel";
 import { SidePanel } from "@/components/ui/side-panel";
+import { ThemeScope } from "@/components/ui/theme-scope";
 import { Grid, Section, Specimen } from "../_catalog";
+
+const ARROW_SIDES = [
+  { side: "top", label: "위" },
+  { side: "bottom", label: "아래" },
+  { side: "right", label: "오른쪽" },
+  { side: "left", label: "왼쪽" },
+] as const;
+
+function ArrowSamples({ prefix }: { prefix: string }) {
+  return ARROW_SIDES.map(({ side, label }) => (
+    <Popover key={side}>
+      <PopoverTrigger render={<Button variant="outline" size="sm" />}>{`${prefix} ${label}`}</PopoverTrigger>
+      <PopoverContent arrow side={side}>
+        <PopoverTitle>저장할 곳이 없습니다</PopoverTitle>
+        <PopoverDescription>폴더를 정하면 바로 쓸 수 있습니다.</PopoverDescription>
+        <Button size="sm" className="self-start">설정하기</Button>
+      </PopoverContent>
+    </Popover>
+  ));
+}
 
 export function PanelsSection() {
   return (
@@ -97,6 +125,17 @@ export function PanelsSection() {
               승인은 리뷰어가 하며, 정해지지 않은 값은 확인 필요로 남습니다.
             </p>
           </InfoPopover>
+        </Specimen>
+
+        <Specimen
+          name="popover.tsx"
+          state="arrow — 트리거를 가리키는 꼬리"
+          note="한 줄에 버튼이 여럿일 때 어느 버튼의 이야기인지 가리킨다. 내용을 스크롤하려면 안쪽 칸에 overflow 를 준다."
+        >
+          <ArrowSamples prefix="말풍선" />
+          <ThemeScope value="dark">
+            <ArrowSamples prefix="어두운 말풍선" />
+          </ThemeScope>
         </Specimen>
       </Grid>
 

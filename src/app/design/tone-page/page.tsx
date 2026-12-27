@@ -752,6 +752,14 @@ export default function TonePageSpecimen({ searchParams }: PageProps<"/design/to
             </DropdownMenuContent>
           </DropdownMenu>
           <Popover>
+            <PopoverTrigger render={<Button variant="secondary" />}>말풍선 열기</PopoverTrigger>
+            <PopoverContent arrow>
+              <PopoverTitle>저장할 곳이 없습니다</PopoverTitle>
+              <PopoverDescription>폴더를 정하면 바로 쓸 수 있습니다.</PopoverDescription>
+              <Button size="sm" className="self-start">설정하기</Button>
+            </PopoverContent>
+          </Popover>
+          <Popover>
             <PopoverTrigger render={<Button variant="secondary" />}>팝오버 열기</PopoverTrigger>
             <PopoverContent>
               <PopoverTitle>저장 위치</PopoverTitle>
