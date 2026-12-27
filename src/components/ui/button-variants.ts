@@ -10,10 +10,11 @@ import { cva, type VariantProps } from "class-variance-authority"
  * relative 는 loading 덮개(absolute)의 기준이다.
  * tone-app: 은 앱 톤(적용 차이 22)에서만 듣는다. 비활성은 not-disabled · not-data-disabled 로 비켜 간다.
  * 주 단추의 면은 aria-disabled 만 단 단추(ChatComposer 보내기 · GuidedTour 다음)의 비활성 면을 이기지 않게 not-aria-disabled 도 본다.
+ * weight 는 글자 굵기만 바꾼다. normal(400)은 동작 이름이 아니라 내용(첨부한 글의 첫 줄 등)을 보이는 버튼에만 쓴다.
  * google 은 design.md 적용 차이 19 — 여백과 로고는 ui-google-mark 가 갖는다. GoogleSignInButton 전용.
  */
 const buttonVariants = cva(
-  "group/button ui-control ui-focus relative inline-flex shrink-0 items-center justify-center rounded-control border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-colors duration-fast ease-standard select-none disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-mute data-loading:cursor-progress aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-control-icon tone-app:[&_svg:not([data-slot=button-spinner])]:opacity-70",
+  "group/button ui-control ui-focus relative inline-flex shrink-0 items-center justify-center rounded-control border border-transparent bg-clip-padding text-sm whitespace-nowrap transition-colors duration-fast ease-standard select-none disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-mute data-loading:cursor-progress aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-control-icon tone-app:[&_svg:not([data-slot=button-spinner])]:opacity-70",
   {
     variants: {
       variant: {
@@ -47,10 +48,15 @@ const buttonVariants = cva(
         "icon-lg": "size-control-touch",
         google: "h-control-lg tone-app:text-base",
       },
+      weight: {
+        medium: "font-medium",
+        normal: "font-normal",
+      },
     },
     defaultVariants: {
       variant: "default",
       size: "default",
+      weight: "medium",
     },
   }
 )

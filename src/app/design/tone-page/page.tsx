@@ -807,6 +807,28 @@ export default function TonePageSpecimen({ searchParams }: { searchParams: Promi
             2 / 4 단계
           </ProgressSteps>
         </div>
+        <div className="flex w-77 flex-col items-start gap-2">
+          <Popover>
+            <PopoverTrigger render={<Button variant="ghost" size="sm" data-testid="ghost-medium" className="max-w-full justify-start" />}>
+              <span className="truncate">붙인 글 열기</span>
+            </PopoverTrigger>
+            <PopoverContent>동작 이름은 기본 굵기입니다.</PopoverContent>
+          </Popover>
+          <Popover>
+            <PopoverTrigger
+              render={<Button variant="ghost" size="sm" weight="normal" data-testid="ghost-normal" className="max-w-full justify-start" />}
+            >
+              <span className="truncate">봄 소개 영상 초안. 첫 장면은 창가에서 시작하고, 둘째 장면에서 이름을 보인다.</span>
+            </PopoverTrigger>
+            <PopoverContent>첨부한 글 전체를 여기에 보입니다.</PopoverContent>
+          </Popover>
+          <Button variant="ghost" size="sm" disabled data-testid="ghost-medium-disabled">
+            비활성 기본 굵기
+          </Button>
+          <Button variant="ghost" size="sm" weight="normal" disabled data-testid="ghost-normal-disabled">
+            비활성 보통 굵기
+          </Button>
+        </div>
         <Card variant="flat" className="flex-row items-center gap-2 px-4" data-testid="card-buttons">
           <Button size="md">적용</Button>
           <Button size="md" variant="outline">

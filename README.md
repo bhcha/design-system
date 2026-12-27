@@ -492,6 +492,15 @@ import { Density } from "@/components/ui/density";
 `loadingLabel`로 처리 중 설명을 지정한다. 진행·결과의 실시간 안내는 버튼 밖 `role="status"`에서
 제공한다. 폼의 pending은 해당 폼 내부에서 `useFormStatus`로 연결한다.
 
+동작 이름이 아니라 내용(첨부한 글의 첫 줄 등)을 보이는 버튼은 `weight="normal"`로 글자를 보통 굵기(400)로 그린다.
+기본은 `medium`(500)이고, 굵기 말고는 아무것도 바뀌지 않는다. `ButtonLink`도 받는다. 한 줄로 줄이려면 안쪽 글자에 `truncate`를 준다.
+
+```tsx
+<Button variant="ghost" size="sm" weight="normal" className="max-w-full justify-start" onClick={openText}>
+  <span className="truncate">{firstLine}</span>
+</Button>
+```
+
 아이콘 버튼의 알림 점은 `notice`에 뜻을 글자로 넘겨 붙인다. 점은 장식이고 뜻은 버튼 이름 끝에 더해진다.
 
 ```tsx

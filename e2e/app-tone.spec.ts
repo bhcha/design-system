@@ -144,6 +144,60 @@ test("대화상자 · 메뉴 · 팝오버 · 선택 목록이 톤의 면 · 곡�
   }
 });
 
+for (const path of [PAGE, LIGHT]) {
+  test(`내용을 보이는 단추는 굵기만 400 이고 크기와 상태 색은 기본과 같다 — ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const look = (id: string) =>
+      page.getByTestId(id).evaluate((node) => {
+        const { fontSize, lineHeight, height, color, backgroundColor, outlineColor, outlineWidth, outlineOffset } = getComputedStyle(node);
+        return { fontSize, lineHeight, height, color, backgroundColor, outlineColor, outlineWidth, outlineOffset };
+      });
+    const same = async (name: string, normal = "ghost-normal", medium = "ghost-medium", enter?: (id: string) => Promise<void>) => {
+      const seen = [];
+      for (const id of [medium, normal]) {
+        await enter?.(id);
+        // 색 전환이 끝난 뒤에 잰다.
+        await page.getByTestId(id).evaluate((node) => Promise.all(node.getAnimations().map((animation) => animation.finished)));
+        seen.push(await look(id));
+      }
+      expect(seen[1], name).toEqual(seen[0]);
+      return seen[1];
+    };
+
+    const normal = page.getByTestId("ghost-normal");
+    await expect(normal).toHaveCSS("font-weight", "400");
+    await expect(page.getByTestId("ghost-medium")).toHaveCSS("font-weight", "500");
+    const rest = await same("기본");
+    expect(rest).toMatchObject({ fontSize: "14px", lineHeight: "20px", height: "28px" });
+    await same("비활성", "ghost-normal-disabled", "ghost-medium-disabled");
+    const hover = await same("hover", undefined, undefined, (id) => page.getByTestId(id).hover());
+    expect(hover.color).not.toBe(rest.color);
+    await page.mouse.move(0, 0);
+    // Tab 으로 두 단추를 차례로 지나며 포커스 표시를 견준다.
+    await page.getByTestId("ghost-medium").focus();
+    await page.keyboard.press("Shift+Tab");
+    const focus = await same("포커스", undefined, undefined, async (id) => {
+      await page.keyboard.press("Tab");
+      await expect(page.getByTestId(id)).toBeFocused();
+    });
+    expect(focus.outlineWidth).toBe("2px");
+    await same("열림", undefined, undefined, async (id) => {
+      await page.keyboard.press("Escape");
+      await page.getByTestId(id).click();
+      await expect(page.getByTestId(id)).toHaveAttribute("aria-expanded", "true");
+      await page.mouse.move(0, 0);
+    });
+
+    // 긴 글은 한 줄에서 끝을 줄이고 칸을 넘지 않는다.
+    const { over, cut } = await normal.evaluate((node) => {
+      const text = node.querySelector("span")!;
+      return { over: node.getBoundingClientRect().right - node.parentElement!.getBoundingClientRect().right, cut: text.scrollWidth > text.clientWidth };
+    });
+    expect(over).toBeLessThanOrEqual(0.5);
+    expect(cut).toBe(true);
+  });
+}
+
 test("단추는 글자 14px · 좌우 12px · 높이 36 이고, 작은 단추는 좌우 10px · 높이 28 이다", async ({ page }) => {
   await page.goto(PAGE);
   const button = page.getByRole("button", { name: "계속", exact: true });

@@ -584,6 +584,21 @@ export function ShadcnSection() {
           </Button>
         </Specimen>
 
+        <Specimen name="button.tsx" state="보통 굵기 weight=normal · ghost sm">
+          <Button variant="ghost" size="sm">
+            기본 굵기
+          </Button>
+          <Button variant="ghost" size="sm" weight="normal">
+            보통 굵기
+          </Button>
+          <Button variant="ghost" size="sm" weight="normal" disabled>
+            비활성
+          </Button>
+          <Button variant="ghost" size="sm" weight="normal" className="max-w-full justify-start">
+            <span className="truncate">첨부한 글의 첫 부분을 한 줄로 보이고, 자리가 모자라면 끝을 줄인다. 누르면 글 전체를 연다.</span>
+          </Button>
+        </Specimen>
+
         <Specimen name="avatar.tsx" state="네모 · xl · 채운 색 · 사진 · 뱃지 · 묶음" span>
           {(["sm", "default", "lg", "xl"] as const).map((size) => (
             <Avatar key={size} shape="square" size={size}>

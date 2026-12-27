@@ -86,3 +86,12 @@ test("카드 안의 테두리 없는 메모가 글에 맞춰 자라고 포커스
   await expect.poll(height).toBe(one + 100);
   await expect(memo).toHaveCSS("outline-width", "2px");
 });
+
+test("내용을 보이는 버튼은 보통 굵기이고 높이와 글자 크기는 작은 버튼 그대로다", async ({ page }) => {
+  await page.goto("/tone.html");
+  const content = page.getByRole("button", { name: "봄 소개 영상 초안의 첫 줄" });
+  await expect(content).toHaveCSS("font-weight", "400");
+  await expect(content).toHaveCSS("font-size", "14px");
+  await expect(content).toHaveCSS("height", "28px");
+  await expect(page.getByRole("button", { name: "만들기" })).toHaveCSS("font-weight", "500");
+});
