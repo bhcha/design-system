@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
@@ -36,7 +35,7 @@ import { PanelsSection } from "./_sections/panels";
 import { RefinementsSection } from "./_sections/refinements";
 import { InteractionStatesSection } from "./_sections/interaction-states";
 
-export const metadata: Metadata = {
+export const metadata = {
   title: "디자인 시스템",
   description:
     "design.md 가 선언한 컴포넌트의 상태 매트릭스. 컴포넌트 정본의 시각 카탈로그다.",
@@ -263,7 +262,7 @@ export default function DesignSystemPage() {
             {/* 비활성 링크는 표준이 없다. `disabled` 를 준 ButtonLink 는 링크가
                 아니라 비활성 버튼으로 렌더된다 — 화면이 aria-disabled·opacity 로
                 비활성을 흉내내지 않게 하려고 이 상태를 카탈로그에 남긴다. */}
-            <Specimen name="button.tsx" state="ButtonLink — 링크 / 비활성">
+            <Specimen name="button.tsx" covers="button-link" state="ButtonLink — 링크 / 비활성">
               <ButtonLink href="/design" variant="outline" size="sm">
                 이전
               </ButtonLink>
@@ -311,7 +310,7 @@ export default function DesignSystemPage() {
               </IconButtonLink>
             </Specimen>
 
-            <Specimen name="{component.link-inline}" state="밝은 면 / 어두운 면">
+            <Specimen name="{component.link-inline}" covers="text-link" state="밝은 면 / 어두운 면">
               <TextLink href="/design#buttons">근거 문서 열기</TextLink>
               <Card variant="dark" className="px-3 py-2">
                 <TextLink href="/design#buttons" surface="dark">
@@ -346,7 +345,7 @@ export default function DesignSystemPage() {
             <Specimen name="{component.install-snippet}" state="기본" span>
               <InstallSnippet command="curl -fsSL https://ollama.com/install.sh | sh" className="w-full max-w-reading" />
             </Specimen>
-            <Specimen name="{component.command-tag}" state="기본">
+            <Specimen name="{component.command-tag}" covers="command-tag" state="기본">
               <CommandTag>ollama launch openclaw</CommandTag>
             </Specimen>
           </Grid>
@@ -358,7 +357,7 @@ export default function DesignSystemPage() {
           note="design.md: 카드는 rounded.lg(12px) + 1px hairline 이거나 어두운 면 반전, 둘뿐이다. 그림자 없음."
         >
           <Grid>
-            <Specimen name="{component.terminal-card}" state="기본">
+            <Specimen name="{component.terminal-card}" covers="terminal-card" state="기본">
               <TerminalCard
                 className="w-full"
                 lines={[
@@ -374,7 +373,7 @@ export default function DesignSystemPage() {
             </Specimen>
           </Grid>
           <Specimen
-            name="{component.pricing-card} · {component.pricing-card-dark} · {component.feature-bullet}"
+            name="{component.pricing-card} · {component.pricing-card-dark} · {component.feature-bullet}" covers="pricing-card"
             state="light / light / dark"
             span
           >
@@ -408,7 +407,7 @@ export default function DesignSystemPage() {
               />
             </div>
           </Specimen>
-          <Specimen name="{component.faq-row}" state="항상 펼침" span>
+          <Specimen name="{component.faq-row}" covers="faq-row" state="항상 펼침" span>
             <FaqList
               className="w-full max-w-reading"
               items={[
@@ -417,7 +416,7 @@ export default function DesignSystemPage() {
               ]}
             />
           </Specimen>
-          <Specimen name="{component.cta-strip-dark}" state="기본" span>
+          <Specimen name="{component.cta-strip-dark}" covers="cta-strip" state="기본" span>
             <CtaStripDark
               id="catalog-cta"
               className="w-full"
@@ -501,6 +500,7 @@ export default function DesignSystemPage() {
       </main>
 
       <SiteFooter
+        data-covers="site-footer"
         columns={FOOTER_COLUMNS}
         legal="이 카탈로그의 예시 문구와 데이터는 UI 검토용 가상 예시다."
       />

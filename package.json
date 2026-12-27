@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint src tools e2e --ignore-pattern \"tools/guard-fixtures/**\" --max-warnings 0",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "check:guards": "node tools/check-guards.mjs",
     "e2e": "playwright test",
@@ -16,8 +16,12 @@
     "registry:build": "node tools/registry/generate.mjs && shadcn build",
     "mockup:export": "node tools/mockups/export.mjs",
     "example:install": "npm --prefix examples/tauri-vite install",
-    "example:build": "npm --prefix examples/tauri-vite run build",
-    "e2e:example": "playwright test -c examples/tauri-vite/playwright.config.ts"
+    "example:build": "npm run build:web",
+    "e2e:example": "playwright test -c examples/tauri-vite/playwright.config.ts",
+    "build:web": "npm --prefix examples/tauri-vite run build",
+    "build:both": "npm --prefix examples/tauri-vite run tauri -- build",
+    "check:parity": "node --check examples/tauri-vite/parity/probe.js && node --check examples/tauri-vite/parity/init.js && npm run build:both -- --debug --no-bundle --features parity -- --locked && node examples/tauri-vite/parity/compare.mjs",
+    "check:all": "npm run check && npm run check:parity && npm run e2e:example"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

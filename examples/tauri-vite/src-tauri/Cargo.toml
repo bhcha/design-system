@@ -9,6 +9,9 @@ edition = "2021"
 name = "design_system_tauri_example_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[features]
+parity = []
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

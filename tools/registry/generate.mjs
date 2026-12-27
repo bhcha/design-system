@@ -106,6 +106,7 @@ export function buildRegistry(registryUrl = DEFAULT_REGISTRY_URL) {
     ["utils", "src/lib/utils.ts", "registry:lib"],
     ["use-mobile", "src/hooks/use-mobile.ts", "registry:hook"],
     ["static-link", "src/lib/static-link.tsx", "registry:lib"],
+    ["static-image", "src/lib/static-image.tsx", "registry:lib"],
   ]) {
     items.push({
       name,
@@ -203,6 +204,15 @@ export function buildRegistry(registryUrl = DEFAULT_REGISTRY_URL) {
     title: "all",
     description: "theme 과 모든 컴포넌트.",
     registryDependencies: [url("theme"), ...componentNames.map(url)],
+    files: [],
+  });
+
+  items.push({
+    name: "all-static",
+    type: "registry:item",
+    title: "all-static",
+    description: "React 웹과 Tauri에서 공유하는 정적 테마, 링크와 이미지 어댑터, 모든 컴포넌트.",
+    registryDependencies: ["theme-static", "static-link", "static-image", ...componentNames].map(url),
     files: [],
   });
 

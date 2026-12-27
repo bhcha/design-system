@@ -1,0 +1,14 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "static-image",
+  "title": "static-image",
+  "description": "StaticImage — Figure와 카탈로그에서 쓰는 next/image의 정적 웹용 별칭.",
+  "files": [
+    {
+      "path": "src/lib/static-image.tsx",
+      "content": "import type { ComponentProps } from \"react\";\n\n/**\n * StaticImage — Figure와 카탈로그에서 쓰는 next/image의 정적 웹용 별칭.\n * src는 문자열만 받는다. 파일 변환과 크기별 srcset 생성은 하지 않는다.\n */\ntype StaticImageProps = Omit<ComponentProps<\"img\">, \"src\" | \"alt\"> & {\n  src: string;\n  alt: string;\n  fill?: boolean;\n  priority?: boolean;\n};\n\nexport default function StaticImage({ fill, priority, style, alt, ...props }: StaticImageProps) {\n  return (\n    // eslint-disable-next-line @next/next/no-img-element -- Vite용 어댑터에서만 원본 이미지를 사용한다.\n    <img\n      loading={priority ? \"eager\" : \"lazy\"}\n      fetchPriority={priority ? \"high\" : \"auto\"}\n      decoding=\"async\"\n      {...props}\n      alt={alt}\n      style={fill ? { position: \"absolute\", inset: 0, width: \"100%\", height: \"100%\", ...style } : style}\n    />\n  );\n}\n",
+      "type": "registry:lib"
+    }
+  ],
+  "type": "registry:lib"
+}

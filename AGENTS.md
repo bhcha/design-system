@@ -51,6 +51,16 @@ gh issue list --repo bhcha/design-system --state open
 2. **cascade layer** — 전역 기본값(`html` · `body` · 요소 선택자 스타일)은 반드시 `@layer base` 안에 둔다.
    레이어 밖에 두면 utilities 레이어를 이겨서 컴포넌트에서 조정할 수 없게 된다.
 
+## 컴포넌트를 추가하거나 고칠 때마다
+
+1. `src/components/ui` 와 `src/app/globals.css` 에서 한 번만 수정한다. `examples/tauri-vite` 의 동기화된 사본은 빌드 때 교체된다.
+2. `src/app/design` 에 변경된 variant · 상태를 실제로 렌더하는 `<Specimen name="이름.tsx" state="…">` 을 둔다.
+   제목에 파일명이 없거나 여러 UI를 묶으면 `covers="이름 다른이름"` 으로 실제 사용하는 항목을 명시한다. 표본 이름과 상태 조합을 구분한다.
+3. 입력 · 포커스 · 열고 닫기처럼 달라진 동작은 `examples/tauri-vite/parity/probe.js` 에서 두 런타임이 같은 결과를 내는지 검증한다.
+   실제 키 입력은 Playwright 시나리오에도 추가한다. OS 단축키 · 한글 조합 · 창 끌기 등은 대상 앱에서 직접 확인하고 미확인 항목을 남긴다.
+4. `npm run registry:build` 뒤 `npm run check:all` 을 돌린다. 레지스트리 · 표본 누락, 두 환경의 차이가 있으면 해당 표본부터 고치고 다시 검사한다.
+   다음 [검사 범위와 실행법](README.md#웹과-tauri-동등성)을 따른다. 변경한 화면의 기존 스냅샷 검사는 별도로 유지한다.
+
 ## 검증
 
 작업을 마치기 전에 돌린다.
@@ -62,6 +72,7 @@ npm run typecheck
 npm run test
 npm run e2e        # 화면을 바꿨을 때
 npm run check      # 위 단계(e2e 제외)와 build 를 한 번에
+npm run check:all  # check + 실제 Tauri와 Chromium 비교 + 정적 웹 상호작용 검사
 ```
 
 ## 교차 리뷰 부르기

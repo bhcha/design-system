@@ -509,7 +509,7 @@ for (const [name, url] of [["어두운", PAGE], ["밝은", LIGHT]] as const) {
 
 test("기본 톤의 둘러보기에는 대상 둘레의 선이 보이지 않는다", async ({ page }) => {
   await page.goto("/design", { waitUntil: "networkidle" });
-  // 명령 목록 표본(cmdk)은 살아날 때 첫 항목을 고르며 문서를 스크롤한다. 그 전에 누르면 클릭이 다른 곳에 떨어진다.
+  // 명령 목록의 첫 항목이 선택될 때까지 기다려 초기 렌더를 마친 뒤 조작한다.
   await expect(page.locator('[data-slot="command-item"][aria-selected="true"]').first()).toBeVisible();
   await page.locator('[data-specimen="guided-tour.tsx"]').getByRole("button").first().click();
   await expect(page.locator('[data-slot="guided-tour"]')).toBeVisible();

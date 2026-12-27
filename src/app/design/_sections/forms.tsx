@@ -418,7 +418,7 @@ export function FormsSection() {
       </Specimen>
 
       <Specimen
-        name="tabs.tsx"
+        name="tabs.tsx" covers="link-tabs"
         state="선택 / 미선택"
         span
         note="useState 가 아니라 링크다. ?tab= 이 URL 에 남아 새로고침·딥링크·중클릭이 모두 동작한다."

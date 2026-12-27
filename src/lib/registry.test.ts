@@ -41,12 +41,27 @@ describe("shadcn 레지스트리", () => {
     expect(JSON.parse(read("registry.json"))).toEqual(buildRegistry());
   });
 
+  it("all 과 all-static 은 같은 UI 전체를 한 번씩 설치하고 정적 앱은 정적 서체와 링크 · 이미지 어댑터를 쓴다", () => {
+    const { items } = buildRegistry() as { items: RegistryItem[] };
+    const ui = items.filter((item) => item.type === "registry:ui").map((item) => item.name);
+    for (const name of ["all", "all-static"]) {
+      const base = name === "all" ? ["theme"] : ["theme-static", "static-link", "static-image"];
+      const bundle = items.find((item) => item.name === name)!;
+      expect(bundle.registryDependencies?.map(depName)).toEqual([...base, ...ui]);
+    }
+    const files = installedFiles(items, "all-static");
+    expect(files.has("src/lib/fonts.ts")).toBe(false);
+    expect(files.has("src/lib/static-link.tsx")).toBe(true);
+    expect(files.has("src/lib/static-image.tsx")).toBe(true);
+  });
+
   it("public/r 의 항목 내용이 소스 파일과 같다", () => {
     const registry = JSON.parse(read("registry.json")) as { items: RegistryItem[] };
-    for (const { name } of registry.items) {
+    for (const { name, files } of registry.items) {
       const builtPath = join(root, "public/r", `${name}.json`);
       expect(existsSync(builtPath), `public/r/${name}.json 없음`).toBe(true);
       const built = JSON.parse(readFileSync(builtPath, "utf8")) as RegistryItem;
+      expect(built.files.map((file) => file.path), name).toEqual(files.map((file) => file.path));
       for (const file of built.files) {
         expect(file.content, `${name}: ${file.path}`).toBe(read(file.path));
       }

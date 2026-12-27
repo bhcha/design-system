@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { SearchQuery, findNext, openSearchPanel, search, setSearchQuery } from "@codemirror/search";
+import { SearchQuery, openSearchPanel, search, setSearchQuery } from "@codemirror/search";
 import { EditorState, type Extension } from "@codemirror/state";
 import { Decoration, EditorView, highlightSpecialChars, placeholder } from "@codemirror/view";
 import { Card, CardContent } from "@/components/ui/card";
@@ -104,8 +104,13 @@ function Editor({
     });
     if (find) {
       openSearchPanel(view);
-      view.dispatch({ effects: setSearchQuery.of(new SearchQuery({ search: find })) });
-      findNext(view);
+      // 첫 일치만 표시한다. findNext는 표본을 처음 열 때 문서까지 아래로 스크롤한다.
+      const query = new SearchQuery({ search: find });
+      const match = query.getCursor(view.state.doc).next();
+      view.dispatch({
+        effects: setSearchQuery.of(query),
+        selection: match.done ? undefined : { anchor: match.value.from, head: match.value.to },
+      });
     }
     return () => view.destroy();
   }, [find, hint, label, readOnly, text]);
