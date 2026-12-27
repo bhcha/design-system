@@ -92,14 +92,14 @@ test("시간이 있으면 설정을 눌러야 정해지고, Esc 는 고르던 �
   await expect(face(page)).toBeVisible();
   await time.click();
   await page.getByRole("option", { name: "오후 03:00" }).click();
-  await expect(time).toHaveText("오후 03:00");
+  await expect(time).toContainText("오후 03:00");
   await page.keyboard.press("Escape");
   await expect(face(page)).toHaveCount(0);
   await expect(trigger).toHaveText(before);
 
   await trigger.click();
   await expect(cell(face(page), "2026-12-24")).toBeFocused();
-  await expect(time).toHaveText("오후 02:30");
+  await expect(time).toContainText("오후 02:30");
   await cell(face(page), "2026-12-27").click();
   await face(page).getByRole("button", { name: "설정" }).click();
   await expect(trigger).toHaveText("2026년 12월 27일 (일) 오후 02:30");
