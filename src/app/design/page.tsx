@@ -15,6 +15,7 @@ import { TerminalCard, TerminalTrafficLights } from "@/components/ui/terminal-ca
 import { Input } from "@/components/ui/input";
 import { TextLink } from "@/components/ui/text-link";
 import { Grid, Section, Specimen, Swatch } from "./_catalog";
+import { CompositionSection } from "./_sections/composition";
 import { AppFrameSection } from "./_sections/app-frame";
 import { ShadcnSection } from "./_sections/shadcn";
 import { ShadcnMoreSection } from "./_sections/shadcn-more";
@@ -499,6 +500,7 @@ export default function DesignSystemPage() {
             </p>
           </Specimen>
         </Section>
+        <CompositionSection />
       </main>
 
       <SiteFooter

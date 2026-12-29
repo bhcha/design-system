@@ -97,6 +97,96 @@ async function probe() {
     return measure(root, name, [...covered].sort());
   });
 
+  // 같은 결함이 양쪽에 있더라도 실패시킨다. 비교용 표본에는 실제로 사용한 슬롯만 기록한다.
+  async function checkComposition() {
+    const frame = document.querySelector('[data-specimen="사진집 편집실"]');
+    const rect = (node) => node.getBoundingClientRect();
+    const near = (a, b) => Math.abs(a - b) <= 1;
+    async function toggle(name, value) {
+      const control = frame.querySelector(`[role="switch"][aria-label="${name}"]`);
+      const matches = () => control.getAttribute("aria-checked") === String(value);
+      if (!matches()) control.click();
+      await waitFor(matches, name);
+    }
+
+    function checkMenu(sidebar, width, actions, dark) {
+      const rows = [...sidebar.querySelectorAll('[data-sidebar="menu-item"]')];
+      const context = `사이드바 ${width}px · 보조 동작 ${actions} · 어두운 화면 ${dark}`;
+      check(rows.length === 4 && near(rect(sidebar).width, width), context);
+      const [firstIcon, firstLabel] = rows[0].querySelector('[data-sidebar="menu-button"]').children;
+      for (const [index, row] of rows.entries()) {
+        const button = row.querySelector('[data-sidebar="menu-button"]');
+        const [icon, label] = button.children;
+        const badge = row.querySelector('[data-sidebar="menu-badge"]');
+        const action = row.querySelector('[data-sidebar="menu-action"]');
+        const id = `${context} · ${badge.textContent}`;
+        check(near(rect(icon).left, rect(firstIcon).left) && near(rect(label).left, rect(firstLabel).left), `${id} 정렬`);
+        check(visible(label) && getComputedStyle(label).textOverflow === "ellipsis"
+          && (label.scrollWidth > label.clientWidth) === (index !== 2), `${id} 이름 말줄임`);
+        check(visible(badge) && badge.scrollWidth <= badge.clientWidth && rect(badge).right <= rect(row).right
+          && rect(badge).left - rect(label).right >= 7 && getComputedStyle(badge).paddingLeft === "4px", `${id} 이름과 수량 충돌`);
+        check(Boolean(action) === actions && (!action || (visible(action) && rect(action).left - rect(badge).right >= 3
+          && rect(action).right <= rect(row).right)), `${id} 보조 동작 충돌`);
+        if (index === 0) check(button.hasAttribute("data-active")
+          && getComputedStyle(button).color === getComputedStyle(badge).color, `${id} 선택 수량색`);
+      }
+      const [a, b] = sidebar.querySelectorAll('[data-sidebar="menu-sub-button"]');
+      check(near(rect(a).left, rect(b).left) && rect(a).left > rect(firstIcon).left
+        && rect(a).top >= rect(rows[0].querySelector('[data-sidebar="menu-button"]')).bottom, `${context} 하위 메뉴`);
+    }
+
+    function checkBody(album, width, dark) {
+      const id = `사진집 ${width}px · 어두운 화면 ${dark}`;
+      const guides = [...album.querySelectorAll("[data-guide]")].map(rect);
+      check(near(rect(album).width, width) && album.scrollWidth <= album.clientWidth + 1, `${id} 가로 넘침`);
+      check(guides.length === 6 && guides.every((box) => near(box.left, guides[0].left)), `${id} 시작점`);
+      for (const [i, gap] of [24, 32, 8, 32, 8].entries()) {
+        check(near(guides[i + 1].top - guides[i].bottom, gap), `${id} 구획 ${i + 1} 간격 ${gap}px`);
+      }
+      const cards = [...album.querySelectorAll('#album-summary [data-slot="card"]')];
+      check(cards.length === 3 && cards.every((card) => {
+        const value = card.querySelector("strong");
+        return getComputedStyle(card.querySelector('[data-slot="card-header"]')).paddingLeft === "16px"
+          && getComputedStyle(card.querySelector('[data-slot="card-title"] > span')).columnGap === "4px"
+          && parseFloat(getComputedStyle(value).fontSize) > parseFloat(getComputedStyle(value.parentElement.nextElementSibling).fontSize);
+      }), `${id} 지표의 간격과 숫자 위계`);
+      const items = [...album.querySelectorAll('[data-slot="item"]')];
+      check(items.length === 3 && items.every((row) => row.querySelector("time[datetime]")
+        && row.querySelector('[data-slot="badge"]') && getComputedStyle(row).paddingLeft === "12px"
+        && row.scrollWidth <= row.clientWidth + 1) && album.querySelectorAll('[data-slot="avatar"]').length === 3
+        && album.querySelector('[role="progressbar"][aria-valuenow="75"]'), `${id} 검수자·납품일·진행률`);
+    }
+
+    for (const dark of [false, true]) {
+      await toggle("어두운 화면", dark);
+      const album = frame.querySelector("[data-album]");
+      const sidebar = album.querySelector('[data-slot="sidebar-wrapper"]');
+      check(Boolean(album.closest('[data-ui-theme="dark"]')) === dark, "사진집 밝기 전환");
+      for (const actions of [false, true]) {
+        await toggle("보조 동작", actions);
+        for (const width of [200, 240, 256]) {
+          sidebar.style.width = width + "px";
+          checkMenu(sidebar, width, actions, dark);
+        }
+        sidebar.style.removeProperty("width");
+      }
+      if (dark) specimens.push(measure(album, "사진집 편집실 / 어두운 화면 · 보조 동작", ["sidebar", "theme-scope"]));
+      album.style.flexShrink = "0";
+      for (const width of [1280, 1080, 820, 390]) {
+        album.style.width = width + "px";
+        checkBody(album, width, dark);
+      }
+      album.style.removeProperty("width");
+      album.style.removeProperty("flex-shrink");
+      await toggle("보조 동작", false);
+    }
+    await toggle("어두운 화면", false);
+    await toggle("측정선", true);
+    await waitFor(() => [...frame.querySelectorAll("svg text")].map((n) => n.textContent).join() === "24,32,8,32,8", "사진집 간격 실측");
+    await toggle("측정선", false);
+  }
+  await checkComposition();
+
   const checkbox = document.querySelector('[aria-labelledby="shadcn-cb-1-label"][role="checkbox"]');
   check(checkbox?.getAttribute("aria-checked") === "true", "Checkbox 초기값");
   for (const state of ["false", "true"]) {

@@ -153,9 +153,14 @@ npm --prefix examples/tauri-vite run preview  # 웹에서 확인
    변형 파일(`*-variants.ts`)과 토큰의 변경도 사용하는 컴포넌트의 표본에서 확인한다.
 2. 동작이 달라지면 [공용 검사](examples/tauri-vite/parity/probe.js)에 두 환경에서 실행할 조작과 기대 결과를 추가한다.
    키보드 입력은 Playwright에서, OS 단축키 · 입력기 · 창 조작은 실제 앱에서도 확인한다.
-3. `npm run registry:build` 로 설치 파일을 갱신하고 `npm run check:all` 로 검증한다. 화면을 바꿨으면 `npm run e2e` 도 돌린다.
+3. [화면 조합 기준](design.md)을 적용해 정렬 · 간격 · 겹침 · 숫자와 설명의 위계를 두 환경에서 각각 검사한다.
+   변경한 조합에 맞게 긴 한글과 영문, 세 자리 이상의 수량, 좁은 폭, 밝은 화면과 어두운 화면을 포함한다.
+   예를 들어 [/design#composition](http://localhost:3000/design#composition)에서 보조 동작과 측정선을 켜고,
+   사진집 이름이 줄어도 수량과 동작 버튼은 그대로 보이는지 확인한다. 공용 검사의 `checkComposition`은
+   이 예시의 사이드바 48건과 본문 8건을 자동으로 확인한다. 다른 화면은 해당 조합의 검사를 함께 추가한다.
+4. `npm run registry:build` 로 설치 파일을 갱신하고 `npm run check:all` 로 검증한다. 화면을 바꿨으면 `npm run e2e` 도 돌린다.
    빠르게 차이만 재현하려면 `npm run check:parity` 를 쓴다. [CI](.github/workflows/parity.yml)도 push와 PR에서 `check:all` 을 실행한다.
-4. 실패한 표본 이름 · 상태 · 속성으로 두 화면을 대조한다. 화면별로 컴포넌트 사본을 수정하지 않는다.
+5. 실패한 표본 이름 · 상태 · 속성으로 두 화면을 대조한다. 화면별로 컴포넌트 사본을 수정하지 않는다.
    비교를 통과하면 `examples/tauri-vite/test-results/parity.md` 와 GitHub Actions 실행 요약에서 컴포넌트별로 일치한 표본을 볼 수 있다.
    PR에는 바꾼 컴포넌트마다 검사 결과와 확인하지 못한 동작을 적는다.
 

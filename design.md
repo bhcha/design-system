@@ -454,6 +454,27 @@ components:
       서체와 곡률(control 10)만 톤을 따른다(19번).
     - 조정하지 않는 것: "새 화면에서 쓰지 않는다"고 표시한 컴포넌트(README 의 "새 화면에서 쓰지 않는 컴포넌트")는 앱 톤(`tone-app:`) 조정 대상에서 뺀다.
 
+23. **여러 컴포넌트로 한 화면을 조립할 때** — 기본 밀도에서 제목 · 본문 · 카드 바깥선 · 도구 모음의 시작점을 맞춘다.
+    안쪽 들여쓰기는 같은 단계끼리 맞춘다. 카드 크기와 조작 요소의 최소 크기는 각 컴포넌트 규칙을 따른다.
+
+    | 관계 | 간격 | 예 |
+    |---|---:|---|
+    | 밀접한 아이콘과 글자 | 4px | `gap-1` |
+    | 구획 제목과 카드 | 8px | `gap-2` |
+    | 작은 카드 안쪽 | 12px | `Card size="sm"` |
+    | 일반 카드 안쪽 | 16px | `Card` |
+    | 페이지 제목과 본문 | 24px | `gap-6` |
+    | 독립된 구획 사이 | 32px | `gap-8` |
+
+    - 사이드바는 아이콘과 이름의 시작점을 통일한다. `SidebarMenuButton` 안의 마지막 `span`에 이름을 넣고,
+      같은 `SidebarMenuItem` 바로 아래에 `SidebarMenuBadge`와 필요한 경우 `SidebarMenuAction`을 둔다.
+      이름만 줄인다. 이름과 배지는 8px, 배지 안쪽은 4px, 배지와 동작은 4px을 확보한다. 선택한 수량과 이름의 색은 같다.
+    - 핵심 수치는 단위와 함께 크게 쓴다. 집계 기간, 비교 대상, 증감 또는 남은 양은 옆이나 아래에 적고 집계 방법은
+      `InfoPopover`에서 설명한다. 검수 목록에는 담당자 이름 · 마감일 · 상태 문구를 함께 적는다.
+      아바타와 색을 구분하지 않아도 읽을 수 있어야 한다.
+    - [사진집 편집실](src/app/design/_sections/composition.tsx)에서 측정선을 켜 실제 간격을 확인한다.
+      긴 한글·영문, 한 자리부터 다섯 자리 수량, 보조 동작 유무, 좁은 폭과 어두운 화면에서도 확인한다.
+
 ## Overview
 
 Ollama's site is the most aggressively under-designed marketing surface in the AI tooling space, and that is the entire point. The home page reads like a Markdown README rendered with care: a 36px center-aligned heading sits above an inline `curl` install snippet inside a soft-gray pill, a single black "Download" CTA, and a hand-drawn llama mascot as the only ornament. Everything else — automate-your-work block, "Start local. Scale cloud." pricing pair, "Your data stays yours" guarantee strip, FAQ wall on `/pricing` — sits on the same paper-white canvas (`{colors.canvas}`) with quiet `{colors.body}` neutrals carrying the prose. The system is the documentation, and the documentation is the system.
