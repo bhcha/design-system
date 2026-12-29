@@ -1,4 +1,11 @@
-import type { Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+
+/** 느린 기계에서는 그려진 뒤에도 잠시 누름이 듣지 않는다. React 가 그 요소에 붙을 때까지 기다린다. */
+export async function hydrated(locator: Locator) {
+  await expect
+    .poll(() => locator.evaluate((node) => Object.keys(node).some((key) => key.startsWith("__reactProps"))))
+    .toBe(true);
+}
 
 /**
  * 끝이 있는 CSS 애니메이션 · 전환이 모두 끝날 때까지 기다린다.

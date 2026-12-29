@@ -34,7 +34,9 @@ test("docs navigation keeps document pages, categories, and section anchors dist
 });
 
 test("docs search supports shortcuts, keyboard selection, and an empty result", async ({ page }) => {
-  await page.goto("/mockup/docs");
+  // 서버가 보낸 기본 문서에서 해시의 문서로 바뀌면 단축키를 등록하는 effect도 실행된 뒤다.
+  await page.goto("/mockup/docs#doc=overview");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("문서 공간 둘러보기");
   await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog", { name: "문서 검색", exact: true })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "문서 검색어" })).toBeFocused();

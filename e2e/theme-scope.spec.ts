@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { hydrated } from "./settled";
 
 /**
  * 이슈 #24 — 어두운 테마 범위(design.md 적용 차이 20)를 계산 값으로 본다.
@@ -192,7 +193,9 @@ test("범위 밖에서 연 Dialog 는 밝은 면이고 포털에 data-ui-theme �
   const root = page.locator(
     '[data-specimen="dialog.tsx · alert-dialog.tsx · sheet.tsx · popover.tsx · tooltip.tsx"]',
   );
-  await root.getByRole("button", { name: "Dialog", exact: true }).click();
+  const trigger = root.getByRole("button", { name: "Dialog", exact: true });
+  await hydrated(trigger);
+  await trigger.click();
   const popup = page.locator('[data-slot="dialog-content"]');
   await expect(popup).toHaveCSS("background-color", await token(page.locator("body"), "--popover"));
   expect(await portalScope(popup)).toBeNull();
@@ -210,7 +213,9 @@ test("<html> 에 켜면 body 바탕 · color-scheme 이 어둡고, 밝은 표본
   const root = page.locator(
     '[data-specimen="dialog.tsx · alert-dialog.tsx · sheet.tsx · popover.tsx · tooltip.tsx"]',
   );
-  await root.getByRole("button", { name: "Dialog", exact: true }).click();
+  const trigger = root.getByRole("button", { name: "Dialog", exact: true });
+  await hydrated(trigger);
+  await trigger.click();
   const popup = page.locator('[data-slot="dialog-content"]');
   const darkPopover = await token(body, "--popover");
   await expect(popup).toHaveCSS("background-color", darkPopover);
