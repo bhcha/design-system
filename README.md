@@ -117,7 +117,7 @@ export function WritingGuide() {
 | `npm run check:guards` | lint 규칙이 심어 둔 위반을 실제로 잡는지 검사 |
 | `npm run typecheck` | `next typegen` 뒤 `tsc --noEmit` |
 | `npm run test` | Vitest 단위 테스트 (토큰 · 카탈로그 등재 · 스펙 주석) |
-| `npm run e2e` | Playwright (카탈로그 · 토큰 · 접근성) |
+| `npm run e2e` | Playwright (카탈로그 · 토큰 · 접근성). `npm run build` 뒤 실행하며, 기본 포트 3210이 사용 중이면 `E2E_PORT=43210 npm run e2e` |
 | `npm run registry:build` | `registry.json` 과 `public/r/*.json` 을 다시 만든다 (컴포넌트·토큰·lint 를 바꾼 뒤) |
 | `npm run check` | lint → check:guards → typecheck → test → build 를 한 번에 |
 | `npm run example:install` | `examples/tauri-vite` 의 의존성 설치 (`next` 없음) |

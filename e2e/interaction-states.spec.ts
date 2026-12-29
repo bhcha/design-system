@@ -1022,10 +1022,10 @@ test("ChatMessage — 계속 허용: 폭 332 에서는 한 줄이고 300 에서�
   }
 });
 
-test("ChatMessage — 계속 허용: 터치에서 세 버튼이 44px 이상이다", async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 900, height: 900 }, hasTouch: true });
+test("ChatMessage — 계속 허용: 터치에서 세 버튼이 44px 이상이다", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 900, height: 900 }, hasTouch: true });
   const page = await context.newPage();
-  await page.goto("http://127.0.0.1:3210/design");
+  await page.goto("/design");
   expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
   const { approve, deny, always } = alwaysParts(page);
   for (const button of [approve, deny, always]) {
@@ -1839,10 +1839,10 @@ test("ChatComposer — 한 줄 배치: 빈 입력은 기본 밀도 44px · compa
   }
 });
 
-test("ChatComposer — 한 줄 배치: 터치에서 버튼 · 동작 · 입력 칸이 44px 이상이고 200px 폭에서도 겹치지 않는다", async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 900, height: 900 }, hasTouch: true });
+test("ChatComposer — 한 줄 배치: 터치에서 버튼 · 동작 · 입력 칸이 44px 이상이고 200px 폭에서도 겹치지 않는다", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 900, height: 900 }, hasTouch: true });
   const page = await context.newPage();
-  await page.goto("http://127.0.0.1:3210/design");
+  await page.goto("/design");
   expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
   const sample = composerInlineSample(page);
   const first = composerInlineParts(sample, 0);
@@ -2361,10 +2361,10 @@ test("ChatComposer — 맥락 이름표를 지우면 다음 · 앞 이름표, �
   await expect(items).toHaveCount(2);
 });
 
-test("ChatComposer — 터치에서 이름표 · 첨부의 지우기 버튼이 44px 이상이고 서로 겹치지 않는다", async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 900, height: 900 }, hasTouch: true });
+test("ChatComposer — 터치에서 이름표 · 첨부의 지우기 버튼이 44px 이상이고 서로 겹치지 않는다", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 900, height: 900 }, hasTouch: true });
   const page = await context.newPage();
-  await page.goto("http://127.0.0.1:3210/design");
+  await page.goto("/design");
   expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
   const { tags, tagRemoves, removes } = composerDropParts(page);
   await expect(tagRemoves).toHaveCount(3);
@@ -2568,10 +2568,10 @@ test("ChatComposer — 이름 버튼: 껍데기 밖 오른쪽에 있고 빈 입�
   }
 });
 
-test("ChatComposer — 이름 버튼: 터치에서 44px 이상이고 껍데기와 높이가 같다 (이슈 #68)", async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 900, height: 900 }, hasTouch: true });
+test("ChatComposer — 이름 버튼: 터치에서 44px 이상이고 껍데기와 높이가 같다 (이슈 #68)", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 900, height: 900 }, hasTouch: true });
   const page = await context.newPage();
-  await page.goto("http://127.0.0.1:3210/design");
+  await page.goto("/design");
   expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
   const first = composerLabelParts(composerLabelSample(page), 0);
   await removeLabelAttachment(first);
