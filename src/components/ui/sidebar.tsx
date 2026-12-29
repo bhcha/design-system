@@ -587,6 +587,8 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
         "group/menu-item relative",
         // 버튼과 수량이 같은 열을 공유한다. 수량·동작은 내용 너비, 이름만 남은 너비다.
         "has-[>[data-sidebar=menu-badge]]:grid has-[>[data-sidebar=menu-badge]]:grid-cols-[auto_minmax(0,1fr)_auto_auto]",
+        // CollapsibleContent 등으로 감싼 하위 메뉴도 아이콘 열의 너비를 늘리지 않는다.
+        "[&>:has([data-sidebar=menu-sub])]:col-span-full [&>:has([data-sidebar=menu-sub])]:min-w-0",
         className
       )}
       {...props}

@@ -133,6 +133,23 @@ async function probe() {
       const [a, b] = sidebar.querySelectorAll('[data-sidebar="menu-sub-button"]');
       check(near(rect(a).left, rect(b).left) && rect(a).left > rect(firstIcon).left
         && rect(a).top >= rect(rows[0].querySelector('[data-sidebar="menu-button"]')).bottom, `${context} 하위 메뉴`);
+
+      // CollapsibleContent의 열린 패널과 같은 상자를 넣어 열 배치를 재고, 다음 조작 전에 원복한다.
+      const sub = a.closest('[data-sidebar="menu-sub"]');
+      const panel = document.createElement("div");
+      panel.dataset.slot = "collapsible-content";
+      panel.dataset.open = "";
+      const before = rect(firstLabel);
+      const indent = rect(a).left;
+      sub.replaceWith(panel);
+      try {
+        panel.append(sub);
+        check(near(rect(panel).width, rect(rows[0]).width) && near(rect(firstLabel).left, before.left)
+          && near(rect(firstLabel).width, before.width) && near(rect(a).left, indent)
+          && near(rect(b).left, indent) && rect(panel).top >= rect(firstLabel).bottom, `${context} 접이식 하위 메뉴`);
+      } finally {
+        panel.replaceWith(sub);
+      }
     }
 
     function checkBody(album, width, dark) {
