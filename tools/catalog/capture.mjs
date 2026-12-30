@@ -84,6 +84,11 @@ async function capture(browser, url, { width, theme }) {
     else document.addEventListener("readystatechange", set, { once: true });
   }, { theme });
   await page.addInitScript({ path: "examples/tauri-vite/parity/init.js" });
+  // SidebarMenuSkeleton은 마운트 때 Math.random()으로 줄 길이를 고른다.
+  if (kind === "supplement") await page.addInitScript(() => {
+    let seed = 42;
+    Math.random = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 2 ** 32);
+  });
   await page.goto(url);
   await page.waitForSelector(kind === "site" ? "footer[data-covers]" : "[data-specimen]");
   if (kind === "site") {

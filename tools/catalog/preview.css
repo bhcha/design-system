@@ -1,0 +1,5 @@
+@import "../../src/app/globals.css";
+@import "../../src/lib/fonts-static.css";
+@source "./supplement.tsx";
+@source "./review.tsx";
+@source "../../src/components/ui";
