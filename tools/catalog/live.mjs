@@ -64,7 +64,10 @@ function locate() {
         }
       }
     }
-    target.scrollIntoView({ block: target.clientHeight > innerHeight ? "start" : "center", behavior: "instant" });
+    // scrollIntoView는 비교 화면까지 스크롤해 상단 제목을 가린다. 이 문서 안에서만 이동한다.
+    const box = target.getBoundingClientRect();
+    const top = scrollY + box.top - Math.max(0, (innerHeight - box.height) / 2);
+    window.scrollTo({ top, behavior: "instant" });
     target.setAttribute("data-live-ready", "");
   });
 }
