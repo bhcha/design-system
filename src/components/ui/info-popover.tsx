@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils"
  *
  * 토큰
  *   shadcn Popover — bg-popover · ring-1 ring-foreground/10 · rounded-lg(12px) · 그림자 없음
- *   폭 w-80 · 본문 text-base text-charcoal
+ *   폭 w-80 · 최대 폭은 위치 계산 후 남은 --available-width · 본문 text-base text-charcoal
  *
  * 상태
  *   닫힘 / 열림
@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils"
  *
  * 수용 기준
  *   - 배경을 가리지 않는다(모달이 아니다).
+ *   - 좁은 창에서는 양쪽 여백 안에 들어가며 긴 단어도 줄바꿈한다.
  */
 export type InfoPopoverProps = {
   trigger: React.ReactElement<Record<string, unknown>>
@@ -42,7 +43,7 @@ export function InfoPopover({ trigger, title, children, className }: InfoPopover
   return (
     <Popover>
       <PopoverTrigger render={trigger} />
-      <PopoverContent sideOffset={8} className={cn("w-80 gap-2 p-4", className)}>
+      <PopoverContent sideOffset={8} className={cn("w-80 max-w-(--available-width) gap-2 p-4 wrap-anywhere", className)}>
         <PopoverHeader>
           <PopoverTitle className="text-base font-semibold">{title}</PopoverTitle>
         </PopoverHeader>

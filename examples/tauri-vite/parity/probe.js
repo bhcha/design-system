@@ -256,6 +256,33 @@ async function probe() {
   check(document.activeElement === picker, "DatePicker 를 닫은 뒤 포커스가 버튼에 없음");
   scrollTo(0, 0);
 
+  // 두 환경에서 똑같이 넘쳐도 실패하도록 좁은 창 양끝과 본문 폭을 직접 검사한다.
+  const narrow = document.createElement("iframe");
+  narrow.width = "320";
+  narrow.height = "844";
+  narrow.src = location.href;
+  document.body.append(narrow);
+  try {
+    const trigger = await waitFor(() => narrow.contentDocument?.querySelector(
+      '[data-specimen="사진집 편집실"] [aria-label="선별 완료 집계 기준"]'
+    ), "320px 수치 설명 버튼");
+    const doc = trigger.ownerDocument;
+    await setup(doc);
+    check(doc.documentElement.clientWidth === 320, "320px 검사 창 폭");
+    trigger.scrollIntoView({ block: "center" });
+    trigger.click();
+    const popup = await waitFor(() => doc.querySelector('[data-slot="popover-content"]'), "수치 설명 열기");
+    await waitFor(() => {
+      const { left, right, width } = popup.getBoundingClientRect();
+      return left >= 5 && right <= 315 && width === 310 && popup.scrollWidth === popup.clientWidth;
+    }, "320px 수치 설명 양쪽 여백과 본문 줄바꿈");
+    specimens.push(measure(popup, "info-popover / 320px", ["info-popover"]));
+    trigger.click();
+    await waitFor(() => !popup.isConnected, "수치 설명 닫기");
+  } finally {
+    narrow.remove();
+  }
+
   // 문서 전체에 적용되는 테마와 톤은 카탈로그의 실제 링크로 연다.
   for (const [view, light] of [["theme-page", false], ["tone-page", false], ["tone-page", true]]) {
     const name = `${view} / ${light ? "light" : "dark"}`;
