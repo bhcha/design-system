@@ -38,6 +38,8 @@
  *   데스크톱 기본(collapsible=offcanvas/icon)은 fixed·h-svh 로 화면 전체에 붙는다. 상자 안에 담으려면 collapsible="none".
  *
  * 수용 기준
+ *   - MenuBadge 가 있으면 아이콘 · 이름(span) · 수량 · 동작을 한 줄에 둔다. 긴 이름만 줄인다.
+ *     하위 메뉴는 다음 줄 전체를 쓰고, 터치에서는 동작 단추가 메뉴 단추와 겹치지 않는다.
  *   - 색은 sidebar-* 시맨틱 토큰에서만 나온다.
  *   - 그림자가 없다(hairline 링만).
  *   - offcanvas 로 접힌 사이드바 안의 컨트롤은 포커스를 받지 않고, 레일은 눌러서 다시 펼 수 있다.
@@ -581,7 +583,14 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
     <li
       data-slot="sidebar-menu-item"
       data-sidebar="menu-item"
-      className={cn("group/menu-item relative", className)}
+      className={cn(
+        "group/menu-item relative",
+        // 버튼과 수량이 같은 열을 공유한다. 수량·동작은 내용 너비, 이름만 남은 너비다.
+        "has-[>[data-sidebar=menu-badge]]:grid has-[>[data-sidebar=menu-badge]]:grid-cols-[auto_minmax(0,1fr)_auto_auto]",
+        // CollapsibleContent 등으로 감싼 하위 메뉴도 아이콘 열의 너비를 늘리지 않는다.
+        "[&>:has([data-sidebar=menu-sub])]:col-span-full [&>:has([data-sidebar=menu-sub])]:min-w-0",
+        className
+      )}
       {...props}
     />
   )
@@ -629,7 +638,14 @@ function SidebarMenuButton({
     defaultTagName: "button",
     props: mergeProps<"button">(
       {
-        className: cn(sidebarMenuButtonVariants({ variant, size }), className),
+        className: cn(
+          sidebarMenuButtonVariants({ variant, size }),
+          // 아이콘 없는 행은 이름이 앞의 두 칸을 쓴다. 배지를 눌러도 메뉴가 열리도록 배경과 클릭 영역은 유지한다.
+          "group-has-[>[data-sidebar=menu-badge]]/menu-item:grid col-span-full row-start-1 grid-cols-subgrid [&>span:only-child]:col-span-2",
+          // 터치에서 별도 열에 놓인 동작 버튼은 메뉴의 클릭 영역에서도 제외한다.
+          "pointer-coarse:group-has-[>[data-sidebar=menu-badge]]/menu-item:col-end-4 pointer-coarse:group-has-[>[data-sidebar=menu-badge]]/menu-item:w-full!",
+          className
+        ),
       },
       props
     ),
@@ -683,6 +699,7 @@ function SidebarMenuAction({
       {
         className: cn(
           "ui-control absolute top-1 right-1 pointer-coarse:top-0 pointer-coarse:right-0 flex size-control-xs items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring ui-focus transition-transform group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground pointer-fine:peer-data-[size=default]/menu-button:top-1 pointer-fine:peer-data-[size=lg]/menu-button:top-3 pointer-fine:peer-data-[size=sm]/menu-button:top-1  hover:bg-sidebar-accent hover:text-sidebar-accent-foreground tone-app:hover:bg-accent [&>svg]:size-control-icon [&>svg]:shrink-0",
+          "group-has-[>[data-sidebar=menu-badge]]/menu-item:static col-start-4 row-start-1 self-center pointer-fine:group-has-[>[data-sidebar=menu-badge]]/menu-item:mr-1",
           "tone-app:forced-colors:peer-data-active/menu-button:bg-[ButtonFace] tone-app:forced-colors:peer-data-active/menu-button:hover:bg-[ButtonFace] tone-app:forced-colors:peer-data-active/menu-button:focus-visible:-outline-offset-4",
           showOnHover &&
             "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 md:opacity-0",
@@ -708,7 +725,9 @@ function SidebarMenuBadge({
       data-slot="sidebar-menu-badge"
       data-sidebar="menu-badge"
       className={cn(
-        "pointer-events-none absolute right-1 flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-xs font-medium text-sidebar-foreground tabular-nums select-none group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground peer-data-[size=default]/menu-button:top-1.5 pointer-fine:peer-data-[size=lg]/menu-button:top-2.5 pointer-fine:peer-data-[size=sm]/menu-button:top-1 peer-data-active/menu-button:text-sidebar-accent-foreground tone-app:font-normal tone-app:text-muted-foreground tone-app:peer-data-[size=default]/menu-button:top-0 tone-app:peer-data-[size=default]/menu-button:h-control-sm tone-app:group-data-[size=md]/sidebar:peer-data-[size=default]/menu-button:h-control-md",
+        "pointer-events-none col-start-3 row-start-1 mx-1 flex h-5 min-w-5 items-center justify-center self-center rounded-md px-1 text-xs font-medium whitespace-nowrap text-sidebar-foreground tabular-nums select-none group-data-[collapsible=icon]:hidden",
+        "peer-hover/menu-button:text-sidebar-accent-foreground peer-data-active/menu-button:text-sidebar-accent-foreground tone-app:font-normal tone-app:peer-not-data-active/menu-button:text-muted-foreground tone-app:peer-data-[size=default]/menu-button:h-control-sm tone-app:group-data-[size=md]/sidebar:peer-data-[size=default]/menu-button:h-control-md",
+        "tone-app:forced-colors:peer-data-active/menu-button:text-[HighlightText] tone-app:forced-colors:peer-data-active/menu-button:forced-color-adjust-none",
         className
       )}
       {...props}
@@ -763,7 +782,7 @@ function SidebarMenuSub({ className, ...props }: React.ComponentProps<"ul">) {
       data-slot="sidebar-menu-sub"
       data-sidebar="menu-sub"
       className={cn(
-        "mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l border-sidebar-border px-2.5 py-0.5 group-data-[collapsible=icon]:hidden",
+        "col-span-full mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l border-sidebar-border px-2.5 py-0.5 group-data-[collapsible=icon]:hidden",
         className
       )}
       {...props}

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 3210;
+const PORT = Number(process.env.E2E_PORT ?? 3210);
 const BASE_URL = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
@@ -34,7 +34,8 @@ export default defineConfig({
     // 테스트 전용 초기화 통로를 연다. 앱 실행에는 이 값이 없다.
     env: { DISCOVERY_TEST_RESET: "1" },
     url: BASE_URL,
-    reuseExistingServer: !process.env.CI,
+    // 다른 작업 폴더나 앱이 같은 포트를 쓰고 있으면 잘못된 화면을 검사하게 된다.
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

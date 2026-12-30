@@ -454,7 +454,7 @@ test("둘러보기 카드는 344 폭이고 대상 둘레에 선이 있으며, co
   expect(await parts()).toEqual(["", "guided-tour-title", "guided-tour-description", "guided-tour-content", "guided-tour-task", ""]);
 
   await page.getByRole("button", { name: "빈 대화 열기" }).click();
-  await page.getByRole("button", { name: "다음" }).click();
+  await card.getByRole("button", { name: "다음", exact: true }).click();
   await expect(card).toHaveAttribute("data-step", "end");
   expect(await parts()).toEqual(["", "guided-tour-title", "guided-tour-description", ""]);
   await expect(ring).toHaveCount(0);

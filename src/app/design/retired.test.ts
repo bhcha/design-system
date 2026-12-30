@@ -25,6 +25,8 @@ const RETIRED = [
   "resizable",
 ];
 
+const retiredTable = read("README.md").split("### 새 화면에서 쓰지 않는 컴포넌트")[1].split("\n### ")[0];
+
 /** 카탈로그가 실제로 거는 액자들. */
 const SECTIONS = readdirSync(join(process.cwd(), "src/app/design/_sections"))
   .map((file) => read(`src/app/design/_sections/${file}`))
@@ -39,8 +41,7 @@ describe("새 화면에서 쓰지 않는 컴포넌트", () => {
   it.each(RETIRED)("%s 는 머리 주석 첫 줄 · README · 카탈로그 제목에 표시가 있다", (file) => {
     const [, first] = read(`src/components/ui/${file}.tsx`).match(/\/\*\*\n \* (.+)/) ?? [];
     expect(first).toContain("새 화면에서 쓰지 않는다. ");
-    const section = read("README.md").split("### 새 화면에서 쓰지 않는 컴포넌트")[1].split("\n### ")[0];
-    expect(section).toContain(`| \`${file}\` |`);
+    expect(retiredTable).toContain(`| \`${file}\` |`);
 
     // data-grid-selectable 은 data-grid 액자 안에 그려지고, 그 액자의 표시가 이름을 함께 적는다.
     const frame = file === "data-grid-selectable" ? "data-grid" : file;
@@ -56,10 +57,10 @@ describe("새 화면에서 쓰지 않는 컴포넌트", () => {
     ]);
   });
 
-  it("답을 받지 않은 thumbnail-button 과 쓰는 컴포넌트에는 표시가 없다", () => {
-    expect(title("thumbnail-button.tsx")).toEqual([]);
-    expect(title("badge.tsx")).toEqual([]);
-    expect(read("src/components/ui/thumbnail-button.tsx")).not.toContain("새 화면에서 쓰지 않는다");
+  it.each(["thumbnail-button", "code-viewer", "badge"])("사용 중인 %s 는 머리 주석 · README · 카탈로그 제목에 표시가 없다", (file) => {
+    expect(read(`src/components/ui/${file}.tsx`)).not.toContain("새 화면에서 쓰지 않는다");
+    expect(retiredTable).not.toContain(`| \`${file}\` |`);
+    expect(title(`${file}.tsx`)).toEqual([]);
   });
 
   it("design.md 22번이 앱 톤 조정 대상에서 뺀다고 적고, 표시한 파일에는 tone-app: 이 없다", () => {

@@ -34,10 +34,10 @@ test("기존 팔레트와 기본 카드의 평평한 표현을 유지한다", as
   expect(shadow.trim()).toMatch(/^(|0 0 #0000)$/);
 });
 
-test("터치에서는 compact를 끄고 실제 입력·버튼 영역을 최소 44px로 넓힌다", async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 900, height: 900 }, hasTouch: true });
+test("터치에서는 compact를 끄고 실제 입력·버튼 영역을 최소 44px로 넓힌다", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 900, height: 900 }, hasTouch: true });
   const page = await context.newPage();
-  await page.goto("http://127.0.0.1:3210/design");
+  await page.goto("/design");
   expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
   const controls = page.locator('[data-specimen="control-size"]').locator("button, input, select");
   for (const control of await controls.all()) {

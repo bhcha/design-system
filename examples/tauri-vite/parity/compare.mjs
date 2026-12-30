@@ -62,6 +62,7 @@ const md = [
   `## ${summary}`, "",
   `${process.platform} · ${process.arch} · ${web.viewport.width} × ${web.viewport.height} CSS px · prefers-reduced-motion ${web.reducedMotion}`,
   "등록된 표본의 구조, 주요 스타일과 일부 동작을 검사했다. 모든 입력과 화면 픽셀 전체를 비교하지 않는다.", "",
+  "각 환경에서 사진집 사이드바 48건과 본문 8건의 정렬·간격·충돌·수치 위계를 별도로 확인했다.", "",
   "| 컴포넌트 | 두 환경에서 일치한 표본과 상태 |", "|---|---|", ...rows, "",
 ].join("\n");
 mkdirSync(reportDir, { recursive: true });

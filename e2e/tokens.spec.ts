@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { hydrated } from "./settled";
 import { renderedFonts } from "./rendered-fonts";
 
 /**
@@ -149,7 +150,9 @@ test("제목 줄 높이는 서체가 바뀌어도 design.md 값 그대로다", a
 
 test("포털로 열린 Drawer 의 제목도 문서 언어를 따른다", async ({ page }) => {
   await page.goto("/design", { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "작업 상세 열기" }).click();
+  const trigger = page.getByRole("button", { name: "작업 상세 열기" });
+  await hydrated(trigger);
+  await trigger.click();
   const title = page.locator('[data-slot="drawer-title"]');
   expect(await title.evaluate((node) => node.closest("[data-specimen]") === null)).toBe(true); // 표본 밖(포털)
   await expect(title).toBeVisible();
