@@ -157,7 +157,8 @@ npm --prefix examples/tauri-vite run preview  # 웹에서 확인
    변경한 조합에 맞게 긴 한글과 영문, 세 자리 이상의 수량, 좁은 폭, 밝은 화면과 어두운 화면을 포함한다.
    예를 들어 [/design#composition](http://localhost:3000/design#composition)에서 보조 동작과 측정선을 켜고,
    사진집 이름이 줄어도 수량과 동작 버튼은 그대로 보이는지 확인한다. 공용 검사의 `checkComposition`은
-   이 예시의 사이드바 48건과 본문 8건을 자동으로 확인한다. 다른 화면은 해당 조합의 검사를 함께 추가한다.
+   이 예시의 사이드바 48건과 본문 8건을 자동으로 확인한다. 320px 창에서 수치 설명(`InfoPopover`)을 열고
+   양쪽 여백이 5px씩 남는지, 본문이 가로로 넘치지 않는지도 확인한다. 다른 화면은 해당 조합의 검사를 함께 추가한다.
 4. `npm run registry:build` 로 설치 파일을 갱신하고 `npm run check:all` 로 검증한다. 화면을 바꿨으면 `npm run e2e` 도 돌린다.
    빠르게 차이만 재현하려면 `npm run check:parity` 를 쓴다. [CI](.github/workflows/parity.yml)도 push와 PR에서 `check:all` 을 실행한다.
 5. 실패한 표본 이름 · 상태 · 속성으로 두 화면을 대조한다. 화면별로 컴포넌트 사본을 수정하지 않는다.

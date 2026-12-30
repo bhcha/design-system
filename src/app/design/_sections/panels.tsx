@@ -114,7 +114,7 @@ export function PanelsSection() {
         <Specimen
           name="popover.tsx" covers="info-popover"
           state="트리거 → 팝오버"
-          note="보충 설명을 연 채 창을 좁히면 양쪽 여백에 맞춰 줄바꿈한다. 포커스를 가두지 않는다."
+          note="배경을 가리지 않고 포커스를 가두지 않는다. 읽고 지나가는 보충 설명용."
         >
           <InfoPopover
             trigger={<Button variant="outline" size="sm">이 화면의 상태</Button>}
