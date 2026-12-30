@@ -96,6 +96,17 @@ async function capture(browser, url, { width, theme }) {
     let seed = 42;
     Math.random = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 2 ** 32);
   });
+  if (kind === "site") {
+    // 그래프의 SVG 라벨은 최초 마운트 때 한 번만 폭을 잰다. 서체를 모두 준비하고 원본 진입 모듈을 실행한다.
+    await page.route(url, async route => {
+      const response = await route.fetch();
+      const body = await response.text();
+      const ready = body.replace(/<script type="module"[^>]* src="([^"]+)"><\/script>/,
+        '<script type="module">await Promise.all([...document.fonts].map(f => f.load())); await import("$1");</script>');
+      assert.notEqual(ready, body, "정적 빌드 진입점이 없음");
+      await route.fulfill({ response, body: ready });
+    }, { times: 1 });
+  }
   await page.goto(url);
   await page.waitForSelector(kind === "site" ? "footer[data-covers]" : "[data-specimen]");
   if (kind === "site") {

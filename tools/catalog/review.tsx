@@ -130,7 +130,7 @@ function Picture({ pair, mode }: { pair: Pair; mode: Mode }) {
           {sides.map(side => {
             const f = pair[side];
             if (!f || (mode === "diff" && side === "before" && pair.after)) return null;
-            return <div key={side} className="absolute inset-0"
+            return <div key={side} className="absolute inset-0 bg-muted"
               style={{ clipPath: overlay && side === "after" ? "inset(0 0 0 " + position + "%)" : undefined }}>
               <img alt={labels[side]} src={f.image} style={{ width: 100 * f.width / max + "%" }}/>
             </div>;
@@ -222,15 +222,15 @@ const modes = ["side", "overlay", "diff", "before", "after"] as const;
 function changedProfile(scene?: Scene) {
   return Object.entries(scene?.profiles ?? {}).find(([, p]) => p.status !== "same")?.[0] ?? "";
 }
-function Review({ id }: { id: string }) {
+function Review({ id, filtered }: { id: string; filtered: boolean }) {
   const all = related(id);
-  const first = root.dataset.mode === "changes" ? all.find(changed) : undefined;
+  const first = filtered ? all.find(changed) : undefined;
   const [mode, setMode] = useState<Mode>(root.dataset.mode === "before" ? "before" : root.dataset.mode === "after" ? "after" : "side");
   const [live, setLive] = useState(false);
   const [tab, setTab] = useState(0);
   const [narrow, setNarrow] = useState(() => changedProfile(first).startsWith("320"));
   const [dark, setDark] = useState(() => changedProfile(first).endsWith("dark"));
-  const [only, setOnly] = useState(!!first || (root.dataset.mode === "changes" && id === "*"));
+  const [only, setOnly] = useState(filtered);
   const [prev, setPrev] = useState(mode === "before");
   const api = prev && data.previous ? data.previous : data.catalog;
   const c = api.components.find(item => item.id === id);
@@ -333,7 +333,7 @@ function Review({ id }: { id: string }) {
 function App() {
   const [id, setId] = useState(readId);
   const [search, setSearch] = useState("");
-  const [only, setOnly] = useState(false);
+  const [only, setOnly] = useState(root.dataset.mode === "changes");
   useEffect(() => {
     const select = () => setId(readId());
     window.addEventListener("hashchange", select);
@@ -366,7 +366,10 @@ function App() {
       <aside className="flex min-w-0 shrink-0 flex-col gap-3 border-b bg-muted/30 p-4 md:w-64 md:border-r md:border-b-0 md:pb-0">
         <div className="flex items-center justify-between gap-1">
           <h2 className="text-sm font-semibold">컴포넌트 {result.length}</h2>
-          <Choice selected={only} onClick={() => setOnly(!only)}>화면 변경 {changedScenes.length}</Choice>
+          <Choice selected={only} onClick={() => {
+            if (!only && !related(id).some(changed)) navigate("*");
+            setOnly(!only);
+          }}>화면 변경 {changedScenes.length}</Choice>
         </div>
         <SearchInput label="컴포넌트 찾기" labelHidden placeholder="컴포넌트 검색" value={search}
           onChange={e => setSearch(e.target.value)} onKeyDown={e => {
@@ -386,7 +389,7 @@ function App() {
           {result.length === 0 && <p className="text-sm text-muted-foreground">해당 컴포넌트가 없습니다.</p>}
         </nav>
       </aside>
-      <Review key={id} id={id}/>
+      <Review key={id + "/" + only} id={id} filtered={only}/>
     </div>
   </div>;
 }

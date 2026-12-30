@@ -61,6 +61,19 @@ try {
       assert.equal(await diff.getAttribute("src"), change.mask);
       await diff.evaluate(image => image.decode());
     }
+    await open("index");
+    await page.getByRole("button", { name: /^화면 변경 / }).click();
+    const item = page.locator("aside nav button").nth(1);
+    if (await item.count()) {
+      const id = await item.getAttribute("title");
+      await item.click();
+      await page.locator('main[data-component="' + id + '"]').waitFor();
+      assert(await page.evaluate(() => {
+        const shown = [...document.querySelectorAll("main img")].map(i => i.getAttribute("src"));
+        return window.catalogReview.scenes.some(s => Object.values(s.profiles).some(p =>
+          p.status !== "same" && shown.length && shown.every(path => path === p.before?.image || path === p.after?.image)));
+      }), "변경된 컴포넌트를 선택하면 차이가 있는 조건부터 보여야 합니다.");
+    }
   } else {
     await page.getByText("변경된 화면이 없습니다.", { exact: true }).waitFor();
   }
