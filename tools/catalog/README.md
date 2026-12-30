@@ -10,13 +10,17 @@
 review=$(mktemp -d)
 npm run catalog:capture -- "$review/before"
 
-# 여기서 구현, 사용 기준, 실제 표본과 조작 검사를 고친다.
+# 여기서 공통 명세, 구현, 사용 기준, 실제 표본과 조작 검사를 고친다.
 npm run registry:build
+npm run foundation:draft
+diff -u foundation/interfaces.json build/interfaces.proposed.json
+# 의도하지 않은 차이를 해소하고 명세와 구현이 일치하면 계속한다.
 npm run catalog:capture -- "$review/after"
 npm run catalog:compare -- "$review"
 npm run catalog:check
 ```
 
+- [공통 명세의 입력과 비교 기준](../../foundation/README.md)을 먼저 확인한다. `catalog:update`도 공통 명세가 구현과 다르면 중단한다.
 - `before`와 `after` 각각의 이름에 새 폴더를 쓴다. 이미 변경한 뒤라면 기준 커밋을 별도 작업 폴더에서 실행한다. 캡처에 실패한 폴더를 다음 비교에 재사용하지 않는다.
 - `index.html`에서 항목을 검색한다. 나란히 보기, 겹쳐 보기, 차이 표시, 원본 크기와 속성·토큰·사용 기준을 확인한다. `before.html`, `after.html`은 해당 버전부터 보여준다. `changes.html`은 달라진 장면과 조건을 먼저 연다. 폴더를 통째로 보관하면 서버 없이도 볼 수 있다.
 - `npm run catalog:live -- "$review"`로 로컬 주소를 열면 두 빌드를 독립적으로 조작할 수 있다. 정적 표본에서 **직접 조작**을 고른다. 창에 맞춘 실물은 검토자가 조작할 수 있고 고정된 폭의 캡처는 그대로 유지된다. 조작 상태는 자동화된 시점의 이미지를 제공한다.

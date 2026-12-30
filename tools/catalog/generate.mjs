@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { buildRegistry } from "../registry/generate.mjs";
+import { writeFoundation } from "../foundation/build.mjs";
 import { extractComponents } from "./components.mjs";
 import { extractCoverage } from "./coverage.mjs";
 import { extractTokens, extractBindings } from "./tokens.mjs";
 import { changes, contract, digest, validate } from "./contract.mjs";
 
 const mode = process.argv[2] ?? "--build";
-assert(["--build", "--check", "--update"].includes(mode));
+assert(["--build", "--check", "--update", "--draft"].includes(mode));
 const registry = data => Object.fromEntries(data.items.filter(i => i.type === "registry:ui")
   .map(i => [i.name, i.files.map(f => f.path)]));
 const items = registry(buildRegistry());
@@ -29,7 +30,8 @@ const catalog = { version: 1, items, ...api, tokens, externalTokens, files, cove
 validate(catalog);
 const lock = contract(catalog);
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
-const inputs = ["src", "registry.json", "package-lock.json", "tools/registry", "tsconfig.json"];
+const inputs = ["src", "registry.json", "package-lock.json", "tools/registry", "tools/catalog",
+  "foundation", "tools/foundation", "tsconfig.json"];
 const source = {
   commit: git("rev-parse", "HEAD"),
   dirty: Boolean(git("status", "--porcelain", "--", ...inputs)),
@@ -41,6 +43,7 @@ mkdirSync("build", { recursive: true });
 writeFileSync("build/catalog.json", output);
 console.log("설치", Object.keys(items).length, "공개 컴포넌트", api.components.length,
   "토큰", Object.keys(tokens).length, "→ build/catalog.json");
+writeFoundation({ source, ...catalog }, mode);
 const path = "tools/catalog/catalog.lock.json";
 if (mode === "--update") writeFileSync(path, JSON.stringify(lock, null, 2) + "\n");
 if (mode === "--check") {

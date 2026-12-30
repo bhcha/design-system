@@ -56,6 +56,8 @@ gh issue list --repo bhcha/design-system --state open
 ## 컴포넌트를 추가하거나 고칠 때마다
 
 수정 전 [카탈로그 비교 절차](tools/catalog/README.md)에 따라 `before`를 저장한다. 이미 작업 중이면 기준 커밋을 별도 작업 폴더에 열어 저장한다.
+공개 입력이나 동작을 바꿀 때는 [공통 명세](foundation/README.md)에서 의도한 변경을 먼저 정한다. 상속한 웹 속성은 실제 사용이 확인된 경우에만 공통으로 올린다.
+`npm run foundation:draft`로 구현과 차이를 검토한다. 초안을 통째로 덮어쓰지 않는다.
 
 1. `src/components/ui` 와 `src/app/globals.css` 에서 한 번만 수정한다. `examples/tauri-vite` 의 동기화된 사본은 빌드 때 교체된다.
 2. `src/app/design` 에 변경된 variant · 상태를 실제로 렌더하는 `<Specimen name="이름.tsx" state="…">` 을 둔다.

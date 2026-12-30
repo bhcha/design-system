@@ -1,0 +1,3534 @@
+{
+  "accordion/Accordion": {
+    "props": {
+      "className": {"kind":"web"},
+      "defaultValue": {"kind":"pending"},
+      "disabled": {"kind":"boolean"},
+      "hiddenUntilFound": {"kind":"web"},
+      "keepMounted": {"kind":"web"},
+      "loopFocus": {"kind":"boolean"},
+      "multiple": {"kind":"boolean"},
+      "onValueChange": {"kind":"pending"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"]},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"},
+      "value": {"kind":"pending"}
+    }
+  },
+  "accordion/AccordionItem": {
+    "props": {
+      "className": {"kind":"web"},
+      "disabled": {"kind":"boolean"},
+      "onOpenChange": {"kind":"pending"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"},
+      "value": {"kind":"pending","nullable":true}
+    }
+  },
+  "accordion/AccordionTrigger": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "nativeButton": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "accordion/AccordionContent": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "hiddenUntilFound": {"kind":"web"},
+      "keepMounted": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "action-footer/ActionFooter": {
+    "props": {
+      "className": {"kind":"web"},
+      "sticky": {"kind":"boolean","default":false}
+    }
+  },
+  "alert-dialog/AlertDialog": {
+    "props": {
+      "actionsRef": {"kind":"web"},
+      "children": {"kind":"pending","nullable":true},
+      "defaultOpen": {"kind":"boolean"},
+      "defaultTriggerId": {"kind":"web","nullable":true},
+      "handle": {"kind":"pending"},
+      "onOpenChange": {"kind":"pending"},
+      "onOpenChangeComplete": {"kind":"event","args":["boolean"]},
+      "open": {"kind":"boolean"},
+      "triggerId": {"kind":"web","nullable":true}
+    }
+  },
+  "alert-dialog/AlertDialogAction": {
+    "props": {
+      "className": {"kind":"web"},
+      "focusableWhenDisabled": {"kind":"boolean"},
+      "loading": {"kind":"boolean"},
+      "loadingLabel": {"kind":"string"},
+      "nativeButton": {"kind":"web"},
+      "notice": {"kind":"string"},
+      "render": {"kind":"web"},
+      "size": {"kind":"choice","choices":["default","xs","sm","md","lg","icon","icon-xs","icon-sm","icon-md","icon-lg","google"],"nullable":true},
+      "style": {"kind":"web"},
+      "variant": {"kind":"choice","choices":["default","outline","secondary","ghost","destructive","link","on-dark","google"],"nullable":true},
+      "weight": {"kind":"choice","choices":["medium","normal"],"nullable":true}
+    }
+  },
+  "alert-dialog/AlertDialogCancel": {
+    "props": {
+      "className": {"kind":"web"},
+      "nativeButton": {"kind":"web"},
+      "render": {"kind":"web"},
+      "size": {"kind":"choice","choices":["default","xs","sm","md","lg","icon","icon-xs","icon-sm","icon-md","icon-lg","google"],"nullable":true,"default":"default"},
+      "style": {"kind":"web"},
+      "variant": {"kind":"choice","choices":["default","outline","secondary","ghost","destructive","link","on-dark","google"],"nullable":true,"default":"outline"}
+    }
+  },
+  "alert-dialog/AlertDialogContent": {
+    "props": {
+      "className": {"kind":"web"},
+      "finalFocus": {"kind":"web"},
+      "initialFocus": {"kind":"web"},
+      "render": {"kind":"web"},
+      "size": {"kind":"choice","choices":["default","sm"],"default":"default"},
+      "style": {"kind":"web"}
+    }
+  },
+  "alert-dialog/AlertDialogDescription": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "alert-dialog/AlertDialogFooter": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "alert-dialog/AlertDialogHeader": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "alert-dialog/AlertDialogMedia": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "alert-dialog/AlertDialogOverlay": {
+    "props": {
+      "className": {"kind":"web"},
+      "forceRender": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "alert-dialog/AlertDialogPortal": {
+    "props": {
+      "className": {"kind":"web"},
+      "container": {"kind":"web","nullable":true},
+      "keepMounted": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "alert-dialog/AlertDialogTitle": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "alert-dialog/AlertDialogTrigger": {
+    "props": {
+      "className": {"kind":"web"},
+      "handle": {"kind":"pending"},
+      "id": {"kind":"web"},
+      "nativeButton": {"kind":"web"},
+      "payload": {"kind":"pending","nullable":true},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "alert/Alert": {
+    "props": {
+      "className": {"kind":"web"},
+      "variant": {"kind":"choice","choices":["default","destructive"],"nullable":true,"default":"default"}
+    }
+  },
+  "alert/AlertTitle": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "alert/AlertDescription": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "alert/AlertAction": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "app-shell/AppShell": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "className": {"kind":"web"},
+      "mainId": {"kind":"web","default":"main"},
+      "sidebar": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true}
+    }
+  },
+  "audio-waveform/AudioWaveform": {
+    "props": {
+      "className": {"kind":"web"},
+      "currentTime": {"kind":"number","required":true},
+      "disabled": {"kind":"boolean","default":false},
+      "duration": {"kind":"number","required":true,"nullable":true,"allowsUnset":true},
+      "label": {"kind":"string","required":true},
+      "labels": {"kind":"pending"},
+      "onPlayingChange": {"kind":"event","args":["boolean"],"required":true},
+      "onRemove": {"kind":"event","args":[]},
+      "onSeek": {"kind":"event","args":["number"]},
+      "onSeekCommit": {"kind":"event","args":["number"]},
+      "peaks": {"kind":"pending","required":true},
+      "playing": {"kind":"boolean","required":true},
+      "seekLargeStep": {"kind":"number"},
+      "seekStep": {"kind":"number"},
+      "status": {"kind":"choice","choices":["loading","ready","error"],"default":"ready"},
+      "variant": {"kind":"choice","choices":["outline","plain"],"default":"outline"}
+    }
+  },
+  "audio-waveform/AudioWaveformRecording": {
+    "props": {
+      "className": {"kind":"web"},
+      "elapsed": {"kind":"number","required":true},
+      "label": {"kind":"string","required":true},
+      "labels": {"kind":"pending"},
+      "limit": {"kind":"number","nullable":true},
+      "onPausedChange": {"kind":"event","args":["boolean"]},
+      "paused": {"kind":"boolean","default":false},
+      "peaks": {"kind":"pending","required":true},
+      "variant": {"kind":"choice","choices":["outline","plain"],"default":"outline"}
+    }
+  },
+  "avatar/Avatar": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "shape": {"kind":"choice","choices":["circle","square"],"default":"circle"},
+      "size": {"kind":"choice","choices":["default","sm","lg","xl"],"default":"default"},
+      "style": {"kind":"web"}
+    }
+  },
+  "avatar/AvatarImage": {
+    "props": {
+      "className": {"kind":"web"},
+      "keepMounted": {"kind":"web"},
+      "onLoadingStatusChange": {"kind":"pending"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "avatar/AvatarFallback": {
+    "props": {
+      "className": {"kind":"web"},
+      "delay": {"kind":"number"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"},
+      "tone": {"kind":"choice","choices":["muted","violet"],"default":"muted"}
+    }
+  },
+  "avatar/AvatarGroup": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "avatar/AvatarGroupCount": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "avatar/AvatarBadge": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "badge/Badge": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "variant": {"kind":"choice","choices":["default","secondary","destructive","outline","ghost","link","success","info","warning","danger","muted"],"nullable":true,"default":"default"}
+    }
+  },
+  "breadcrumb/Breadcrumb": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "breadcrumb/BreadcrumbList": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "breadcrumb/BreadcrumbItem": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "breadcrumb/BreadcrumbLink": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"}
+    }
+  },
+  "breadcrumb/BreadcrumbPage": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "breadcrumb/BreadcrumbSeparator": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"}
+    }
+  },
+  "breadcrumb/BreadcrumbEllipsis": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "bullet-list/BulletList": {
+    "props": {
+      "className": {"kind":"web"},
+      "items": {"kind":"pending","required":true},
+      "size": {"kind":"choice","choices":["default","compact"],"default":"default"},
+      "variant": {"kind":"choice","choices":["bullet","numbered"],"default":"bullet"}
+    }
+  },
+  "button-group/ButtonGroup": {
+    "props": {
+      "className": {"kind":"web"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"],"nullable":true,"default":"horizontal"}
+    }
+  },
+  "button-group/ButtonGroupSeparator": {
+    "props": {
+      "className": {"kind":"web"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"],"default":"vertical"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "button-group/ButtonGroupText": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"}
+    }
+  },
+  "button-link/ButtonLink": {
+    "props": {
+      "as": {"kind":"web"},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "disabled": {"kind":"boolean","default":false},
+      "href": {"kind":"web","required":true},
+      "legacyBehavior": {"kind":"web"},
+      "locale": {"kind":"pending"},
+      "onClick": {"kind":"web"},
+      "onMouseEnter": {"kind":"web"},
+      "onNavigate": {"kind":"pending"},
+      "onTouchStart": {"kind":"web"},
+      "passHref": {"kind":"web"},
+      "prefetch": {"kind":"web","nullable":true},
+      "replace": {"kind":"web"},
+      "scroll": {"kind":"web"},
+      "shallow": {"kind":"web"},
+      "size": {"kind":"choice","choices":["default","xs","sm","md","lg","icon","icon-xs","icon-sm","icon-md","icon-lg","google"],"nullable":true,"default":"default"},
+      "transitionTypes": {"kind":"web"},
+      "variant": {"kind":"choice","choices":["default","outline","secondary","ghost","destructive","link","on-dark","google"],"nullable":true,"default":"default"},
+      "weight": {"kind":"choice","choices":["medium","normal"],"nullable":true,"default":"medium"}
+    }
+  },
+  "button/Button": {
+    "props": {
+      "aria-busy": {"kind":"web"},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "disabled": {"kind":"boolean"},
+      "focusableWhenDisabled": {"kind":"boolean"},
+      "loading": {"kind":"boolean"},
+      "loadingLabel": {"kind":"string","default":"처리 중"},
+      "nativeButton": {"kind":"web"},
+      "notice": {"kind":"string"},
+      "render": {"kind":"web"},
+      "size": {"kind":"choice","choices":["default","xs","sm","md","lg","icon","icon-xs","icon-sm","icon-md","icon-lg","google"],"nullable":true,"default":"default"},
+      "style": {"kind":"web"},
+      "variant": {"kind":"choice","choices":["default","outline","secondary","ghost","destructive","link","on-dark","google"],"nullable":true,"default":"default"},
+      "weight": {"kind":"choice","choices":["medium","normal"],"nullable":true,"default":"medium"}
+    }
+  },
+  "calendar/Calendar": {
+    "props": {
+      "ISOWeek": {"kind":"boolean"},
+      "animate": {"kind":"boolean"},
+      "aria-label": {"kind":"web"},
+      "aria-labelledby": {"kind":"web"},
+      "autoFocus": {"kind":"boolean"},
+      "broadcastCalendar": {"kind":"boolean"},
+      "buttonVariant": {"kind":"choice","choices":["link","default","outline","secondary","ghost","destructive","on-dark","google"],"nullable":true,"default":"ghost"},
+      "captionLayout": {"kind":"choice","choices":["label","dropdown","dropdown-months","dropdown-years"],"default":"label"},
+      "className": {"kind":"web"},
+      "classNames": {"kind":"web"},
+      "components": {"kind":"pending"},
+      "dateLib": {"kind":"pending"},
+      "defaultMonth": {"kind":"pending"},
+      "dir": {"kind":"web"},
+      "disableNavigation": {"kind":"boolean"},
+      "disabled": {"kind":"pending"},
+      "endMonth": {"kind":"pending"},
+      "firstWeekContainsDate": {"kind":"choice","choices":[1,4]},
+      "fixedWeeks": {"kind":"boolean"},
+      "footer": {"kind":"slot","nullable":true},
+      "formatters": {"kind":"pending"},
+      "hidden": {"kind":"pending"},
+      "hideNavigation": {"kind":"boolean"},
+      "hideWeekdays": {"kind":"boolean"},
+      "id": {"kind":"web"},
+      "labels": {"kind":"pending"},
+      "lang": {"kind":"web"},
+      "locale": {"kind":"pending"},
+      "mode": {"kind":"choice","choices":["multiple","single","range"]},
+      "modifiers": {"kind":"pending"},
+      "modifiersClassNames": {"kind":"web"},
+      "modifiersStyles": {"kind":"web"},
+      "month": {"kind":"pending"},
+      "navLayout": {"kind":"choice","choices":["after","around"]},
+      "nonce": {"kind":"web"},
+      "noonSafe": {"kind":"boolean"},
+      "numberOfMonths": {"kind":"number"},
+      "numerals": {"kind":"choice","choices":["latn","arab","arabext","deva","geez","beng","guru","gujr","orya","tamldec","telu","knda","mlym","thai","mymr","khmr","laoo","tibt"]},
+      "onDayBlur": {"kind":"web"},
+      "onDayClick": {"kind":"web"},
+      "onDayFocus": {"kind":"web"},
+      "onDayKeyDown": {"kind":"web"},
+      "onDayMouseEnter": {"kind":"web"},
+      "onDayMouseLeave": {"kind":"web"},
+      "onMonthChange": {"kind":"pending"},
+      "onNextClick": {"kind":"pending"},
+      "onPrevClick": {"kind":"pending"},
+      "pagedNavigation": {"kind":"boolean"},
+      "required": {"kind":"boolean"},
+      "reverseMonths": {"kind":"boolean"},
+      "reverseYears": {"kind":"boolean"},
+      "role": {"kind":"web"},
+      "showOutsideDays": {"kind":"boolean","default":true},
+      "showWeekNumber": {"kind":"boolean"},
+      "startMonth": {"kind":"pending"},
+      "style": {"kind":"web"},
+      "styles": {"kind":"web"},
+      "timeZone": {"kind":"string"},
+      "title": {"kind":"string"},
+      "today": {"kind":"pending"},
+      "useAdditionalDayOfYearTokens": {"kind":"boolean"},
+      "useAdditionalWeekYearTokens": {"kind":"boolean"},
+      "variant": {"kind":"choice","choices":["default","plain"],"default":"default"},
+      "weekStartsOn": {"kind":"choice","choices":[0,1,2,3,5,4,6]}
+    },
+    "branches": [
+      {"mode":{"kind":"choice","choices":["single"],"required":true},"onSelect":{"kind":"pending"},"required":{"kind":"choice","choices":[false]},"selected":{"kind":"pending"}},
+      {"mode":{"kind":"choice","choices":["single"],"required":true},"onSelect":{"kind":"pending"},"required":{"kind":"choice","choices":[true],"required":true},"selected":{"kind":"pending","required":true,"allowsUnset":true}},
+      {"max":{"kind":"number"},"min":{"kind":"number"},"mode":{"kind":"choice","choices":["multiple"],"required":true},"onSelect":{"kind":"pending"},"required":{"kind":"choice","choices":[false]},"selected":{"kind":"pending"}},
+      {"max":{"kind":"number"},"min":{"kind":"number"},"mode":{"kind":"choice","choices":["multiple"],"required":true},"onSelect":{"kind":"pending"},"required":{"kind":"choice","choices":[true],"required":true},"selected":{"kind":"pending","required":true,"allowsUnset":true}},
+      {"excludeDisabled":{"kind":"boolean"},"max":{"kind":"number"},"min":{"kind":"number"},"mode":{"kind":"choice","choices":["range"],"required":true},"onSelect":{"kind":"pending"},"required":{"kind":"choice","choices":[false]},"resetOnSelect":{"kind":"boolean"},"selected":{"kind":"pending"}},
+      {"excludeDisabled":{"kind":"boolean"},"max":{"kind":"number"},"min":{"kind":"number"},"mode":{"kind":"choice","choices":["range"],"required":true},"onSelect":{"kind":"pending"},"required":{"kind":"choice","choices":[true],"required":true},"resetOnSelect":{"kind":"boolean"},"selected":{"kind":"pending","required":true,"allowsUnset":true}},
+      {"mode":{"kind":"forbidden"},"required":{"kind":"forbidden"}}
+    ]
+  },
+  "calendar/CalendarDayButton": {
+    "props": {
+      "className": {"kind":"web"},
+      "day": {"kind":"pending","required":true},
+      "locale": {"kind":"pending"},
+      "modifiers": {"kind":"pending","required":true}
+    }
+  },
+  "card/Card": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "size": {"kind":"choice","choices":["default","sm","lg"],"default":"default"},
+      "variant": {"kind":"choice","choices":["default","dark","flat","muted"],"nullable":true,"default":"default"}
+    }
+  },
+  "card/CardHeader": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "card/CardFooter": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "card/CardTitle": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "card/CardAction": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "card/CardDescription": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "card/CardContent": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "chat-composer/ChatComposer": {
+    "props": {
+      "actions": {"kind":"slot","nullable":true},
+      "allowAttachmentOnly": {"kind":"boolean","default":false},
+      "attachments": {"kind":"pending","default":[]},
+      "className": {"kind":"web"},
+      "contextTags": {"kind":"pending","default":[]},
+      "disabled": {"kind":"boolean","default":false},
+      "dropActive": {"kind":"boolean","default":false},
+      "label": {"kind":"string","required":true},
+      "labels": {"kind":"pending"},
+      "layout": {"kind":"choice","choices":["inline","stacked"],"default":"stacked"},
+      "onRemoveAttachment": {"kind":"event","args":["string"]},
+      "onRemoveContextTag": {"kind":"event","args":["string"]},
+      "onStop": {"kind":"event","args":[]},
+      "onSubmit": {"kind":"event","args":["string"],"required":true},
+      "onValueChange": {"kind":"event","args":["string"],"required":true},
+      "placeholder": {"kind":"string"},
+      "ref": {"kind":"web","nullable":true},
+      "sendBlocked": {"kind":"boolean","default":false},
+      "sendBlockedDescribedBy": {"kind":"web"},
+      "status": {"kind":"choice","choices":["idle","sending","responding"],"default":"idle"},
+      "submitDisplay": {"kind":"choice","choices":["label","icon"],"default":"icon"},
+      "value": {"kind":"string","required":true}
+    }
+  },
+  "chat-message/ChatMessageList": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "label": {"kind":"string","required":true},
+      "labels": {"kind":"pending"}
+    }
+  },
+  "chat-message/ChatMessage": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "sender": {"kind":"choice","choices":["notice","user","assistant"],"required":true},
+      "speaker": {"kind":"string","required":true},
+      "status": {"kind":"choice","choices":["streaming","complete","stopped"],"default":"complete"}
+    }
+  },
+  "chat-message/ChatToolCall": {
+    "props": {
+      "args": {"kind":"string"},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "name": {"kind":"string","required":true},
+      "onApproveAlways": {"kind":"event","args":[]},
+      "onDecision": {"kind":"pending"},
+      "returnFocus": {"kind":"web"},
+      "state": {"kind":"choice","choices":["result","error","approval","running","denied"],"required":true}
+    }
+  },
+  "checkbox-list/CheckboxList": {
+    "props": {
+      "className": {"kind":"web"},
+      "legend": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "name": {"kind":"string","required":true},
+      "onToggle": {"kind":"event","args":["string","boolean"]},
+      "options": {"kind":"pending","required":true},
+      "selected": {"kind":"pending","required":true}
+    }
+  },
+  "checkbox/Checkbox": {
+    "props": {
+      "checked": {"kind":"boolean"},
+      "className": {"kind":"web"},
+      "defaultChecked": {"kind":"boolean"},
+      "disabled": {"kind":"boolean"},
+      "form": {"kind":"web"},
+      "id": {"kind":"web"},
+      "indeterminate": {"kind":"boolean"},
+      "inputRef": {"kind":"web","nullable":true},
+      "name": {"kind":"string"},
+      "nativeButton": {"kind":"web"},
+      "onCheckedChange": {"kind":"pending"},
+      "parent": {"kind":"boolean"},
+      "readOnly": {"kind":"boolean"},
+      "render": {"kind":"web"},
+      "required": {"kind":"boolean"},
+      "style": {"kind":"web"},
+      "uncheckedValue": {"kind":"string"},
+      "value": {"kind":"string"}
+    }
+  },
+  "choice-card/ChoiceCardBody": {
+    "props": {
+      "description": {"kind":"slot","nullable":true},
+      "media": {"kind":"slot","nullable":true},
+      "selected": {"kind":"pending","required":true},
+      "title": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true}
+    }
+  },
+  "choice-card/ChoiceCardLink": {
+    "props": {
+      "as": {"kind":"web"},
+      "className": {"kind":"web"},
+      "description": {"kind":"slot","nullable":true},
+      "href": {"kind":"web","required":true},
+      "legacyBehavior": {"kind":"web"},
+      "locale": {"kind":"pending"},
+      "media": {"kind":"web"},
+      "onClick": {"kind":"web"},
+      "onMouseEnter": {"kind":"web"},
+      "onNavigate": {"kind":"pending"},
+      "onTouchStart": {"kind":"web"},
+      "passHref": {"kind":"web"},
+      "prefetch": {"kind":"web","nullable":true},
+      "replace": {"kind":"web"},
+      "scroll": {"kind":"web"},
+      "selected": {"kind":"boolean","default":false},
+      "shallow": {"kind":"web"},
+      "title": {"kind":"string","required":true,"allowsUnset":true},
+      "transitionTypes": {"kind":"web"}
+    }
+  },
+  "choice-card/ChoiceCard": {
+    "props": {
+      "className": {"kind":"web"},
+      "description": {"kind":"slot","nullable":true},
+      "media": {"kind":"slot","nullable":true},
+      "mode": {"kind":"choice","choices":["radio","toggle"],"default":"toggle"},
+      "selected": {"kind":"boolean","default":false},
+      "title": {"kind":"string","required":true,"allowsUnset":true}
+    }
+  },
+  "code-avatar/CodeAvatar": {
+    "props": {
+      "className": {"kind":"web"},
+      "initials": {"kind":"string","required":true},
+      "label": {"kind":"string"},
+      "size": {"kind":"choice","choices":["sm","md","lg"],"nullable":true,"default":"md"},
+      "tone": {"kind":"choice","choices":["neutral","primary"],"nullable":true,"default":"neutral"}
+    }
+  },
+  "code-viewer/CodeViewer": {
+    "props": {
+      "actions": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "code": {"kind":"string","required":true},
+      "error": {"kind":"string"},
+      "filename": {"kind":"string"},
+      "fill": {"kind":"boolean","default":false},
+      "footer": {"kind":"slot","nullable":true},
+      "highlight": {"kind":"pending"},
+      "id": {"kind":"web","default":"code"},
+      "labels": {"kind":"pending"},
+      "language": {"kind":"choice","choices":["text","sql","python","java","json","typescript","tsx","javascript","bash","yaml","turtle"],"required":true},
+      "startLine": {"kind":"number","default":1},
+      "wrap": {"kind":"boolean","default":false}
+    }
+  },
+  "code-viewer/CodeViewerSkeleton": {
+    "props": {
+      "filename": {"kind":"string","default":"불러오는 중"},
+      "lines": {"kind":"number","default":6}
+    }
+  },
+  "collapsible/Collapsible": {
+    "props": {
+      "className": {"kind":"web"},
+      "defaultOpen": {"kind":"boolean"},
+      "disabled": {"kind":"boolean"},
+      "onOpenChange": {"kind":"pending"},
+      "open": {"kind":"boolean"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "collapsible/CollapsibleTrigger": {
+    "props": {
+      "className": {"kind":"web"},
+      "nativeButton": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "collapsible/CollapsibleContent": {
+    "props": {
+      "className": {"kind":"web"},
+      "hiddenUntilFound": {"kind":"web"},
+      "keepMounted": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "combobox/Combobox": {
+    "props": {
+      "actionsRef": {"kind":"web"},
+      "autoComplete": {"kind":"web"},
+      "autoHighlight": {"kind":"boolean"},
+      "children": {"kind":"slot","nullable":true},
+      "defaultInputValue": {"kind":"pending"},
+      "defaultOpen": {"kind":"boolean"},
+      "defaultValue": {"kind":"pending","nullable":true},
+      "disabled": {"kind":"boolean"},
+      "filter": {"kind":"pending","nullable":true},
+      "filteredItems": {"kind":"pending"},
+      "form": {"kind":"web"},
+      "grid": {"kind":"boolean"},
+      "highlightItemOnHover": {"kind":"boolean"},
+      "id": {"kind":"web"},
+      "inline": {"kind":"boolean"},
+      "inputRef": {"kind":"web","nullable":true},
+      "inputValue": {"kind":"pending"},
+      "isItemEqualToValue": {"kind":"pending"},
+      "itemToStringLabel": {"kind":"pending"},
+      "itemToStringValue": {"kind":"pending"},
+      "items": {"kind":"pending"},
+      "limit": {"kind":"number"},
+      "locale": {"kind":"pending"},
+      "loopFocus": {"kind":"boolean"},
+      "modal": {"kind":"boolean"},
+      "multiple": {"kind":"pending"},
+      "name": {"kind":"string"},
+      "onInputValueChange": {"kind":"pending"},
+      "onItemHighlighted": {"kind":"pending"},
+      "onOpenChange": {"kind":"pending"},
+      "onOpenChangeComplete": {"kind":"event","args":["boolean"]},
+      "onValueChange": {"kind":"pending"},
+      "open": {"kind":"boolean"},
+      "openOnInputClick": {"kind":"boolean"},
+      "readOnly": {"kind":"boolean"},
+      "required": {"kind":"boolean"},
+      "value": {"kind":"pending","nullable":true},
+      "virtualized": {"kind":"boolean"}
+    }
+  },
+  "combobox/ComboboxInput": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "disabled": {"kind":"boolean","default":false},
+      "render": {"kind":"web"},
+      "showClear": {"kind":"boolean","default":false},
+      "showTrigger": {"kind":"boolean","default":true},
+      "style": {"kind":"web"}
+    }
+  },
+  "combobox/ComboboxContent": {
+    "props": {
+      "align": {"kind":"choice","choices":["end","start","center"],"default":"start"},
+      "alignOffset": {"kind":"pending","default":0},
+      "anchor": {"kind":"pending","nullable":true},
+      "className": {"kind":"web"},
+      "finalFocus": {"kind":"web"},
+      "initialFocus": {"kind":"web"},
+      "render": {"kind":"web"},
+      "side": {"kind":"choice","choices":["bottom","left","right","top","inline-start","inline-end"],"default":"bottom"},
+      "sideOffset": {"kind":"pending","default":6},
+      "style": {"kind":"web"}
+    }
+  },
+  "combobox/ComboboxList": {
+    "props": {
+      "children": {"kind":"pending","nullable":true},
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "combobox/ComboboxItem": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "disabled": {"kind":"boolean"},
+      "index": {"kind":"number"},
+      "nativeButton": {"kind":"web"},
+      "onClick": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"},
+      "value": {"kind":"pending","nullable":true}
+    }
+  },
+  "combobox/ComboboxGroup": {
+    "props": {
+      "className": {"kind":"web"},
+      "items": {"kind":"pending"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "combobox/ComboboxLabel": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "combobox/ComboboxCollection": {
+    "props": {
+      "children": {"kind":"pending","required":true}
+    }
+  },
+  "combobox/ComboboxEmpty": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "combobox/ComboboxSeparator": {
+    "props": {
+      "className": {"kind":"web"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"]},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "combobox/ComboboxChips": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "combobox/ComboboxChip": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "removeLabel": {"kind":"string","default":"선택 해제"},
+      "render": {"kind":"web"},
+      "showRemove": {"kind":"boolean","default":true},
+      "style": {"kind":"web"}
+    }
+  },
+  "combobox/ComboboxChipsInput": {
+    "props": {
+      "className": {"kind":"web"},
+      "disabled": {"kind":"boolean"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "combobox/ComboboxTrigger": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "disabled": {"kind":"boolean"},
+      "nativeButton": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "combobox/ComboboxValue": {
+    "props": {
+      "children": {"kind":"pending","nullable":true},
+      "placeholder": {"kind":"slot","nullable":true}
+    }
+  },
+  "command-tag/CommandTag": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "command/Command": {
+    "props": {
+      "asChild": {"kind":"web"},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "disablePointerSelection": {"kind":"boolean"},
+      "filter": {"kind":"pending"},
+      "label": {"kind":"string"},
+      "loop": {"kind":"boolean"},
+      "onValueChange": {"kind":"event","args":["string"]},
+      "shouldFilter": {"kind":"boolean"},
+      "value": {"kind":"string"},
+      "vimBindings": {"kind":"boolean"}
+    }
+  },
+  "command/CommandDialog": {
+    "props": {
+      "actionsRef": {"kind":"web"},
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "className": {"kind":"web"},
+      "defaultOpen": {"kind":"boolean"},
+      "defaultTriggerId": {"kind":"web","nullable":true},
+      "description": {"kind":"string","default":"실행할 명령을 검색합니다."},
+      "disablePointerDismissal": {"kind":"boolean"},
+      "handle": {"kind":"pending"},
+      "modal": {"kind":"pending"},
+      "onOpenChange": {"kind":"pending"},
+      "onOpenChangeComplete": {"kind":"event","args":["boolean"]},
+      "open": {"kind":"boolean"},
+      "showCloseButton": {"kind":"boolean","default":false},
+      "title": {"kind":"string","default":"명령 팔레트"},
+      "triggerId": {"kind":"web","nullable":true}
+    }
+  },
+  "command/CommandInput": {
+    "props": {
+      "asChild": {"kind":"web"},
+      "className": {"kind":"web"},
+      "onValueChange": {"kind":"event","args":["string"]},
+      "value": {"kind":"string"}
+    }
+  },
+  "command/CommandList": {
+    "props": {
+      "asChild": {"kind":"web"},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "label": {"kind":"string"}
+    }
+  },
+  "command/CommandEmpty": {
+    "props": {
+      "asChild": {"kind":"web"},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"}
+    }
+  },
+  "command/CommandGroup": {
+    "props": {
+      "asChild": {"kind":"web"},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "forceMount": {"kind":"web"},
+      "heading": {"kind":"slot","nullable":true},
+      "value": {"kind":"string"}
+    }
+  },
+  "command/CommandItem": {
+    "props": {
+      "asChild": {"kind":"web"},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "disabled": {"kind":"boolean"},
+      "forceMount": {"kind":"web"},
+      "keywords": {"kind":"pending"},
+      "onSelect": {"kind":"event","args":["string"]},
+      "value": {"kind":"string"}
+    }
+  },
+  "command/CommandShortcut": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "command/CommandSeparator": {
+    "props": {
+      "alwaysRender": {"kind":"boolean","default":false},
+      "className": {"kind":"web"}
+    }
+  },
+  "confirm-submit/ConfirmSubmit": {
+    "props": {
+      "cancelLabel": {"kind":"string","default":"취소"},
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "confirmLabel": {"kind":"string","default":"확인"},
+      "description": {"kind":"slot","nullable":true},
+      "disabled": {"kind":"boolean"},
+      "formId": {"kind":"web","required":true},
+      "label": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "size": {"kind":"choice","choices":["default","google","xs","sm","md","lg","icon","icon-xs","icon-sm","icon-md","icon-lg"],"nullable":true},
+      "title": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "variant": {"kind":"choice","choices":["link","default","outline","secondary","ghost","destructive","on-dark","google"],"nullable":true,"default":"default"}
+    }
+  },
+  "context-menu/ContextMenu": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "className": {"kind":"web"},
+      "finalFocus": {"kind":"web"},
+      "label": {"kind":"string","required":true},
+      "onClose": {"kind":"event","args":[],"required":true},
+      "onCommand": {"kind":"pending"},
+      "point": {"kind":"pending","required":true,"nullable":true}
+    }
+  },
+  "context-menu/ContextMenuArea": {
+    "props": {
+      "className": {"kind":"web"},
+      "disabled": {"kind":"boolean","default":false},
+      "onContextMenu": {"kind":"web"},
+      "onDoubleClick": {"kind":"web"},
+      "onKeyDown": {"kind":"web"},
+      "onMenuRequest": {"kind":"pending","required":true},
+      "openOnDoubleClick": {"kind":"boolean","default":false}
+    }
+  },
+  "context-menu/ContextMenuGroup": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "context-menu/ContextMenuLabel": {
+    "props": {
+      "className": {"kind":"web"},
+      "inset": {"kind":"boolean"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "context-menu/ContextMenuItem": {
+    "props": {
+      "className": {"kind":"web"},
+      "closeOnClick": {"kind":"boolean"},
+      "command": {"kind":"string","required":true},
+      "disabled": {"kind":"boolean"},
+      "id": {"kind":"web"},
+      "inset": {"kind":"boolean"},
+      "label": {"kind":"string"},
+      "nativeButton": {"kind":"web"},
+      "onClick": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"},
+      "variant": {"kind":"choice","choices":["default","destructive"]}
+    }
+  },
+  "context-menu/ContextMenuSeparator": {
+    "props": {
+      "className": {"kind":"web"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"]},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "copy-button/CopyButton": {
+    "props": {
+      "label": {"kind":"string","default":"복사"},
+      "labels": {"kind":"pending"},
+      "resultDisplay": {"kind":"choice","choices":["text","icon"],"default":"icon"},
+      "value": {"kind":"string","required":true}
+    }
+  },
+  "count-badge/CountBadge": {
+    "props": {
+      "className": {"kind":"web"},
+      "label": {"kind":"string"},
+      "value": {"kind":"number","required":true}
+    }
+  },
+  "cta-strip/CtaStripDark": {
+    "props": {
+      "action": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "id": {"kind":"web","required":true},
+      "title": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true}
+    }
+  },
+  "data-grid-selectable/SelectableDataGrid": {
+    "props": {
+      "className": {"kind":"web"},
+      "columns": {"kind":"pending","required":true},
+      "defaultSelectedId": {"kind":"string","nullable":true,"default":null},
+      "empty": {"kind":"slot","nullable":true},
+      "getRowId": {"kind":"pending","required":true},
+      "groups": {"kind":"pending"},
+      "isDimmed": {"kind":"pending"},
+      "label": {"kind":"string","required":true},
+      "onSelectRow": {"kind":"event","args":["string"]},
+      "rows": {"kind":"pending","required":true}
+    }
+  },
+  "data-grid/DataGrid": {
+    "props": {
+      "activeIndex": {"kind":"number","default":0},
+      "className": {"kind":"web"},
+      "columns": {"kind":"pending","required":true},
+      "empty": {"kind":"slot","nullable":true},
+      "getRowId": {"kind":"pending","required":true},
+      "groups": {"kind":"pending"},
+      "interactive": {"kind":"boolean","default":false},
+      "isDimmed": {"kind":"pending"},
+      "label": {"kind":"string","required":true},
+      "rowHref": {"kind":"pending"},
+      "rows": {"kind":"pending","required":true},
+      "selectedId": {"kind":"string","nullable":true,"default":null}
+    }
+  },
+  "data-table/DataTable": {
+    "props": {
+      "caption": {"kind":"string","required":true},
+      "captionHidden": {"kind":"boolean","default":false},
+      "className": {"kind":"web"},
+      "columns": {"kind":"pending","required":true},
+      "getRowId": {"kind":"pending","required":true},
+      "rows": {"kind":"pending","required":true}
+    }
+  },
+  "date-picker/DatePicker": {
+    "props": {
+      "align": {"kind":"choice","choices":["end","start","center"],"default":"start"},
+      "aria-describedby": {"kind":"web"},
+      "aria-invalid": {"kind":"web"},
+      "aria-label": {"kind":"web"},
+      "aria-labelledby": {"kind":"web"},
+      "className": {"kind":"web"},
+      "clearable": {"kind":"boolean","default":true},
+      "defaultTime": {"kind":"string","default":"09:00"},
+      "defaultValue": {"kind":"string","nullable":true,"default":null},
+      "disablePast": {"kind":"boolean","default":false},
+      "disabled": {"kind":"boolean","default":false},
+      "id": {"kind":"web"},
+      "labels": {"kind":"pending"},
+      "locale": {"kind":"pending","computed":true},
+      "max": {"kind":"string"},
+      "min": {"kind":"string"},
+      "minuteStep": {"kind":"choice","choices":[60,5,10,15,30],"default":30},
+      "name": {"kind":"string"},
+      "onOpenChange": {"kind":"event","args":["boolean"]},
+      "onValueChange": {"kind":"pending"},
+      "open": {"kind":"boolean"},
+      "placeholder": {"kind":"string","default":"날짜 선택"},
+      "readOnly": {"kind":"boolean","default":false},
+      "size": {"kind":"choice","choices":["default","sm","md","lg"],"default":"default"},
+      "today": {"kind":"string"},
+      "value": {"kind":"string","nullable":true},
+      "withTime": {"kind":"boolean","default":false}
+    }
+  },
+  "definition-list/DefinitionList": {
+    "props": {
+      "className": {"kind":"web"},
+      "items": {"kind":"pending","required":true},
+      "layout": {"kind":"choice","choices":["inline","stacked"],"default":"stacked"}
+    }
+  },
+  "density/Density": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "value": {"kind":"choice","choices":["default","compact"],"required":true}
+    }
+  },
+  "dialog/Dialog": {
+    "props": {
+      "actionsRef": {"kind":"web"},
+      "children": {"kind":"pending","nullable":true},
+      "defaultOpen": {"kind":"boolean"},
+      "defaultTriggerId": {"kind":"web","nullable":true},
+      "disablePointerDismissal": {"kind":"boolean"},
+      "handle": {"kind":"pending"},
+      "modal": {"kind":"pending"},
+      "onOpenChange": {"kind":"pending"},
+      "onOpenChangeComplete": {"kind":"event","args":["boolean"]},
+      "open": {"kind":"boolean"},
+      "triggerId": {"kind":"web","nullable":true}
+    }
+  },
+  "dialog/DialogClose": {
+    "props": {
+      "className": {"kind":"web"},
+      "nativeButton": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "dialog/DialogContent": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "closeLabel": {"kind":"string","default":"닫기"},
+      "finalFocus": {"kind":"web"},
+      "initialFocus": {"kind":"web"},
+      "render": {"kind":"web"},
+      "showCloseButton": {"kind":"boolean","default":true},
+      "style": {"kind":"web"}
+    }
+  },
+  "dialog/DialogDescription": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "dialog/DialogFooter": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "closeLabel": {"kind":"string","default":"닫기"},
+      "showCloseButton": {"kind":"boolean","default":false}
+    }
+  },
+  "dialog/DialogHeader": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "dialog/DialogOverlay": {
+    "props": {
+      "className": {"kind":"web"},
+      "forceRender": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "dialog/DialogPortal": {
+    "props": {
+      "className": {"kind":"web"},
+      "container": {"kind":"web","nullable":true},
+      "keepMounted": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "dialog/DialogTitle": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "dialog/DialogTrigger": {
+    "props": {
+      "className": {"kind":"web"},
+      "handle": {"kind":"pending"},
+      "id": {"kind":"web"},
+      "nativeButton": {"kind":"web"},
+      "payload": {"kind":"pending","nullable":true},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "disclosure-tray/DisclosureTray": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "meta": {"kind":"slot","nullable":true},
+      "summary": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true}
+    }
+  },
+  "docs-mobile-menu/DocsMobileMenu": {
+    "props": {
+      "groups": {"kind":"pending","required":true},
+      "onOpenChange": {"kind":"event","args":["boolean"]},
+      "open": {"kind":"boolean"},
+      "returnFocusId": {"kind":"web","default":"docs-main"},
+      "title": {"kind":"string","required":true},
+      "trigger": {"kind":"slot"}
+    }
+  },
+  "docs-navigation/DocsSideNav": {
+    "props": {
+      "className": {"kind":"web"},
+      "groups": {"kind":"pending","required":true},
+      "label": {"kind":"string","default":"문서 목록"},
+      "title": {"kind":"string","required":true}
+    }
+  },
+  "docs-navigation/DocsToc": {
+    "props": {
+      "className": {"kind":"web"},
+      "items": {"kind":"pending","required":true},
+      "label": {"kind":"string","default":"이 페이지의 목차"},
+      "title": {"kind":"string","default":"이 페이지에서"}
+    }
+  },
+  "docs-pager/DocsPager": {
+    "props": {
+      "label": {"kind":"string","default":"이전과 다음 문서"},
+      "next": {"kind":"pending"},
+      "previous": {"kind":"pending"}
+    }
+  },
+  "docs-shell/DocsShell": {
+    "props": {
+      "articleLabelledBy": {"kind":"web"},
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "className": {"kind":"web"},
+      "contentAs": {"kind":"choice","choices":["main","section"],"default":"main"},
+      "mainId": {"kind":"web","default":"docs-main"},
+      "sidebar": {"kind":"slot","nullable":true},
+      "sidebarLabel": {"kind":"string","default":"문서 탐색"},
+      "sticky": {"kind":"boolean","default":true},
+      "toc": {"kind":"slot","nullable":true}
+    }
+  },
+  "docs-shell/DocsSection": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "id": {"kind":"web","required":true},
+      "title": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true}
+    }
+  },
+  "drawer/Drawer": {
+    "props": {
+      "actionsRef": {"kind":"web"},
+      "children": {"kind":"pending","nullable":true},
+      "defaultOpen": {"kind":"boolean"},
+      "defaultSnapPoint": {"kind":"pending","nullable":true},
+      "defaultTriggerId": {"kind":"web","nullable":true},
+      "disablePointerDismissal": {"kind":"boolean"},
+      "handle": {"kind":"pending"},
+      "modal": {"kind":"pending","default":true},
+      "onOpenChange": {"kind":"pending"},
+      "onOpenChangeComplete": {"kind":"event","args":["boolean"]},
+      "onSnapPointChange": {"kind":"pending"},
+      "open": {"kind":"boolean"},
+      "showSwipeHandle": {"kind":"boolean","default":false},
+      "snapPoint": {"kind":"pending","nullable":true},
+      "snapPoints": {"kind":"pending"},
+      "snapToSequentialPoints": {"kind":"boolean"},
+      "swipeDirection": {"kind":"choice","choices":["left","right","up","down"],"default":"down"},
+      "triggerId": {"kind":"web","nullable":true}
+    }
+  },
+  "drawer/DrawerPortal": {
+    "props": {
+      "className": {"kind":"web"},
+      "container": {"kind":"web","nullable":true},
+      "keepMounted": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "drawer/DrawerOverlay": {
+    "props": {
+      "className": {"kind":"web"},
+      "forceRender": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "drawer/DrawerSwipeHandle": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "drawer/DrawerTrigger": {
+    "props": {
+      "className": {"kind":"web"},
+      "handle": {"kind":"pending"},
+      "id": {"kind":"web"},
+      "nativeButton": {"kind":"web"},
+      "payload": {"kind":"pending","nullable":true},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "drawer/DrawerClose": {
+    "props": {
+      "className": {"kind":"web"},
+      "nativeButton": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "drawer/DrawerContent": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "finalFocus": {"kind":"web"},
+      "initialFocus": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "drawer/DrawerHeader": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "drawer/DrawerFooter": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "drawer/DrawerTitle": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "drawer/DrawerDescription": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "dropdown-menu/DropdownMenu": {
+    "props": {
+      "actionsRef": {"kind":"web"},
+      "children": {"kind":"pending","nullable":true},
+      "closeParentOnEsc": {"kind":"boolean"},
+      "defaultOpen": {"kind":"boolean"},
+      "defaultTriggerId": {"kind":"web","nullable":true},
+      "disabled": {"kind":"boolean"},
+      "handle": {"kind":"pending"},
+      "highlightItemOnHover": {"kind":"boolean"},
+      "loopFocus": {"kind":"boolean"},
+      "modal": {"kind":"boolean"},
+      "onItemHighlighted": {"kind":"pending"},
+      "onOpenChange": {"kind":"pending"},
+      "onOpenChangeComplete": {"kind":"event","args":["boolean"]},
+      "open": {"kind":"boolean"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"]},
+      "triggerId": {"kind":"web","nullable":true}
+    }
+  },
+  "dropdown-menu/DropdownMenuPortal": {
+    "props": {
+      "className": {"kind":"web"},
+      "container": {"kind":"web","nullable":true},
+      "keepMounted": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "dropdown-menu/DropdownMenuTrigger": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "closeDelay": {"kind":"number"},
+      "delay": {"kind":"number"},
+      "disabled": {"kind":"boolean"},
+      "handle": {"kind":"pending"},
+      "nativeButton": {"kind":"web"},
+      "openOnHover": {"kind":"boolean"},
+      "payload": {"kind":"pending","nullable":true},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "dropdown-menu/DropdownMenuContent": {
+    "props": {
+      "align": {"kind":"choice","choices":["end","start","center"],"default":"start"},
+      "alignOffset": {"kind":"pending","default":0},
+      "anchor": {"kind":"pending","nullable":true},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "finalFocus": {"kind":"web"},
+      "id": {"kind":"web"},
+      "positionMethod": {"kind":"web"},
+      "render": {"kind":"web"},
+      "side": {"kind":"choice","choices":["bottom","left","right","top","inline-start","inline-end"],"default":"bottom"},
+      "sideOffset": {"kind":"pending","default":4},
+      "style": {"kind":"web"}
+    }
+  },
+  "dropdown-menu/DropdownMenuGroup": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "dropdown-menu/DropdownMenuLabel": {
+    "props": {
+      "className": {"kind":"web"},
+      "inset": {"kind":"boolean"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "dropdown-menu/DropdownMenuItem": {
+    "props": {
+      "className": {"kind":"web"},
+      "closeOnClick": {"kind":"boolean"},
+      "disabled": {"kind":"boolean"},
+      "id": {"kind":"web"},
+      "inset": {"kind":"boolean"},
+      "label": {"kind":"string"},
+      "nativeButton": {"kind":"web"},
+      "onClick": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"},
+      "variant": {"kind":"choice","choices":["default","destructive"],"default":"default"}
+    }
+  },
+  "dropdown-menu/DropdownMenuCheckboxItem": {
+    "props": {
+      "checked": {"kind":"boolean"},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "closeOnClick": {"kind":"boolean"},
+      "defaultChecked": {"kind":"boolean"},
+      "disabled": {"kind":"boolean"},
+      "id": {"kind":"web"},
+      "inset": {"kind":"boolean"},
+      "label": {"kind":"string"},
+      "nativeButton": {"kind":"web"},
+      "onCheckedChange": {"kind":"pending"},
+      "onClick": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "dropdown-menu/DropdownMenuRadioGroup": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "defaultValue": {"kind":"pending","nullable":true},
+      "disabled": {"kind":"boolean"},
+      "onValueChange": {"kind":"pending"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"},
+      "value": {"kind":"pending","nullable":true}
+    }
+  },
+  "dropdown-menu/DropdownMenuRadioItem": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "closeOnClick": {"kind":"boolean"},
+      "disabled": {"kind":"boolean"},
+      "id": {"kind":"web"},
+      "inset": {"kind":"boolean"},
+      "label": {"kind":"string"},
+      "nativeButton": {"kind":"web"},
+      "onClick": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"},
+      "value": {"kind":"pending","required":true,"nullable":true}
+    }
+  },
+  "dropdown-menu/DropdownMenuSeparator": {
+    "props": {
+      "className": {"kind":"web"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"]},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "dropdown-menu/DropdownMenuShortcut": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "dropdown-menu/DropdownMenuSub": {
+    "props": {
+      "actionsRef": {"kind":"web"},
+      "children": {"kind":"slot","nullable":true},
+      "closeParentOnEsc": {"kind":"boolean"},
+      "defaultOpen": {"kind":"boolean"},
+      "disabled": {"kind":"boolean"},
+      "highlightItemOnHover": {"kind":"boolean"},
+      "loopFocus": {"kind":"boolean"},
+      "onItemHighlighted": {"kind":"pending"},
+      "onOpenChange": {"kind":"pending"},
+      "onOpenChangeComplete": {"kind":"event","args":["boolean"]},
+      "open": {"kind":"boolean"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"]}
+    }
+  },
+  "dropdown-menu/DropdownMenuSubTrigger": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "closeDelay": {"kind":"number"},
+      "delay": {"kind":"number"},
+      "disabled": {"kind":"boolean"},
+      "id": {"kind":"web"},
+      "inset": {"kind":"boolean"},
+      "label": {"kind":"string"},
+      "nativeButton": {"kind":"web"},
+      "onClick": {"kind":"web"},
+      "openOnHover": {"kind":"boolean"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "dropdown-menu/DropdownMenuSubContent": {
+    "props": {
+      "align": {"kind":"choice","choices":["end","start","center"],"default":"start"},
+      "alignOffset": {"kind":"pending","default":-3},
+      "anchor": {"kind":"pending","nullable":true},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "finalFocus": {"kind":"web"},
+      "id": {"kind":"web"},
+      "positionMethod": {"kind":"web"},
+      "render": {"kind":"web"},
+      "side": {"kind":"choice","choices":["bottom","left","right","top","inline-start","inline-end"],"default":"right"},
+      "sideOffset": {"kind":"pending","default":0},
+      "style": {"kind":"web"}
+    }
+  },
+  "empty-state/EmptyState": {
+    "props": {
+      "action": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "description": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "title": {"kind":"string"},
+      "tone": {"kind":"choice","choices":["neutral","error","note"],"nullable":true,"default":"neutral"}
+    }
+  },
+  "empty/Empty": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "empty/EmptyHeader": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "empty/EmptyTitle": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "empty/EmptyDescription": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "empty/EmptyContent": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "empty/EmptyMedia": {
+    "props": {
+      "className": {"kind":"web"},
+      "variant": {"kind":"choice","choices":["default","icon"],"nullable":true,"default":"default"}
+    }
+  },
+  "faq-row/FaqRow": {
+    "props": {
+      "answer": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "question": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true}
+    }
+  },
+  "faq-row/FaqList": {
+    "props": {
+      "className": {"kind":"web"},
+      "items": {"kind":"pending","required":true}
+    }
+  },
+  "field/Field": {
+    "props": {
+      "className": {"kind":"web"},
+      "orientation": {"kind":"choice","choices":["vertical","horizontal","responsive"],"nullable":true,"default":"vertical"}
+    }
+  },
+  "field/FieldLabel": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "field/FieldDescription": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "field/FieldError": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "errors": {"kind":"pending"}
+    }
+  },
+  "field/FieldGroup": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "field/FieldLegend": {
+    "props": {
+      "className": {"kind":"web"},
+      "variant": {"kind":"choice","choices":["label","legend"],"default":"legend"}
+    }
+  },
+  "field/FieldSeparator": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"}
+    }
+  },
+  "field/FieldSet": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "field/FieldContent": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "field/FieldTitle": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "figure/Figure": {
+    "props": {
+      "alt": {"kind":"string","required":true},
+      "caption": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "className": {"kind":"web"},
+      "height": {"kind":"number","required":true},
+      "priority": {"kind":"boolean","default":false},
+      "src": {"kind":"string","required":true},
+      "width": {"kind":"number","required":true}
+    }
+  },
+  "floating-sticky-bar/FloatingStickyBar": {
+    "props": {
+      "action": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "label": {"kind":"string","required":true},
+      "summary": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true}
+    }
+  },
+  "flow-steps/FlowSteps": {
+    "props": {
+      "className": {"kind":"web"},
+      "density": {"kind":"choice","choices":["compact","full"],"default":"full"},
+      "label": {"kind":"string","required":true},
+      "separator": {"kind":"string","default":"›"},
+      "steps": {"kind":"pending","required":true}
+    }
+  },
+  "focus-restorer/FocusRestorer": {
+    "props": {
+      "target": {"kind":"web"},
+      "token": {"kind":"string"}
+    }
+  },
+  "form-field/FormField": {
+    "props": {
+      "children": {"kind":"pending","required":true,"nullable":true},
+      "className": {"kind":"web"},
+      "controlId": {"kind":"web"},
+      "disabled": {"kind":"boolean","default":false},
+      "disabledReason": {"kind":"slot","nullable":true},
+      "error": {"kind":"slot","nullable":true},
+      "hint": {"kind":"slot","nullable":true},
+      "label": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "labels": {"kind":"pending"},
+      "required": {"kind":"boolean","default":false}
+    }
+  },
+  "gap-checklist/GapChecklist": {
+    "props": {
+      "className": {"kind":"web"},
+      "items": {"kind":"pending","required":true},
+      "summary": {"kind":"slot","nullable":true}
+    }
+  },
+  "global-nav/GlobalNav": {
+    "props": {
+      "actions": {"kind":"slot","nullable":true},
+      "brand": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "breadcrumb": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "items": {"kind":"pending","default":[]},
+      "label": {"kind":"string","default":"전역"},
+      "layout": {"kind":"choice","choices":["app","docs"],"default":"app"},
+      "tone": {"kind":"choice","choices":["dark","light"],"default":"light"}
+    }
+  },
+  "google-sign-in-button/GoogleSignInButton": {
+    "props": {
+      "action": {"kind":"choice","choices":["signin","signup","continue"],"default":"signin"},
+      "className": {"kind":"web"},
+      "focusableWhenDisabled": {"kind":"boolean"},
+      "labels": {"kind":"pending"},
+      "loading": {"kind":"boolean"},
+      "loadingLabel": {"kind":"string"},
+      "notice": {"kind":"string"},
+      "style": {"kind":"web"},
+      "weight": {"kind":"choice","choices":["medium","normal"],"nullable":true}
+    }
+  },
+  "graph-view/GraphView": {
+    "props": {
+      "className": {"kind":"web"},
+      "direction": {"kind":"choice","choices":["LR","TB"],"default":"LR"},
+      "edges": {"kind":"pending","required":true},
+      "error": {"kind":"string"},
+      "fill": {"kind":"boolean","default":false},
+      "label": {"kind":"string","required":true},
+      "nodes": {"kind":"pending","required":true},
+      "onSelect": {"kind":"event","args":["string"]},
+      "path": {"kind":"pending"},
+      "selectedId": {"kind":"string","nullable":true,"default":null}
+    }
+  },
+  "guided-tour/GuidedTour": {
+    "props": {
+      "className": {"kind":"web"},
+      "collisionPadding": {"kind":"number","default":8},
+      "finalFocus": {"kind":"web"},
+      "labels": {"kind":"pending"},
+      "onFinish": {"kind":"event","args":[],"required":true},
+      "onSkip": {"kind":"pending","required":true},
+      "onStepChange": {"kind":"event","args":["number"],"required":true},
+      "open": {"kind":"boolean","required":true},
+      "side": {"kind":"choice","choices":["bottom","left","right","top"],"default":"right"},
+      "sideOffset": {"kind":"number","default":12},
+      "spotlightPadding": {"kind":"number","default":8},
+      "step": {"kind":"number","required":true},
+      "steps": {"kind":"pending","required":true}
+    }
+  },
+  "help-overlay/HelpOverlay": {
+    "props": {
+      "className": {"kind":"web"},
+      "finalFocus": {"kind":"web"},
+      "items": {"kind":"pending","required":true},
+      "labels": {"kind":"pending"},
+      "onOpenChange": {"kind":"event","args":["boolean"],"required":true},
+      "onRestartTour": {"kind":"event","args":[]},
+      "open": {"kind":"boolean","required":true}
+    }
+  },
+  "hidden-field/HiddenField": {
+    "props": {
+      "name": {"kind":"string","required":true},
+      "value": {"kind":"string","required":true}
+    }
+  },
+  "history-list/HistoryList": {
+    "props": {
+      "className": {"kind":"web"},
+      "entries": {"kind":"pending","required":true},
+      "label": {"kind":"string","required":true}
+    }
+  },
+  "hover-card/HoverCard": {
+    "props": {
+      "actionsRef": {"kind":"web"},
+      "children": {"kind":"pending","nullable":true},
+      "defaultOpen": {"kind":"boolean"},
+      "defaultTriggerId": {"kind":"web","nullable":true},
+      "handle": {"kind":"pending"},
+      "onOpenChange": {"kind":"pending"},
+      "onOpenChangeComplete": {"kind":"event","args":["boolean"]},
+      "open": {"kind":"boolean"},
+      "triggerId": {"kind":"web","nullable":true}
+    }
+  },
+  "hover-card/HoverCardTrigger": {
+    "props": {
+      "className": {"kind":"web"},
+      "closeDelay": {"kind":"number"},
+      "delay": {"kind":"number"},
+      "handle": {"kind":"pending"},
+      "payload": {"kind":"pending","nullable":true},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "hover-card/HoverCardContent": {
+    "props": {
+      "align": {"kind":"choice","choices":["end","start","center"],"default":"center"},
+      "alignOffset": {"kind":"pending","default":4},
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "side": {"kind":"choice","choices":["bottom","left","right","top","inline-start","inline-end"],"default":"bottom"},
+      "sideOffset": {"kind":"pending","default":4},
+      "style": {"kind":"web"}
+    }
+  },
+  "icon-button/IconButton": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "className": {"kind":"web"},
+      "notice": {"kind":"string"},
+      "size": {"kind":"choice","choices":["default","compact"],"default":"default"},
+      "type": {"kind":"web","default":"button"}
+    }
+  },
+  "icon-button/IconButtonLink": {
+    "props": {
+      "as": {"kind":"web"},
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "className": {"kind":"web"},
+      "href": {"kind":"web","required":true},
+      "legacyBehavior": {"kind":"web"},
+      "locale": {"kind":"pending"},
+      "onClick": {"kind":"web"},
+      "onMouseEnter": {"kind":"web"},
+      "onNavigate": {"kind":"pending"},
+      "onTouchStart": {"kind":"web"},
+      "passHref": {"kind":"web"},
+      "prefetch": {"kind":"web","nullable":true},
+      "replace": {"kind":"web"},
+      "scroll": {"kind":"web"},
+      "shallow": {"kind":"web"},
+      "size": {"kind":"choice","choices":["default","compact"],"default":"default"},
+      "transitionTypes": {"kind":"web"}
+    }
+  },
+  "info-popover/InfoPopover": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "className": {"kind":"web"},
+      "title": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "trigger": {"kind":"slot","required":true}
+    }
+  },
+  "input-group/InputGroup": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "input-group/InputGroupAddon": {
+    "props": {
+      "align": {"kind":"choice","choices":["inline-start","inline-end","block-start","block-end"],"nullable":true,"default":"inline-start"},
+      "className": {"kind":"web"}
+    }
+  },
+  "input-group/InputGroupButton": {
+    "props": {
+      "className": {"kind":"web"},
+      "focusableWhenDisabled": {"kind":"boolean"},
+      "loading": {"kind":"boolean"},
+      "loadingLabel": {"kind":"string"},
+      "nativeButton": {"kind":"web"},
+      "notice": {"kind":"string"},
+      "render": {"kind":"web"},
+      "size": {"kind":"choice","choices":["xs","sm","icon-xs","icon-sm"],"nullable":true,"default":"xs"},
+      "style": {"kind":"web"},
+      "type": {"kind":"choice","choices":["button","submit","reset"],"default":"button"},
+      "variant": {"kind":"choice","choices":["default","outline","secondary","ghost","destructive","link","on-dark","google"],"nullable":true,"default":"ghost"},
+      "weight": {"kind":"choice","choices":["medium","normal"],"nullable":true}
+    }
+  },
+  "input-group/InputGroupText": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "input-group/InputGroupInput": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "input-group/InputGroupTextarea": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "input-otp/InputOTP": {
+    "props": {
+      "className": {"kind":"web"},
+      "containerClassName": {"kind":"web"},
+      "maxLength": {"kind":"number","required":true},
+      "noScriptCSSFallback": {"kind":"web","nullable":true},
+      "nonce": {"kind":"web"},
+      "onChange": {"kind":"pending"},
+      "onComplete": {"kind":"pending"},
+      "pasteTransformer": {"kind":"pending"},
+      "pushPasswordManagerStrategy": {"kind":"web"},
+      "render": {"kind":"web"},
+      "textAlign": {"kind":"choice","choices":["left","right","center"]},
+      "value": {"kind":"string"}
+    },
+    "branches": [
+      {"children":{"kind":"forbidden"},"render":{"kind":"web","required":true}},
+      {"children":{"kind":"slot","required":true,"nullable":true,"allowsUnset":true},"render":{"kind":"forbidden"}}
+    ]
+  },
+  "input-otp/InputOTPGroup": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "input-otp/InputOTPSlot": {
+    "props": {
+      "className": {"kind":"web"},
+      "index": {"kind":"number","required":true}
+    }
+  },
+  "input-otp/InputOTPSeparator": {
+    "props": {}
+  },
+  "input/Input": {
+    "props": {
+      "className": {"kind":"web"},
+      "type": {"kind":"web"}
+    }
+  },
+  "install-snippet/InstallSnippet": {
+    "props": {
+      "className": {"kind":"web"},
+      "command": {"kind":"string","required":true},
+      "labels": {"kind":"pending"}
+    }
+  },
+  "item/Item": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "size": {"kind":"choice","choices":["default","sm","xs"],"nullable":true,"default":"default"},
+      "variant": {"kind":"choice","choices":["default","outline","muted"],"nullable":true,"default":"default"}
+    }
+  },
+  "item/ItemButton": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "icon": {"kind":"slot","nullable":true}
+    }
+  },
+  "item/ItemMedia": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "variant": {"kind":"choice","choices":["default","icon","image"],"nullable":true,"default":"default"}
+    }
+  },
+  "item/ItemContent": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"}
+    }
+  },
+  "item/ItemActions": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "item/ItemGroup": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "item/ItemSeparator": {
+    "props": {
+      "className": {"kind":"web"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"]},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "item/ItemTitle": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "item/ItemDescription": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "item/ItemHeader": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "item/ItemFooter": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "kbd/Kbd": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "kbd/KbdGroup": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "label/Label": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "link-tabs/LinkTabs": {
+    "props": {
+      "className": {"kind":"web"},
+      "current": {"kind":"string","required":true},
+      "items": {"kind":"pending","required":true},
+      "label": {"kind":"string","required":true},
+      "variant": {"kind":"choice","choices":["default","docs"],"default":"default"}
+    }
+  },
+  "link-tabs/TabPanel": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "className": {"kind":"web"},
+      "value": {"kind":"string","required":true}
+    }
+  },
+  "lozenge/Lozenge": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "className": {"kind":"web"},
+      "srLabel": {"kind":"string"},
+      "tone": {"kind":"choice","choices":["neutral","ok","info","warn","danger"],"nullable":true,"default":"neutral"}
+    }
+  },
+  "markdown-body/MarkdownBody": {
+    "props": {
+      "className": {"kind":"web"},
+      "headingLevel": {"kind":"choice","choices":[1,2,3,5,4,6],"default":3},
+      "labels": {"kind":"pending"},
+      "onLinkClick": {"kind":"web"},
+      "streaming": {"kind":"boolean","default":false},
+      "text": {"kind":"string","required":true}
+    }
+  },
+  "markdown-editor/MarkdownEditorSurface": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "miller-columns/MillerItemLink": {
+    "props": {
+      "href": {"kind":"web","required":true},
+      "item": {"kind":"pending","required":true},
+      "selected": {"kind":"boolean","required":true}
+    }
+  },
+  "miller-columns/MillerItemBody": {
+    "props": {
+      "item": {"kind":"pending","required":true}
+    }
+  },
+  "miller-columns/MillerColumns": {
+    "props": {
+      "className": {"kind":"web"},
+      "columns": {"kind":"pending","required":true},
+      "label": {"kind":"string","required":true},
+      "renderItem": {"kind":"pending"}
+    }
+  },
+  "miller-navigator/MillerNavigator": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "className": {"kind":"web"},
+      "titles": {"kind":"pending","required":true}
+    }
+  },
+  "modal-dialog/ModalDialog": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "className": {"kind":"web"},
+      "closeLabel": {"kind":"string","default":"닫기"},
+      "description": {"kind":"slot","nullable":true},
+      "footer": {"kind":"slot","nullable":true},
+      "onOpenChange": {"kind":"event","args":["boolean"]},
+      "open": {"kind":"boolean"},
+      "title": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "trigger": {"kind":"slot","required":true}
+    }
+  },
+  "native-select/NativeSelect": {
+    "props": {
+      "className": {"kind":"web"},
+      "size": {"kind":"choice","choices":["default","sm","lg"],"default":"default"}
+    }
+  },
+  "native-select/NativeSelectOptGroup": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "native-select/NativeSelectOption": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "navigation-menu/NavigationMenu": {
+    "props": {
+      "actionsRef": {"kind":"web"},
+      "align": {"kind":"choice","choices":["end","start","center"],"default":"start"},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "closeDelay": {"kind":"number"},
+      "defaultValue": {"kind":"pending","nullable":true},
+      "delay": {"kind":"number"},
+      "onOpenChangeComplete": {"kind":"event","args":["boolean"]},
+      "onValueChange": {"kind":"pending"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"]},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"},
+      "value": {"kind":"pending","nullable":true}
+    }
+  },
+  "navigation-menu/NavigationMenuContent": {
+    "props": {
+      "className": {"kind":"web"},
+      "keepMounted": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "navigation-menu/NavigationMenuIndicator": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "navigation-menu/NavigationMenuItem": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"},
+      "value": {"kind":"pending","nullable":true}
+    }
+  },
+  "navigation-menu/NavigationMenuLink": {
+    "props": {
+      "active": {"kind":"boolean"},
+      "className": {"kind":"web"},
+      "closeOnClick": {"kind":"boolean"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "navigation-menu/NavigationMenuList": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "navigation-menu/NavigationMenuTrigger": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "disabled": {"kind":"boolean"},
+      "nativeButton": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "navigation-menu/NavigationMenuPositioner": {
+    "props": {
+      "align": {"kind":"choice","choices":["end","start","center"],"default":"start"},
+      "alignOffset": {"kind":"pending","default":0},
+      "anchor": {"kind":"pending","nullable":true},
+      "arrowPadding": {"kind":"number"},
+      "className": {"kind":"web"},
+      "collisionAvoidance": {"kind":"pending"},
+      "collisionBoundary": {"kind":"pending"},
+      "collisionPadding": {"kind":"pending"},
+      "disableAnchorTracking": {"kind":"boolean"},
+      "positionMethod": {"kind":"web"},
+      "render": {"kind":"web"},
+      "side": {"kind":"choice","choices":["bottom","left","right","top","inline-start","inline-end"],"default":"bottom"},
+      "sideOffset": {"kind":"pending","default":8},
+      "sticky": {"kind":"boolean"},
+      "style": {"kind":"web"}
+    }
+  },
+  "numbered-steps/NumberedSteps": {
+    "props": {
+      "className": {"kind":"web"},
+      "steps": {"kind":"pending","required":true}
+    }
+  },
+  "option-chip/OptionChip": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "count": {"kind":"number"},
+      "selected": {"kind":"boolean","default":false},
+      "size": {"kind":"choice","choices":["default","compact"],"default":"default"},
+      "value": {"kind":"web"}
+    }
+  },
+  "option-chip/OptionChipLink": {
+    "props": {
+      "as": {"kind":"web"},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "count": {"kind":"number"},
+      "href": {"kind":"web","required":true},
+      "legacyBehavior": {"kind":"web"},
+      "locale": {"kind":"pending"},
+      "onClick": {"kind":"web"},
+      "onMouseEnter": {"kind":"web"},
+      "onNavigate": {"kind":"pending"},
+      "onTouchStart": {"kind":"web"},
+      "passHref": {"kind":"web"},
+      "prefetch": {"kind":"web","nullable":true},
+      "replace": {"kind":"web"},
+      "scroll": {"kind":"web"},
+      "selected": {"kind":"boolean","default":false},
+      "shallow": {"kind":"web"},
+      "size": {"kind":"choice","choices":["default","compact"],"default":"default"},
+      "transitionTypes": {"kind":"web"}
+    }
+  },
+  "option-chip/Chip": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "selected": {"kind":"boolean","default":false}
+    }
+  },
+  "option-chip/ChipLink": {
+    "props": {
+      "as": {"kind":"web"},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "href": {"kind":"web","required":true},
+      "legacyBehavior": {"kind":"web"},
+      "locale": {"kind":"pending"},
+      "onClick": {"kind":"web"},
+      "onMouseEnter": {"kind":"web"},
+      "onNavigate": {"kind":"pending"},
+      "onTouchStart": {"kind":"web"},
+      "passHref": {"kind":"web"},
+      "prefetch": {"kind":"web","nullable":true},
+      "replace": {"kind":"web"},
+      "scroll": {"kind":"web"},
+      "selected": {"kind":"boolean","default":false},
+      "shallow": {"kind":"web"},
+      "transitionTypes": {"kind":"web"}
+    }
+  },
+  "order-list/OrderList": {
+    "props": {
+      "className": {"kind":"web"},
+      "items": {"kind":"pending","required":true},
+      "onMove": {"kind":"pending"},
+      "renderControls": {"kind":"pending"}
+    }
+  },
+  "page-header/PageHeader": {
+    "props": {
+      "actions": {"kind":"slot","nullable":true},
+      "as": {"kind":"web","default":"h1"},
+      "className": {"kind":"web"},
+      "description": {"kind":"slot","nullable":true},
+      "eyebrow": {"kind":"slot","nullable":true},
+      "title": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "titleId": {"kind":"web"}
+    }
+  },
+  "pagination/Pagination": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "pagination/PaginationContent": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "pagination/PaginationEllipsis": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "pagination/PaginationItem": {
+    "props": {}
+  },
+  "pagination/PaginationLink": {
+    "props": {
+      "className": {"kind":"web"},
+      "isActive": {"kind":"boolean"},
+      "size": {"kind":"choice","choices":["default","xs","sm","md","lg","icon","icon-xs","icon-sm","icon-md","icon-lg","google"],"nullable":true,"default":"icon"}
+    }
+  },
+  "pagination/PaginationNext": {
+    "props": {
+      "className": {"kind":"web"},
+      "isActive": {"kind":"boolean"},
+      "size": {"kind":"choice","choices":["default","xs","sm","md","lg","icon","icon-xs","icon-sm","icon-md","icon-lg","google"],"nullable":true},
+      "text": {"kind":"string","default":"다음"}
+    }
+  },
+  "pagination/PaginationPrevious": {
+    "props": {
+      "className": {"kind":"web"},
+      "isActive": {"kind":"boolean"},
+      "size": {"kind":"choice","choices":["default","xs","sm","md","lg","icon","icon-xs","icon-sm","icon-md","icon-lg","google"],"nullable":true},
+      "text": {"kind":"string","default":"이전"}
+    }
+  },
+  "path-breadcrumb/PathBreadcrumb": {
+    "props": {
+      "className": {"kind":"web"},
+      "items": {"kind":"pending","required":true},
+      "label": {"kind":"string","default":"탐색 경로"},
+      "surface": {"kind":"choice","choices":["dark","light"],"default":"light"}
+    }
+  },
+  "popover/Popover": {
+    "props": {
+      "actionsRef": {"kind":"web"},
+      "children": {"kind":"pending","nullable":true},
+      "defaultOpen": {"kind":"boolean"},
+      "defaultTriggerId": {"kind":"web","nullable":true},
+      "handle": {"kind":"pending"},
+      "modal": {"kind":"pending"},
+      "onOpenChange": {"kind":"pending"},
+      "onOpenChangeComplete": {"kind":"event","args":["boolean"]},
+      "open": {"kind":"boolean"},
+      "triggerId": {"kind":"web","nullable":true}
+    }
+  },
+  "popover/PopoverContent": {
+    "props": {
+      "align": {"kind":"choice","choices":["end","start","center"],"default":"center"},
+      "alignOffset": {"kind":"pending","default":0},
+      "arrow": {"kind":"boolean","default":false},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "finalFocus": {"kind":"web"},
+      "initialFocus": {"kind":"web"},
+      "render": {"kind":"web"},
+      "side": {"kind":"choice","choices":["bottom","left","right","top","inline-start","inline-end"],"default":"bottom"},
+      "sideOffset": {"kind":"pending","computed":true},
+      "style": {"kind":"web"}
+    }
+  },
+  "popover/PopoverDescription": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "popover/PopoverHeader": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "popover/PopoverTitle": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "popover/PopoverTrigger": {
+    "props": {
+      "className": {"kind":"web"},
+      "closeDelay": {"kind":"number"},
+      "delay": {"kind":"number"},
+      "handle": {"kind":"pending"},
+      "nativeButton": {"kind":"web"},
+      "openOnHover": {"kind":"boolean"},
+      "payload": {"kind":"pending","nullable":true},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "pricing-card/FeatureBullet": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "tone": {"kind":"choice","choices":["dark","light"],"default":"light"}
+    }
+  },
+  "pricing-card/PricingCard": {
+    "props": {
+      "action": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "features": {"kind":"pending","default":[]},
+      "icon": {"kind":"slot","nullable":true},
+      "id": {"kind":"web","required":true},
+      "name": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "period": {"kind":"slot","nullable":true},
+      "price": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "tagline": {"kind":"slot","nullable":true},
+      "tone": {"kind":"choice","choices":["dark","light"],"default":"light"}
+    }
+  },
+  "progress/Progress": {
+    "props": {
+      "aria-valuetext": {"kind":"web"},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "format": {"kind":"pending"},
+      "getAriaValueText": {"kind":"pending"},
+      "locale": {"kind":"pending"},
+      "max": {"kind":"number"},
+      "min": {"kind":"number"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"},
+      "value": {"kind":"number","required":true,"nullable":true}
+    }
+  },
+  "progress/ProgressTrack": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "progress/ProgressIndicator": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "progress/ProgressLabel": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "progress/ProgressValue": {
+    "props": {
+      "children": {"kind":"pending","nullable":true},
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "progress/ProgressSteps": {
+    "props": {
+      "aria-label": {"kind":"web"},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "current": {"kind":"number","required":true},
+      "steps": {"kind":"number","required":true}
+    }
+  },
+  "promo-banner/PromoBanner": {
+    "props": {
+      "action": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "description": {"kind":"slot","nullable":true},
+      "headingLevel": {"kind":"choice","choices":[2,3,5,4,6]},
+      "kind": {"kind":"choice","choices":["notice","ad"],"required":true},
+      "labels": {"kind":"pending"},
+      "media": {"kind":"slot","nullable":true},
+      "onClose": {"kind":"event","args":[]},
+      "reserve": {"kind":"boolean","default":false},
+      "reserveLines": {"kind":"choice","choices":[1,2],"default":2},
+      "title": {"kind":"string","nullable":true}
+    }
+  },
+  "quote-block/QuoteBlock": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "className": {"kind":"web"},
+      "source": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true}
+    }
+  },
+  "radio-card/RadioCard": {
+    "props": {
+      "className": {"kind":"web"},
+      "defaultChecked": {"kind":"boolean"},
+      "description": {"kind":"slot","nullable":true},
+      "disabled": {"kind":"boolean"},
+      "name": {"kind":"string","required":true},
+      "title": {"kind":"string","required":true},
+      "value": {"kind":"string","required":true}
+    }
+  },
+  "radio-group/RadioGroup": {
+    "props": {
+      "className": {"kind":"web"},
+      "defaultValue": {"kind":"pending","nullable":true},
+      "disabled": {"kind":"boolean"},
+      "form": {"kind":"web"},
+      "inputRef": {"kind":"web","nullable":true},
+      "name": {"kind":"string"},
+      "onValueChange": {"kind":"pending"},
+      "readOnly": {"kind":"boolean"},
+      "render": {"kind":"web"},
+      "required": {"kind":"boolean"},
+      "style": {"kind":"web"},
+      "value": {"kind":"pending","nullable":true}
+    }
+  },
+  "radio-group/RadioGroupItem": {
+    "props": {
+      "className": {"kind":"web"},
+      "disabled": {"kind":"boolean"},
+      "inputRef": {"kind":"web","nullable":true},
+      "nativeButton": {"kind":"web"},
+      "readOnly": {"kind":"boolean"},
+      "render": {"kind":"web"},
+      "required": {"kind":"boolean"},
+      "style": {"kind":"web"},
+      "value": {"kind":"pending","required":true,"nullable":true}
+    }
+  },
+  "radio-list/RadioList": {
+    "props": {
+      "aria-label": {"kind":"web"},
+      "aria-labelledby": {"kind":"web"},
+      "className": {"kind":"web"},
+      "defaultValue": {"kind":"string"},
+      "form": {"kind":"web"},
+      "legend": {"kind":"slot","nullable":true},
+      "name": {"kind":"string","required":true},
+      "onValueChange": {"kind":"event","args":["string"]},
+      "options": {"kind":"pending","required":true},
+      "required": {"kind":"boolean"},
+      "value": {"kind":"string"}
+    },
+    "branches": [
+      {"aria-label":{"kind":"forbidden"},"aria-labelledby":{"kind":"forbidden"},"legend":{"kind":"slot","required":true,"nullable":true,"allowsUnset":true}},
+      {"aria-label":{"kind":"web","required":true},"aria-labelledby":{"kind":"forbidden"},"legend":{"kind":"forbidden"}},
+      {"aria-label":{"kind":"forbidden"},"aria-labelledby":{"kind":"web","required":true},"legend":{"kind":"forbidden"}}
+    ]
+  },
+  "resizable/ResizableHandle": {
+    "props": {
+      "className": {"kind":"web"},
+      "disableDoubleClick": {"kind":"boolean"},
+      "disabled": {"kind":"boolean"},
+      "elementRef": {"kind":"web","nullable":true},
+      "preview": {"kind":"slot","nullable":true},
+      "withHandle": {"kind":"boolean"}
+    }
+  },
+  "resizable/ResizablePanel": {
+    "props": {
+      "className": {"kind":"web"},
+      "collapsedSize": {"kind":"pending"},
+      "collapsedThreshold": {"kind":"pending"},
+      "collapsible": {"kind":"boolean"},
+      "defaultSize": {"kind":"pending"},
+      "disabled": {"kind":"boolean"},
+      "elementRef": {"kind":"web","nullable":true},
+      "groupResizeBehavior": {"kind":"choice","choices":["preserve-relative-size","preserve-pixel-size"]},
+      "maxSize": {"kind":"pending"},
+      "minSize": {"kind":"pending"},
+      "onResize": {"kind":"pending"},
+      "panelRef": {"kind":"web","nullable":true}
+    }
+  },
+  "resizable/ResizablePanelGroup": {
+    "props": {
+      "className": {"kind":"web"},
+      "defaultLayout": {"kind":"pending"},
+      "disableCursor": {"kind":"boolean"},
+      "disabled": {"kind":"boolean"},
+      "elementRef": {"kind":"web","nullable":true},
+      "groupRef": {"kind":"web","nullable":true},
+      "onLayoutChange": {"kind":"pending"},
+      "onLayoutChanged": {"kind":"pending"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"]},
+      "resizePreviewMode": {"kind":"choice","choices":["separator","panel"]},
+      "resizeTargetMinimumSize": {"kind":"pending"}
+    }
+  },
+  "result-callout/ResultCallout": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "live": {"kind":"boolean","default":false},
+      "title": {"kind":"string"},
+      "tone": {"kind":"choice","choices":["neutral","info","ok","warn","danger"],"nullable":true,"default":"neutral"}
+    }
+  },
+  "rich-text-editor/RichTextEditor": {
+    "props": {
+      "aria-label": {"kind":"web","required":true},
+      "className": {"kind":"web"},
+      "defaultValue": {"kind":"string","default":""},
+      "name": {"kind":"string"},
+      "onInput": {"kind":"event","args":["string"]}
+    }
+  },
+  "roving-focus/RovingFocus": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "className": {"kind":"web"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical","both"],"default":"vertical"}
+    }
+  },
+  "scroll-area/ScrollArea": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "overflowEdgeThreshold": {"kind":"pending"},
+      "render": {"kind":"web"},
+      "scrollbarGutter": {"kind":"choice","choices":["overlay","stable"],"default":"overlay"},
+      "style": {"kind":"web"}
+    }
+  },
+  "scroll-area/ScrollBar": {
+    "props": {
+      "className": {"kind":"web"},
+      "keepMounted": {"kind":"web"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"],"default":"vertical"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "search-input/SearchInput": {
+    "props": {
+      "className": {"kind":"web"},
+      "label": {"kind":"string","required":true},
+      "labelHidden": {"kind":"boolean","default":false},
+      "size": {"kind":"choice","choices":["default","md"],"default":"default"}
+    }
+  },
+  "secret-input/SecretInput": {
+    "props": {
+      "className": {"kind":"web"},
+      "disabled": {"kind":"boolean","default":false},
+      "error": {"kind":"slot","nullable":true},
+      "id": {"kind":"web"},
+      "label": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "labels": {"kind":"pending"},
+      "notice": {"kind":"slot","nullable":true},
+      "onFilledChange": {"kind":"event","args":["boolean"]},
+      "placeholder": {"kind":"string"},
+      "ref": {"kind":"web","nullable":true}
+    }
+  },
+  "section-panel/SectionPanel": {
+    "props": {
+      "actions": {"kind":"slot","nullable":true},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "description": {"kind":"slot","nullable":true},
+      "id": {"kind":"web","required":true},
+      "meta": {"kind":"slot","nullable":true},
+      "note": {"kind":"slot","nullable":true},
+      "title": {"kind":"string","required":true,"allowsUnset":true}
+    }
+  },
+  "select/Select": {
+    "props": {
+      "actionsRef": {"kind":"web"},
+      "autoComplete": {"kind":"web"},
+      "children": {"kind":"slot","nullable":true},
+      "defaultOpen": {"kind":"boolean"},
+      "defaultValue": {"kind":"pending","nullable":true},
+      "disabled": {"kind":"boolean"},
+      "form": {"kind":"web"},
+      "highlightItemOnHover": {"kind":"boolean"},
+      "id": {"kind":"web"},
+      "inputRef": {"kind":"web","nullable":true},
+      "isItemEqualToValue": {"kind":"pending"},
+      "itemToStringLabel": {"kind":"pending"},
+      "itemToStringValue": {"kind":"pending"},
+      "items": {"kind":"pending"},
+      "modal": {"kind":"boolean"},
+      "multiple": {"kind":"pending"},
+      "name": {"kind":"string"},
+      "onOpenChange": {"kind":"pending"},
+      "onOpenChangeComplete": {"kind":"event","args":["boolean"]},
+      "onValueChange": {"kind":"pending"},
+      "open": {"kind":"boolean"},
+      "readOnly": {"kind":"boolean"},
+      "required": {"kind":"boolean"},
+      "value": {"kind":"pending","nullable":true}
+    }
+  },
+  "select/SelectContent": {
+    "props": {
+      "align": {"kind":"choice","choices":["end","start","center"],"default":"center"},
+      "alignItemWithTrigger": {"kind":"boolean","default":true},
+      "alignOffset": {"kind":"pending","default":0},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "finalFocus": {"kind":"web"},
+      "render": {"kind":"web"},
+      "side": {"kind":"choice","choices":["bottom","left","right","top","inline-start","inline-end"],"default":"bottom"},
+      "sideOffset": {"kind":"pending","default":4},
+      "style": {"kind":"web"}
+    }
+  },
+  "select/SelectGroup": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "select/SelectItem": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "disabled": {"kind":"boolean"},
+      "label": {"kind":"string"},
+      "nativeButton": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"},
+      "value": {"kind":"pending","nullable":true}
+    }
+  },
+  "select/SelectLabel": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "select/SelectScrollDownButton": {
+    "props": {
+      "className": {"kind":"web"},
+      "keepMounted": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "select/SelectScrollUpButton": {
+    "props": {
+      "className": {"kind":"web"},
+      "keepMounted": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "select/SelectSeparator": {
+    "props": {
+      "className": {"kind":"web"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"]},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "select/SelectTrigger": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "disabled": {"kind":"boolean"},
+      "nativeButton": {"kind":"web"},
+      "render": {"kind":"web"},
+      "size": {"kind":"choice","choices":["default","sm","md","lg"],"default":"default"},
+      "style": {"kind":"web"}
+    }
+  },
+  "select/SelectValue": {
+    "props": {
+      "children": {"kind":"pending","nullable":true},
+      "className": {"kind":"web"},
+      "placeholder": {"kind":"slot","nullable":true},
+      "render": {"kind":"web","computed":true},
+      "style": {"kind":"web"}
+    }
+  },
+  "selection-toolbar/SelectionToolbar": {
+    "props": {
+      "anchor": {"kind":"pending","required":true,"nullable":true},
+      "boundary": {"kind":"pending"},
+      "className": {"kind":"web"},
+      "collisionPadding": {"kind":"number","default":8},
+      "commands": {"kind":"pending","required":true},
+      "display": {"kind":"choice","choices":["label","icon"],"default":"label"},
+      "label": {"kind":"string","required":true},
+      "moreLabel": {"kind":"string","default":"더 보기"},
+      "onCommand": {"kind":"event","args":["string"],"required":true},
+      "owner": {"kind":"pending","required":true},
+      "side": {"kind":"choice","choices":["bottom","top"],"default":"top"},
+      "sideOffset": {"kind":"number","default":8}
+    }
+  },
+  "separator/Separator": {
+    "props": {
+      "className": {"kind":"web"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"],"default":"horizontal"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "sheet/Sheet": {
+    "props": {
+      "actionsRef": {"kind":"web"},
+      "children": {"kind":"pending","nullable":true},
+      "defaultOpen": {"kind":"boolean"},
+      "defaultTriggerId": {"kind":"web","nullable":true},
+      "disablePointerDismissal": {"kind":"boolean"},
+      "handle": {"kind":"pending"},
+      "modal": {"kind":"pending"},
+      "onOpenChange": {"kind":"pending"},
+      "onOpenChangeComplete": {"kind":"event","args":["boolean"]},
+      "open": {"kind":"boolean"},
+      "triggerId": {"kind":"web","nullable":true}
+    }
+  },
+  "sheet/SheetTrigger": {
+    "props": {
+      "className": {"kind":"web"},
+      "handle": {"kind":"pending"},
+      "id": {"kind":"web"},
+      "nativeButton": {"kind":"web"},
+      "payload": {"kind":"pending","nullable":true},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "sheet/SheetClose": {
+    "props": {
+      "className": {"kind":"web"},
+      "nativeButton": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "sheet/SheetContent": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "closeLabel": {"kind":"string","default":"닫기"},
+      "finalFocus": {"kind":"web"},
+      "initialFocus": {"kind":"web"},
+      "render": {"kind":"web"},
+      "showCloseButton": {"kind":"boolean","default":true},
+      "side": {"kind":"choice","choices":["bottom","left","right","top"],"default":"right"},
+      "style": {"kind":"web"}
+    }
+  },
+  "sheet/SheetHeader": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "sheet/SheetFooter": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "sheet/SheetTitle": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "sheet/SheetDescription": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "side-nav/SideNav": {
+    "props": {
+      "className": {"kind":"web"},
+      "density": {"kind":"choice","choices":["default","compact"],"default":"default"},
+      "groups": {"kind":"pending","required":true},
+      "header": {"kind":"slot","nullable":true},
+      "idPrefix": {"kind":"string","default":""},
+      "onItemSelect": {"kind":"pending"},
+      "showDescription": {"kind":"boolean","computed":true}
+    }
+  },
+  "side-panel/SidePanel": {
+    "props": {
+      "bodyLayout": {"kind":"choice","choices":["fill","scroll"],"default":"scroll"},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "closeHref": {"kind":"string"},
+      "closeLabel": {"kind":"string","default":"패널 닫기"},
+      "defaultSize": {"kind":"pending"},
+      "headerActions": {"kind":"slot","nullable":true},
+      "id": {"kind":"web","required":true},
+      "onClose": {"kind":"event","args":[]},
+      "onSizeChange": {"kind":"pending"},
+      "overline": {"kind":"slot","nullable":true},
+      "resizable": {"kind":"boolean","default":false},
+      "resizeLabels": {"kind":"pending","default":{"width":"패널 폭 조절","height":"패널 높이 조절"}},
+      "spacer": {"kind":"choice","choices":["none","padded","flush"],"default":"padded"},
+      "style": {"kind":"web"},
+      "title": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "titleOverflow": {"kind":"choice","choices":["wrap","truncate"],"default":"wrap"},
+      "topOffset": {"kind":"choice","choices":["nav","none"],"default":"nav"},
+      "variant": {"kind":"choice","choices":["rail","floating"],"default":"rail"}
+    }
+  },
+  "sidebar/Sidebar": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "collapsible": {"kind":"choice","choices":["none","icon","offcanvas"],"default":"offcanvas"},
+      "dir": {"kind":"web"},
+      "labels": {"kind":"pending"},
+      "side": {"kind":"choice","choices":["left","right"],"default":"left"},
+      "size": {"kind":"choice","choices":["default","md"],"default":"default"},
+      "variant": {"kind":"choice","choices":["inset","sidebar","floating"],"default":"sidebar"}
+    }
+  },
+  "sidebar/SidebarContent": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "sidebar/SidebarFooter": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "sidebar/SidebarGroup": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "sidebar/SidebarGroupAction": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"}
+    }
+  },
+  "sidebar/SidebarGroupContent": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "sidebar/SidebarGroupLabel": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"}
+    }
+  },
+  "sidebar/SidebarHeader": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "sidebar/SidebarInput": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "sidebar/SidebarInset": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "sidebar/SidebarMenu": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "sidebar/SidebarMenuAction": {
+    "props": {
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "showOnHover": {"kind":"boolean","default":false}
+    }
+  },
+  "sidebar/SidebarMenuBadge": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "sidebar/SidebarMenuButton": {
+    "props": {
+      "className": {"kind":"web"},
+      "isActive": {"kind":"boolean","default":false},
+      "render": {"kind":"web"},
+      "size": {"kind":"choice","choices":["default","sm","lg"],"nullable":true,"default":"default"},
+      "tooltip": {"kind":"pending"},
+      "variant": {"kind":"choice","choices":["default","outline"],"nullable":true,"default":"default"}
+    }
+  },
+  "sidebar/SidebarMenuItem": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "sidebar/SidebarMenuSkeleton": {
+    "props": {
+      "className": {"kind":"web"},
+      "showIcon": {"kind":"boolean","default":false}
+    }
+  },
+  "sidebar/SidebarMenuSub": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "sidebar/SidebarMenuSubButton": {
+    "props": {
+      "className": {"kind":"web"},
+      "isActive": {"kind":"boolean","default":false},
+      "render": {"kind":"web"},
+      "size": {"kind":"choice","choices":["sm","md"],"default":"md"}
+    }
+  },
+  "sidebar/SidebarMenuSubItem": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "sidebar/SidebarProvider": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "defaultOpen": {"kind":"boolean","default":true},
+      "onOpenChange": {"kind":"event","args":["boolean"]},
+      "open": {"kind":"boolean"},
+      "style": {"kind":"web"}
+    }
+  },
+  "sidebar/SidebarRail": {
+    "props": {
+      "className": {"kind":"web"},
+      "labels": {"kind":"pending"}
+    }
+  },
+  "sidebar/SidebarSeparator": {
+    "props": {
+      "className": {"kind":"web"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"]},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "sidebar/SidebarTrigger": {
+    "props": {
+      "className": {"kind":"web"},
+      "focusableWhenDisabled": {"kind":"boolean"},
+      "labels": {"kind":"pending"},
+      "loading": {"kind":"boolean"},
+      "loadingLabel": {"kind":"string"},
+      "nativeButton": {"kind":"web"},
+      "notice": {"kind":"string"},
+      "onClick": {"kind":"web"},
+      "render": {"kind":"web"},
+      "size": {"kind":"choice","choices":["default","xs","sm","md","lg","icon","icon-xs","icon-sm","icon-md","icon-lg","google"],"nullable":true},
+      "style": {"kind":"web"},
+      "variant": {"kind":"choice","choices":["default","outline","secondary","ghost","destructive","link","on-dark","google"],"nullable":true},
+      "weight": {"kind":"choice","choices":["medium","normal"],"nullable":true}
+    }
+  },
+  "site-footer/SiteFooter": {
+    "props": {
+      "className": {"kind":"web"},
+      "columns": {"kind":"pending","default":[]},
+      "legal": {"kind":"slot","nullable":true}
+    }
+  },
+  "skeleton/Skeleton": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "skip-link/SkipLink": {
+    "props": {
+      "children": {"kind":"slot","nullable":true,"default":"본문 바로가기"},
+      "className": {"kind":"web"},
+      "targetId": {"kind":"web","required":true}
+    }
+  },
+  "slider/Slider": {
+    "props": {
+      "className": {"kind":"web"},
+      "defaultValue": {"kind":"pending"},
+      "disabled": {"kind":"boolean"},
+      "form": {"kind":"web"},
+      "format": {"kind":"pending"},
+      "getAriaLabel": {"kind":"pending","nullable":true},
+      "getAriaValueText": {"kind":"pending","nullable":true},
+      "largeStep": {"kind":"number"},
+      "locale": {"kind":"pending"},
+      "max": {"kind":"number","default":100},
+      "min": {"kind":"number","default":0},
+      "minStepsBetweenValues": {"kind":"number"},
+      "name": {"kind":"string"},
+      "onValueChange": {"kind":"pending"},
+      "onValueCommitted": {"kind":"pending"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"]},
+      "render": {"kind":"web"},
+      "step": {"kind":"number"},
+      "style": {"kind":"web"},
+      "thumbAlignment": {"kind":"choice","choices":["center","edge","edge-client-only"]},
+      "thumbCollisionBehavior": {"kind":"choice","choices":["push","none","swap"]},
+      "value": {"kind":"pending"}
+    }
+  },
+  "sonner/Toaster": {
+    "props": {
+      "className": {"kind":"web"},
+      "closeButton": {"kind":"boolean"},
+      "containerAriaLabel": {"kind":"string"},
+      "customAriaLabel": {"kind":"string"},
+      "dir": {"kind":"web"},
+      "duration": {"kind":"number"},
+      "expand": {"kind":"boolean"},
+      "gap": {"kind":"number"},
+      "hotkey": {"kind":"pending"},
+      "icons": {"kind":"pending"},
+      "id": {"kind":"web"},
+      "invert": {"kind":"boolean"},
+      "mobileOffset": {"kind":"pending"},
+      "offset": {"kind":"pending"},
+      "position": {"kind":"choice","choices":["top-left","top-right","bottom-left","bottom-right","top-center","bottom-center"]},
+      "richColors": {"kind":"boolean"},
+      "style": {"kind":"web"},
+      "swipeDirections": {"kind":"pending"},
+      "theme": {"kind":"choice","choices":["dark","light","system"]},
+      "toastOptions": {"kind":"pending"},
+      "visibleToasts": {"kind":"number"}
+    }
+  },
+  "spinner/Spinner": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "stage-flow/StageFlow": {
+    "props": {
+      "className": {"kind":"web"},
+      "label": {"kind":"string","required":true},
+      "stages": {"kind":"pending","required":true}
+    }
+  },
+  "switch/Switch": {
+    "props": {
+      "checked": {"kind":"boolean"},
+      "className": {"kind":"web"},
+      "defaultChecked": {"kind":"boolean"},
+      "disabled": {"kind":"boolean"},
+      "form": {"kind":"web"},
+      "id": {"kind":"web"},
+      "inputRef": {"kind":"web","nullable":true},
+      "name": {"kind":"string"},
+      "nativeButton": {"kind":"web"},
+      "onCheckedChange": {"kind":"pending"},
+      "readOnly": {"kind":"boolean"},
+      "render": {"kind":"web"},
+      "required": {"kind":"boolean"},
+      "size": {"kind":"choice","choices":["default","sm"],"default":"default"},
+      "style": {"kind":"web"},
+      "uncheckedValue": {"kind":"string"},
+      "value": {"kind":"string"}
+    }
+  },
+  "table/Table": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "table/TableHeader": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "table/TableBody": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "table/TableFooter": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "table/TableHead": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "table/TableRow": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "table/TableCell": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "table/TableCaption": {
+    "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "tabs/Tabs": {
+    "props": {
+      "className": {"kind":"web"},
+      "defaultValue": {"kind":"pending","nullable":true},
+      "onValueChange": {"kind":"pending"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"],"default":"horizontal"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"},
+      "value": {"kind":"pending","nullable":true}
+    }
+  },
+  "tabs/TabsList": {
+    "props": {
+      "activateOnFocus": {"kind":"boolean"},
+      "className": {"kind":"web"},
+      "loopFocus": {"kind":"boolean"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"},
+      "variant": {"kind":"choice","choices":["default","line"],"nullable":true,"default":"default"}
+    }
+  },
+  "tabs/TabsTrigger": {
+    "props": {
+      "className": {"kind":"web"},
+      "disabled": {"kind":"boolean"},
+      "nativeButton": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"},
+      "value": {"kind":"pending","required":true,"nullable":true}
+    }
+  },
+  "tabs/TabsContent": {
+    "props": {
+      "className": {"kind":"web"},
+      "keepMounted": {"kind":"web"},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"},
+      "value": {"kind":"pending","required":true,"nullable":true}
+    }
+  },
+  "terminal-card/TerminalTrafficLights": {
+    "props": {}
+  },
+  "terminal-card/TerminalCard": {
+    "props": {
+      "caption": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "lines": {"kind":"pending","required":true}
+    }
+  },
+  "text-input/TextInput": {
+    "props": {
+      "className": {"kind":"web"},
+      "invalid": {"kind":"boolean"},
+      "size": {"kind":"choice","choices":["default","compact","roomy"],"default":"default"},
+      "type": {"kind":"web","default":"text"}
+    }
+  },
+  "text-input/Textarea": {
+    "props": {
+      "className": {"kind":"web"},
+      "invalid": {"kind":"boolean"},
+      "rows": {"kind":"web","default":4}
+    }
+  },
+  "text-input/Select": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "invalid": {"kind":"boolean"},
+      "size": {"kind":"choice","choices":["default","compact","roomy"],"default":"default"}
+    }
+  },
+  "text-link/TextLink": {
+    "props": {
+      "as": {"kind":"web"},
+      "className": {"kind":"web"},
+      "href": {"kind":"web","required":true},
+      "legacyBehavior": {"kind":"web"},
+      "locale": {"kind":"pending"},
+      "onClick": {"kind":"web"},
+      "onMouseEnter": {"kind":"web"},
+      "onNavigate": {"kind":"pending"},
+      "onTouchStart": {"kind":"web"},
+      "passHref": {"kind":"web"},
+      "prefetch": {"kind":"web","nullable":true},
+      "replace": {"kind":"web"},
+      "scroll": {"kind":"web"},
+      "shallow": {"kind":"web"},
+      "surface": {"kind":"choice","choices":["light","dark"],"nullable":true,"default":"light"},
+      "tone": {"kind":"choice","choices":["inline","mute"],"nullable":true,"default":"inline"},
+      "transitionTypes": {"kind":"web"}
+    }
+  },
+  "textarea/Textarea": {
+    "props": {
+      "autoSize": {"kind":"boolean","default":false},
+      "className": {"kind":"web"},
+      "ref": {"kind":"web","nullable":true},
+      "rows": {"kind":"web"},
+      "variant": {"kind":"choice","choices":["default","plain"],"default":"default"}
+    }
+  },
+  "theme-scope/ThemeScope": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "extent": {"kind":"choice","choices":["content","page"],"default":"content"},
+      "value": {"kind":"choice","choices":["dark"],"required":true}
+    }
+  },
+  "thumbnail-button/ThumbnailButton": {
+    "props": {
+      "aria-label": {"kind":"forbidden"},
+      "aria-labelledby": {"kind":"forbidden"},
+      "aria-pressed": {"kind":"forbidden"},
+      "badge": {"kind":"slot","nullable":true},
+      "caption": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "label": {"kind":"string","required":true},
+      "media": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "ratio": {"kind":"number","default":1.5},
+      "selected": {"kind":"boolean"}
+    }
+  },
+  "toggle-group/ToggleGroup": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "defaultValue": {"kind":"pending"},
+      "disabled": {"kind":"boolean"},
+      "loopFocus": {"kind":"boolean"},
+      "multiple": {"kind":"boolean"},
+      "onValueChange": {"kind":"pending"},
+      "orientation": {"kind":"choice","choices":["horizontal","vertical"],"default":"horizontal"},
+      "render": {"kind":"web"},
+      "size": {"kind":"choice","choices":["default","sm","lg"],"nullable":true},
+      "spacing": {"kind":"number","default":2},
+      "style": {"kind":"web"},
+      "value": {"kind":"pending"},
+      "variant": {"kind":"choice","choices":["default","outline"],"nullable":true}
+    }
+  },
+  "toggle-group/ToggleGroupItem": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "defaultPressed": {"kind":"boolean"},
+      "disabled": {"kind":"boolean"},
+      "nativeButton": {"kind":"web"},
+      "onPressedChange": {"kind":"pending"},
+      "pressed": {"kind":"boolean"},
+      "render": {"kind":"web"},
+      "size": {"kind":"choice","choices":["default","sm","lg"],"nullable":true,"default":"default"},
+      "style": {"kind":"web"},
+      "value": {"kind":"string"},
+      "variant": {"kind":"choice","choices":["default","outline"],"nullable":true,"default":"default"}
+    }
+  },
+  "toggle/Toggle": {
+    "props": {
+      "className": {"kind":"web"},
+      "defaultPressed": {"kind":"boolean"},
+      "disabled": {"kind":"boolean"},
+      "nativeButton": {"kind":"web"},
+      "onPressedChange": {"kind":"pending"},
+      "pressed": {"kind":"boolean"},
+      "render": {"kind":"web"},
+      "size": {"kind":"choice","choices":["default","sm","lg"],"nullable":true,"default":"default"},
+      "style": {"kind":"web"},
+      "value": {"kind":"string"},
+      "variant": {"kind":"choice","choices":["default","outline"],"nullable":true,"default":"default"}
+    }
+  },
+  "token-sample/ColorSample": {
+    "props": {
+      "className": {"kind":"web"},
+      "size": {"kind":"choice","choices":["sm","lg"],"default":"sm"},
+      "token": {"kind":"choice","choices":["accent","popover","input","nav","secondary","destructive","on-dark","sidebar","muted","selected","card","primary","border","overlay","black","white","mute","background","foreground","card-foreground","popover-foreground","primary-foreground","primary-active","secondary-foreground","muted-foreground","accent-foreground","input-strong","ring","sunken","raised","faint","sidebar-foreground","sidebar-primary","sidebar-primary-foreground","sidebar-accent","sidebar-accent-foreground","sidebar-border","sidebar-ring","charcoal","hairline-strong","surface-dark","on-dark-mute","on-dark-border","terminal-red","terminal-yellow","terminal-green","brand-google-fill","brand-google-stroke","brand-google-ink","brand-google-neutral","avatar-violet","avatar-violet-foreground","status-ok","status-ok-soft","status-info","status-info-soft","status-warn","status-warn-soft","status-danger","status-danger-soft","syntax-keyword","syntax-string","syntax-constant","syntax-function","syntax-comment","syntax-punctuation"],"required":true}
+    }
+  },
+  "token-sample/SpaceSample": {
+    "props": {
+      "step": {"kind":"choice","choices":["section","xs","sm","md","lg","xl","xxs","xxl"],"required":true}
+    }
+  },
+  "token-sample/RadiusSample": {
+    "props": {
+      "radius": {"kind":"choice","choices":["container","control","inner","none","sm","md","lg","full"],"required":true}
+    }
+  },
+  "tone/Tone": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "value": {"kind":"choice","choices":["app"],"required":true}
+    }
+  },
+  "tooltip/Tooltip": {
+    "props": {
+      "actionsRef": {"kind":"web"},
+      "children": {"kind":"pending","nullable":true},
+      "defaultOpen": {"kind":"boolean"},
+      "defaultTriggerId": {"kind":"web","nullable":true},
+      "disableHoverablePopup": {"kind":"boolean"},
+      "disabled": {"kind":"boolean"},
+      "handle": {"kind":"pending"},
+      "onOpenChange": {"kind":"pending"},
+      "onOpenChangeComplete": {"kind":"event","args":["boolean"]},
+      "open": {"kind":"boolean"},
+      "trackCursorAxis": {"kind":"choice","choices":["none","both","x","y"]},
+      "triggerId": {"kind":"web","nullable":true}
+    }
+  },
+  "tooltip/TooltipTrigger": {
+    "props": {
+      "className": {"kind":"web"},
+      "closeDelay": {"kind":"number"},
+      "closeOnClick": {"kind":"boolean"},
+      "delay": {"kind":"number"},
+      "disabled": {"kind":"boolean"},
+      "handle": {"kind":"pending"},
+      "payload": {"kind":"pending","nullable":true},
+      "render": {"kind":"web"},
+      "style": {"kind":"web"}
+    }
+  },
+  "tooltip/TooltipContent": {
+    "props": {
+      "align": {"kind":"choice","choices":["end","start","center"],"default":"center"},
+      "alignOffset": {"kind":"pending","default":0},
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "render": {"kind":"web"},
+      "side": {"kind":"choice","choices":["bottom","left","right","top","inline-start","inline-end"],"default":"top"},
+      "sideOffset": {"kind":"pending","default":4},
+      "style": {"kind":"web"}
+    }
+  },
+  "tooltip/TooltipProvider": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "closeDelay": {"kind":"number"},
+      "delay": {"kind":"number","default":0},
+      "timeout": {"kind":"number"}
+    }
+  },
+  "tree-view/TreeView": {
+    "props": {
+      "className": {"kind":"web"},
+      "expanded": {"kind":"pending","required":true},
+      "label": {"kind":"string","required":true},
+      "labels": {"kind":"pending"},
+      "nodes": {"kind":"pending","required":true},
+      "onExpandedChange": {"kind":"pending","required":true},
+      "onLoadChildren": {"kind":"event","args":["string"],"required":true},
+      "onLoadMore": {"kind":"event","args":["string"]},
+      "onMenuRequest": {"kind":"pending"},
+      "onSelect": {"kind":"event","args":["string"],"required":true},
+      "ref": {"kind":"web","nullable":true},
+      "renderActions": {"kind":"pending"},
+      "rootIds": {"kind":"pending","required":true},
+      "selected": {"kind":"string","required":true,"nullable":true}
+    }
+  },
+  "video-player/VideoPlayer": {
+    "props": {
+      "children": {"kind":"slot","nullable":true},
+      "className": {"kind":"web"},
+      "label": {"kind":"string","required":true},
+      "labels": {"kind":"pending"},
+      "playsInline": {"kind":"web","default":true},
+      "preload": {"kind":"choice","choices":["metadata","none","auto"],"default":"metadata"},
+      "ref": {"kind":"web","nullable":true},
+      "seekLargeStep": {"kind":"number","default":5},
+      "seekStep": {"kind":"number","default":1},
+      "src": {"kind":"string","required":true}
+    }
+  },
+  "window-titlebar/WindowTitlebar": {
+    "props": {
+      "className": {"kind":"web"},
+      "controlsInset": {"kind":"boolean","default":true}
+    }
+  }
+}

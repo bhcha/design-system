@@ -119,7 +119,9 @@ export function WritingGuide() {
 | `npm run test` | Vitest 단위 테스트 (토큰 · 카탈로그 등재 · 스펙 주석) |
 | `npm run e2e` | Playwright (카탈로그 · 토큰 · 접근성). `npm run build` 뒤 실행하며, 기본 포트 3210이 사용 중이면 `E2E_PORT=43210 npm run e2e` |
 | `npm run registry:build` | `registry.json` 과 `public/r/*.json` 을 다시 만든다 (컴포넌트·토큰·lint 를 바꾼 뒤) |
-| `npm run catalog:build` | 설치 항목, 공개 컴포넌트, 속성, 토큰, 사용 기준과 표본 연결을 `build/catalog.json`에 추출 |
+| `npm run catalog:build` | 설치 항목, 컴포넌트, 속성, 토큰과 표본을 추출하고 [공통 명세](foundation/README.md)와 대조해 `build/catalog.json`, `build/foundation.json`, 버튼 장면을 생성 |
+| `npm run foundation:draft` | 현재 구현의 속성 분류를 검토용 `build/interfaces.proposed.json`으로 저장 |
+| `npm run foundation:web` | 공통 명세로 버튼 장면을 만들고 Chromium에서 치수·상태·타이포그래피와 키보드 동작을 검사 |
 | `npm run catalog:check` | 추출 결과를 승인된 목록과 대조하고 추출·비교 테스트 실행 |
 | `npm run catalog:update` | 검토한 변경을 `tools/catalog/catalog.lock.json`에 기록 |
 | `npm run catalog:capture -- <새 폴더>` | 해당 시점의 카탈로그, 웹 빌드, 기본·보충 표본과 조작 상태를 저장 |
@@ -132,7 +134,7 @@ export function WritingGuide() {
 | `npm run build:web` | React 카탈로그를 한 번 빌드해 `examples/tauri-vite/dist/` 에 출력 |
 | `npm run build:both` | 같은 웹 빌드를 실행하고 그 `dist/` 를 Tauri에 내장해 앱도 생성 |
 | `npm run check:parity` | 검사 전용 Tauri 앱과 Chromium에서 같은 빌드의 표본과 동작 비교 |
-| `npm run check:all` | `check` → `check:parity` → `e2e:example` → 현재 빌드의 표본과 캡처 검증 |
+| `npm run check:all` | `check` → 공통 버튼 명세 실측 → `check:parity` → `e2e:example` → 현재 빌드의 표본과 캡처 검증 |
 
 [카탈로그 추출 규격과 전후 비교 방법](tools/catalog/README.md)을 참고한다. 바꾸기 전에 먼저 `before`를 저장한다.
 
