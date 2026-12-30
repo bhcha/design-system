@@ -1,7 +1,7 @@
 /** 배포된 표본을 먼저 읽는다. 추출기에 누락이 있어도 비교 대상이 줄지 않아야 한다. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "@playwright/test";
 import { captureStates } from "./states.mjs";
@@ -96,17 +96,6 @@ async function capture(browser, url, { width, theme }) {
     let seed = 42;
     Math.random = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 2 ** 32);
   });
-  if (kind === "site") {
-    // 그래프의 SVG 라벨은 최초 마운트 때 한 번만 폭을 잰다. 서체를 모두 준비하고 원본 진입 모듈을 실행한다.
-    await page.route(url, async route => {
-      const response = await route.fetch();
-      const body = await response.text();
-      const ready = body.replace(/<script type="module"[^>]* src="([^"]+)"><\/script>/,
-        '<script type="module">await Promise.all([...document.fonts].map(f => f.load())); await import("$1");</script>');
-      assert.notEqual(ready, body, "정적 빌드 진입점이 없음");
-      await route.fulfill({ response, body: ready });
-    }, { times: 1 });
-  }
   await page.goto(url);
   await page.waitForSelector(kind === "site" ? "footer[data-covers]" : "[data-specimen]");
   if (kind === "site") {
@@ -157,7 +146,24 @@ async function capture(browser, url, { width, theme }) {
   return [profile, frames];
 }
 
-const server = await preview({ root, configFile: false, build: { outDir: kind === "states" ? "site" : kind }, preview: { host: "127.0.0.1", port: 0 } });
+// 그래프의 SVG 라벨은 최초 마운트 때 한 번만 폭을 잰다. 본문 서체의 영문과 한글을 먼저 준비한다.
+// 파일과 실제 앱의 로딩 순서는 건드리지 않고, 촬영 서버의 첫 문서만 조정한다.
+function prepareFonts(server) {
+  const html = readFileSync(resolve(root, "site/index.html"), "utf8");
+  const ready = html.replace(/<script type="module"[^>]* src="([^"]+)"><\/script>/,
+    '<script type="module">await document.fonts.load("12px " + getComputedStyle(document.body).fontFamily, "ABC123작업"); await import("$1");</script>');
+  assert.notEqual(ready, html, "정적 빌드 진입점이 없음");
+  server.middlewares.use((req, res, next) => {
+    if (req.url !== "/") return next();
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.end(ready);
+  });
+}
+const server = await preview({
+  root, configFile: false, build: { outDir: kind === "states" ? "site" : kind },
+  preview: { host: "127.0.0.1", port: 0 },
+  plugins: kind === "site" ? [{ name: "catalog-fonts", configurePreviewServer: prepareFonts }] : [],
+});
 let browser;
 try {
   browser = await chromium.launch();
