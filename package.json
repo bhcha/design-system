@@ -25,7 +25,9 @@
     "catalog:build": "node tools/catalog/generate.mjs",
     "catalog:update": "node tools/catalog/generate.mjs --update",
     "catalog:check": "node tools/catalog/generate.mjs --check && node --test tools/catalog/*.test.mjs",
-    "catalog:capture": "node tools/catalog/snapshot.mjs"
+    "catalog:capture": "node tools/catalog/snapshot.mjs",
+    "catalog:compare": "node tools/catalog/review.mjs",
+    "catalog:live": "node tools/catalog/live.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

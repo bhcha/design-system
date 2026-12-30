@@ -35,7 +35,7 @@ const write = (file, data) => writeFileSync(resolve(dest, file), data);
 write(name + ".css", css);
 write(name + ".js", js);
 const title = review ? "디자인 시스템 · 전후 비교" : "컴포넌트 보충 표본";
-for (const mode of review ? ["index", "before", "after"] : ["index"]) {
+for (const mode of review ? ["index", "before", "after", "changes"] : ["index"]) {
   write(mode + ".html", [
     '<!doctype html><html lang="ko"' + (review ? ' data-ui-tone="app"' : "") + '><head><meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width,initial-scale=1">',

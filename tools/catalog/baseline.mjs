@@ -9,6 +9,11 @@ assert(dir && /^[a-f0-9]{40}$/.test(revision), "baseline.mjs <저장 폴더> <�
 const read = file => readFileSync(join(dir, file), "utf8");
 const { chromium, profiles } = JSON.parse(read("site.json"));
 const states = JSON.parse(read("states.json"));
+// 추출기 도입 전 기준은 공용 parity의 장면·상태만 포함했다.
+states.profiles.states = states.profiles.states.filter(f => !f.exports.length).map(frame => {
+  delete frame.subject;
+  return frame;
+});
 assert.equal(chromium, states.chromium);
 const specimens = [...profiles["1280-light"], ...states.profiles.states];
 const registry = [...new Set(specimens.flatMap(s => s.components))].sort();

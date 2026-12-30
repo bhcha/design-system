@@ -119,14 +119,22 @@ export function WritingGuide() {
 | `npm run test` | Vitest 단위 테스트 (토큰 · 카탈로그 등재 · 스펙 주석) |
 | `npm run e2e` | Playwright (카탈로그 · 토큰 · 접근성). `npm run build` 뒤 실행하며, 기본 포트 3210이 사용 중이면 `E2E_PORT=43210 npm run e2e` |
 | `npm run registry:build` | `registry.json` 과 `public/r/*.json` 을 다시 만든다 (컴포넌트·토큰·lint 를 바꾼 뒤) |
-| `npm run check` | lint → check:guards → typecheck → test → build 를 한 번에 |
+| `npm run catalog:build` | 설치 항목, 공개 컴포넌트, 속성, 토큰, 사용 기준과 표본 연결을 `build/catalog.json`에 추출 |
+| `npm run catalog:check` | 추출 결과를 승인된 목록과 대조하고 추출·비교 테스트 실행 |
+| `npm run catalog:update` | 검토한 변경을 `tools/catalog/catalog.lock.json`에 기록 |
+| `npm run catalog:capture -- <새 폴더>` | 해당 시점의 카탈로그, 웹 빌드, 기본·보충 표본과 조작 상태를 저장 |
+| `npm run catalog:compare -- <폴더>` | `before`와 `after`를 비교해 오프라인 목업을 만들고 전 항목 탐색 검사 |
+| `npm run catalog:live -- <폴더>` | 두 웹 빌드를 나란히 조작하는 로컬 비교 화면 실행 |
+| `npm run check` | lint → check:guards → typecheck → test → catalog:check → build 를 한 번에 |
 | `npm run example:install` | `examples/tauri-vite` 의 의존성 설치 (`next` 없음) |
 | `npm run example:build` | 예제를 Next 없이 빌드 (`tsc --noEmit` + `vite build`) |
 | `npm run e2e:example` | 예제의 `dist` 를 정적 서버로 띄워 Playwright 로 검사 (`example:build` 뒤에) |
 | `npm run build:web` | React 카탈로그를 한 번 빌드해 `examples/tauri-vite/dist/` 에 출력 |
 | `npm run build:both` | 같은 웹 빌드를 실행하고 그 `dist/` 를 Tauri에 내장해 앱도 생성 |
 | `npm run check:parity` | 검사 전용 Tauri 앱과 Chromium에서 같은 빌드의 표본과 동작 비교 |
-| `npm run check:all` | `check` → `check:parity` → `e2e:example` |
+| `npm run check:all` | `check` → `check:parity` → `e2e:example` → 현재 빌드의 표본과 캡처 검증 |
+
+[카탈로그 추출 규격과 전후 비교 방법](tools/catalog/README.md)을 참고한다. 바꾸기 전에 먼저 `before`를 저장한다.
 
 ## 웹과 Tauri 동등성
 
@@ -159,7 +167,8 @@ npm --prefix examples/tauri-vite run preview  # 웹에서 확인
    사진집 이름이 줄어도 수량과 동작 버튼은 그대로 보이는지 확인한다. 공용 검사의 `checkComposition`은
    이 예시의 사이드바 48건과 본문 8건을 자동으로 확인한다. 320px 창에서 수치 설명(`InfoPopover`)을 열고
    양쪽 여백이 5px씩 남는지, 본문이 가로로 넘치지 않는지도 확인한다. 다른 화면은 해당 조합의 검사를 함께 추가한다.
-4. `npm run registry:build` 로 설치 파일을 갱신하고 `npm run check:all` 로 검증한다. 화면을 바꿨으면 `npm run e2e` 도 돌린다.
+4. `npm run registry:build` 로 설치 파일을 갱신한다. 변경 후 목업과 추출 차이를 검토한 뒤 의도한 차이만 `npm run catalog:update`로 반영한다.
+   `npm run check:all` 로 검증한다. 화면을 바꿨으면 `npm run e2e` 도 돌린다.
    빠르게 차이만 재현하려면 `npm run check:parity` 를 쓴다. [CI](.github/workflows/parity.yml)도 push와 PR에서 `check:all` 을 실행한다.
 5. 실패한 표본 이름 · 상태 · 속성으로 두 화면을 대조한다. 화면별로 컴포넌트 사본을 수정하지 않는다.
    비교를 통과하면 `examples/tauri-vite/test-results/parity.md` 와 GitHub Actions 실행 요약에서 컴포넌트별로 일치한 표본을 볼 수 있다.
@@ -180,6 +189,7 @@ src/lib/                   cn()·서체·토큰 JS 미러와 테스트
 tools/design-system-lint/  다른 프로젝트에서 쓸 수 있는 lint 묶음
 tools/eslint-rules/        자체 가드 규칙 (lint 묶음이 쓴다)
 tools/registry/            shadcn 레지스트리 생성기
+tools/catalog/             공개 API·토큰 추출과 전후 비교 도구
 registry.json · public/r/  shadcn 레지스트리 (생성물 — 직접 고치지 않는다)
 e2e/                       Playwright 테스트
 examples/tauri-vite/       React 웹 · Tauri 공용 빌드와 동등성 검사

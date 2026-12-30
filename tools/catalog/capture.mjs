@@ -27,11 +27,14 @@ function measure() {
     const top = Math.floor(box.top + scrollY);
     const width = Math.min(innerWidth, Math.ceil(box.right)) - left;
     const height = Math.ceil(box.bottom + scrollY) - top;
-    const styles = [el, ...el.querySelectorAll("[data-slot]")].map(node => {
-      const s = getComputedStyle(node);
+    const embedded = el.querySelector("iframe[data-catalog-frame]");
+    const embeddedSlots = embedded?.contentDocument?.querySelectorAll("[data-slot]") ?? [];
+    const styles = [el, ...el.querySelectorAll("[data-slot]"), ...embeddedSlots].map(node => {
+      const s = node.ownerDocument.defaultView.getComputedStyle(node);
       const rect = node.getBoundingClientRect();
+      const offset = node.ownerDocument === document ? { x: 0, y: 0 } : embedded.getBoundingClientRect();
       return [node.tagName, node.dataset.slot, node.getAttribute("role"),
-        rect.x - box.x, rect.y - box.y, rect.width, rect.height,
+        rect.x + offset.x - box.x, rect.y + offset.y - box.y, rect.width, rect.height,
         s.color, s.backgroundColor, s.padding, s.margin, s.gap, s.border, s.borderRadius,
         s.fontSize, s.fontWeight, s.lineHeight, s.opacity, s.visibility, s.display];
     });
@@ -41,22 +44,25 @@ function measure() {
 }
 
 // 긴 문서를 여러 구역으로 나눠 렌더한다. 스크롤이나 뷰포트 크기 변경 없이 동일 좌표에서 잘라 낸다.
-async function saveFrames(page, frames, dest) {
+async function saveFrames(page, frames, dest, viewportOnly = false) {
   mkdirSync(resolve(root, dest), { recursive: true });
-  const cdp = await page.context().newCDPSession(page);
+  const cdp = viewportOnly ? null : await page.context().newCDPSession(page);
   const pending = frames.map(({ top, height }, i) => ({ top, end: top + height, i })).sort((a, b) => a.top - b.top);
   while (pending.length) {
     const y = pending[0].top;
     const group = [pending.shift()];
     while (pending[0]?.end <= y + 6400) group.push(pending.shift());
     const clip = { x: 0, y, width: page.viewportSize().width, height: Math.max(...group.map(g => g.end)) - y, scale: 1 };
-    const { data } = await cdp.send("Page.captureScreenshot", { clip, captureBeyondViewport: true });
-    const { data: raw, info } = await sharp(Buffer.from(data, "base64")).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    // 열린 포털을 문서 좌표로 다시 렌더하면 fixed 레이어가 사라지거나 잘릴 수 있다.
+    const origin = viewportOnly ? await page.evaluate(() => scrollY) : y;
+    const screenshot = viewportOnly ? await page.screenshot() :
+      Buffer.from((await cdp.send("Page.captureScreenshot", { clip, captureBeyondViewport: true })).data, "base64");
+    const { data: raw, info } = await sharp(screenshot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     await Promise.all(group.map(async ({ i }) => {
       const f = frames[i];
       const { left, top, width, height } = f;
       assert(width > 0 && height > 0, "빈 표본 " + f.name);
-      const image = sharp(raw, { raw: info }).extract({ left, top: top - y, width, height });
+      const image = sharp(raw, { raw: info }).extract({ left, top: top - origin, width, height });
       const pixels = await image.clone().raw().toBuffer();
       assert(pixels.some(v => v !== pixels[0]), "단색 표본 " + f.name);
       f.pixels = hash(pixels);
@@ -67,6 +73,7 @@ async function saveFrames(page, frames, dest) {
       await image.png().toFile(resolve(root, f.image));
     }));
   }
+  await cdp?.detach();
 }
 
 async function capture(browser, url, { width, theme }) {
@@ -108,6 +115,22 @@ async function capture(browser, url, { width, theme }) {
     });
   }
   await page.waitForTimeout(800);
+  if (kind === "supplement") {
+    // 여러 포털이 마운트될 때 포커스를 요청한다. 촬영할 선택 항목을 명시해 로드 순서에 의존하지 않는다.
+    const menu = page.frameLocator('iframe[title="select.tsx"]');
+    const selected = menu.locator('[role="option"][aria-selected="true"]');
+    await selected.evaluate(node => {
+      node.focus({ preventScroll: true });
+      const list = node.closest('[role="listbox"]');
+      list.scrollTop += node.getBoundingClientRect().top - list.getBoundingClientRect().top - 64;
+    });
+    for (const slot of ["select-scroll-up-button", "select-scroll-down-button", "select-separator"]) {
+      await menu.locator('[data-slot="' + slot + '"]').waitFor({ state: "visible" });
+    }
+    await selected.evaluate(node => {
+      if (node.ownerDocument.activeElement !== node) throw new Error("선택 메뉴 포커스 누락");
+    });
+  }
   assert.equal(await page.locator("html").getAttribute("data-ui-theme"), theme);
   const frames = await page.evaluate(measure);
   assert(frames.length && new Set(frames.map(f => f.name)).size === frames.length, "표본 이름·상태 중복 또는 누락");
