@@ -1,0 +1,691 @@
+{
+  "revision": "25e19dc3bfcfe031b6741e8d365330b395c83c38",
+  "chromium": "151.0.7922.34",
+  "native": "Chromium ↔ Tauri 동등성 통과 — UI 134개, 표본·상태 230개, 요소 6481개",
+  "digests": {
+    "1280-light": "31e0d11753c51666452e06ba87baa49dde9f6ea3dfe7f575269a36ba1c820da9",
+    "1280-dark": "59529570b175919d8074812db7995e819c8f487b2e040576e03ccc2a2c1d4ccb",
+    "320-light": "512d511496aa44c106398111ff57eba94b6250efe732a83ccc4b31cce42b5c72",
+    "320-dark": "42c2d5aa271e53aa6e42839deed699229c61fe89bae7193e8cd1f8245480edef",
+    "states": "1cbccd57cc8fe6965d2a04ca5b21751bc792d3c9576b2632ae35c0cb1e55f488"
+  },
+  "specimens": {
+    "{typography.display-xl} / 36 / 500 / 1.11": [],
+    "{typography.display-lg} / 30 / 500 / 1.2": [],
+    "{typography.heading-lg} / 24 / 600 / 1.33": [],
+    "font-heading / 한글 문서 — 영문 · 숫자도 Pretendard": [],
+    "font-heading / lang=\"en\" 범위 — Nunito": [],
+    "{typography.heading-md} / 20 / 500 / 1.4": [],
+    "{typography.heading-sm} / 18 / 500 / 1.56": [],
+    "{typography.body-md} / 16 / 400 / 1.5 — 기본": [],
+    "{typography.body-sm} / 14 / 400 / 1.43": [],
+    "{typography.caption-sm} / 12 / 400 / 1.33": [],
+    "{typography.code-md} · {typography.code-sm} / 16 · 14 등폭": [],
+    "{component.button-primary} / 기본 / compact / 비활성": [],
+    "{component.button-primary-active} / 눌림": [],
+    "button.tsx / ButtonLink — 링크 / 비활성": [
+      "button",
+      "button-link"
+    ],
+    "{component.button-secondary} / 기본 / compact / 비활성": [],
+    "{component.button-pill-on-dark} / 어두운 면": [],
+    "{component.button-disabled} / 비활성": [],
+    "icon-button.tsx / 기본 / 비활성 / 링크": [
+      "icon-button"
+    ],
+    "{component.link-inline} / 밝은 면 / 어두운 면": [
+      "text-link"
+    ],
+    "{component.link-mute} / 보조 링크": [],
+    "{component.search-pill} / 기본 / 비활성": [],
+    "{component.text-input} / 기본 / 값 있음 / 비활성": [],
+    "{component.install-snippet} / 기본": [],
+    "{component.command-tag} / 기본": [
+      "command-tag"
+    ],
+    "{component.terminal-card} / 기본": [
+      "terminal-card"
+    ],
+    "{component.terminal-traffic-lights} / 12px × 3": [],
+    "{component.pricing-card} · {component.pricing-card-dark} · {component.feature-bullet} / light / light / dark": [
+      "pricing-card"
+    ],
+    "{component.faq-row} / 항상 펼침": [
+      "faq-row"
+    ],
+    "{component.cta-strip-dark} / 기본": [
+      "cta-strip"
+    ],
+    "token-sample.tsx / 역할별 곡률": [
+      "token-sample"
+    ],
+    "card.tsx / 평평한 기본 카드": [
+      "card"
+    ],
+    "control-size / 32 / 36 / 40": [],
+    "control-size / compact 밀도": [],
+    "form-field.tsx / 서버 조합": [
+      "form-field"
+    ],
+    "install-snippet.tsx · form-field.tsx · sidebar.tsx / labels 로 글자 바꾸기": [
+      "form-field",
+      "install-snippet",
+      "sidebar"
+    ],
+    "button.tsx / loading · 기본 / 비활성 / 처음부터 처리 중": [
+      "button"
+    ],
+    "button.tsx / 비동기 실패 후 재시도": [
+      "button"
+    ],
+    "button.tsx · form / 네이티브 폼 제출 · useFormStatus": [
+      "button"
+    ],
+    "form-field.tsx / 오류 복구": [
+      "form-field"
+    ],
+    "button.tsx / 알림 점 · 기본 / 어두운 범위": [
+      "button"
+    ],
+    "form-field.tsx / 도움말 / 오류 / 기존 id / 비활성 이유": [
+      "form-field"
+    ],
+    "side-nav.tsx · 동작 항목 / 앱 상태 선택 (button)": [
+      "side-nav"
+    ],
+    "context-menu.tsx / 지점에서 열기 · 빈 곳 / 기존 항목": [
+      "context-menu"
+    ],
+    "selection-toolbar.tsx / 선택 따라가기 · 뒤집기 · 넘침": [
+      "selection-toolbar"
+    ],
+    "video-player.tsx / 재생 · 탐색 · 열 수 없음": [
+      "video-player"
+    ],
+    "guided-tour.tsx / 단계 · 직접 해보기 · 대상 없음": [
+      "guided-tour"
+    ],
+    "help-overlay.tsx / 기본 3개 · 밀집 14개 · 대상 없음": [
+      "help-overlay"
+    ],
+    "chat-message.tsx / 발화자 · 생성 중 · 도구 결과 · 오류 · 승인 요청": [
+      "chat-message"
+    ],
+    "chat-message.tsx / 승인 요청 · 계속 허용": [
+      "chat-message"
+    ],
+    "chat-composer.tsx / 보내기 · 중지 · 첨부": [
+      "chat-composer"
+    ],
+    "chat-composer.tsx / 그림 첨부 · 첨부만 보내기": [
+      "chat-composer"
+    ],
+    "chat-composer.tsx / 그림 미리보기 타일": [
+      "chat-composer"
+    ],
+    "chat-composer.tsx / 보내기 막힘 · 보내는 중": [
+      "chat-composer"
+    ],
+    "chat-composer.tsx / 한 줄 배치": [
+      "chat-composer"
+    ],
+    "chat-composer.tsx / 끌어 놓기 · 첨부 오류 · 맥락 이름표": [
+      "chat-composer"
+    ],
+    "chat-composer.tsx / 이름이 보이는 실행 버튼": [
+      "chat-composer"
+    ],
+    "side-panel.tsx / 떠 있는 변형 · 머리 동작 · 채움 본문 (고정 해제)": [
+      "side-panel"
+    ],
+    "side-panel.tsx / 제목 한 줄 줄임 · 글 / 메뉴 버튼 (고정 해제)": [
+      "side-panel"
+    ],
+    "side-panel.tsx / 꽉 찬 영역 옆 · spacer flush": [
+      "side-panel"
+    ],
+    "side-panel.tsx / 크기 조절 · 왼쪽 변과 위쪽 변": [
+      "side-panel"
+    ],
+    "scroll-area.tsx / 막대 자리 · overlay / stable": [
+      "scroll-area"
+    ],
+    "dialog.tsx · sheet.tsx / 닫기 버튼 이름 · closeLabel": [
+      "dialog",
+      "sheet"
+    ],
+    "secret-input.tsx / 붙여넣기 전용 · 읽고 비우기": [
+      "secret-input"
+    ],
+    "google-sign-in-button.tsx / 기본 · 비활성 · 처리 중 · 계속하기": [
+      "google-sign-in-button"
+    ],
+    "item.tsx / 누르는 행": [
+      "item"
+    ],
+    "button.tsx / default · outline · secondary · ghost · destructive · link": [
+      "button"
+    ],
+    "button-group.tsx / 이어 붙인 묶음": [
+      "button-group"
+    ],
+    "input.tsx · label.tsx / 기본 / 비활성 / 오류": [
+      "input",
+      "label"
+    ],
+    "input-group.tsx / 앞 아이콘 + 단축키": [
+      "input-group"
+    ],
+    "textarea.tsx · native-select.tsx / 기본": [
+      "native-select",
+      "textarea"
+    ],
+    "field.tsx / 라벨 + 설명": [
+      "field"
+    ],
+    "textarea.tsx / plain · autoSize — 카드 안 메모": [
+      "textarea"
+    ],
+    "textarea.tsx / plain — 오류 · 비활성 · 읽기 전용": [
+      "textarea"
+    ],
+    "checkbox.tsx · radio-group.tsx / 선택 / 미선택 / 비활성": [
+      "checkbox",
+      "radio-group"
+    ],
+    "toggle.tsx · toggle-group.tsx / 켜짐 / 꺼짐": [
+      "toggle",
+      "toggle-group"
+    ],
+    "badge.tsx · avatar.tsx · kbd.tsx / variant · 상태 색": [
+      "avatar",
+      "badge",
+      "kbd"
+    ],
+    "tabs.tsx / default · line": [
+      "tabs"
+    ],
+    "breadcrumb.tsx / 링크 / 현재": [
+      "breadcrumb"
+    ],
+    "card.tsx / 헤더 · 본문 · 푸터 / render=article · dark": [
+      "card"
+    ],
+    "item.tsx · separator.tsx / 목록 행 · 구분선": [
+      "item",
+      "separator"
+    ],
+    "alert.tsx · empty.tsx / default · destructive · 빈 상태": [
+      "alert",
+      "empty"
+    ],
+    "alert.tsx / 동작 — 자리가 되면 옆 · 모자라면 아래": [
+      "alert"
+    ],
+    "table.tsx / 정적 표": [
+      "table"
+    ],
+    "scroll-area.tsx · collapsible.tsx / 스크롤 · 접힘/펼침": [
+      "collapsible",
+      "scroll-area"
+    ],
+    "dialog.tsx · alert-dialog.tsx · sheet.tsx · popover.tsx · tooltip.tsx / 트리거 → 오버레이": [
+      "alert-dialog",
+      "dialog",
+      "popover",
+      "sheet",
+      "tooltip"
+    ],
+    "button.tsx / 가운데 크기 md · icon-md": [
+      "button"
+    ],
+    "button.tsx / 보통 굵기 weight=normal · ghost sm": [
+      "button",
+      "button-link"
+    ],
+    "avatar.tsx / 네모 · xl · 채운 색 · 사진 · 뱃지 · 묶음": [
+      "avatar"
+    ],
+    "dropdown-menu.tsx / 트리거 · 그룹 · 체크 · 라디오 · 하위 메뉴 · 비활성 · 위험": [
+      "dropdown-menu"
+    ],
+    "select.tsx / 기본 / compact / 비활성": [
+      "select"
+    ],
+    "combobox.tsx / 입력 pill · 지우기 / 다중 선택 칩": [
+      "combobox"
+    ],
+    "command.tsx / 인라인 / 대화상자": [
+      "command"
+    ],
+    "switch.tsx / 꺼짐 / 켜짐 / compact / 비활성": [
+      "switch"
+    ],
+    "slider.tsx / 단일 / 범위 / 비활성": [
+      "slider"
+    ],
+    "input-otp.tsx / 기본 / 비활성": [
+      "input-otp"
+    ],
+    "calendar.tsx / 단일 선택 · 한국어 로캘": [
+      "calendar"
+    ],
+    "sonner.tsx / 기본 / 성공": [
+      "sonner"
+    ],
+    "progress.tsx / 진행 중 / 완료": [
+      "progress"
+    ],
+    "progress.tsx / 단계 막대 — 지난 · 현재 · 남은": [
+      "progress"
+    ],
+    "progress.tsx / 단계 막대 — 어두운 범위 · 좁은 폭 · 낭독 글자": [
+      "progress"
+    ],
+    "skeleton.tsx / 불러오는 중": [
+      "skeleton"
+    ],
+    "spinner.tsx / 단독 / 버튼 안": [
+      "spinner"
+    ],
+    "pagination.tsx / 이전 · 번호 · 현재 · 생략 · 다음": [
+      "pagination"
+    ],
+    "navigation-menu.tsx / 트리거 pill · 열림 패널": [
+      "navigation-menu"
+    ],
+    "sidebar.tsx / 기본(offcanvas) 세로 경계 — 왼쪽 / 오른쪽": [
+      "sidebar"
+    ],
+    "sidebar.tsx / 상자 안 표본 (collapsible=none)": [
+      "sidebar"
+    ],
+    "window-titlebar.tsx / 사이드바 머리 · 본문 위 · 자리 없음": [
+      "window-titlebar"
+    ],
+    "accordion.tsx / 하나만 펼침 · 첫 항목 펼침": [
+      "accordion"
+    ],
+    "hover-card.tsx / 링크에 hover · focus": [
+      "hover-card"
+    ],
+    "drawer.tsx / 아래에서 올라옴": [
+      "drawer"
+    ],
+    "resizable.tsx / 가로·세로 분할 / 손잡이 / 최소 크기 / 접기·복원": [
+      "resizable"
+    ],
+    "promo-banner.tsx / 안내 · 광고 — 그림 · 닫기": [
+      "promo-banner"
+    ],
+    "promo-banner.tsx / reserve — 오기 전 · 온 뒤 · 닫은 뒤": [
+      "promo-banner"
+    ],
+    "promo-banner.tsx / 어두운 범위 · 글자 바꾸기 · 긴 글": [
+      "promo-banner"
+    ],
+    "select.tsx / 긴 값 줄임": [
+      "select"
+    ],
+    "skip-link.tsx / 포커스 시 표시": [
+      "skip-link"
+    ],
+    "avatar.tsx / neutral / accent · sm / md / lg": [
+      "avatar",
+      "code-avatar"
+    ],
+    "breadcrumb.tsx / 관계 라벨 포함": [
+      "breadcrumb",
+      "path-breadcrumb"
+    ],
+    "page-header.tsx / 전체 / 최소": [
+      "page-header"
+    ],
+    "global-nav.tsx / light(앱 기본) / dark(design.md 원문)": [
+      "global-nav"
+    ],
+    "side-nav.tsx / 그룹 / 선택 / 카운트 / 비활성 / 부제": [
+      "side-nav"
+    ],
+    "side-nav.tsx · density / default / compact (문서·작업 도구)": [
+      "side-nav"
+    ],
+    "docs-shell.tsx · docs-navigation.tsx / 문서용 상단 · 3열 셸 · 접이식 목록 · 본문 목차": [
+      "docs-navigation",
+      "docs-shell"
+    ],
+    "docs-mobile-menu.tsx / 독립 호출 · 접힌 그룹 · Esc와 포커스 복귀": [
+      "docs-mobile-menu"
+    ],
+    "docs-pager.tsx / 다음만 / 이전만 · 긴 제목": [
+      "docs-pager"
+    ],
+    "내비게이션 사용 기준 / 전역 상단 · 좌측 탐색 · 프로젝트 탭 · 상세 보기 탭": [],
+    "app-shell.tsx / 사이드바 + 작업 영역": [
+      "app-shell"
+    ],
+    "data-grid.tsx / 기본 / hover / 선택 / 물러남": [
+      "data-grid",
+      "data-grid-selectable"
+    ],
+    "data-grid.tsx / 빈 목록": [
+      "data-grid",
+      "data-grid-selectable"
+    ],
+    "data-table.tsx / 정적 표": [
+      "data-table"
+    ],
+    "lozenge.tsx / 5톤": [
+      "lozenge"
+    ],
+    "count-badge.tsx / 0 / 값 있음": [
+      "count-badge"
+    ],
+    "definition-list.tsx / stacked / 누락": [
+      "definition-list"
+    ],
+    "definition-list.tsx / inline": [
+      "definition-list"
+    ],
+    "gap-checklist.tsx / 미해소 / 해소": [
+      "gap-checklist"
+    ],
+    "option-chip.tsx · Chip / 읽기 전용 값 칩": [
+      "option-chip"
+    ],
+    "option-chip.tsx · ChipLink / 이동 칩 / 현재 항목": [
+      "option-chip"
+    ],
+    "empty-state.tsx / neutral / error / note": [
+      "empty-state"
+    ],
+    "field.tsx · text-input.tsx / 기본 / 필수 / 오류 / 비활성": [
+      "field",
+      "text-input"
+    ],
+    "text-input.tsx / Textarea / Select / compact": [
+      "text-input"
+    ],
+    "search-input.tsx · {component.search-input} / 기본 / 값 있음 / 비활성": [
+      "search-input"
+    ],
+    "option-chip.tsx · {component.configurator-option-chip} · {component.configurator-option-chip-selected} / 기본 / 선택 / compact + 카운트 / 비활성": [
+      "option-chip"
+    ],
+    "checkbox-list.tsx / 선택 / 미선택 / 비활성": [
+      "checkbox-list"
+    ],
+    "radio-card.tsx / 폼 제출용 라디오 · 선택 / 미선택 / 비활성": [
+      "radio-card"
+    ],
+    "radio-list.tsx / 선택 / 미선택 / 비활성 · 이유": [
+      "radio-list"
+    ],
+    "radio-list.tsx / 폼 제출 · 어두운 범위": [
+      "radio-list"
+    ],
+    "hidden-field.tsx / 보이지 않음": [
+      "hidden-field"
+    ],
+    "choice-card.tsx / radio · 선택 / 미선택 / 비활성": [
+      "choice-card"
+    ],
+    "thumbnail-button.tsx / 동작 · 선택 · 비활성 · 영상": [
+      "thumbnail-button"
+    ],
+    "search-input.tsx / 가운데 크기 md": [
+      "search-input"
+    ],
+    "order-list.tsx / 첫·마지막 비활성 / 이음매 일치·불일치": [
+      "order-list"
+    ],
+    "tabs.tsx / 선택 / 미선택": [
+      "link-tabs",
+      "tabs"
+    ],
+    "confirm-submit.tsx / 기본 / 비활성": [
+      "confirm-submit"
+    ],
+    "roving-focus.tsx / 세로 목록": [
+      "roving-focus"
+    ],
+    "focus-restorer.tsx / 대상 없음": [
+      "focus-restorer"
+    ],
+    "rich-text-editor.tsx / 기본": [
+      "rich-text-editor"
+    ],
+    "section-panel.tsx / 제목 + 메타 + 우측 슬롯 + 각주": [
+      "section-panel"
+    ],
+    "disclosure-tray.tsx / 접힘 / 펼침": [
+      "disclosure-tray"
+    ],
+    "dialog.tsx / 트리거 → 모달": [
+      "dialog"
+    ],
+    "popover.tsx / 트리거 → 팝오버": [
+      "info-popover",
+      "popover"
+    ],
+    "popover.tsx / arrow — 트리거를 가리키는 꼬리": [
+      "popover"
+    ],
+    "modal-dialog.tsx / full-width 폼 · 짧은 본문 / 긴 본문": [
+      "modal-dialog"
+    ],
+    "side-panel.tsx / 표본 (고정 해제)": [
+      "side-panel"
+    ],
+    "action-footer.tsx / 기본 / sticky": [
+      "action-footer"
+    ],
+    "flow-steps.tsx / full · 기본 / 강조 / 경고 / 흐림": [
+      "flow-steps"
+    ],
+    "flow-steps.tsx / compact · 카운트 · 구분자 변경": [
+      "flow-steps"
+    ],
+    "flow-steps.tsx / compact · 링크 단계 / 현재 위치": [
+      "flow-steps"
+    ],
+    "stage-flow.tsx / 기본 / 강조 / 상태 여럿 / 본문 없음": [
+      "stage-flow"
+    ],
+    "miller-columns.tsx / 선택 / 열 검색(보이는/전체) / 빈 열": [
+      "miller-columns"
+    ],
+    "miller-navigator.tsx / 열 너비 손잡이 / 초기화 / 좁은 화면 이동 바": [
+      "miller-navigator"
+    ],
+    "code-viewer.tsx / SQL · 파일명 · 강조 줄 · 출처 슬롯": [
+      "code-viewer"
+    ],
+    "code-viewer.tsx / Python · 시작 줄 120 · wrap": [
+      "code-viewer"
+    ],
+    "code-viewer.tsx / 긴 줄 — 가로 스크롤 · JSON": [
+      "code-viewer"
+    ],
+    "code-viewer.tsx / 빈 값 / 오류 / 로딩": [
+      "code-viewer"
+    ],
+    "code-viewer.tsx / labels 로 글자 바꾸기": [
+      "code-viewer"
+    ],
+    "code-viewer.tsx / fill — 분할 패널 안": [
+      "code-viewer"
+    ],
+    "copy-button.tsx / 대기 → 복사됨 / 복사 실패": [
+      "copy-button"
+    ],
+    "markdown-body.tsx / 대화 안 · 받는 중 ↔ 완료 · 링크 콜백": [
+      "markdown-body"
+    ],
+    "markdown-body.tsx / 넓은 표 · 링크 콜백 없음 · 영문 글자": [
+      "markdown-body"
+    ],
+    "markdown-editor.tsx / 문법 색 전부 · 찾은 곳 · 부모 높이 채움": [
+      "markdown-editor"
+    ],
+    "markdown-editor.tsx / 읽기 전용": [
+      "markdown-editor"
+    ],
+    "markdown-editor.tsx / 글 높이만큼 · 빈 값": [
+      "markdown-editor"
+    ],
+    "markdown-editor.tsx / 어두운 범위": [
+      "markdown-editor"
+    ],
+    "tree-view.tsx / 펼칠 때 읽기 · 더 보기 · 실패 · 비었음 · 줄 끝 동작": [
+      "tree-view"
+    ],
+    "tree-view.tsx / 4만 줄 · compact 밀도": [
+      "tree-view"
+    ],
+    "audio-waveform.tsx / 재생 · 위치 옮기기 · 빼기": [
+      "audio-waveform"
+    ],
+    "audio-waveform.tsx / 좁은 폭": [
+      "audio-waveform"
+    ],
+    "audio-waveform.tsx / 보기만 · 면 없음 · 빈 세기 값": [
+      "audio-waveform"
+    ],
+    "audio-waveform.tsx / 길이 확인 전 · 불러오는 중 · 재생할 수 없음 · 비활성": [
+      "audio-waveform"
+    ],
+    "audio-waveform.tsx / 옮기다 난 오류": [
+      "audio-waveform"
+    ],
+    "audio-waveform.tsx / labels 로 글자 바꾸기": [
+      "audio-waveform"
+    ],
+    "audio-waveform.tsx / 녹음 중 · 일시정지와 계속": [
+      "audio-waveform"
+    ],
+    "audio-waveform.tsx / 녹음 — 버튼 없음 · 한도 없음 · 값이 모자람 · 멈춤": [
+      "audio-waveform"
+    ],
+    "audio-waveform.tsx / 녹음 — 좁은 폭": [
+      "audio-waveform"
+    ],
+    "calendar.tsx / plain — 오늘 · 고른 날 · 지난 날 · 비활성 · 다음 달": [
+      "calendar"
+    ],
+    "date-picker.tsx / 빈 값 / 값 있음 / 시간 / 지난 날을 고를 수 없음": [
+      "date-picker"
+    ],
+    "date-picker.tsx / 오류 / 비활성 / 읽기 전용": [
+      "date-picker"
+    ],
+    "graph-view.tsx / 스키마 9개 테이블 · JOIN 경로 · 미확인 · 선택 상세": [
+      "graph-view"
+    ],
+    "graph-view.tsx / 질의 트리 · 위→아래(TB)": [
+      "graph-view"
+    ],
+    "graph-view.tsx / 빈 값 / 오류": [
+      "graph-view"
+    ],
+    "density.tsx / 크기 비교": [
+      "density"
+    ],
+    "density.tsx / 기본": [
+      "density"
+    ],
+    "density.tsx / compact": [
+      "density"
+    ],
+    "theme-scope.tsx / 면 · 글자 · 버튼 · 입력": [
+      "theme-scope"
+    ],
+    "theme-scope.tsx / 상태 색 · 오류": [
+      "theme-scope"
+    ],
+    "theme-scope.tsx / 포털": [
+      "theme-scope"
+    ],
+    "theme-scope.tsx / 반전 면 · Google 버튼 · 코드": [
+      "theme-scope"
+    ],
+    "theme-scope.tsx / 화면 전체 (별도 화면)": [
+      "theme-scope"
+    ],
+    "tone.tsx / 앱 톤 (별도 화면)": [
+      "tone"
+    ],
+    "quote-block.tsx / 인용 + 근거 위치": [
+      "quote-block"
+    ],
+    "result-callout.tsx / 5톤 / live": [
+      "result-callout"
+    ],
+    "history-list.tsx / 이력": [
+      "history-list"
+    ],
+    "figure.tsx / 도판 + 출처 캡션": [
+      "figure"
+    ],
+    "bullet-list.tsx / 점 목록 · SectionPanel · 인라인 코드와 링크": [
+      "bullet-list"
+    ],
+    "bullet-list.tsx / 번호 목록 · compact · Card": [
+      "bullet-list"
+    ],
+    "bullet-list.tsx / 빈 목록": [
+      "bullet-list"
+    ],
+    "numbered-steps.tsx / 기본 / 흐림": [
+      "numbered-steps"
+    ],
+    "{component.primary-nav} / 표본": [],
+    "floating-sticky-bar.tsx / 표본 (고정 해제)": [
+      "floating-sticky-bar"
+    ],
+    "{component.footer-section} / 페이지 하단": [],
+    "사진집 편집실 / 긴 메뉴명 · 수량 · 검수": [
+      "avatar",
+      "badge",
+      "button",
+      "card",
+      "dialog",
+      "info-popover",
+      "item",
+      "progress",
+      "sidebar",
+      "switch",
+      "theme-scope",
+      "thumbnail-button"
+    ],
+    "site-footer": [
+      "site-footer"
+    ],
+    "사진집 편집실 / 어두운 화면 · 보조 동작": [
+      "sidebar",
+      "theme-scope"
+    ],
+    "modal-dialog / open": [
+      "modal-dialog"
+    ],
+    "popover / arrow open": [
+      "popover"
+    ],
+    "date-picker / open": [
+      "date-picker",
+      "calendar"
+    ],
+    "info-popover / 320px": [
+      "info-popover"
+    ],
+    "theme-page / dark": [
+      "theme-scope"
+    ],
+    "tone-page / dark": [
+      "tone"
+    ],
+    "tone-page / light": [
+      "tone"
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 // Playwright와 Tauri가 같은 함수를 각 문서에서 실행한다.
-async function probe() {
+async function probe(onState) {
   const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   function check(condition, label) {
     if (!condition) throw new Error(label);
@@ -97,6 +97,13 @@ async function probe() {
     return measure(root, name, [...covered].sort());
   });
 
+  // 비교 목업에서만 열린 상태를 저장한다. 기본 동등성 검사는 저장소 없이 같은 경로를 지난다.
+  async function record(node, name, components) {
+    const state = measure(node, name, components);
+    specimens.push(state);
+    if (onState) await onState(node, state);
+  }
+
   // 같은 결함이 양쪽에 있더라도 실패시킨다. 비교용 표본에는 실제로 사용한 슬롯만 기록한다.
   async function checkComposition() {
     const frame = document.querySelector('[data-specimen="사진집 편집실"]');
@@ -187,7 +194,7 @@ async function probe() {
         }
         sidebar.style.removeProperty("width");
       }
-      if (dark) specimens.push(measure(album, "사진집 편집실 / 어두운 화면 · 보조 동작", ["sidebar", "theme-scope"]));
+      if (dark) await record(album, "사진집 편집실 / 어두운 화면 · 보조 동작", ["sidebar", "theme-scope"]);
       album.style.flexShrink = "0";
       for (const width of [1280, 1080, 820, 390]) {
         album.style.width = width + "px";
@@ -218,7 +225,7 @@ async function probe() {
   field.focus();
   check(document.activeElement === field, "ModalDialog 입력 포커스");
   const dialog = field.closest('[role="dialog"]');
-  specimens.push(measure(dialog, "modal-dialog / open", ["modal-dialog"]));
+  await record(dialog, "modal-dialog / open", ["modal-dialog"]);
   dialog.querySelector('[aria-label="닫기"]').click();
   await waitFor(() => trigger.getAttribute("aria-expanded") === "false"
     && (!dialog.isConnected || dialog.hasAttribute("data-closed")), "ModalDialog 닫기");
@@ -234,7 +241,7 @@ async function probe() {
   const across = ["left", "right"].includes(tail.dataset.side) ? ["top", "bottom"] : ["left", "right"];
   const center = (to[across[0]] + to[across[1]]) / 2;
   check(center > from[across[0]] && center < from[across[1]], "꼬리가 트리거를 가리키지 않음");
-  specimens.push(measure(bubble, "popover / arrow open", ["popover"]));
+  await record(bubble, "popover / arrow open", ["popover"]);
   balloon.click();
   await waitFor(() => balloon.getAttribute("aria-expanded") === "false" && !tail.isConnected, "꼬리 있는 Popover 닫기");
 
@@ -247,7 +254,7 @@ async function probe() {
   await waitFor(() => face.getAnimations().every((a) => a.playState === "finished"), "DatePicker 등장 끝");
   check(document.activeElement?.dataset.day === "2026-12-24", "DatePicker 가 고른 날에 포커스를 주지 않음");
   check(face.scrollHeight === face.clientHeight, "DatePicker 안에 스크롤이 생김");
-  specimens.push(measure(face, "date-picker / open", ["date-picker", "calendar"]));
+  await record(face, "date-picker / open", ["date-picker", "calendar"]);
   panel.querySelector('[data-day="2026-12-26"] button').click();
   await waitFor(() => panel.querySelector('[data-day="2026-12-26"][data-selected]'), "DatePicker 날짜 고르기");
   check(picker.textContent.includes("12월 24일"), "DatePicker 가 설정 전에 값을 바꿈");
@@ -276,7 +283,7 @@ async function probe() {
       const { left, right, width } = popup.getBoundingClientRect();
       return left >= 5 && right <= 315 && width === 310 && popup.scrollWidth === popup.clientWidth;
     }, "320px 수치 설명 양쪽 여백과 본문 줄바꿈");
-    specimens.push(measure(popup, "info-popover / 320px", ["info-popover"]));
+    await record(popup, "info-popover / 320px", ["info-popover"]);
     trigger.click();
     await waitFor(() => !popup.isConnected, "수치 설명 닫기");
   } finally {
@@ -301,7 +308,7 @@ async function probe() {
     await setup(doc);
     check(!!doc.querySelector('[data-ui-theme="dark"][data-ui-theme-extent="page"]') === !light, name);
     check(!!doc.querySelector('[data-ui-tone="app"]') === (view === "tone-page"), name);
-    specimens.push(measure(page, name, [view === "theme-page" ? "theme-scope" : "tone"]));
+    await record(page, name, [view === "theme-page" ? "theme-scope" : "tone"]);
     frame.remove();
   }
 
