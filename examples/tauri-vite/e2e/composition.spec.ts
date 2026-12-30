@@ -28,6 +28,24 @@ test("사진집에서 키보드로 보조 동작, 수치 설명, 사진 확대�
 
 test.describe("좁은 터치 화면", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test("열린 수치 설명이 창에 맞춰 줄고 다시 넓어진다", async ({ page }) => {
+    await page.goto("/");
+    const trigger = page.getByRole("button", { name: "선별 완료 집계 기준" });
+    await trigger.press("Enter");
+    const popup = page.locator('[data-slot="popover-content"]');
+    await expect(popup).toContainText("아직 32장이 남았습니다.");
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect.poll(() => popup.evaluate((el) => {
+        const { left, right, width } = el.getBoundingClientRect();
+        return { inside: left > 0 && right < innerWidth, width, overflow: el.scrollWidth - el.clientWidth };
+      })).toEqual({ inside: true, width: width === 320 ? 310 : 320, overflow: 0 });
+    }
+    await page.keyboard.press("Escape");
+    await expect(popup).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+
   test("긴 이름과 배지 옆 보조 동작을 따로 누른다", async ({ page }) => {
     await page.goto("/");
     const frame = page.locator('[data-specimen="사진집 편집실"]');
