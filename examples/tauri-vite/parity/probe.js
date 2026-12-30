@@ -211,11 +211,48 @@ async function probe(onState) {
   }
   await checkComposition();
 
-  const checkbox = document.querySelector('[aria-labelledby="shadcn-cb-1-label"][role="checkbox"]');
-  check(checkbox?.getAttribute("aria-checked") === "true", "Checkbox 초기값");
-  for (const state of ["false", "true"]) {
-    checkbox.click();
-    await waitFor(() => checkbox.getAttribute("aria-checked") === state, `Checkbox ${state}`);
+  // 공용 카탈로그에서 이름과 초기값을 확인하고 각 조작 후 원래 상태로 되돌린다.
+  for (const [role, labelId, name, initial, disabled = false] of [
+    ["checkbox", "shadcn-cb-1-label", "요구사항 정리", true],
+    ["checkbox", "shadcn-cb-2-label", "시안 작성", false],
+    ["checkbox", "shadcn-cb-3-label", "작업 목록 (부분 선택)", "mixed"],
+    ["checkbox", "shadcn-cb-4-label", "보관 목록 (부분 선택 · 비활성)", "mixed", true],
+    ["switch", "more-switch-1-label", "리뷰 알림 받기", false],
+    ["switch", "more-switch-2-label", "승인 시 자동 보관", true],
+    ["switch", "more-switch-3-label", "마일스톤 요약 (compact)", true],
+    ["switch", "more-switch-4-label", "외부 공유 (비활성)", false, true],
+  ]) {
+    const control = document.querySelector(`[role="${role}"][aria-labelledby="${labelId}"]`);
+    check(control && visible(control) && document.getElementById(labelId)?.textContent === name, `${name} 이름`);
+    // 부분 선택에서는 숨은 입력의 값이 바뀌어도 가로선과 mixed는 유지된다.
+    const mixed = initial === "mixed";
+    const input = control.parentElement.querySelector('input[type="checkbox"]');
+    const checked = initial === true;
+    const matches = (value) => {
+      if (control.getAttribute("aria-checked") !== (mixed ? "mixed" : String(value))) return false;
+      if (role !== "checkbox") return true;
+      if (mixed && (!input?.indeterminate || input.checked !== value)) return false;
+      const marks = [...control.querySelectorAll("svg")].filter(visible);
+      if (!mixed && !value) return marks.length === 0;
+      return marks.length === 1 && marks[0].dataset.slot === (mixed ? "checkbox-mixed" : "checkbox-check");
+    };
+    check(matches(checked), `${name} 초기값과 표시`);
+    check((control.getAttribute("aria-disabled") === "true") === disabled, `${name} 비활성 상태`);
+    if (mixed && disabled) {
+      const box = getComputedStyle(control.querySelector('[data-slot="checkbox-box"]'));
+      const muted = box.getPropertyValue("--muted").trim();
+      check(CSS.supports("color", muted) && rgba(box.backgroundColor).join() === rgba(muted).join(),
+        `${name} 배경색은 --muted`);
+    }
+    control.click();
+    if (disabled) {
+      await delay(50);
+      check(matches(checked) && control.tabIndex < 0, `${name} 클릭 무시 및 탭 순서 제외`);
+    } else {
+      await waitFor(() => matches(!checked), `${name} 전환`);
+      control.click();
+      await waitFor(() => matches(checked), `${name} 복원`);
+    }
   }
 
   const trigger = [...document.querySelectorAll("button")].find((b) => b.textContent === "짧은 본문 폼 열기");

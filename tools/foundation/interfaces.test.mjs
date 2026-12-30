@@ -40,11 +40,47 @@ test("웹 전용 렌더링과 DOM 이벤트, 인자가 복합적인 콜백을 �
   assert.equal(portable["button/Button"].props.children.kind, "slot");
   assert.deepEqual(portable["info-popover/InfoPopover"].props.trigger, { kind: "slot", required: true });
   assert.equal(interfaces["button-link/ButtonLink"].props.onClick.kind, "web");
-  assert.equal(interfaces["checkbox/Checkbox"].props.onCheckedChange.kind, "pending");
+  assert.equal(interfaces["dropdown-menu/DropdownMenuCheckboxItem"].props.onCheckedChange.kind, "pending");
   const audio = portable["audio-waveform/AudioWaveform"].props;
   assert.deepEqual(audio.onPlayingChange, { kind: "event", args: ["boolean"], required: true });
   assert.deepEqual(audio.onRemove, { kind: "event", args: [] });
   assert.deepEqual(audio.duration, { kind: "number", required: true, nullable: true, allowsUnset: true });
+});
+
+test("체크박스와 스위치는 웹의 상세 이벤트를 유지하고 공통 이벤트에는 다음 선택값만 전달한다", () => {
+  for (const id of ["checkbox/Checkbox", "switch/Switch"]) {
+    const component = byId.get(id);
+    const before = structuredClone(component.props.onCheckedChange);
+    assert.match(before.type, /checked: boolean, eventDetails: .*\) => void\) \| undefined$/);
+    const proposed = draft([component]);
+    assert.deepEqual(portableInterfaces(proposed)[id].props.onCheckedChange, { kind: "event", args: ["boolean"] });
+    assert.deepEqual(component.props.onCheckedChange, before);
+    const previous = structuredClone(interfaces[id]);
+    previous.props.onCheckedChange = { kind: "pending" };
+    assert.throws(() => verifyInterfaces({ [id]: previous }, [component]), /onCheckedChange/);
+  }
+});
+
+test("같은 이름의 메뉴 콜백이나 형식이 달라진 선택 요청은 자동으로 승격하지 않는다", () => {
+  const id = "dropdown-menu/DropdownMenuCheckboxItem";
+  const menu = structuredClone(byId.get(id));
+  menu.props.onCheckedChange = structuredClone(byId.get("checkbox/Checkbox").props.onCheckedChange);
+  assert.equal(draft([menu])[id].props.onCheckedChange.kind, "pending");
+  for (const id of ["checkbox/Checkbox", "switch/Switch"]) {
+    const { type } = byId.get(id).props.onCheckedChange;
+    for (const change of [
+      { type: type.replace("checked: boolean", "checked: string") },
+      { type: type.replace("event: Event", "event: MouseEvent") },
+      { type: type.replace("=> void) | undefined", "=> boolean) | undefined") },
+      { type: "((checked: boolean) => void) | undefined" },
+      { kind: "boolean" },
+    ]) {
+      const component = structuredClone(byId.get(id));
+      Object.assign(component.props.onCheckedChange, change);
+      assert.equal(draft([component])[id].props.onCheckedChange.kind, "pending");
+      assert.throws(() => verifyInterfaces({ [id]: interfaces[id] }, [component]), /onCheckedChange/);
+    }
+  }
 });
 
 test("기본값 생략, 계산식, 거짓, null, 빈 배열과 숫자 선택지를 보존한다", () => {

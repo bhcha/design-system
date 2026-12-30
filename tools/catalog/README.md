@@ -15,6 +15,7 @@ npm run registry:build
 npm run foundation:draft
 diff -u foundation/interfaces.json build/interfaces.proposed.json
 # 의도하지 않은 차이를 해소하고 명세와 구현이 일치하면 계속한다.
+npm run foundation:web
 npm run catalog:capture -- "$review/after"
 npm run catalog:compare -- "$review"
 npm run catalog:check

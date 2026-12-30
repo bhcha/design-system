@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { digest } from "../catalog/contract.mjs";
 import { buttonScenes, contexts } from "./button.mjs";
 import { draft, formatInterfaces, portableInterfaces, verifyInterfaces } from "./interfaces.mjs";
+import { selectionScenes } from "./selection.mjs";
 import { portableTokens, resolveToken } from "./tokens.mjs";
 
 // 공통 입력으로 승인한 콘텐츠 슬롯만 올린다. DOM의 children 상속만으로는 충분하지 않다.
@@ -31,7 +32,7 @@ function references(catalog) {
   return { tokensByItem, composes };
 }
 
-export function compileFoundation(catalog, interfaces, button, content) {
+export function compileFoundation(catalog, interfaces, button, content, selection) {
   verifyInterfaces(interfaces, catalog.components);
   const components = portableInterfaces(interfaces);
   addContentSlots(components, catalog, content);
@@ -43,9 +44,9 @@ export function compileFoundation(catalog, interfaces, button, content) {
     }
     for (const ctx of contexts) resolveToken(tokens, name, ctx);
   }
-  const body = { version: 1, components, tokens, button, references: references(catalog) };
+  const body = { version: 1, components, tokens, button, selection, references: references(catalog) };
   const source = { ...catalog.source, catalogDigest: catalog.source.digest, digest: digest(body) };
-  return { foundation: { source, ...body }, scenes: buttonScenes(body) };
+  return { foundation: { source, ...body }, scenes: buttonScenes(body), selections: selectionScenes(body) };
 }
 
 export function writeFoundation(catalog, mode) {
@@ -55,10 +56,12 @@ export function writeFoundation(catalog, mode) {
     return;
   }
   const read = path => JSON.parse(readFileSync(path, "utf8"));
-  const { foundation, scenes } = compileFoundation(catalog, read("foundation/interfaces.json"), read("foundation/button.json"),
-    read("foundation/content.json"));
+  const { foundation, scenes, selections } = compileFoundation(catalog, read("foundation/interfaces.json"), read("foundation/button.json"),
+    read("foundation/content.json"), read("foundation/selection.json"));
   const save = (path, data) => writeFileSync(path, JSON.stringify(data, null, 2) + "\n");
   save("build/foundation.json", foundation);
   save("build/button-scenes.json", scenes);
+  save("build/selection-scenes.json", selections);
+  console.log("선택 장면", selections.length, "→ build/selection-scenes.json");
   console.log("공통 명세 → build/foundation.json · 버튼 장면", scenes.length, "→ build/button-scenes.json");
 }

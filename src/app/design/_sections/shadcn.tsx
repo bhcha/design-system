@@ -244,6 +244,14 @@ export function ShadcnSection() {
               <Checkbox aria-labelledby="shadcn-cb-2-label" />
               <Label id="shadcn-cb-2-label">시안 작성</Label>
             </div>
+            <div className="flex items-center gap-2">
+              <Checkbox aria-labelledby="shadcn-cb-3-label" indeterminate />
+              <Label id="shadcn-cb-3-label">작업 목록 (부분 선택)</Label>
+            </div>
+            <div className="flex items-center gap-2">
+              <Checkbox aria-labelledby="shadcn-cb-4-label" indeterminate disabled />
+              <Label id="shadcn-cb-4-label">보관 목록 (부분 선택 · 비활성)</Label>
+            </div>
             <RadioGroup defaultValue="a" aria-label="다음 단계">
               <div className="flex items-center gap-2">
                 <RadioGroupItem value="a" aria-labelledby="shadcn-r-a-label" />

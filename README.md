@@ -119,9 +119,9 @@ export function WritingGuide() {
 | `npm run test` | Vitest 단위 테스트 (토큰 · 카탈로그 등재 · 스펙 주석) |
 | `npm run e2e` | Playwright (카탈로그 · 토큰 · 접근성). `npm run build` 뒤 실행하며, 기본 포트 3210이 사용 중이면 `E2E_PORT=43210 npm run e2e` |
 | `npm run registry:build` | `registry.json` 과 `public/r/*.json` 을 다시 만든다 (컴포넌트·토큰·lint 를 바꾼 뒤) |
-| `npm run catalog:build` | 설치 항목, 컴포넌트, 속성, 토큰과 표본을 추출하고 [공통 명세](foundation/README.md)와 대조해 `build/catalog.json`, `build/foundation.json`, 버튼 장면을 생성 |
+| `npm run catalog:build` | 설치 항목, 컴포넌트, 속성, 토큰과 표본을 추출하고 [공통 명세](foundation/README.md)와 대조해 `build/catalog.json`, `build/foundation.json`, 버튼·체크박스·스위치 장면을 생성 |
 | `npm run foundation:draft` | 현재 구현의 속성 분류를 검토용 `build/interfaces.proposed.json`으로 저장 |
-| `npm run foundation:web` | 공통 명세로 버튼 장면을 만들고 Chromium에서 치수·상태·타이포그래피와 키보드 동작을 검사 |
+| `npm run foundation:web` | 버튼·체크박스·스위치의 치수, 상태, 토큰, 키보드와 클릭을 Chromium에서 공통 명세와 대조 |
 | `npm run catalog:check` | 추출 결과를 승인된 목록과 대조하고 추출·비교 테스트 실행 |
 | `npm run catalog:update` | 검토한 변경을 `tools/catalog/catalog.lock.json`에 기록 |
 | `npm run catalog:capture -- <새 폴더>` | 해당 시점의 카탈로그, 웹 빌드, 기본·보충 표본과 조작 상태를 저장 |
@@ -134,7 +134,7 @@ export function WritingGuide() {
 | `npm run build:web` | React 카탈로그를 한 번 빌드해 `examples/tauri-vite/dist/` 에 출력 |
 | `npm run build:both` | 같은 웹 빌드를 실행하고 그 `dist/` 를 Tauri에 내장해 앱도 생성 |
 | `npm run check:parity` | 검사 전용 Tauri 앱과 Chromium에서 같은 빌드의 표본과 동작 비교 |
-| `npm run check:all` | `check` → 공통 버튼 명세 실측 → `check:parity` → `e2e:example` → 현재 빌드의 표본과 캡처 검증 |
+| `npm run check:all` | `check` → 버튼·체크박스·스위치 실측 → `check:parity` → `e2e:example` → 현재 빌드의 표본과 캡처 검증 |
 
 [카탈로그 추출 규격과 전후 비교 방법](tools/catalog/README.md)을 참고한다. 바꾸기 전에 먼저 `before`를 저장한다.
 
@@ -177,7 +177,7 @@ npm --prefix examples/tauri-vite run preview  # 웹에서 확인
    PR에는 바꾼 컴포넌트마다 검사 결과와 확인하지 못한 동작을 적는다.
 
 검사는 레지스트리 전체와 표본 이름, 비어 있는 표본, 하위 요소 수, 역할과 상태, 글자 크기 · 행간 · 굵기, 곡률 · 패딩, 글자색 · 배경색을 비교한다.
-이미지 로드, 재생 전 영상 대기, 체크박스 전환, 대화상자 열기 · 입력 포커스 · 닫기, 페이지 테마와 톤 전환도 확인한다.
+이미지 로드, 재생 전 영상 대기, 체크박스와 스위치 전환·복원, 부분 선택 표시와 비활성 색, 대화상자 열기 · 입력 포커스 · 닫기, 페이지 테마와 톤 전환도 확인한다.
 [세부 범위](examples/tauri-vite/README.md#동등성-검사)를 참고한다. 모든 조작이나 화면 픽셀 전체가 같다는 보장은 없다.
 
 ## 폴더

@@ -12,12 +12,21 @@ const web = new Set([
   "mainId", "targetId", "triggerId", "defaultTriggerId", "returnFocusId", "controlId", "titleId",
   "keepMounted", "forceMount", "forceRender", "returnFocus", "initialFocus", "finalFocus",
 ]);
-function shape(key, prop) {
+
+// 첫 인자는 다음 선택값 요청이다. 취소와 전파를 다루는 웹 인자가 달라져도 다시 검토한다.
+const checkedChangeType = '((checked: boolean, eventDetails: { reason: "none"; event: Event; cancel: () => void; ' +
+  "allowPropagation: () => void; isCanceled: boolean; isPropagationAllowed: boolean; trigger: Element | undefined; }) => void) | undefined";
+
+function shape(id, key, prop) {
   const { type, kind, choices } = prop;
   if (type === "undefined" || type === "never") return { kind: "forbidden" };
   if (web.has(key) || /^(aria-|data-)|(?:Ref|LabelledBy|DescribedBy)$/.test(key)) return { kind: "web" };
   if (key === "title" && type.startsWith("string | (string & ReactElement")) return { kind: "string" };
   if (prop.scope === "web" && !["children", "disabled"].includes(key)) return { kind: "web" };
+  if (key === "onCheckedChange") {
+    const reviewed = (id === "checkbox/Checkbox" || id === "switch/Switch") && kind === "event" && type === checkedChangeType;
+    return reviewed ? { kind, args: ["boolean"] } : { kind: "pending" };
+  }
   if (/^(true|false)( \| undefined)?$/.test(type)) return { kind: "choice", choices: [type.startsWith("true")] };
   if (kind === "choice") {
     assert(choices?.length && new Set(choices).size === choices.length, "잘못된 선택지 " + key);
@@ -35,8 +44,8 @@ function shape(key, prop) {
   return { kind: "pending" };
 }
 
-function describe(key, prop) {
-  const info = shape(key, prop);
+function describe(id, key, prop) {
+  const info = shape(id, key, prop);
   const result = { ...info, ...(prop.required && { required: true }), ...(prop.nullable && { nullable: true }) };
   if (prop.required && (prop.type === "ReactNode" || prop.type === "undefined" ||
     (!prop.type.includes("=>") && prop.type.endsWith(" | undefined")))) result.allowsUnset = true;
@@ -46,15 +55,15 @@ function describe(key, prop) {
   return result;
 }
 
-function fields(props) {
-  return Object.fromEntries(Object.keys(props).sort().map(name => [name, describe(name, props[name])]));
+function fields(id, props) {
+  return Object.fromEntries(Object.keys(props).sort().map(name => [name, describe(id, name, props[name])]));
 }
 
 // 제안용 스냅샷. 검토한 원본으로 자동 승격하지 않는다.
 export function draft(components) {
   const entries = components.map(c => [c.id, {
-    props: fields(c.props),
-    ...(c.branches.length && { branches: c.branches.map(fields) }),
+    props: fields(c.id, c.props),
+    ...(c.branches.length && { branches: c.branches.map(props => fields(c.id, props)) }),
   }]);
   assert.equal(new Set(entries.map(([id]) => id)).size, entries.length, "중복 컴포넌트");
   return Object.fromEntries(entries);

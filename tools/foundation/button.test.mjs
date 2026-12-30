@@ -8,8 +8,9 @@ const read = path => JSON.parse(readFileSync(path, "utf8"));
 const catalog = read("build/catalog.json");
 const interfaces = read("foundation/interfaces.json");
 const button = read("foundation/button.json");
+const selection = read("foundation/selection.json");
 const content = read("foundation/content.json");
-const { foundation, scenes } = compileFoundation(catalog, interfaces, button, content);
+const { foundation, scenes } = compileFoundation(catalog, interfaces, button, content, selection);
 
 test("배포용 명세를 단독으로 읽어 같은 장면을 생성한다", () => {
   assert.deepEqual(read("build/foundation.json"), foundation);
@@ -41,14 +42,14 @@ test("알 수 없는 토큰 표현식이나 조건은 공통 명세 출력을 �
     const primary = structuredClone(catalog.tokens["--primary"]);
     Object.assign(primary.declarations[0], malformed);
     const source = { ...catalog, tokens: { ...catalog.tokens, "--primary": primary } };
-    assert.throws(() => compileFoundation(source, interfaces, button, content), /토큰 변환 필요 primary/);
+    assert.throws(() => compileFoundation(source, interfaces, button, content, selection), /토큰 변환 필요 primary/);
   }
 });
 
 test("검토한 콘텐츠 슬롯만 허용하며 조합과 토큰 참조를 구별한다", () => {
   assert.equal(foundation.components["card/Card"].props.children.kind, "slot");
   assert.equal(foundation.components["input/Input"].props.children, undefined);
-  assert.throws(() => compileFoundation(catalog, interfaces, button, ["button/Button"]), /콘텐츠와 충돌/);
+  assert.throws(() => compileFoundation(catalog, interfaces, button, ["button/Button"], selection), /콘텐츠와 충돌/);
   const { composes, tokensByItem } = foundation.references;
   assert(composes["alert-dialog/AlertDialogAction"].includes(button.id));
   assert.deepEqual(Object.keys(tokensByItem), Object.keys(catalog.items));
