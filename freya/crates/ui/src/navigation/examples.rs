@@ -1205,6 +1205,56 @@ mod tests {
     }
 
     #[test]
+    fn open_sheet_and_drawer_switch_sides_without_remounting() {
+        for (drawer, slot) in [(false, "sheet-content"), (true, "drawer-popup")] {
+            let (mut test, mut side) = TestingRunner::new(
+                || {
+                    let side = use_consume::<State<Side>>();
+                    let sheet = Sheet::new(outline("열기"), "제목", wide().height(Size::px(120.)))
+                        .side(side());
+                    if use_consume::<bool>() {
+                        Drawer(sheet).into_element()
+                    } else {
+                        sheet.into_element()
+                    }
+                },
+                (560., 480.).into(),
+                |runner| {
+                    runner.provide_root_context(|| -> &'static Theme {
+                        theme(Tone::Base, Mode::Light)
+                    });
+                    runner.provide_root_context(|| crate::still::Still);
+                    runner.provide_root_context(|| drawer);
+                    runner.provide_root_context(|| State::create(Side::Bottom))
+                },
+                1.,
+            );
+            settle(&mut test);
+            press(&mut test, NamedKey::Tab);
+            press(&mut test, NamedKey::Enter);
+            // 처음 열린 노드의 핸들로 전환 뒤에도 같은 패널인지 확인한다.
+            let panel = nodes(&test, slot).pop().unwrap();
+            let bottom = panel.layout().area;
+            assert_eq!(bottom.width(), 560.);
+            assert_eq!(bottom.max_y(), 480.);
+            assert!(bottom.height() < 480.);
+            test.run_in(|| side.set(Side::Right));
+            settle(&mut test);
+            let right = panel.layout().area;
+            assert_eq!(right.height(), 480.);
+            assert_eq!(right.width(), 420.);
+            assert_eq!(right.max_x(), 560.);
+            assert_eq!(nodes(&test, "scroll-area").len(), 1);
+            test.run_in(|| side.set(Side::Bottom));
+            settle(&mut test);
+            assert_eq!(panel.layout().area, bottom);
+            assert!(nodes(&test, "scroll-area").is_empty());
+            press(&mut test, NamedKey::Escape);
+            assert!(nodes(&test, slot).is_empty());
+        }
+    }
+
+    #[test]
     fn drawer_content_accepts_touch_swipes_but_not_mouse_drags() {
         for show_handle in [false, true] {
             let (mut test, changes) = TestingRunner::new(

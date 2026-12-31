@@ -299,8 +299,8 @@ impl ScrollArea {
             .child(ScrollBar::new(context).theme(theme))
             .into_element()
     }
-    pub(super) fn viewport(&self, view: ScrollView) -> Rect {
-        let t = use_consume::<&'static Theme>();
+    // 열린 패널이 방향을 바꾸면 이 메서드는 조건부로 호출된다. 훅은 각 컴포넌트가 호출한다.
+    pub(super) fn viewport(&self, t: &'static Theme, view: ScrollView) -> Rect {
         let reserved = if self.stable && self.show_scrollbar {
             space(2.5)
         } else {
@@ -335,7 +335,7 @@ impl ScrollArea {
 
 impl Component for ScrollArea {
     fn render(&self) -> impl IntoElement {
-        self.viewport(ScrollView::new())
+        self.viewport(use_consume::<&'static Theme>(), ScrollView::new())
     }
 }
 

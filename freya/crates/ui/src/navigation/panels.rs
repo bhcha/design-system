@@ -538,7 +538,7 @@ impl Component for SheetPanel {
             .child(if horizontal {
                 wide()
                     .height(Size::flex(1.))
-                    .child(ScrollArea::new(self.sheet.content.clone()).viewport(view.clone()))
+                    .child(ScrollArea::new(self.sheet.content.clone()).viewport(t, view.clone()))
                     .into_element()
             } else {
                 self.sheet.content.clone()
