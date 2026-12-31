@@ -268,7 +268,7 @@ mod tests {
             },
             1.,
         );
-        let mut press = |key, code| {
+        let mut press = |key, code, expected_time: Option<&str>| {
             for name in [KeyboardEventName::KeyDown, KeyboardEventName::KeyUp] {
                 test.send_event(PlatformEvent::Keyboard {
                     name,
@@ -281,14 +281,24 @@ mod tests {
                     test.sync_and_update();
                 }
             }
+            if let Some(expected) = expected_time {
+                // 빌더가 아닌 최종 AccessKit 노드에서 이름과 표시값을 구분한다.
+                test.run_in(|| {
+                    let window = Platform::get().current_window();
+                    let node = window.focused_accessibility_node.peek();
+                    assert_eq!(node.role(), AccessibilityRole::Slider);
+                    assert_eq!(node.label(), Some("재생 위치"));
+                    assert_eq!(node.value(), Some(expected));
+                });
+            }
         };
-        press(NamedKey::Tab, Code::Tab);
-        press(NamedKey::Tab, Code::Tab);
-        press(NamedKey::End, Code::End);
+        press(NamedKey::Tab, Code::Tab, None);
+        press(NamedKey::Tab, Code::Tab, Some("00:00 / 00:03"));
+        press(NamedKey::End, Code::End, Some("00:03 / 00:03"));
         assert_eq!(logged.get(), Duration::from_millis(3100));
-        press(NamedKey::ArrowLeft, Code::ArrowLeft);
+        press(NamedKey::ArrowLeft, Code::ArrowLeft, Some("00:02 / 00:03"));
         assert_eq!(logged.get(), Duration::from_secs(2));
-        press(NamedKey::Home, Code::Home);
+        press(NamedKey::Home, Code::Home, Some("00:00 / 00:03"));
         assert_eq!(logged.get(), Duration::ZERO);
     }
 }

@@ -82,13 +82,14 @@ cargo run --locked -p gallery -- video-player
 
 ## 기존 Freya 앱에서 확인할 변경
 
+- macOS의 실제 창은 압축된 WOFF2를 직접 읽지 못할 수 있다. `tokens`의 `window-fonts` 기능을 켜고 [갤러리처럼](crates/gallery/src/main.rs) `tokens::window_fonts::UNPACKED.iter()`의 이름·바이트를 순서대로 `with_font`에 넘긴다. 기존 `FONT_FILES`는 원본 파일이다. `cd freya` 후 `cargo run --locked -p gallery -- overview --bare --first-frame`으로 실제 첫 프레임을 확인할 수 있다.
 - `Icon`에 Calendar, PanelLeft, Play, Pause, RotateCcw가 추가됐다. 모든 경우를 나열한 Rust `match`에 새 항목 또는 기본 분기를 넣는다.
 - `Drawer` 손잡이는 기본으로 숨긴다. 표시하려면 `.show_swipe_handle(true)`를 붙인다. `SidePanel::resizable(main)`은 그대로 쓸 수 있다. 양축 조절이 필요한 떠 있는 패널은 `.floating_resizable(main, nav)`로 연다. 여기에 `.default_size(SidePanelSize { width: Some(480.), height: None })`, `.resize_labels("폭", "높이")`, `.on_size_change(handler)`를 지정할 수 있다.
 - `VideoPlayer`의 이전·다음 버튼을 대체한 탐색 막대에 포커스를 두면 방향키는 1초, 큰 이동은 5초다. 5초·10초 간격을 쓰려면 `.seek_step(5).seek_large_step(10)`으로 지정한다. 끝으로 이동하면 마지막 프레임을 보여 주고 `on_seek`에 영상 길이를 보낸다.
 - `Slider`의 PageUp·PageDown과 Shift+방향키는 기본 10만큼 이동한다. 이전 PageUp·PageDown 간격은 `.with_large_step(step * 10.)`으로 지정한다. `ChoiceList`에서 카드·칩·콤팩트 **링크**는 하나만 현재 위치로 선택하고 다시 눌러도 해제하지 않는다.
 - `AppShell`의 기본 사이드바 폭은 240px, 세로 배치 전환 기준은 850px이다. `DocsShell`의 사이드바와 목차는 각각 1024px와 1280px부터 보인다. 좁은 창에는 `DocsMobileMenu`를 조합한다.
 - 단독 `MillerColumns`는 768px 미만에서 한 열, 1024px 미만에서 최대 세 열을 보여 준다. 전체 계층을 이동하려면 `MillerNavigator`를 쓴다. `GraphView`의 목록 탭은 읽기 전용 표다. 노드 선택 콜백은 그래프 탭에서 동작한다.
-- 외부 Cargo 워크스페이스에서 선택값과 필드명을 따로 전달하려면 [접근성 패치](vendor/README.md)를 그 워크스페이스 루트에 지정한다.
+- 외부 Cargo 워크스페이스에서 Select와 Slider의 이름과 표시값을 따로 전달하려면 [접근성 패치](vendor/README.md)를 그 워크스페이스 루트에 지정한다.
 
 ## 네이티브에서 달라지는 부분
 

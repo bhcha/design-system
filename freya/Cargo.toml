@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 exclude = ["vendor/freya-core"]
 
-# ComboBox의 명시한 이름을 선택값과 구분한다. vendor/README.md 참고.
+# ComboBox와 Slider의 명시한 이름을 표시값과 구분한다. vendor/README.md 참고.
 [patch.crates-io]
 freya-core = { path = "vendor/freya-core" }
 

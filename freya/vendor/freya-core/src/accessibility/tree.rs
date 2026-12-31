@@ -473,7 +473,10 @@ impl AccessibilityTree {
             // Accesskit derives the name of Role::Label nodes from the value, not the label
             if accessibility_data.builder.role() == Role::Label {
                 accessibility_data.builder.set_value(inner_text);
-            } else if accessibility_data.builder.role() != Role::ComboBox
+            } else if !matches!(
+                accessibility_data.builder.role(),
+                Role::ComboBox | Role::Slider
+            )
                 || accessibility_data.builder.label().is_none()
             {
                 accessibility_data.builder.set_label(inner_text);
