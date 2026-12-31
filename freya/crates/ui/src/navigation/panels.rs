@@ -587,7 +587,10 @@ impl Component for Popover {
         slot(rect(), "popover")
             .child(button)
             .maybe_child(open().then(|| {
-                Overlay::new(placement, move |()| open.set(false), self.panel(t)).return_to(id)
+                Overlay::new(placement, move |()| open.set(false), self.panel(t))
+                    .return_to(id)
+                    .tab(TabKey::Cycle)
+                    .focus_first()
             }))
     }
 }

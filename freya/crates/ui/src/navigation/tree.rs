@@ -569,7 +569,7 @@ impl MillerColumns {
         let span = if !keyboard || desktop {
             count
         } else if width() < space(192.) {
-            1
+            count.min(1)
         } else {
             count.min(3)
         };
