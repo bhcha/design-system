@@ -40,12 +40,23 @@ import { Textarea } from "@/components/ui/textarea";
 import { ThumbnailButton } from "@/components/ui/thumbnail-button";
 import { Toggle } from "@/components/ui/toggle";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import type { Example, Name, Step } from "./types";
+import type { Example, Name, Pixel, Step } from "./types";
 
 const name = (web: string, native: string) => ({ web, native });
 const buttonLink = name("button", "button-link");
 const iconButton = name("button", "icon-button");
 const googleButton = name("button", "google-sign-in-button");
+const pickerButton = name("date-picker", "button");
+const pickerPanel = name("date-picker-panel", "date-picker-content");
+const pickerPixel = (index: number, left: number, token: Pixel["token"]): Pixel => ({
+  slot: "date-picker",
+  index,
+  left,
+  token,
+});
+const idle = [pickerPixel(1, 0, "background"), pickerPixel(1, 4, "background")];
+const highlighted = [pickerPixel(1, 4, { default: "muted", app: "accent" })];
+const keyboardFocus = [...idle, pickerPixel(1, -3, "ring")];
 const day = name("calendar-day", "calendar-day-button");
 const task = name("checkbox", "checkbox-list-item");
 const radioCard = name("#radio", "choice-card");
@@ -314,25 +325,81 @@ export const cases: Record<string, Example> = {
     ],
   },
   "date-picker": {
+    height: 640,
     render: () => (
-      <DatePicker
-        aria-label="알림 시각"
-        today="2026-12-16"
-        defaultValue="2026-12-24T14:30"
-        withTime
-        defaultTime="09:00"
-        minuteStep={15}
-        clearable
-        placeholder="날짜 선택"
-      />
+      <div className="flex flex-col items-start gap-2">
+        <DatePicker
+          aria-label="알림 시각"
+          today="2026-12-16"
+          defaultValue="2026-12-24T14:30"
+          withTime
+          defaultTime="09:00"
+          minuteStep={15}
+          clearable
+          placeholder="날짜 선택"
+        />
+        <div className="flex items-center gap-1">
+          <DatePicker
+            aria-label="도구 모음 기한"
+            variant="ghost"
+            size="sm"
+            today="2026-12-16"
+            placeholder="기한 선택"
+          />
+          <Button variant="ghost" size="sm" weight="normal">
+            저장할 곳
+          </Button>
+        </div>
+        <DatePicker
+          aria-label="오류 기한"
+          variant="ghost"
+          size="sm"
+          today="2026-12-16"
+          placeholder="오류 확인"
+          aria-invalid
+        />
+        <DatePicker
+          aria-label="비활성 기한"
+          variant="ghost"
+          size="sm"
+          today="2026-12-16"
+          defaultValue="2026-12-18"
+          disabled
+        />
+        <DatePicker
+          aria-label="읽기 전용 기한"
+          variant="ghost"
+          size="sm"
+          today="2026-12-16"
+          defaultValue="2026-12-19"
+          readOnly
+        />
+      </div>
     ),
-    texts: ["알림 시각", "2026년 12월 24일 (목)", "오후 02:30"],
+    texts: [
+      "알림 시각",
+      "2026년 12월 24일 (목)",
+      "오후 02:30",
+      "기한 선택",
+      "저장할 곳",
+      "오류 확인",
+      "비활성 기한",
+      "읽기 전용 기한",
+    ],
     slots: ["date-picker"],
+    geometry: ["date-picker"],
+    pixels: [
+      ...idle,
+      pickerPixel(2, 0, "destructive"),
+      pickerPixel(3, 4, "muted"),
+      pickerPixel(4, 0, "background"),
+    ],
+    states: [disabled("#button", 4), disabled("#button", 5)],
     steps: [
       {
         click: "@date-picker",
         texts: ["시간", "설정", "지우기"],
-        slots: [name("date-picker-panel", "date-picker-content")],
+        slots: [pickerPanel],
       },
       {
         click: name("@calendar-day", "@calendar-day-button"),
@@ -344,6 +411,36 @@ export const cases: Record<string, Example> = {
       { click: "설정", texts: ["2026년 12월 13일 (일)", "오후 02:00"], absent: ["12월 24일", "지우기"] },
       { click: "@date-picker", texts: ["지우기"], states: [selectedDay(14)] },
       { click: "지우기", texts: ["날짜 선택"], absent: ["오후 02:00", "지우기"] },
+      { key: "Tab", pixels: keyboardFocus, states: [focused(pickerButton, 1)] },
+      {
+        key: "Enter",
+        pixels: highlighted,
+        slots: [pickerPanel],
+        states: [{ slot: pickerButton, index: 1, key: "expanded", value: true }],
+      },
+      { key: "Escape", pixels: keyboardFocus, missing: [pickerPanel], states: [focused(pickerButton, 1)] },
+      { hover: "@date-picker", index: 1, pixels: highlighted, texts: ["기한 선택"] },
+      { click: "@date-picker", index: 1, pixels: highlighted, slots: [pickerPanel], absent: ["지우기"] },
+      {
+        click: name("@calendar-day", "@calendar-day-button"),
+        index: 27,
+        texts: ["2026년 12월 26일 (토)"],
+        absent: ["기한 선택"],
+        states: [focused(pickerButton, 1)],
+        missing: [pickerPanel],
+        pixels: idle,
+      },
+      { click: "@date-picker", index: 1, pixels: highlighted, texts: ["지우기"], states: [selectedDay(27)] },
+      {
+        click: "지우기",
+        texts: ["기한 선택"],
+        absent: ["12월 26일", "지우기"],
+        states: [focused(pickerButton, 1)],
+        missing: [pickerPanel],
+        pixels: idle,
+      },
+      { click: "@date-picker", index: 3, missing: [pickerPanel], texts: ["12월 18일"] },
+      { click: "@date-picker", index: 4, missing: [pickerPanel], texts: ["12월 19일"] },
     ],
   },
   "checkbox-list": {

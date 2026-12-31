@@ -36,7 +36,9 @@ pub use combo::{Combobox, NativeSelect, OptionGroup};
 mod number;
 pub use number::{ColorPicker, ConfiguredSlider, Hsva, Scale, Slider};
 mod calendar;
-pub use calendar::{Calendar, Date, DatePicker, DateRange};
+pub use calendar::{
+    Calendar, ConfiguredDatePicker, Date, DatePicker, DatePickerVariant, DateRange,
+};
 mod choice;
 pub use choice::{Checkbox, Choice, ChoiceControl, ChoiceKind, ChoiceList, chip};
 

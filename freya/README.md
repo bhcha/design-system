@@ -36,6 +36,8 @@ cargo run --locked -p gallery -- video-player
 
 조합에 필요한 React 하위 슬롯에는 Rust의 구조체 필드·빌더·함수 또는 부모 컴포넌트의 렌더링 코드가 대응한다. 예를 들어 `DialogTitle`은 `Dialog::title`로 설정하고 `Surface`에서 그린다. `Checkbox`는 부모의 값을 받아 사용자 요청을 `on_change`로 보낸다. 실제 창과 테스트가 같은 장면 함수를 사용한다.
 
+폼에서는 `ui::forms::DatePicker`를 그대로 쓰면 기존 `outline` 버튼으로 표시된다. 도구 모음에서는 `picker.variant(DatePickerVariant::Ghost).size(ButtonSize::Sm)`으로 옆 버튼과 맞춘다. `DatePickerVariant`는 `ui::forms`에서, `ButtonSize`는 `ui::button`에서 가져온다. 오류를 표시할 때는 `.invalid(true)`를 이어 붙인다.
+
 ## 자동 동기화
 
 1. `npm run freya:watch`를 켜면 저장할 때마다 카탈로그와 공통 명세를 새로 추출한다. 여러 번 연속 저장하면 실행 중인 작업 뒤에 한 번 더 갱신한다. 한 번만 갱신할 때는 `npm run freya:sync`를 쓴다. 카탈로그 변경을 검토하고 `npm run catalog:update`를 실행할 때도 Freya 생성기를 호출한다.
@@ -64,7 +66,7 @@ cargo run --locked -p gallery -- video-player
 1. 버튼·체크박스·스위치는 [공통 명세](../foundation/), 입력칸·선택 상자는 [필드 표본](tools/fields.mjs), 그 밖의 항목은 [기본](tools/suite/core.tsx)·[폼](tools/suite/forms.tsx)·[표시](tools/suite/display.tsx)·[탐색](tools/suite/navigation.tsx)에서 기대값과 조작을 정한다. 변경한 상태를 드러내는 입력을 양쪽 예시에 똑같이 준다.
 2. `npm run freya:check` 후 예를 들어 `node freya/tools/suite/run.mjs core sidebar --all-tones`로 변경한 표본을 확인한다. 부분 실행은 `build/freya-dev/`에만 쓴다. 그룹과 항목을 지정하지 않으면 132종 전체를 검사한다.
 3. [검사기](tools/suite/check.mjs)는 브라우저와 네이티브 실측을 각각 기대값과 대조한다. 예를 들어 긴 사이드바 이름과 배지는 양쪽 모두 겹치면 양쪽 모두 실패한다. `geometry`로 지정한 슬롯은 개수와 위치·크기도 양쪽에서 대조한다. 오차 한도는 1px다. 장면·단계·실측이 누락되거나 순서가 바뀌어도 실패한다. 초기 화면만 확인하는 표본은 `initialOnly`에 명시한다. 그 외 표본에서 마지막 조작까지 삭제하면 검사에 실패한다.
-4. 전체 비교 명령을 돌려 오프라인 보고서에서 차이가 큰 장면을 확인한다. 픽셀 차이는 측정값이며 자동 통과 기준으로 쓰지 않는다. 별도 네이티브 표본 274장은 파일명·크기·빈 화면·두 밝기의 이미지 중복을 확인한다.
+4. 전체 비교 명령을 돌려 오프라인 보고서에서 차이가 큰 장면을 확인한다. 화면 전체의 픽셀 차이는 참고값이다. 날짜 선택 버튼처럼 `pixels`로 지정한 지점은 두 화면의 실측 색을 각각 해당 토큰과 대조한다. 별도 네이티브 표본 274장은 파일명·크기·빈 화면·두 밝기의 이미지 중복을 확인한다.
 
 ## 어떤 결과를 볼 수 있나
 

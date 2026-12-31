@@ -4,6 +4,7 @@ import { promisify } from "node:util";
 import { mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { resolve, relative } from "node:path";
 import { withPreview } from "../../../tools/foundation/web.mjs";
+import { verifyPaint } from "./paint.mjs";
 import { capture } from "./browser.mjs";
 import { expand, inputs, validate, verifySuite } from "./check.mjs";
 
@@ -64,14 +65,17 @@ try {
 } finally {
   rmSync(entry, { force: true });
 }
+const web = json(resolve(out, "web.json"));
+const native = json(resolve(out, "native.json"));
 const { errors, frames } = verifySuite(
   Object.keys(json("build/catalog.json").items),
   scenes,
   json(resolve(out, "inputs.json")),
-  json(resolve(out, "web.json")),
-  json(resolve(out, "native.json")),
+  web,
+  native,
   !group,
 );
+if (group) errors.push(...(await verifyPaint(out, scenes, web, native)));
 console.log("측정", frames.length, "쌍, 실패", errors.length, out);
 if (errors.length) {
   for (const error of errors) console.error(error);
