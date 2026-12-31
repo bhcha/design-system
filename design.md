@@ -475,6 +475,17 @@ components:
     - [사진집 편집실](src/app/design/_sections/composition.tsx)에서 측정선을 켜 실제 간격을 확인한다.
       긴 한글·영문, 한 자리부터 다섯 자리 수량, 보조 동작 유무, 좁은 폭과 어두운 화면에서도 확인한다.
 
+24. **입력과 피드백** — 읽기 전용 본문은 면과 테두리를 생략해도 선택·복사와 키보드 포커스를 유지한다.
+    자동 완성에서는 아이콘과 입력을 세로 구분선으로 나눈다. 색상 선택기의 견본은 입력 데이터이고,
+    선택 표시는 색과 별개로 확인할 수 있어야 한다. 버튼 묶음은 닿는 모서리만 편다. 각 묶음의 첫째와 마지막
+    바깥 곡률은 독립 버튼과 같다. 넓은 사이드바는 그룹 안쪽 16px, 행 사이 4px, 아이콘과 이름 사이 12px을 쓴다.
+    한 줄 알림은 상태 면과 본문으로 구분한다. 일시 알림에는 종, 남은 시간과 닫기 동작을 둔다.
+
+25. **그림과 문장** — 카드의 표지 이미지는 바깥 곡률에 맞게 자른다. 나란히 둔 그림과 본문은 폭이 부족하면
+    위아래로 쌓는다. 붙인 카드는 경계를 한 번만 그린다. 서로 다른 높이의 카드는 읽기 순서를 유지하고
+    남은 공간에 순서대로 놓는다. 문장 안의 `mark`는 두 테마 모두 `status-warn-soft` 면과 `status-warn` 글자를 쓴다.
+    짧은 인용은 별도 면 없이 출처를 다음 줄에 둔다. 지도는 지역별 수치를 글자로도 제공한다.
+
 ## Overview
 
 Ollama's site is the most aggressively under-designed marketing surface in the AI tooling space, and that is the entire point. The home page reads like a Markdown README rendered with care: a 36px center-aligned heading sits above an inline `curl` install snippet inside a soft-gray pill, a single black "Download" CTA, and a hand-drawn llama mascot as the only ornament. Everything else — automate-your-work block, "Start local. Scale cloud." pricing pair, "Your data stays yours" guarantee strip, FAQ wall on `/pricing` — sits on the same paper-white canvas (`{colors.canvas}`) with quiet `{colors.body}` neutrals carrying the prose. The system is the documentation, and the documentation is the system.

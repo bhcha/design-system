@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "masonry",
+  "title": "masonry",
+  "description": "Masonry — 길이가 다른 카드를 가장 짧은 열부터 채우는 그리드",
+  "registryDependencies": [
+    "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/utils.json"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/masonry.tsx",
+      "content": "\"use client\";\n\nimport * as React from \"react\";\nimport { cn } from \"@/lib/utils\";\n\n/**\n * Masonry — 길이가 다른 카드를 가장 짧은 열부터 채우는 그리드\n *\n * 해부도\n *   너비를 읽는 바깥 칸 > 그리드 > 항목별 칸 > 호출부가 준 카드\n * 토큰\n *   reading 폭부터 3열, 그 아래 1열. 가로와 세로 간격 모두 gap-4.\n * 상태\n *   측정 전에는 일반 그리드다. 컨테이너 너비와 각 항목 높이가 바뀌면 다시 배치한다.\n * 키보드·ARIA\n *   항목을 옮겨 붙이지 않는다. 문서 순서 · Tab 순서 · 기존 포커스를 유지한다.\n *   목록을 바꾸는 호출부는 각 자식에 고유하고 안정된 key를 준다.\n * 수용 기준\n *   - 열 높이가 같으면 읽기 방향의 앞쪽부터 채운다.\n *   - 그림이 로드되거나 카드를 펼쳐도 다음 카드와 겹치지 않는다.\n *   - 측정 API가 없는 환경에서도 모든 항목이 보인다.\n */\n\nfunction masonryLayout(heights: number[], columns: number, gap: number) {\n  const ends = Array.from({ length: columns }, () => 0);\n  const positions = heights.map((height) => {\n    const top = Math.min(...ends);\n    const index = ends.indexOf(top);\n    ends[index] = top + height + gap;\n    return { gridColumn: index + 1, gridRow: 1, top };\n  });\n  return { positions, height: Math.max(...ends, gap) - gap };\n}\n\nexport function Masonry({\n  children,\n  className,\n  ...props\n}: React.ComponentProps<\"div\"> & { children: React.ReactNode }) {\n  const grid = React.useRef<HTMLDivElement>(null);\n  const [layout, setLayout] = React.useState<ReturnType<typeof masonryLayout>>();\n\n  React.useLayoutEffect(() => {\n    const root = grid.current;\n    if (!root || typeof ResizeObserver === \"undefined\") return;\n    const cells = Array.from(root.children);\n    // 열 번호를 직접 설정한 직후에는 gridTemplateColumns에 암시적 열도 섞인다.\n    // 실제 분기 수는 컨테이너 쿼리에서 정한 값을 읽는다.\n    const observer = new ResizeObserver(() => {\n      const style = getComputedStyle(root);\n      const columns = Number(style.getPropertyValue(\"--masonry-columns\"));\n      if (columns < 2 || !Number.isInteger(columns)) {\n        setLayout(undefined);\n        return;\n      }\n      const heights = cells.map((cell) => cell.getBoundingClientRect().height);\n      setLayout(masonryLayout(heights, columns, parseFloat(style.rowGap)));\n    });\n    observer.observe(root);\n    for (const cell of cells) observer.observe(cell);\n    return () => observer.disconnect();\n  }, [children]);\n\n  return (\n    <div data-slot=\"masonry\" className={cn(\"@container/masonry\", className)} {...props}>\n      <div\n        ref={grid}\n        data-slot=\"masonry-grid\"\n        className=\"grid grid-cols-[repeat(var(--masonry-columns),minmax(0,1fr))] items-start gap-4 [--masonry-columns:1] @reading/masonry:[--masonry-columns:3]\"\n        style={{ height: layout?.height }}\n      >\n        {React.Children.map(React.Children.toArray(children), (child, index) => (\n          <div\n            data-slot=\"masonry-item\"\n            className=\"relative min-w-0\"\n            style={layout?.positions[index]}\n          >\n            {child}\n          </div>\n        ))}\n      </div>\n    </div>\n  );\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

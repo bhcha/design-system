@@ -466,6 +466,19 @@
       "variant": {"kind":"choice","choices":["default","dark","flat","muted"],"nullable":true,"default":"default"}
     }
   },
+  "card/CardGroup": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "className": {"kind":"web"}
+    }
+  },
+  "card/CardMedia": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "className": {"kind":"web"},
+      "placement": {"kind":"choice","choices":["inset","cover"],"default":"cover"}
+    }
+  },
   "card/CardHeader": {
     "props": {
       "className": {"kind":"web"}
@@ -682,6 +695,17 @@
       "keepMounted": {"kind":"web"},
       "render": {"kind":"web"},
       "style": {"kind":"web"}
+    }
+  },
+  "color-picker/ColorPicker": {
+    "props": {
+      "className": {"kind":"web"},
+      "defaultValue": {"kind":"string"},
+      "disabled": {"kind":"boolean"},
+      "label": {"kind":"string","required":true},
+      "name": {"kind":"string"},
+      "onValueChange": {"kind":"event","args":["string"]},
+      "value": {"kind":"string"}
     }
   },
   "combobox/Combobox": {
@@ -1100,7 +1124,7 @@
       "locale": {"kind":"pending","computed":true},
       "max": {"kind":"string"},
       "min": {"kind":"string"},
-      "minuteStep": {"kind":"choice","choices":[60,5,10,15,30],"default":30},
+      "minuteStep": {"kind":"choice","choices":[60,5,30,10,15],"default":30},
       "name": {"kind":"string"},
       "onOpenChange": {"kind":"event","args":["boolean"]},
       "onValueChange": {"kind":"pending"},
@@ -1967,7 +1991,10 @@
   "input/Input": {
     "props": {
       "className": {"kind":"web"},
-      "type": {"kind":"web"}
+      "mask": {"kind":"string"},
+      "readOnly": {"kind":"web"},
+      "type": {"kind":"web"},
+      "variant": {"kind":"choice","choices":["default","plain"],"default":"default"}
     }
   },
   "install-snippet/InstallSnippet": {
@@ -2094,6 +2121,12 @@
   },
   "markdown-editor/MarkdownEditorSurface": {
     "props": {
+      "className": {"kind":"web"}
+    }
+  },
+  "masonry/Masonry": {
+    "props": {
+      "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
       "className": {"kind":"web"}
     }
   },
@@ -2526,7 +2559,8 @@
     "props": {
       "children": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
       "className": {"kind":"web"},
-      "source": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true}
+      "source": {"kind":"slot","required":true,"nullable":true,"allowsUnset":true},
+      "variant": {"kind":"choice","choices":["default","plain"],"default":"default"}
     }
   },
   "radio-card/RadioCard": {
@@ -2634,6 +2668,7 @@
     "props": {
       "children": {"kind":"slot","nullable":true},
       "className": {"kind":"web"},
+      "layout": {"kind":"choice","choices":["stacked","inline"],"nullable":true,"default":"stacked"},
       "live": {"kind":"boolean","default":false},
       "title": {"kind":"string"},
       "tone": {"kind":"choice","choices":["neutral","info","ok","warn","danger"],"nullable":true,"default":"neutral"}
@@ -2957,7 +2992,7 @@
       "dir": {"kind":"web"},
       "labels": {"kind":"pending"},
       "side": {"kind":"choice","choices":["left","right"],"default":"left"},
-      "size": {"kind":"choice","choices":["default","md"],"default":"default"},
+      "size": {"kind":"choice","choices":["default","md","lg"],"default":"default"},
       "variant": {"kind":"choice","choices":["inset","sidebar","floating"],"default":"sidebar"}
     }
   },
@@ -3000,7 +3035,9 @@
   },
   "sidebar/SidebarInput": {
     "props": {
-      "className": {"kind":"web"}
+      "className": {"kind":"web"},
+      "mask": {"kind":"string"},
+      "variant": {"kind":"choice","choices":["default","plain"]}
     }
   },
   "sidebar/SidebarInset": {
@@ -3173,6 +3210,15 @@
       "theme": {"kind":"choice","choices":["dark","light","system"]},
       "toastOptions": {"kind":"pending"},
       "visibleToasts": {"kind":"number"}
+    }
+  },
+  "sonner/ToastNotification": {
+    "props": {
+      "description": {"kind":"string","required":true},
+      "duration": {"kind":"number","default":5000},
+      "onDismiss": {"kind":"event","args":[],"required":true},
+      "paused": {"kind":"boolean","default":false},
+      "title": {"kind":"string","required":true}
     }
   },
   "spinner/Spinner": {
@@ -3425,7 +3471,7 @@
     "props": {
       "className": {"kind":"web"},
       "size": {"kind":"choice","choices":["sm","lg"],"default":"sm"},
-      "token": {"kind":"choice","choices":["accent","popover","input","nav","secondary","destructive","on-dark","sidebar","muted","selected","card","primary","border","overlay","black","white","mute","background","foreground","card-foreground","popover-foreground","primary-foreground","primary-active","secondary-foreground","muted-foreground","accent-foreground","input-strong","ring","sunken","raised","faint","sidebar-foreground","sidebar-primary","sidebar-primary-foreground","sidebar-accent","sidebar-accent-foreground","sidebar-border","sidebar-ring","charcoal","hairline-strong","surface-dark","on-dark-mute","on-dark-border","terminal-red","terminal-yellow","terminal-green","brand-google-fill","brand-google-stroke","brand-google-ink","brand-google-neutral","avatar-violet","avatar-violet-foreground","status-ok","status-ok-soft","status-info","status-info-soft","status-warn","status-warn-soft","status-danger","status-danger-soft","syntax-keyword","syntax-string","syntax-constant","syntax-function","syntax-comment","syntax-punctuation"],"required":true}
+      "token": {"kind":"choice","choices":["accent","popover","input","nav","secondary","destructive","on-dark","sidebar","muted","selected","card","primary","black","white","border","overlay","mute","background","foreground","card-foreground","popover-foreground","primary-foreground","primary-active","secondary-foreground","muted-foreground","accent-foreground","input-strong","ring","sunken","raised","faint","sidebar-foreground","sidebar-primary","sidebar-primary-foreground","sidebar-accent","sidebar-accent-foreground","sidebar-border","sidebar-ring","charcoal","hairline-strong","surface-dark","on-dark-mute","on-dark-border","terminal-red","terminal-yellow","terminal-green","brand-google-fill","brand-google-stroke","brand-google-ink","brand-google-neutral","avatar-violet","avatar-violet-foreground","status-ok","status-ok-soft","status-info","status-info-soft","status-warn","status-warn-soft","status-danger","status-danger-soft","syntax-keyword","syntax-string","syntax-constant","syntax-function","syntax-comment","syntax-punctuation"],"required":true}
     }
   },
   "token-sample/SpaceSample": {
@@ -3509,6 +3555,14 @@
       "renderActions": {"kind":"pending"},
       "rootIds": {"kind":"pending","required":true},
       "selected": {"kind":"string","required":true,"nullable":true}
+    }
+  },
+  "video-dialog/VideoDialog": {
+    "props": {
+      "embedOrigin": {"kind":"string"},
+      "label": {"kind":"string","required":true},
+      "src": {"kind":"string","required":true},
+      "trigger": {"kind":"slot","required":true}
     }
   },
   "video-player/VideoPlayer": {

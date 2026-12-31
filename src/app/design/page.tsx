@@ -15,6 +15,12 @@ import { TerminalCard, TerminalTrafficLights } from "@/components/ui/terminal-ca
 import { Input } from "@/components/ui/input";
 import { TextLink } from "@/components/ui/text-link";
 import { Grid, Section, Specimen, Swatch } from "./_catalog";
+import { ReviewControls } from "./_sections/review-controls";
+import { ReviewInputs } from "./_sections/review-inputs";
+import { ReviewContent } from "./_sections/review-content";
+import { CollaborationExamples } from "./_sections/collaboration-examples";
+import { ServiceExamples } from "./_sections/service-examples";
+import { MapExample } from "./_sections/map-example";
 import { CompositionSection } from "./_sections/composition";
 import { AppFrameSection } from "./_sections/app-frame";
 import { ShadcnSection } from "./_sections/shadcn";
@@ -501,6 +507,24 @@ export default function DesignSystemPage() {
           </Specimen>
         </Section>
         <CompositionSection />
+        <Section id="controls" title="조작과 알림">
+          <Grid><ReviewControls /></Grid>
+        </Section>
+        <Section id="field-patterns" title="값 입력과 선택">
+          <Grid><ReviewInputs /></Grid>
+        </Section>
+        <Section id="content-patterns" title="그림과 글의 배치">
+          <Grid><ReviewContent /></Grid>
+        </Section>
+        <Section id="collaboration" title="대화와 자료 관리" note="화면에서만 바뀌는 예시입니다. 메시지는 전송되지 않습니다.">
+          <Grid><CollaborationExamples /></Grid>
+        </Section>
+        <Section id="service" title="주문과 예약" note="각 예제는 독립적으로 동작합니다. 새로 고치면 처음 상태로 돌아갑니다.">
+          <Grid><ServiceExamples /></Grid>
+        </Section>
+        <Section id="map" title="지도와 범례">
+          <MapExample />
+        </Section>
       </main>
 
       <SiteFooter

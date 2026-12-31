@@ -1,0 +1,18 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "video-dialog",
+  "title": "video-dialog",
+  "description": "VideoDialog — 미리 보기를 눌러 영상 파일 또는 외부 플레이어를 여는 대화상자",
+  "registryDependencies": [
+    "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/dialog.json",
+    "https://raw.githubusercontent.com/bhcha/design-system/main/public/r/video-player.json"
+  ],
+  "files": [
+    {
+      "path": "src/components/ui/video-dialog.tsx",
+      "content": "\"use client\";\n\nimport * as React from \"react\";\nimport { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from \"@/components/ui/dialog\";\nimport { VideoPlayer } from \"@/components/ui/video-player\";\n\n/**\n * VideoDialog — 미리 보기를 눌러 영상 파일 또는 외부 플레이어를 여는 대화상자\n *\n * 해부도\n *   DialogTrigger(버튼) > DialogContent > DialogTitle · VideoPlayer 또는 iframe\n * 토큰\n *   Dialog의 면과 닫기 버튼, 최대 폭 reading, 영상 가로세로 비율 16:9.\n * 상태\n *   닫힘 / 파일 재생 / 외부 플레이어 / 허용하지 않은 삽입 주소.\n *   embedOrigin은 앱이 신뢰하는 HTTPS 출처로 고정한다. 입력받은 영상 주소에서 가져오지 않는다.\n * 키보드·ARIA\n *   Enter · Space로 열고 닫기 버튼으로 닫는다. 대화상자 안에서 Escape를 누르면 트리거로 돌아간다.\n *   label은 대화상자 제목과 플레이어의 접근 가능한 이름이다.\n * 수용 기준\n *   - 열기 전에는 플레이어를 만들지 않는다. 닫으면 재생 중인 플레이어가 제거된다.\n *   - 외부 삽입 주소가 지정한 HTTPS 출처와 일치하지 않으면 iframe을 만들지 않는다.\n */\n\nexport function trustedEmbedUrl(src: string, embedOrigin: string): string | null {\n  try {\n    const player = new URL(src);\n    const trusted = new URL(embedOrigin);\n    if (\n      player.protocol !== \"https:\" || trusted.protocol !== \"https:\" ||\n      player.origin !== trusted.origin || trusted.pathname !== \"/\" || trusted.search || trusted.hash ||\n      player.username || player.password || trusted.username || trusted.password\n    ) return null;\n    return player.href;\n  } catch {\n    return null;\n  }\n}\n\nexport function VideoDialog({\n  trigger,\n  label,\n  src,\n  embedOrigin,\n}: {\n  trigger: React.ReactElement;\n  label: string;\n  /** 영상 파일 경로. embedOrigin을 함께 주면 외부 플레이어의 삽입 주소다. */\n  src: string;\n  embedOrigin?: string;\n}) {\n  const [open, setOpen] = React.useState(false);\n  const dialog = React.useRef<HTMLDivElement>(null);\n  const player = embedOrigin === undefined ? null : trustedEmbedUrl(src, embedOrigin);\n\n  return (\n    <Dialog open={open} onOpenChange={setOpen}>\n      <DialogTrigger render={trigger} />\n      <DialogContent\n        ref={dialog}\n        // 외부 문서에 초점을 먼저 주면 부모 창에서 눌리는 Escape를 받을 수 없다.\n        initialFocus={player ? dialog : undefined}\n        className=\"sm:max-w-[min(var(--container-reading),calc(100%-var(--spacing)*8))]\"\n      >\n        <DialogHeader className=\"min-w-0 pe-8 break-words\">\n          <DialogTitle>{label}</DialogTitle>\n        </DialogHeader>\n        {open && (embedOrigin === undefined ? (\n          <VideoPlayer label={label} src={src} className=\"min-w-0\" />\n        ) : player ? (\n          <iframe\n            title={label}\n            src={player}\n            sandbox=\"allow-scripts allow-presentation\"\n            allow=\"fullscreen; picture-in-picture\"\n            referrerPolicy=\"strict-origin-when-cross-origin\"\n            className=\"aspect-video w-full min-w-0 rounded-container\"\n          />\n        ) : (\n          <p role=\"alert\" className=\"text-status-danger\">허용된 영상 주소가 아닙니다.</p>\n        ))}\n      </DialogContent>\n    </Dialog>\n  );\n}\n",
+      "type": "registry:ui"
+    }
+  ],
+  "type": "registry:ui"
+}

@@ -211,6 +211,87 @@ async function probe(onState) {
   }
   await checkComposition();
 
+  // 두 환경이 똑같이 잘못 표시하는 경우에도 실패하도록 조합별 기준을 먼저 확인한다.
+  async function checkExamples() {
+    const example = (name) => document.querySelector('[data-example="' + name + '"]');
+    for (const name of [
+      "button-groups", "button-toolbar", "inline-alerts", "timed-toast", "spacious-sidebar",
+      "plain-field", "file-selection", "search-suggestions", "formatted-fields", "color-selection",
+      "feature-intro", "cover-card", "side-card", "joined-cards", "masonry", "inline-edits", "plain-quote",
+      "video-preview", "discussion", "profile", "photo-library", "task-board", "tables", "order-quantity",
+      "kitchen", "stock", "booking", "receipt", "region-map",
+    ]) {
+      const node = example(name);
+      check(node && visible(node) && node.scrollWidth <= node.clientWidth + 1, "조합 누락 또는 가로 넘침 — " + name);
+    }
+    for (const name of ["button-groups", "button-toolbar"]) {
+      const groups = example(name).querySelectorAll('[data-slot="button-group"]');
+      check(groups.length === 3, name + " 묶음 수");
+      for (const group of groups) {
+        const buttons = [...group.querySelectorAll("button")];
+        const radius = getComputedStyle(buttons[0]).borderTopLeftRadius;
+        check(parseFloat(radius) > 0, name + " 바깥 모서리");
+        buttons.forEach((button, i) => {
+          const css = getComputedStyle(button);
+          const left = i === 0 ? radius : "0px";
+          const right = i === buttons.length - 1 ? radius : "0px";
+          check(css.borderTopLeftRadius === left && css.borderBottomLeftRadius === left &&
+            css.borderTopRightRadius === right && css.borderBottomRightRadius === right, name + " 모서리 " + i);
+        });
+      }
+    }
+    const sidebar = example("spacious-sidebar");
+    const row = sidebar.querySelector('[data-slot="sidebar-menu-button"]');
+    check(row.getBoundingClientRect().height >= 36 && row.querySelector("span").getBoundingClientRect().left -
+      row.querySelector("svg").getBoundingClientRect().right === 12, "넓은 메뉴 간격");
+    check(example("inline-alerts").querySelectorAll('[data-slot="alert"]').length === 5, "한 줄 알림 다섯 종류");
+    example("timed-toast").querySelector("[data-show-toast]").click();
+    const notice = await waitFor(() => document.querySelector('[data-sonner-toast] [data-slot="toast-notification"]'), "알림 열기");
+    check(notice.querySelector('[data-slot="toast-countdown"]'), "알림 잔여 시간");
+    notice.querySelector('button[aria-label="알림 닫기"]').click();
+    await waitFor(() => !notice.isConnected, "알림 닫기");
+
+    check(document.querySelector("#review-plain").readOnly && document.querySelector("#review-file").multiple, "읽기 전용 및 여러 파일");
+    check(example("search-suggestions").querySelector('[data-slot="separator"]'), "검색 아이콘 구분선");
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+    for (const [id, raw, expected] of [
+      ["review-date", "20261231", "2026/12/31"], ["review-phone", "01012345678", "(010) 1234-5678"],
+    ]) {
+      const field = document.getElementById(id);
+      setValue.call(field, raw);
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      await waitFor(() => field.value === expected, id + " 입력 형식");
+    }
+    example("formatted-fields").reset();
+    const picker = example("color-selection");
+    const swatch = picker.querySelector('[data-color][aria-pressed="false"]');
+    swatch.click();
+    await waitFor(() => picker.querySelector('input[type="text"], input[data-slot="input"]').value === swatch.dataset.color, "색상 선택");
+    picker.reset();
+
+    check(example("feature-intro").querySelector("button[aria-expanded]"), "상세 안내");
+    for (const name of ["cover-card", "side-card"]) {
+      check(visible(example(name).querySelector('[data-slot="card-media"]')), name + " 이미지");
+    }
+    check(example("joined-cards").querySelectorAll("article").length === 3, "연결형 카드");
+    const tiles = [...example("masonry").querySelectorAll('[data-slot="masonry-item"]')].map((el) => el.getBoundingClientRect());
+    check(tiles.length > 2 && tiles.every((a, i) => tiles.slice(i + 1).every((b) =>
+      a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)), "카드 겹침");
+    check(["mark", "del", "ins", "small"].every((tag) => example("inline-edits").querySelector(tag)) &&
+      example("plain-quote").querySelector("blockquote"), "본문 의미 태그 및 인용");
+    example("video-preview").querySelector("button").click();
+    const player = await waitFor(() => document.querySelector('[data-slot="dialog-content"] [data-slot="video-player"]'), "영상 창 열기");
+    player.closest('[data-slot="dialog-content"]').querySelector('[data-slot="dialog-close"]').click();
+    await waitFor(() => !player.isConnected, "영상 창 닫기");
+
+    const order = example("order-quantity");
+    for (const [action, amount] of [["늘리기", "22,500원"], ["줄이기", "15,000원"]]) {
+      order.querySelector('[aria-label="수량 ' + action + '"]').click();
+      await waitFor(() => order.querySelector('[role="status"]').textContent === amount, "주문 금액 " + amount);
+    }
+  }
+  await checkExamples();
+
   // 공용 카탈로그에서 이름과 초기값을 확인하고 각 조작 후 원래 상태로 되돌린다.
   for (const [role, labelId, name, initial, disabled = false] of [
     ["checkbox", "shadcn-cb-1-label", "요구사항 정리", true],

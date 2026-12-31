@@ -670,6 +670,11 @@
     color-scheme: light;
   }
 
+  mark {
+    color: var(--color-status-warn);
+    background-color: var(--color-status-warn-soft);
+  }
+
   /* 제목 서체는 언어를 따른다 — 이슈 #46 · design.md 적용 차이 21.
      한국어 범위에서는 영문 · 숫자도 Pretendard 가 그린다(한 제목 안에서 글꼴이 바뀌지 않게).
      사용자 정의 속성은 상속되므로 언어가 바뀌는 자리(lang 속성)마다 값을 다시 정한다.

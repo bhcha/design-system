@@ -21,6 +21,35 @@ npm run dev
 - `http://localhost:3000/mockup` — Folio 프로젝트 라이브러리 목업
 - `http://localhost:3000/mockup/docs` — Folio 문서 시스템 목업
 
+### 카탈로그에서 조합을 고르는 법
+
+| 화면 | 조합과 사용 기준 |
+|---|---|
+| `/design#controls` | 도구 모음은 `ButtonGroup`으로 동작별로 묶는다. 메뉴가 많은 화면은 `Sidebar size="lg"`로 이름과 하위 메뉴의 시작점을 맞춘다. |
+| `/design#controls` | 화면에 남는 알림은 `ResultCallout layout="inline"`을 쓴다. 남은 시간을 보여 주는 알림은 아래 예처럼 `ToastNotification`에서만 시간을 잰다. |
+| `/design#field-patterns` | 복사와 제출이 필요한 읽기 전용 값은 `Input variant="plain"`으로 표시한다. 파일은 `type="file"`, 여러 파일은 `multiple`을 함께 쓴다. 검색 돋보기와 입력 칸 사이는 `InputGroupAddon`과 `Separator`로 나눈다. |
+| `/design#field-patterns` | `Input mask="####/##/##"`는 text와 tel에서 숫자 자리를 채운다. 변경 이벤트와 폼 제출 값 모두 구분 기호가 들어간다. 날짜 유효성은 사용하는 화면에서 검사한다. `ColorPicker`는 HEX 6자리 또는 불투명도를 포함한 8자리를 쓴다. |
+| `/design#content-patterns` | 표지는 `CardMedia`, 본문 안 사진은 `placement="inset"`, 테두리를 공유하는 목록은 `CardGroup`, 높이가 다른 자료 모음은 `Masonry`를 쓴다. 출처가 있는 짧은 인용은 `QuoteBlock variant="plain"`을 쓴다. |
+| `/design#content-patterns` | `VideoDialog`에 영상 파일 경로를 준다. 외부 플레이어는 앱이 고정한 HTTPS 출처를 `embedOrigin`에 지정하고 해당 출처의 삽입 주소를 `src`로 전달한다. |
+| `/design#collaboration` · `/design#service` | 대화·프로필·사진 선택·업무 보드·주문·재고·예약·결제는 화면의 상태와 기존 UI를 조합한 예제다. 서버에 전송하거나 저장하지 않는다. |
+| `/design#map` | [Natural Earth 세계 지도](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/)를 로컬 SVG 경로로 표시한다. 지점 다섯 곳의 예시 수치는 키보드로 선택할 수 있는 범례에도 제공한다. |
+
+알림을 표시할 때는 화면에 `Toaster`를 한 번 두고 `sonner`의 `toast.custom`을 호출한다. 닫기와 시간 만료 모두 같은 알림을 지운다. 알림 위에 포인터나 키보드 초점이 있으면 남은 시간이 유지된다.
+
+```tsx
+toast.custom(
+  (id) => (
+    <ToastNotification
+      title="저장 완료"
+      description="수정한 내용을 저장했습니다."
+      duration={5000}
+      onDismiss={() => toast.dismiss(id)}
+    />
+  ),
+  { duration: Infinity },
+)
+```
+
 ### HTML 목업
 
 [`public/mockups/project-library.html`](public/mockups/project-library.html)을 브라우저에서 바로 열 수 있다.
