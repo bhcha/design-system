@@ -302,6 +302,9 @@ npx shadcn@latest add https://raw.githubusercontent.com/bhcha/design-system/main
 | `data-grid-selectable` | table · data-table |
 | `graph-view` | 지금 쓰는 제품 없음 |
 | `resizable` | 지금 쓰는 제품 없음 |
+| `text-input` | input · textarea · select · native-select |
+| `side-nav` | sidebar |
+| `app-shell` | sidebar |
 
 ### 3. 서체 연결
 
@@ -341,7 +344,7 @@ React 19 · Vite 웹과 Tauri 2 앱은 `@bhcha/all-static` 으로 같은 컴포�
   - `Figure` 는 정적 빌드에서 `static-image` 를 통해 원본 이미지를 쓴다. `priority` 는 즉시 로딩과 높은 요청 우선순위로 연결한다.
     Next 앱은 기존 `next/image` 의 최적화를 유지한다.
   - `use-mobile` 은 `sidebar` 가 끌어오는 훅이고 `src/hooks/use-mobile.ts` 로 설치된다.
-  - `badge-variants.ts` · `button-variants.ts` · `tabs-variants.ts` 는 따로 받는 이름이 없다. `badge` · `button` · `tabs` 에 담겨 함께 온다.
+  - `badge-variants.ts` · `button-variants.ts` · `navigation-menu-variants.ts` · `tabs-variants.ts` 는 따로 받는 이름이 없다. `badge` · `button` · `navigation-menu` · `tabs` 에 담겨 함께 온다.
   - **밀도** — `Density value="compact"` 는 768px 이상 · fine pointer 에서만 값이 바뀐다. `Sheet` 를 비롯한 포털은 연 곳의 `data-ui-density` 를 이어받는다.
     사이드바가 `Sheet` 로 바뀌는 768px 미만에서는 속성은 이어지지만 값은 기본 밀도다.
   - **result-callout** — 기본은 역할이 없고, `live` 를 주면 `role="status"` · `aria-live="polite"` 다. `role="alert"` 는 쓰지 않는다. 실패 · 차단은 `Alert` 를 쓴다.
@@ -1297,6 +1300,12 @@ const ROOTS = ["main"]; // 컴포넌트 밖에 두거나 useMemo 로 같은 배�
 
 `date-picker` 는 버튼에서 여는 달력이다. 운영체제의 날짜 · 시간 선택기를 띄우지 않는다. `Input type="date"` 를 쓰던 자리에 바꿔 넣는다.
 
+**요청 밖에서 더한 것 (#151)** — 기존 호출과의 호환성을 위해 공개한 아홉 속성을 모두 유지한다.
+- `open` 으로 편집 화면과 달력의 열림 상태를 맞추고, `onOpenChange` 로 열고 닫는 요청을 받는다.
+- `size` 는 입력줄에 맞춰 버튼 크기를 정한다. `align` 은 줄 끝처럼 공간이 좁을 때 버튼을 기준으로 달력을 정렬한다.
+- `defaultTime` 은 날짜가 비어 있을 때 시작 시각을 정한다. `min` 과 `max` 는 각각 선택할 수 있는 첫날과 마지막 날이다.
+- `locale` 은 달과 요일을 표시할 언어를, `name` 은 폼으로 보낼 필드 이름을 정한다.
+
 ```tsx
 <FormField label="기한">
   <DatePicker value={due} onValueChange={setDue} disablePast />
@@ -1317,6 +1326,10 @@ const ROOTS = ["main"]; // 컴포넌트 밖에 두거나 useMemo 로 같은 배�
 
 `audio-waveform` 은 녹음한 메모 하나를 다시 듣는 줄이다. 재생 버튼 · 파형 · 시간 · 빼기를 그린다. 소리 파일을 읽거나 재생하지 않으므로
 세기 값 · 재생 여부 · 위치 · 길이는 앱이 넘긴다. 새 npm 패키지는 필요 없다.
+
+**요청 밖에서 더한 것 (#151)** — 기존 재생 화면과의 호환성을 위해 공개한 세 속성을 모두 유지한다.
+- `onSeekCommit` 은 이동을 마친 위치를 받는다. 끄는 동안에는 위치만 표시하고 놓을 때 재생 위치를 바꿀 수 있다.
+- `seekStep` 은 방향키로 옮길 초 수(기본 1초), `seekLargeStep` 은 Shift+방향키나 PageUp · PageDown 으로 옮길 초 수(기본 5초)다.
 
 ```tsx
 <audio ref={audio} src={url} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onEnded={() => setPlaying(false)} />
@@ -1418,7 +1431,7 @@ useEffect(() => {
 | `onSizeChange(size)` | 함수 | 끌기를 놓았을 때, 키로 옮겼을 때, 되돌렸을 때 부른다. 끄는 중에는 부르지 않는다. 기본 크기인 축은 값에 없다 |
 | `resizeLabels` | `{ width, height }` | 손잡이의 이름(기본 "패널 폭 조절" · "패널 높이 조절") |
 
-폭은 두 변형이 같다(320px, 2xl 이상 384px). 흐름에서 빠진 자리를 지키는 스페이서는 떠 있는 변형에서 여백 12px 만큼 넓다.
+폭은 두 변형이 같다(320px, 2xl 이상 384px). 앱 톤에서는 떠 있는 변형만 332px 다. 흐름에서 빠진 자리를 지키는 스페이서는 떠 있는 변형에서 여백 12px 만큼 넓다.
 스페이서의 기본 폭은 패널을 둔 행의 바깥에 오른쪽 패딩 24px 이 있다는 전제로 그만큼 뺀 값이다(`AppShell` 의 본문이 그렇다).
 패딩 없이 꽉 차는 행에서는 옆 영역이 패널 밑으로 24px 들어가므로 `spacer="flush"` 를 준다. 그러면 옆 영역이 패널의 왼쪽 선에서 끝난다. 틈이 필요하면 행에 `gap` 을 준다.
 `flush` 는 행이 화면 오른쪽 끝까지 닿을 때만 맞는다. 옆 영역에 여백을 따로 주어 피하던 곳은 `flush` 로 바꾸면서 그 여백을 지운다.

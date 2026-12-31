@@ -7,7 +7,7 @@
  *   버튼을 이어 붙인 묶음
  *
  * 토큰
- *   바깥 모서리는 자식의 곡률(단추는 rounded-control) · 구분선 border
+ *   가로 양 끝 rounded-control(8px · 앱 톤 10px, 적용 차이 11) · 세로 양 끝은 자식의 곡률 · 구분선 border
  *
  * 상태
  *   기본
@@ -17,6 +17,7 @@
  *
  * 수용 기준
  *   - 이어 붙은 모서리만 곡률이 사라진다
+ *   - 가로 묶음의 양 끝 곡률은 조각의 종류(원형 버튼 등)와 상관없이 같다
  *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
  */
 import { mergeProps } from "@base-ui/react/merge-props"
@@ -32,7 +33,7 @@ const buttonGroupVariants = cva(
     variants: {
       orientation: {
         horizontal:
-          "[&>[data-slot]:has(~[data-slot])]:rounded-r-none [&>[data-slot]~[data-slot]]:rounded-l-none [&>[data-slot]~[data-slot]]:border-l-0",
+          "*:data-slot:rounded-r-none [&>[data-slot]:not([data-slot]~[data-slot])]:rounded-l-control! [&>[data-slot]:not(:has(~[data-slot]))]:rounded-r-control! [&>[data-slot]~[data-slot]]:rounded-l-none [&>[data-slot]~[data-slot]]:border-l-0",
         vertical:
           "flex-col [&>[data-slot]:has(~[data-slot])]:rounded-b-none [&>[data-slot]~[data-slot]]:rounded-t-none [&>[data-slot]~[data-slot]]:border-t-0",
       },

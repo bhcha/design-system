@@ -7,7 +7,7 @@ import { Specimen } from "./_catalog";
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 
-/** 이슈 #86 의 묶음 가 · 나 열둘과, 소유자 댓글로 더해진 묶음 다 둘. code-viewer 는 쓰는 제품이 생겨 #103 에서 뺐다. */
+/** 이슈 #86 의 묶음 가 · 나 열둘과, 소유자 댓글로 더해진 묶음 다 둘. code-viewer 는 쓰는 제품이 생겨 #103 에서 뺐다. 끝의 셋은 #84 · #85 가 표시한 것이다(#150). */
 const RETIRED = [
   "lozenge",
   "radio-group",
@@ -23,6 +23,9 @@ const RETIRED = [
   "data-grid-selectable",
   "graph-view",
   "resizable",
+  "text-input",
+  "side-nav",
+  "app-shell",
 ];
 
 const retiredTable = read("README.md").split("### 새 화면에서 쓰지 않는 컴포넌트")[1].split("\n### ")[0];
@@ -38,6 +41,16 @@ const title = (name: string) =>
   );
 
 describe("새 화면에서 쓰지 않는 컴포넌트", () => {
+  it("머리 주석에 표시가 있는 파일과 README 표의 행이 같다", () => {
+    const marked = readdirSync(join(process.cwd(), "src/components/ui"))
+      .filter((file) => file.endsWith(".tsx") && !file.includes(".test."))
+      .filter((file) => read(`src/components/ui/${file}`).includes("새 화면에서 쓰지 않는다"))
+      .map((file) => file.replace(/\.tsx$/, ""));
+    const rows = [...retiredTable.matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map(([, file]) => file);
+    expect(rows.toSorted()).toEqual(marked.toSorted());
+    expect(RETIRED.toSorted()).toEqual(marked.toSorted());
+  });
+
   it.each(RETIRED)("%s 는 머리 주석 첫 줄 · README · 카탈로그 제목에 표시가 있다", (file) => {
     const [, first] = read(`src/components/ui/${file}.tsx`).match(/\/\*\*\n \* (.+)/) ?? [];
     expect(first).toContain("새 화면에서 쓰지 않는다. ");

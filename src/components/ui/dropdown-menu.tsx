@@ -7,7 +7,7 @@
  *   Trigger → Content(Positioner·Popup) ─ Group·Label·Item·CheckboxItem·RadioItem·Separator·Shortcut · Sub(SubTrigger·SubContent)
  *
  * 토큰
- *   패널 bg-popover · rounded-lg(12px) · ring-1 ring-border shadow-popover(hairline) · 그림자 없음
+ *   패널 bg-popover · rounded-container · ring-1 ring-border(hairline) · shadow-popover(적용 차이 16)
  *   항목 rounded-menu-item · focus bg-accent · 위험 항목 text-destructive · 비활성 text-mute
  *
  * 상태
@@ -15,12 +15,12 @@
  *
  * 키보드·ARIA
  *   Base UI Menu — role=menu·menuitem. 화살표로 이동, Enter·Space 실행, Esc 닫고 트리거로 포커스 복귀,
- *   하위 메뉴는 →/← 로 열고 닫는다. 트리거는 Button(pill) 을 render 로 넘긴다. 아이콘만 있으면 aria-label 필수.
+ *   하위 메뉴는 →/← 로 열고 닫는다. 트리거는 Button(rounded-control) 을 render 로 넘긴다. 아이콘만 있으면 aria-label 필수.
  *   열려 있는 동안 Base UI 의 포커스 가드(aria-hidden · tabindex 0)가 트리거와 패널의 앞뒤에 있다. 포커스를 받으면 곧바로 넘기는 자리라 그대로 둔다.
  *   `anchor` · `positionMethod` 는 트리거 없이 좌표에 여는 `ContextMenu` 가 쓴다.
  *
  * 수용 기준
- *   - 패널에 그림자·blur 가 없다(hairline 링만).
+ *   - 패널은 hairline 링과 shadow-popover 로 뜬다. blur 는 없다.
  *   - 비활성 항목은 opacity 가 아니라 text-mute 다.
  *   - 트리거가 화면 어디에 있든 열린 메뉴에서 axe 의 aria-hidden-focus 위반이 없다.
  *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.

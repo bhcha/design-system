@@ -202,7 +202,27 @@ test("어두운 화면 — 비밀 입력칸과 칩 칸의 테두리도 3:1 이�
   }
 });
 
-test("밝은 화면 — 비밀 입력칸과 칩 칸의 테두리는 입력 테두리 그대로다", async ({ page }) => {
+/** 카탈로그에 있는 인증 코드 칸(비활성이 아닌 묶음)과 본문 편집 영역. */
+const otpIn = (page: Page) => page.locator('[data-specimen="input-otp.tsx"] [data-slot="input-otp-slot"]').first();
+const editorIn = (page: Page) => page.locator('[data-specimen="rich-text-editor.tsx"] [role="textbox"]');
+
+test("어두운 화면 — 인증 코드 칸과 본문 편집 영역의 테두리도 3:1 이상이다", async ({ page }) => {
+  await page.goto("/design");
+  await page.evaluate(() => {
+    document.documentElement.dataset.uiTone = "app";
+    document.documentElement.dataset.uiTheme = "dark";
+  });
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(23, 23, 23)");
+  const strong = await (await probe(page, "border border-input-strong")).evaluate(borderOf);
+  for (const [name, node] of [["InputOTP", otpIn(page)], ["RichTextEditor", editorIn(page)]] as const) {
+    await expect(node, name).toHaveCSS("border-top-color", strong);
+    const border = await node.evaluate(seen, "borderTopColor" as Channel);
+    const around = await node.locator("xpath=..").evaluate(seen, "backgroundColor" as Channel);
+    for (const ground of [GROUND, around]) expect(contrast(border, ground), name).toBeGreaterThanOrEqual(3);
+  }
+});
+
+test("밝은 화면 — 비밀 입력칸 · 칩 칸 · 인증 코드 칸 · 본문 편집 영역의 테두리는 입력 테두리 그대로다", async ({ page }) => {
   await page.goto("/design");
   await page.evaluate(() => (document.documentElement.dataset.uiTone = "app"));
   // 톤이 먹었는지는 카드 곡률로 안다. 바탕은 기본 톤도 희다.
@@ -210,6 +230,8 @@ test("밝은 화면 — 비밀 입력칸과 칩 칸의 테두리는 입력 테�
   const plain = await (await probe(page, "border border-input")).evaluate(borderOf);
   await expect(secretIn(page)).toHaveCSS("border-top-color", plain);
   await expect(chipsIn(page)).toHaveCSS("border-top-color", plain);
+  await expect(otpIn(page)).toHaveCSS("border-top-color", plain);
+  await expect(editorIn(page)).toHaveCSS("border-top-color", plain);
 });
 
 test("카드 곡률은 14 이고 검색 칸 곡률 토큰은 12 다", async ({ page }) => {
@@ -261,6 +283,8 @@ test("기본 톤은 카드 곡률 12 · 검색 칸 곡률 8 · text-2xl 24/32 �
   await expect(page.locator('input[data-slot="input"]:not([aria-invalid="true"])').first()).toHaveCSS("border-top-color", "rgb(229, 229, 229)");
   await expect(secretIn(page)).toHaveCSS("border-top-color", "rgb(229, 229, 229)");
   await expect(chipsIn(page)).toHaveCSS("border-top-color", "rgb(229, 229, 229)");
+  await expect(otpIn(page)).toHaveCSS("border-top-color", "rgb(229, 229, 229)");
+  await expect(editorIn(page)).toHaveCSS("border-top-color", "rgb(229, 229, 229)");
 });
 
 test("아바타의 채운 면은 두 톤 · 두 밝기에서 같다", async ({ page }) => {
@@ -358,6 +382,29 @@ test("기본 톤의 md 단추는 sm 과 같은 모양이다", async ({ page }) =
   for (const name of ["height", "padding-left", "padding-right", "font-size", "line-height", "gap"]) {
     const value = await small.evaluate((node, key) => getComputedStyle(node).getPropertyValue(key), name);
     await expect(plain, name).toHaveCSS(name, value);
+  }
+});
+
+test("이어 붙인 가로 묶음은 양 끝 곡률이 같고, 본문 편집 영역은 Textarea 와 곡률이 같다", async ({ page }) => {
+  await page.goto("/design");
+  const radii = (node: Element) => {
+    const style = getComputedStyle(node);
+    return [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius];
+  };
+  const groups = [page.locator('[data-specimen="button-group.tsx"] [data-slot="button-group"]').first(), page.getByRole("toolbar", { name: "문서 서식" })];
+  for (const [tone, size] of [["default", "8px"], ["app", "10px"]] as const) {
+    await page.evaluate((value) => {
+      if (value === "app") document.documentElement.dataset.uiTone = "app";
+      else delete document.documentElement.dataset.uiTone;
+    }, tone);
+    for (const group of groups) {
+      const buttons = group.locator(":scope > button");
+      await expect.poll(() => buttons.first().evaluate(radii), tone).toEqual([size, "0px", "0px", size]);
+      await expect.poll(() => buttons.nth(1).evaluate(radii), tone).toEqual(["0px", "0px", "0px", "0px"]);
+      await expect.poll(() => buttons.last().evaluate(radii), tone).toEqual(["0px", size, size, "0px"]);
+    }
+    await expect(editorIn(page), tone).toHaveCSS("border-radius", size);
+    await expect(page.locator('textarea[data-slot="textarea"]').first(), tone).toHaveCSS("border-radius", size);
   }
 });
 

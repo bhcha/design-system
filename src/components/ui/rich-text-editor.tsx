@@ -22,16 +22,15 @@ import { cn } from "@/lib/utils";
  *   되기 때문이다. 본문은 Markdown 으로 저장하는 것을 전제로 하므로 구조만 있으면 충분하다.
  *
  * 해부도
- *   ButtonGroup( [굵게][기울임][소제목][글머리][번호][인용] )   ← 도구 모음(이어 붙인 pill)
+ *   ButtonGroup( [굵게][기울임][소제목][글머리][번호][인용] )   ← 도구 모음(이어 붙인 묶음)
  *   ┌──────────────────────────────────────┐
  *   │ [편집 영역 — contenteditable]        │
  *   └──────────────────────────────────────┘
  *
  * 토큰
  *   도구 버튼 — Button outline sm: 32px · 14px/500 · 1px --color-hairline-strong · hover --color-muted
- *   도구 모음 양 끝 곡률 --radius-full — ButtonGroup 원본은 마지막 버튼 오른쪽을
- *   rounded-lg 로 깎는데, 첫 버튼(왼쪽)이 pill 이라 양 끝이 어긋나므로 pill 로 맞춘다.
- *   편집 영역 배경 --color-background · 테두리 --color-border · 곡률 --radius-lg(여러 줄 영역 — design.md 적용 차이 6)
+ *   도구 모음 양 끝 곡률은 ButtonGroup 이 정한다(rounded-control)
+ *   편집 영역 배경 --color-background · 테두리 border-input-strong(Textarea 와 같다) · 곡률 rounded-control(design.md 적용 차이 11)
  *   최소 높이 min-h-64(256px) · 패딩 p-4 · 본문 --text-base
  *
  * 상태
@@ -106,8 +105,6 @@ export function RichTextEditor({
       <ButtonGroup
         role="toolbar"
         aria-label="문서 서식"
-        // 마지막 버튼 오른쪽도 pill — 원본의 rounded-r-lg! 를 같은 선택자로 덮는다.
-        className="[&>[data-slot]:not(:has(~[data-slot]))]:rounded-r-full!"
       >
         {COMMANDS.map((item) => (
           <Button
@@ -133,7 +130,7 @@ export function RichTextEditor({
         onInput={(event) => sync(event.currentTarget.innerHTML)}
         dangerouslySetInnerHTML={{ __html: defaultValue }}
         className={cn(
-          "min-h-64 w-full overflow-y-auto rounded-lg border border-border bg-background p-4",
+          "min-h-64 w-full overflow-y-auto rounded-control border border-input-strong bg-background p-4",
           "text-base text-foreground",
         )}
       />
