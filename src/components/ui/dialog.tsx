@@ -13,7 +13,7 @@
  *   DialogContent 의 className 에서 바깥 칸에 준다: `[&>[data-slot=dialog-footer-wrapper]]:mt-auto`. README 의 "창의 버튼 줄 자리".
  *
  * 토큰
- *   bg-popover · ring-1 ring-border shadow-dialog · rounded-xl(12px) · 오버레이 bg-overlay · shadow-dialog
+ *   bg-popover · ring-1 ring-border · rounded-container · shadow-dialog · 오버레이 bg-overlay
  *
  * 상태
  *   닫힘 / 열림 · showCloseButton(Content 기본 true, Footer 기본 false)

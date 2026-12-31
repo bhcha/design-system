@@ -8,7 +8,7 @@
  *   arrow: Content 의 트리거 쪽 변에 꼬리가 붙는다(말풍선). 기본은 꼬리가 없다.
  *
  * 토큰
- *   bg-popover · ring-1 ring-border shadow-popover · rounded-lg · shadow-popover (적용 차이 16)
+ *   bg-popover · ring-1 ring-border · rounded-container · shadow-popover (적용 차이 16)
  *   꼬리 bg-popover · border-border — 면과 테두리가 Content 와 이어진다. 그림자는 없다
  *
  * 상태

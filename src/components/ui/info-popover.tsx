@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils"
  *              └────────────────┘
  *
  * 토큰
- *   shadcn Popover — bg-popover · ring-1 ring-foreground/10 · rounded-lg(12px) · 그림자 없음
+ *   shadcn Popover 그대로 — bg-popover · ring-1 ring-border · rounded-container · shadow-popover
  *   폭 w-80 · 최대 폭은 위치 계산 후 남은 --available-width · 본문 text-base text-charcoal
  *
  * 상태
