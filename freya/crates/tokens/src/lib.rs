@@ -191,5 +191,7 @@ impl Theme {
     }
 }
 
+#[cfg(feature = "window-fonts")]
+pub mod window_fonts;
 #[cfg(feature = "test-fonts")]
-pub mod test_fonts;
+pub use window_fonts as test_fonts;

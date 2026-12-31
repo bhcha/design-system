@@ -173,6 +173,19 @@ fn structure_reaches_the_accessibility_tree() {
     assert_eq!(name(&page.slots("markdown-table")[0]), "표");
 }
 
+#[test]
+fn last_markdown_row_shares_its_top_border_with_the_previous_row() {
+    let page = Page::new("| 가 | 나 |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n", true);
+    let rows = page.slots("table-row");
+    assert_eq!(rows.len(), 3);
+    let height = |i: usize| rows[i].layout().area.height();
+    assert_eq!(height(1) - height(2), tokens::line::HAIRLINE / 2.);
+    assert_eq!(
+        page.slots("markdown-table")[0].layout().area.height(),
+        113.5
+    );
+}
+
 /// 포커스 테두리는 코드 상자의 크기 그대로다. 견주는 도구가 재지 않아 여기서 본다.
 #[test]
 fn the_ring_of_a_code_block_has_its_size() {

@@ -10,9 +10,13 @@ const previews = new Map();
 async function buildPreview(entry) {
   const { output: bundle } = await build({
     configFile: false, logLevel: "error",
-    resolve: { alias: { "@": resolve("src") } },
+    resolve: { alias: {
+      "@": resolve("src"),
+      "next/link": resolve("src/lib/static-link.tsx"),
+      "next/image": resolve("src/lib/static-image.tsx"),
+    } },
     // 첫 빌드 뒤 Vite가 NODE_ENV를 바꿔도 다음 엔트리에서 같은 CSS를 생성한다.
-    css: { postcss: { plugins: [tailwind({ optimize: false })] } },
+    css: { postcss: { plugins: [tailwind({ base: resolve("src"), optimize: false })] } },
     build: {
       write: false, cssCodeSplit: false, assetsInlineLimit: Number.MAX_SAFE_INTEGER,
       rolldownOptions: { input: entry, output: { format: "iife" } },
@@ -23,7 +27,7 @@ async function buildPreview(entry) {
   return { css, script: bundle.find(x => x.isEntry).code };
 }
 
-export async function withPreview(scenes, output, run, entry = "tools/foundation/web.tsx") {
+export async function withPreview(scenes, output, run, entry = "tools/foundation/web.tsx", extraArgs = []) {
   assert(scenes.length && new Set(scenes.map(s => s.id)).size === scenes.length, "비어 있거나 중복된 장면");
   for (const { id, tone, scheme } of scenes) {
     assert(/^[a-zA-Z0-9-]+$/.test(id) && ["default", "app"].includes(tone) &&
@@ -34,12 +38,14 @@ export async function withPreview(scenes, output, run, entry = "tools/foundation
   const { css, script } = await previews.get(path);
   mkdirSync(output, { recursive: true });
   // 직전 조작의 부분 래스터 캐시가 둥근 가장자리 픽셀에 남지 않게 한다.
-  const browser = await chromium.launch({ args: ["--disable-partial-raster", "--disable-gpu"] });
+  const browser = await chromium.launch({ args: ["--disable-partial-raster", "--disable-gpu", ...extraArgs] });
   try {
     const page = await browser.newPage({ viewport: { width: 240, height: 96 }, deviceScaleFactor: 1 });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    await page.setContent('<!doctype html><html lang="ko"><body><main id="root" class="flex p-4"></main></body></html>');
+    // 가상 출처에서만 쿠키와 내부 해시 이동을 사용한다. 실제 서버에는 요청하지 않는다.
+    await page.route("https://preview.test/", route => route.fulfill({ contentType: "text/html", body: '<!doctype html><html lang="ko"><body><main id="root" class="flex p-4"></main></body></html>' }));
+    await page.goto("https://preview.test/");
     await page.addStyleTag({ content: css });
     await page.addScriptTag({ content: script });
     const results = await run(page);

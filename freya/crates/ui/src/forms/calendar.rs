@@ -1,7 +1,10 @@
 //! 시간대 변환이 없는 그레고리력. 오늘은 앱에서 해당 지역의 날짜를 구해 주입한다.
 use super::*;
 use crate::overlay::{Align, Overlay, Placement, TabKey};
+use crate::select::{Select, SelectOption, SelectSize};
 use std::fmt::{Display, Formatter};
+
+const WEEKDAYS: [&str; 7] = ["일", "월", "화", "수", "목", "금", "토"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Date {
@@ -34,6 +37,14 @@ impl Date {
             value[5..7].parse().ok()?,
             value[8..].parse().ok()?,
         )
+    }
+    fn display_date(self) -> String {
+        let day = WEEKDAYS[self.weekday() as usize];
+        format!("{}년 {}월 {}일 ({day})", self.year, self.month, self.day)
+    }
+    fn day_label(self) -> String {
+        let day = WEEKDAYS[self.weekday() as usize];
+        format!("{}년 {}월 {}일 {day}요일", self.year, self.month, self.day)
     }
     fn month_length(self) -> u8 {
         match self.month {
@@ -119,6 +130,12 @@ impl DateRange {
     pub fn allows(self, date: Date) -> bool {
         self.min.is_none_or(|a| a <= date) && self.max.is_none_or(|b| date <= b)
     }
+    // React DayPicker의 startMonth/endMonth 밖은 빈 칸으로 남긴다.
+    // 경계 달 안에서만 min/max에 걸린 날짜를 비활성으로 보여 준다.
+    fn shows_month(self, date: Date) -> bool {
+        self.min.is_none_or(|min| min.first() <= date)
+            && self.max.is_none_or(|max| date <= max.last())
+    }
     fn nearest(self, date: Date) -> Date {
         if let Some(min) = self.min
             && date < min
@@ -174,12 +191,17 @@ impl Component for CalendarDayButton {
                 request.set(false);
             }
         });
-        let color = if !enabled {
-            t.color.mute
-        } else if chosen {
+        // React Calendar의 plainDayClass와 같은 순서로 상태를 적용한다.
+        let color = if chosen {
             t.color.primary_foreground
-        } else if self.outside {
+        } else if !enabled {
+            t.color.mute
+        } else if today {
+            t.color.status_info
+        } else if date < self.today {
             t.color.muted_foreground
+        } else if self.outside {
+            t.color.charcoal
         } else {
             t.color.foreground
         };
@@ -191,11 +213,10 @@ impl Component for CalendarDayButton {
             .background(if chosen {
                 t.color.primary
             } else if enabled && hovered() {
-                t.color.accent
+                t.pick(t.color.muted, t.color.accent)
             } else {
                 Color::TRANSPARENT
             })
-            .maybe(today && !chosen, |r| r.border(hairline(t.color.border)))
             .a11y_builder(move |n| {
                 n.set_selected(chosen);
                 if today {
@@ -207,7 +228,9 @@ impl Component for CalendarDayButton {
             .child(text(
                 t,
                 Step::Sm,
-                if chosen {
+                if today {
+                    Weight::Semibold
+                } else if chosen {
                     Weight::Medium
                 } else {
                     Weight::Normal
@@ -215,7 +238,7 @@ impl Component for CalendarDayButton {
                 color,
                 date.day.to_string(),
             ));
-        let mut press = Press::new(id, Role::Button, date.to_string(), t.radius.control);
+        let mut press = Press::new(id, Role::Button, date.day_label(), t.radius.control);
         press.enabled = enabled;
         press.tab_stop = cursor() == date;
         press.on_key = Some(Callback::new(move |input: KeyInput| {
@@ -255,6 +278,7 @@ impl Component for Calendar {
                 .map(|d| range.nearest(d))
                 .filter(|d| d.first() != first && range.allows(*d));
             small(arrow)
+                .size(ButtonSize::IconMd)
                 .a11y_label(label)
                 .enabled(self.enabled && target.is_some())
                 .variant(ButtonVariant::Ghost)
@@ -266,25 +290,32 @@ impl Component for Calendar {
         };
         let header = row()
             .width(Size::fill())
-            .child(nav(-1, "이전 달", "‹"))
+            .spacing(space(1.))
+            .padding(Gaps::new(0., 0., space(1.), space(4.)))
             .child(
                 rect()
                     .width(Size::flex(1.))
-                    .center()
                     .child(title(t, heading.clone())),
             )
+            .child(nav(-1, "이전 달", "‹"))
             .child(nav(1, "다음 달", "›"));
         let mut weekdays = rect().horizontal();
-        for name in ["일", "월", "화", "수", "목", "금", "토"] {
+        for name in WEEKDAYS {
             weekdays = weekdays.child(
                 rect()
                     .width(Size::px(t.control.touch))
-                    .height(Size::px(t.control.sm))
+                    .height(Size::px(space(6.)))
                     .center()
-                    .child(hint(t, name)),
+                    .child(text(
+                        t,
+                        Step::Xs,
+                        Weight::Normal,
+                        t.color.muted_foreground,
+                        name,
+                    )),
             );
         }
-        let total = t.control.touch * 7.;
+        let total = t.control.touch * WEEKDAYS.len() as f32;
         let mut month = slot(rect(), "calendar")
             .width(Size::px(total))
             .a11y_role(Role::Group)
@@ -295,7 +326,7 @@ impl Component for Calendar {
             let mut line = rect().horizontal();
             for column in 0..7 {
                 let offset = week * 7 + column - first.weekday();
-                line = if let Some(day) = first.shift(offset) {
+                line = if let Some(day) = first.shift(offset).filter(|d| range.shows_month(*d)) {
                     line.child(CalendarDayButton {
                         day,
                         today: self.today,
@@ -342,9 +373,27 @@ fn parse_value(value: &str) -> Option<(Date, Option<u16>)> {
         Some((Date::parse(value)?, None))
     }
 }
+// React DatePicker와 같이 화면에는 12시간제, 값에는 ISO 24시간제를 쓴다.
+fn display_time(minutes: u16) -> String {
+    let period = if minutes < 720 { "오전" } else { "오후" };
+    let hour = (minutes / 60 + 11) % 12 + 1;
+    format!("{period} {hour:02}:{:02}", minutes % 60)
+}
 fn format_time(minutes: u16) -> String {
     format!("{:02}:{:02}", minutes / 60, minutes % 60)
 }
+// 단계와 어긋나는 기존 시간도 반올림하지 않고 제자리에 추가한다.
+fn time_options(step: u16, current: u16) -> Vec<SelectOption> {
+    let mut minutes: Vec<u16> = (0..1440).step_by(step.clamp(1, 60) as usize).collect();
+    if let Err(index) = minutes.binary_search(&current) {
+        minutes.insert(index, current);
+    }
+    minutes
+        .into_iter()
+        .map(|m| SelectOption::new(format_time(m), display_time(m)))
+        .collect()
+}
+
 #[derive(Clone, PartialEq)]
 pub struct DatePicker {
     pub label: String,
@@ -372,15 +421,15 @@ impl Component for DatePicker {
         let shown = current
             .map(|date| {
                 if self.with_time {
-                    format!("{date} {}", format_time(initial_time))
+                    format!("{} {}", date.display_date(), display_time(initial_time))
                 } else {
-                    date.to_string()
+                    date.display_date()
                 }
             })
             .unwrap_or_else(|| self.placeholder.clone());
         let mut open = use_state(|| false);
         let mut draft = use_state(move || current);
-        let mut time = use_state(move || initial_time);
+        let mut time = use_state(move || Some(format_time(initial_time)));
         let id = use_a11y();
         let mut anchor = use_state(Area::default);
         let cb = self.on_change.clone();
@@ -394,8 +443,9 @@ impl Component for DatePicker {
             }
         });
         let can_open = self.enabled && !self.read_only;
-        let trigger = Button::new()
+        let mut trigger = Button::new()
             .label(shown.clone())
+            .weight(Weight::Normal)
             .a11y_label(format!("{} {shown}", self.label))
             .variant(ButtonVariant::Outline)
             .enabled(self.enabled)
@@ -405,13 +455,19 @@ impl Component for DatePicker {
             .on_press(move |_| {
                 if can_open {
                     draft.set(current);
-                    time.set(initial_time);
+                    time.set(Some(format_time(initial_time)));
                     open.set(true);
                 }
             });
+        if !self.read_only {
+            trigger = trigger.icon_start(Icon::Calendar);
+        }
         let with_time = self.with_time;
         let pick = set.clone();
         let mut content = slot(rect(), "date-picker-content")
+            .width(Size::px(
+                t.control.touch * WEEKDAYS.len() as f32 + space(6.),
+            ))
             .spacing(space(2.))
             .padding(space(3.))
             .background(t.color.popover)
@@ -433,32 +489,52 @@ impl Component for DatePicker {
                     }
                 }),
             });
-        if with_time {
-            let step = self.minute_step.clamp(1, 60);
-            let apply = set.clone();
-            let allowed = draft().is_some_and(|date| self.range.allows(date));
-            let clock = row()
-                .child(title(t, "시간"))
-                .child(
-                    small("−")
-                        .a11y_label("시간 줄이기")
-                        .on_press(move |_| time.set((time() + 1440 - step) % 1440)),
-                )
-                .child(title(t, format_time(time())))
-                .child(
-                    small("+")
-                        .a11y_label("시간 늘리기")
-                        .on_press(move |_| time.set((time() + step) % 1440)),
-                )
-                .child(small("설정").enabled(allowed).on_press(move |_| {
-                    if let Some(day) = draft() {
-                        apply.call(format!("{day}T{}", format_time(time())));
-                    }
-                }));
-            content = content.child(clock);
-        }
-        if self.clearable && current.is_some() {
-            content = content.child(small("지우기").on_press(move |_| set.call(String::new())));
+        let can_clear = self.clearable && current.is_some();
+        if open() && (with_time || can_clear) {
+            let reset = set.clone();
+            let clear = small("지우기")
+                .size(ButtonSize::Md)
+                .variant(ButtonVariant::Ghost)
+                .on_press(move |_| reset.call(String::new()));
+            let mut footer = row()
+                .padding(Gaps::new(space(1.), 0., 0., 0.))
+                .width(Size::fill());
+            if with_time {
+                let current_time = time
+                    .read()
+                    .as_deref()
+                    .and_then(parse_time)
+                    .unwrap_or(initial_time);
+                let allowed = draft().is_some_and(|date| self.range.allows(date));
+                let apply = Button::new()
+                    .size(ButtonSize::Md)
+                    .label("설정")
+                    .enabled(allowed)
+                    .on_press(move |_| {
+                        if let Some(day) = draft() {
+                            set.call(format!("{day}T{}", format_time(current_time)));
+                        }
+                    });
+                footer = footer
+                    .child(hint(t, "시간"))
+                    .child(
+                        Select::new(time)
+                            .label("시간")
+                            .size(SelectSize::Md)
+                            .align(Align::Start)
+                            .items(time_options(self.minute_step, current_time)),
+                    )
+                    .child(rect().width(Size::flex(1.)))
+                    .child(
+                        row()
+                            .spacing(space(1.))
+                            .maybe_child(can_clear.then_some(clear))
+                            .child(apply),
+                    );
+            } else {
+                footer = footer.child(clear);
+            }
+            content = content.child(field_separator(t)).child(footer);
         }
         let placement = Placement::Anchored {
             anchor: anchor(),
@@ -525,6 +601,26 @@ pub(super) fn demo(item: &str) -> Option<Element> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn local_display_preserves_wire_values() {
+        let day = Date::parse("2026-12-24").unwrap();
+        assert_eq!(day.display_date(), "2026년 12월 24일 (목)");
+        assert_eq!(day.to_string(), "2026-12-24");
+        assert_eq!(day.day_label(), "2026년 12월 24일 목요일");
+        assert_eq!(display_time(0), "오전 12:00");
+        assert_eq!(display_time(720), "오후 12:00");
+        assert_eq!(display_time(870), "오후 02:30");
+        assert_eq!(format_time(870), "14:30");
+    }
+    #[test]
+    fn clock_keeps_minutes_between_steps() {
+        let times = time_options(15, 9 * 60 + 7);
+        assert_eq!(times.len(), 97);
+        assert_eq!(times[36].value, "09:00");
+        assert_eq!(times[37].value, "09:07");
+        assert_eq!(times[38].value, "09:15");
+        assert_eq!(time_options(15, 9 * 60).len(), 96);
+    }
     #[test]
     fn validates_date_and_clock_before_showing() {
         assert!(parse_value("2026-02-29").is_none());

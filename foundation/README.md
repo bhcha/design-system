@@ -24,6 +24,7 @@ diff -u foundation/interfaces.json build/interfaces.proposed.json
 
 3. 차이가 난 필드를 검토한다. 분류 방법이 달라지면 [분류기](../tools/foundation/interfaces.mjs)와 반례를 함께 고친다. 구현이 잘못됐다면 구현을 고친다. 초안을 자동 승인하지 않는다. `catalog:update`도 명세 불일치를 건너뛸 수 없다.
 4. `npm run foundation:web`으로 버튼·체크박스·스위치의 동작 명세를 검증한다. 변경 후 목업을 저장하고 비교한다. `npm run catalog:check`에서 검토가 끝난 차이만 `npm run catalog:update`로 승인하고 `npm run check:all`을 실행한다. 이 과정은 이 폴더의 파일을 덮어쓰지 않는다.
+5. [Freya의 같은 입력과 기대 동작](../freya/README.md#하나를-고치고-비교하는-순서)을 갱신하고 `npm run freya:compare`로 전체 설치 항목의 검사 결과를 확인한다. X11이 없는 환경에서는 `npm run freya:compare:headless`를 쓰고 실제 창은 CI에서 확인한다.
 
 ## 공통 출력 읽기
 

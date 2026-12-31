@@ -115,14 +115,29 @@ impl Component for Sample {
     fn render(&self) -> impl IntoElement {
         let t = use_consume::<&'static Theme>();
         let selected = use_state(|| "writing".to_string());
-        let route = Route::new(selected);
         let mut open = use_state(|| false);
         let mut feedback = use_state(String::new);
+        let route = if matches!(
+            self.0,
+            "breadcrumb" | "path-breadcrumb" | "docs-pager" | "site-footer"
+        ) {
+            Route {
+                current: None,
+                on_navigate: Some(EventHandler::new(move |id: String| {
+                    feedback.set(format!("이동 경로 #{id}"))
+                })),
+            }
+        } else {
+            Route::new(selected)
+        };
         let section = || DocsSection {
             title: "목차와 탐색".into(),
             id: None,
-            body: muted(
+            body: text(
                 t,
+                Step::Base,
+                Weight::Normal,
+                t.color.muted_foreground,
                 "문서의 구조와 제목을 검토한 뒤 필요한 내용을 빠르게 찾도록 정리합니다.",
             )
             .into_element(),
@@ -158,12 +173,21 @@ impl Component for Sample {
                 .into_element(),
             "disclosure-tray" => DisclosureTray {
                 meta: Some("12건".into()),
-                disclosure: Collapsible::new("작업 내역", muted(t, "마일스톤 2 · 검토 중"))
-                    .opened(true),
+                disclosure: Collapsible::new(
+                    "작업 내역",
+                    text(
+                        t,
+                        Step::Base,
+                        Weight::Normal,
+                        t.color.charcoal,
+                        "마일스톤 2 · 검토 중",
+                    ),
+                )
+                .opened(true),
             }
             .into_element(),
             "tabs" | "link-tabs" => {
-                let tabs = Tabs::new(
+                let mut tabs = Tabs::new(
                     "상세 보기",
                     [
                         TabPanel::new(NavLink::new("sql", "SQL"), body(t, "SELECT * FROM project")),
@@ -178,6 +202,8 @@ impl Component for Sample {
                     ],
                 );
                 if self.0 == "link-tabs" {
+                    // 웹 LinkTabs는 활성 링크만 받으며 비활성 탭은 Tabs에서 비교한다.
+                    tabs.panels.retain(|tab| !tab.link.disabled);
                     LinkTabs(tabs).into_element()
                 } else {
                     tabs.into_element()
@@ -280,7 +306,16 @@ impl Component for Sample {
                 ),
             ])
             .into_element(),
-            "window-titlebar" => WindowTitlebar::new(heading(t, "프로젝트 상세")).into_element(),
+            "window-titlebar" => {
+                let mut bar = WindowTitlebar::new(heading(t, "프로젝트 상세"));
+                bar.actions.push(
+                    ghost(if open() { "고정 해제" } else { "고정" })
+                        .size(crate::button::ButtonSize::Xs)
+                        .on_press(move |()| open.toggle())
+                        .into_element(),
+                );
+                bar.into_element()
+            }
             "floating-sticky-bar" => FloatingStickyBar {
                 label: "선택한 작업".into(),
                 summary: heading(t, "작업 3건 선택").into_element(),
@@ -301,7 +336,7 @@ impl Component for Sample {
                 items: project_links(),
                 actions: vec![
                     outline("시작하기")
-                        .on_press(move |()| feedback.set("시작".into()))
+                        .on_press(move |()| feedback.set("시작했습니다.".into()))
                         .into_element(),
                 ],
                 route,
@@ -405,13 +440,27 @@ impl Component for Sample {
                 } else {
                     let mut panel = SidePanel::new(
                         "웹 개편",
-                        muted(t, "작업 12건 · 리뷰 3건"),
+                        text(
+                            t,
+                            Step::Base,
+                            Weight::Normal,
+                            t.color.foreground,
+                            "작업 12건 · 리뷰 3건",
+                        ),
                         move |()| hidden.set(true),
                     );
                     panel.overline = Some("마일스톤 2".into());
-                    panel.floating = true;
                     panel
-                        .resizable(wide().padding(space(4.)).child(heading(t, "작업 목록")))
+                        .floating_resizable(
+                            wide().padding(space(4.)).child(text(
+                                t,
+                                Step::Base,
+                                Weight::Semibold,
+                                t.color.foreground,
+                                "작업 목록",
+                            )),
+                            false,
+                        )
                         .into_element()
                 }
             }
@@ -450,6 +499,7 @@ impl Component for Sample {
                         .into_element(),
                 ];
                 if self.0 == "drawer" {
+                    sheet.show_close = false;
                     Drawer(sheet.side(Side::Bottom)).into_element()
                 } else {
                     sheet.into_element()
@@ -470,7 +520,14 @@ impl Component for Sample {
             "info-popover" => InfoPopover {
                 trigger: "진행률".into(),
                 title: "진행률 계산".into(),
-                content: body(t, "완료한 작업의 비율입니다.").into_element(),
+                content: text(
+                    t,
+                    Step::Base,
+                    Weight::Normal,
+                    t.color.charcoal,
+                    "완료한 작업의 비율입니다.",
+                )
+                .into_element(),
             }
             .into_element(),
             "hover-card" => HoverCard {
@@ -680,6 +737,9 @@ mod tests {
         }
     }
     fn gallery(item: &'static str) -> (TestingRunner, State<&'static str>) {
+        gallery_at_width(item, 720.)
+    }
+    fn gallery_at_width(item: &'static str, width: f32) -> (TestingRunner, State<&'static str>) {
         let (mut test, selected) = TestingRunner::new(
             || {
                 let current = use_consume::<State<&'static str>>();
@@ -688,7 +748,7 @@ mod tests {
                     .padding(16.)
                     .child(demo(current()).unwrap())
             },
-            (720., 480.).into(),
+            (width, 480.).into(),
             |runner| {
                 runner
                     .provide_root_context(|| -> &'static Theme { theme(Tone::Base, Mode::Light) });
@@ -748,6 +808,188 @@ mod tests {
     }
 
     #[test]
+    fn floating_side_panel_drags_both_edges_and_hides_grips_on_small_windows() {
+        let (mut test, _) = gallery_at_width("side-panel", 960.);
+        let grip = "side-panel-resize";
+        let mut drag = |index: usize, dx: f64, dy: f64| {
+            let at = nodes(&test, grip)[index].layout().area.center();
+            let from = (f64::from(at.x), f64::from(at.y));
+            let to = (from.0 + dx, from.1 + dy);
+            for (name, cursor) in [
+                (MouseEventName::MouseMove, from),
+                (MouseEventName::MouseDown, from),
+                (MouseEventName::MouseMove, to),
+                (MouseEventName::MouseUp, to),
+            ] {
+                test.send_event(PlatformEvent::Mouse {
+                    name,
+                    cursor: cursor.into(),
+                    button: Some(MouseButton::Left),
+                });
+                settle(&mut test);
+            }
+            inspect(&test, grip, index).numeric_value()
+        };
+        assert_eq!(drag(0, -64., 0.), Some(384.));
+        assert_eq!(drag(1, 0., 40.), Some(416.));
+        assert_eq!(drag(0, -400., 0.), Some(640.));
+        assert_eq!(drag(1, 0., 300.), Some(360.));
+        // 두 번 누른 축만 기본 크기로 되돌린다.
+        assert_eq!(drag(0, 0., 0.), Some(640.));
+        assert_eq!(drag(0, 0., 0.), Some(320.));
+        assert_eq!(inspect(&test, grip, 1).numeric_value(), Some(360.));
+        let (wide, _) = gallery_at_width("side-panel", XXL);
+        assert_eq!(inspect(&wide, grip, 0).numeric_value(), Some(384.));
+        let narrow = mount("side-panel");
+        assert!(nodes(&narrow, grip).is_empty());
+        assert_eq!(nodes(&narrow, "side-panel").len(), 1);
+    }
+
+    #[test]
+    fn floating_side_panel_reports_only_committed_sizes_and_labels_each_grip() {
+        let (mut test, changes) = TestingRunner::new(
+            || {
+                let mut log = use_consume::<State<Vec<SidePanelSize>>>();
+                // 부모가 다시 그려져도 마운트 때 읽은 값과 이후 조절한 크기를 유지한다.
+                let initial = if log.read().is_empty() {
+                    SidePanelSize {
+                        width: Some(480.6),
+                        height: Some(700.),
+                    }
+                } else {
+                    SidePanelSize {
+                        width: Some(600.),
+                        height: Some(400.),
+                    }
+                };
+                SidePanel::new("상세", rect(), |()| {})
+                    .floating_resizable(rect(), false)
+                    .default_size(initial)
+                    .resize_labels("상세 너비", "상세 높이")
+                    .on_size_change(move |size| log.write().push(size))
+            },
+            (960., 480.).into(),
+            |runner| {
+                runner
+                    .provide_root_context(|| -> &'static Theme { theme(Tone::Base, Mode::Light) });
+                runner.provide_root_context(|| crate::still::Still);
+                runner.provide_root_context(|| State::create(Vec::<SidePanelSize>::new()))
+            },
+            1.,
+        );
+        for (family, bytes) in UNPACKED.iter() {
+            test.set_fonts(HashMap::from([(*family, bytes.as_slice())]));
+        }
+        settle(&mut test);
+        let grip = "side-panel-resize";
+        let panel = nodes(&test, "side-panel")[0]
+            .element()
+            .accessibility()
+            .a11y_id
+            .unwrap();
+        for (index, name, direction, min, now, max) in [
+            (
+                0,
+                "상세 너비",
+                accesskit::Orientation::Vertical,
+                320.,
+                481.,
+                640.,
+            ),
+            (
+                1,
+                "상세 높이",
+                accesskit::Orientation::Horizontal,
+                360.,
+                456.,
+                456.,
+            ),
+        ] {
+            let node = inspect(&test, grip, index);
+            assert_eq!(node.role(), accesskit::Role::Splitter);
+            assert_eq!(node.controls(), &[panel]);
+            assert_eq!(node.label(), Some(name));
+            assert_eq!(node.orientation(), Some(direction));
+            assert_eq!(node.min_numeric_value(), Some(min));
+            assert_eq!(node.numeric_value(), Some(now));
+            assert_eq!(node.max_numeric_value(), Some(max));
+        }
+        let log = |test: &TestingRunner| test.run_in(|| changes.peek().clone());
+        assert!(log(&test).is_empty());
+        for (window_height, shown) in [(340., 316.), (800., 700.), (480., 456.)] {
+            test.run_in(|| {
+                let mut viewport = Platform::get().current_window().root_size;
+                viewport.set((960., window_height).into());
+            });
+            settle(&mut test);
+            assert_eq!(inspect(&test, grip, 1).numeric_value(), Some(shown));
+            assert!(log(&test).is_empty());
+        }
+        press(&mut test, NamedKey::Tab);
+        press(&mut test, NamedKey::ArrowLeft);
+        assert_eq!(inspect(&test, grip, 0).numeric_value(), Some(497.));
+        for key in [
+            NamedKey::Enter,
+            NamedKey::Enter,
+            NamedKey::Home,
+            NamedKey::Tab,
+            NamedKey::End,
+            NamedKey::ArrowDown,
+            NamedKey::Enter,
+        ] {
+            press(&mut test, key);
+        }
+        assert_eq!(inspect(&test, grip, 0).numeric_value(), Some(320.));
+        assert_eq!(inspect(&test, grip, 1).numeric_value(), Some(456.));
+        // 폭을 바꿀 때는 창에 잘린 높이가 아닌 원래 요청한 높이를 돌려준다.
+        let mut expected = vec![
+            SidePanelSize {
+                width: Some(497.),
+                height: Some(700.),
+            },
+            SidePanelSize {
+                width: None,
+                height: Some(700.),
+            },
+            SidePanelSize {
+                width: None,
+                height: Some(440.),
+            },
+            SidePanelSize::default(),
+        ];
+        assert_eq!(log(&test), expected);
+        let at = nodes(&test, grip)[0].layout().area.center();
+        let mouse = |test: &mut TestingRunner, name, dx: f64| {
+            test.send_event(PlatformEvent::Mouse {
+                name,
+                cursor: (f64::from(at.x) + dx, f64::from(at.y)).into(),
+                button: Some(MouseButton::Left),
+            });
+            settle(test);
+        };
+        use MouseEventName::{MouseDown, MouseMove, MouseUp};
+        mouse(&mut test, MouseMove, 0.);
+        mouse(&mut test, MouseDown, 0.);
+        mouse(&mut test, MouseMove, -32.);
+        mouse(&mut test, MouseMove, -64.);
+        press(&mut test, NamedKey::ArrowDown);
+        assert_eq!(inspect(&test, grip, 0).numeric_value(), Some(384.));
+        assert_eq!(inspect(&test, grip, 1).numeric_value(), Some(456.));
+        assert_eq!(log(&test), expected);
+        mouse(&mut test, MouseUp, -64.);
+        expected.push(SidePanelSize {
+            width: Some(384.),
+            height: None,
+        });
+        assert_eq!(log(&test), expected);
+        mouse(&mut test, MouseDown, -64.);
+        mouse(&mut test, MouseMove, 0.);
+        mouse(&mut test, MouseMove, -64.);
+        mouse(&mut test, MouseUp, -64.);
+        assert_eq!(log(&test), expected);
+    }
+
+    #[test]
     fn accordion_moves_focus_and_closes_the_previous_panel() {
         let mut test = mount("accordion");
         let row = "accordion-trigger";
@@ -760,13 +1002,28 @@ mod tests {
         assert_eq!(nodes(&test, "accordion-content").len(), 1);
     }
     #[test]
-    fn tabs_wrap_over_disabled_triggers() {
+    fn tabs_focus_disabled_triggers_without_activating_them() {
         let mut test = mount("tabs");
         let trigger = "tabs-trigger";
         press(&mut test, NamedKey::Tab);
-        for next in [1, 0, 1] {
-            press(&mut test, NamedKey::ArrowRight);
-            assert_eq!(inspect(&test, trigger, next).is_selected(), Some(true));
+        for (key, focused, active) in [
+            (NamedKey::ArrowRight, 1, 1),
+            (NamedKey::ArrowRight, 2, 1),
+            (NamedKey::Enter, 2, 1),
+            (NamedKey::ArrowRight, 0, 0),
+            (NamedKey::ArrowLeft, 2, 0),
+            (NamedKey::ArrowLeft, 1, 1),
+            (NamedKey::Home, 0, 0),
+            (NamedKey::End, 2, 0),
+        ] {
+            press(&mut test, key);
+            let id = nodes(&test, trigger)[focused]
+                .element()
+                .accessibility()
+                .a11y_id
+                .unwrap();
+            assert!(test.run_in(|| id.is_focused()));
+            assert_eq!(inspect(&test, trigger, active).is_selected(), Some(true));
             assert_eq!(inspect(&test, trigger, 2).is_selected(), Some(false));
         }
     }
@@ -816,6 +1073,319 @@ mod tests {
         press(&mut test, NamedKey::ArrowRight);
         press(&mut test, NamedKey::Enter);
         assert_eq!(inspect(&test, row, 2).is_selected(), Some(true));
+    }
+
+    #[test]
+    fn global_nav_wraps_and_keeps_every_link_reachable_at_320px() {
+        let (mut test, selected) = TestingRunner::new(
+            || {
+                let mut items = project_links();
+                items.extend([
+                    NavLink::new("members", "구성원 관리"),
+                    NavLink::new("settings", "환경 설정"),
+                    NavLink::new(
+                        "archive",
+                        "보관된 프로젝트와 마일스톤의 모든 활동 기록 확인하기",
+                    ),
+                ]);
+                wide().padding(space(4.)).child(GlobalNav {
+                    brand: "Sample".into(),
+                    items,
+                    actions: vec![],
+                    route: Route::new(use_consume::<State<String>>()),
+                })
+            },
+            (320., 480.).into(),
+            |runner| {
+                runner
+                    .provide_root_context(|| -> &'static Theme { theme(Tone::Base, Mode::Light) });
+                runner.provide_root_context(|| State::create(String::new()))
+            },
+            1.,
+        );
+        for (family, bytes) in UNPACKED.iter() {
+            test.set_fonts(HashMap::from([(*family, bytes.as_slice())]));
+        }
+        settle(&mut test);
+        press(&mut test, NamedKey::Tab);
+        press(&mut test, NamedKey::Enter);
+        let ids = [
+            "projects",
+            "milestones",
+            "reviews",
+            "members",
+            "settings",
+            "archive",
+        ];
+        let links = nodes(&test, "global-nav-link");
+        assert_eq!(links.len(), ids.len());
+        let tray = nodes(&test, "collapsible-content")[0].layout().area;
+        let trigger = nodes(&test, "collapsible-trigger")[0].layout().area;
+        assert_eq!(trigger.width(), 320. - 2. * space(4.));
+        assert_eq!(trigger.height(), space(9.));
+        assert_eq!(trigger.max_y(), tray.min_y());
+        let first = links[0].layout().area;
+        let titles = test.find_many(|node, element| {
+            Label::try_downcast(element)
+                .filter(|label| label.text == "메뉴")
+                .map(|_| node.layout().area)
+        });
+        assert_eq!(titles.len(), 1);
+        assert_eq!(titles[0].min_x(), first.min_x());
+        assert_eq!(titles[0].center().y, trigger.center().y);
+        for link in &links {
+            let area = link.layout().area;
+            assert!(
+                area.width() >= first.width()
+                    && tray.contains_rect(&area)
+                    && area.min_x() >= tray.min_x() + space(6.)
+                    && area.max_x() <= tray.max_x() - space(6.),
+                "{area:?} in {tray:?}"
+            );
+        }
+        assert_eq!(links[1].layout().area.min_x(), first.max_x() + space(6.));
+        assert!(links[3].layout().area.min_y() >= first.max_y() + space(4.));
+        for id in ids {
+            press(&mut test, NamedKey::Tab);
+            press(&mut test, NamedKey::Enter);
+            test.run_in(|| assert_eq!(selected.read().as_str(), id));
+        }
+    }
+
+    #[test]
+    fn nav_visibility_follows_web_window_breakpoints() {
+        // 여백을 뺀 내용 폭이 아니라 뷰포트 폭이 경계값에 도달하는 순간 바뀐다.
+        for (width, count) in [(767., 1), (768., 3)] {
+            let (test, _) = gallery_at_width("miller-columns", width);
+            assert_eq!(nodes(&test, "miller-column").len(), count);
+        }
+        for (width, compact) in [(849., true), (850., false)] {
+            let (test, _) = gallery_at_width("global-nav", width);
+            assert_eq!(!nodes(&test, "collapsible-trigger").is_empty(), compact);
+            assert_eq!(nodes(&test, "global-nav-link").is_empty(), compact);
+        }
+        for (width, sidebar, toc) in [
+            (1023., false, false),
+            (1024., true, false),
+            (1279., true, false),
+            (1280., true, true),
+        ] {
+            let (test, _) = gallery_at_width("docs-shell", width);
+            assert_eq!(!nodes(&test, "docs-side-nav").is_empty(), sidebar);
+            assert_eq!(!nodes(&test, "docs-toc").is_empty(), toc);
+        }
+    }
+
+    #[test]
+    fn hover_previews_open_and_close_after_pointer_exit() {
+        use std::time::Duration;
+        for item in ["tooltip", "hover-card"] {
+            let mut test = mount(item);
+            let trigger = nodes(&test, &format!("{item}-trigger"))[0]
+                .layout()
+                .area
+                .center();
+            let content = format!("{item}-content");
+            assert!(nodes(&test, &content).is_empty());
+            for (cursor, open) in [
+                ((f64::from(trigger.x), f64::from(trigger.y)), true),
+                ((650., 450.), false),
+            ] {
+                test.send_event(PlatformEvent::Mouse {
+                    name: MouseEventName::MouseMove,
+                    cursor: cursor.into(),
+                    button: None,
+                });
+                settle(&mut test);
+                test.poll_n(Duration::from_millis(16), if open { 40 } else { 20 });
+                settle(&mut test);
+                assert_eq!(!nodes(&test, &content).is_empty(), open, "{item}");
+            }
+        }
+    }
+
+    #[test]
+    fn open_sheet_and_drawer_switch_sides_without_remounting() {
+        for (drawer, slot) in [(false, "sheet-content"), (true, "drawer-popup")] {
+            let (mut test, mut side) = TestingRunner::new(
+                || {
+                    let side = use_consume::<State<Side>>();
+                    let sheet = Sheet::new(outline("열기"), "제목", wide().height(Size::px(120.)))
+                        .side(side());
+                    if use_consume::<bool>() {
+                        Drawer(sheet).into_element()
+                    } else {
+                        sheet.into_element()
+                    }
+                },
+                (560., 480.).into(),
+                |runner| {
+                    runner.provide_root_context(|| -> &'static Theme {
+                        theme(Tone::Base, Mode::Light)
+                    });
+                    runner.provide_root_context(|| crate::still::Still);
+                    runner.provide_root_context(|| drawer);
+                    runner.provide_root_context(|| State::create(Side::Bottom))
+                },
+                1.,
+            );
+            settle(&mut test);
+            press(&mut test, NamedKey::Tab);
+            press(&mut test, NamedKey::Enter);
+            // 처음 열린 노드의 핸들로 전환 뒤에도 같은 패널인지 확인한다.
+            let panel = nodes(&test, slot).pop().unwrap();
+            let bottom = panel.layout().area;
+            assert_eq!(bottom.width(), 560.);
+            assert_eq!(bottom.max_y(), 480.);
+            assert!(bottom.height() < 480.);
+            test.run_in(|| side.set(Side::Right));
+            settle(&mut test);
+            let right = panel.layout().area;
+            assert_eq!(right.height(), 480.);
+            assert_eq!(right.width(), 420.);
+            assert_eq!(right.max_x(), 560.);
+            assert_eq!(nodes(&test, "scroll-area").len(), 1);
+            test.run_in(|| side.set(Side::Bottom));
+            settle(&mut test);
+            assert_eq!(panel.layout().area, bottom);
+            assert!(nodes(&test, "scroll-area").is_empty());
+            press(&mut test, NamedKey::Escape);
+            assert!(nodes(&test, slot).is_empty());
+        }
+    }
+
+    #[test]
+    fn drawer_content_accepts_touch_swipes_but_not_mouse_drags() {
+        for show_handle in [false, true] {
+            let (mut test, changes) = TestingRunner::new(
+                || {
+                    let mut changes = use_consume::<State<Vec<bool>>>();
+                    let mut sheet = Sheet::new(
+                        outline("열기"),
+                        "제목",
+                        slot(wide().height(Size::px(120.)), "test-body"),
+                    )
+                    .side(Side::Right);
+                    sheet.footer = vec![outline("작업").slot("test-action").into_element()];
+                    sheet.on_change =
+                        Some(EventHandler::new(move |open| changes.write().push(open)));
+                    Drawer(sheet).show_swipe_handle(use_consume::<bool>())
+                },
+                (560., 480.).into(),
+                |runner| {
+                    runner.provide_root_context(|| -> &'static Theme {
+                        theme(Tone::Base, Mode::Light)
+                    });
+                    runner.provide_root_context(|| crate::still::Still);
+                    runner.provide_root_context(|| show_handle);
+                    runner.provide_root_context(|| State::create(Vec::<bool>::new()))
+                },
+                1.,
+            );
+            settle(&mut test);
+            press(&mut test, NamedKey::Tab);
+            press(&mut test, NamedKey::Enter);
+            let points = |test: &TestingRunner, slot: &str| {
+                let center = nodes(test, slot)[0].layout().area.center();
+                let (x, y) = (f64::from(center.x), f64::from(center.y));
+                ((x, y), (x + 64., y))
+            };
+            for slot in ["test-body", "drawer-header", "test-action"] {
+                let (start, end) = points(&test, slot);
+                test.move_cursor(start);
+                test.press_cursor(start);
+                test.move_cursor(end);
+                test.release_cursor(end);
+                settle(&mut test);
+                test.run_in(|| assert_eq!(changes.read().as_slice(), &[true], "{slot}"));
+                assert_eq!(nodes(&test, "drawer-popup").len(), 1, "{slot}");
+            }
+            let (start, end) = points(&test, "test-body");
+            test.press_touch(start);
+            test.move_touch(end);
+            test.release_touch(end);
+            settle(&mut test);
+            test.run_in(|| assert_eq!(changes.read().as_slice(), &[true, false]));
+            assert!(nodes(&test, "drawer-popup").is_empty());
+        }
+    }
+
+    #[test]
+    fn drawer_handle_faces_the_content_and_swipes_toward_the_window_edge() {
+        for side in [Side::Left, Side::Right, Side::Top, Side::Bottom] {
+            let (mut test, ()) = TestingRunner::new(
+                || {
+                    let side = use_consume::<Side>();
+                    let sheet = Sheet::new(outline("열기"), "제목", wide().height(Size::px(630.)))
+                        .side(side);
+                    Drawer(sheet).show_swipe_handle(true)
+                },
+                (560., 480.).into(),
+                |runner| {
+                    runner.provide_root_context(|| -> &'static Theme {
+                        theme(Tone::Base, Mode::Light)
+                    });
+                    runner.provide_root_context(|| crate::still::Still);
+                    runner.provide_root_context(|| side);
+                },
+                1.,
+            );
+            settle(&mut test);
+            press(&mut test, NamedKey::Tab);
+            press(&mut test, NamedKey::Enter);
+            let handle = nodes(&test, "drawer-swipe-handle")[0].layout().area;
+            let panel = nodes(&test, "drawer-popup")[0].layout().area;
+            let (dx, dy, distance) = match side {
+                Side::Left => (-64., 0., panel.max_x() - handle.max_x()),
+                Side::Right => (64., 0., handle.min_x() - panel.min_x()),
+                Side::Top => (0., -64., panel.max_y() - handle.max_y()),
+                Side::Bottom => (0., 64., handle.min_y() - panel.min_y()),
+            };
+            assert!(
+                (distance - 1.).abs() < 0.01,
+                "{side:?}: {panel:?}, {handle:?}"
+            );
+            if matches!(side, Side::Left | Side::Right) {
+                assert_eq!(panel.width(), 420.);
+                assert_eq!(handle.width(), 12.);
+            } else {
+                assert_eq!(panel.height(), 384.);
+                assert_eq!(handle.height(), 12.);
+            }
+            if side == Side::Bottom {
+                // 긴 내용에서 위로 스크롤한 뒤 아래로 되돌려도 드로어를 닫지 않는다.
+                let top =
+                    |test: &TestingRunner| nodes(test, "drawer-content")[0].layout().area.min_y();
+                let initial = top(&test);
+                let at = (f64::from(panel.center().x), f64::from(panel.center().y));
+                for distance in [-80., 64.] {
+                    let before = top(&test);
+                    test.press_touch(at);
+                    test.move_touch((at.0, at.1 + distance));
+                    settle(&mut test);
+                    test.release_touch((at.0, at.1 + distance));
+                    settle(&mut test);
+                    assert_eq!(nodes(&test, "drawer-popup").len(), 1);
+                    assert!((top(&test) - before) * (distance as f32) > 0.);
+                }
+                assert!(top(&test) < initial);
+            }
+            let (x, y) = (f64::from(handle.center().x), f64::from(handle.center().y));
+            for (name, cursor) in [
+                (MouseEventName::MouseMove, (x, y)),
+                (MouseEventName::MouseDown, (x, y)),
+                (MouseEventName::MouseMove, (x + dx, y + dy)),
+                (MouseEventName::MouseUp, (x + dx, y + dy)),
+            ] {
+                test.send_event(PlatformEvent::Mouse {
+                    name,
+                    cursor: cursor.into(),
+                    button: Some(MouseButton::Left),
+                });
+                settle(&mut test);
+            }
+            assert!(nodes(&test, "drawer-popup").is_empty(), "{side:?}");
+        }
     }
 
     #[test]

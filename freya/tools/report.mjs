@@ -13,14 +13,51 @@ const png = (path) => "data:image/png;base64," + readFileSync(base + path, "base
 export async function report(includeCatalog = false) {
   const { summary, pictures } = read("results.json");
   const fields = new Set(read("fields.json").map((s) => s.id));
+  const steps = new Map();
+  for (const scene of read("suite/suite.json")) {
+    for (const [i, step] of [scene, ...scene.steps].entries()) {
+      const selector = step.click || step.hover || step.rightClick;
+      const target = typeof selector === "string" ? selector : selector?.web;
+      const verb = step.hover ? "가리키기" : step.rightClick ? "우클릭" : "클릭";
+      const action =
+        i === 0 ? "초기 화면" : step.wheel ? "스크롤 " + step.deltaY + "px" : step.key || target + " " + verb;
+      const name = [
+        scene.item,
+        scene.tone === "app" ? "앱" : "기본",
+        scene.scheme === "dark" ? "어둡게" : "밝게",
+        i + " · " + action,
+      ];
+      const checks = [
+        (step.texts || step.absent || step.ordered) && "문구",
+        (step.slots || step.missing) && "구성 요소",
+        step.roles && "역할",
+        step.states && "상태",
+        step.events && "콜백",
+        (step.geometry || scene.geometry) && "위치·크기",
+        (step.apart || step.rowOffsets) && "간격",
+        ["density", "theme-scope", "tone"].includes(scene.item) && i === 0 && "버튼 크기·색상",
+        scene.item === "video-player" && "영상 비율·조작부",
+        scene.item === "resizable" && "패널 너비",
+      ].filter(Boolean);
+      steps.set(scene.id + "-" + i, {
+        title: name.join(" · "),
+        checks: checks.join(" · "),
+        note:
+          scene.item === "native-select"
+            ? "웹의 OS 메뉴는 캡처되지 않습니다. 마지막 단계에서 웹은 selectOption으로, Freya는 Enter로 선택합니다."
+            : undefined,
+      });
+    }
+  }
   const pair = (p) => ({
     id: p.file,
-    title: p.file,
+    item: p.item,
+    ...(steps.get(p.file) ?? { title: p.file }),
+    delta: png("common/" + p.file + "-delta.png"),
     pair: png("common/" + p.file + ".png"),
     ...stats(p, p.width * p.height),
   });
-  const title = (id) =>
-    (id.startsWith("app") ? "앱" : "기본") + " · " + (id.endsWith("dark") ? "어둡게" : "밝게");
+  const title = (id) => (id.startsWith("app") ? "앱" : "기본") + " · " + (id.endsWith("dark") ? "어둡게" : "밝게");
   const stats = (p, total) => ({ mean: p.meanMaxChannelDelta, large: (p.large * 100) / total });
   const groups = [
     {
@@ -35,16 +72,21 @@ export async function report(includeCatalog = false) {
       })),
     },
     {
-      title: "공통 화면",
+      title: "컴포넌트별 조작과 표시",
+      description:
+        "기본·앱 톤과 밝은·어두운 화면에서 같은 예제를 실행했습니다. 이름으로 검색하고 다음을 눌러 조작 순서를 따라갈 수 있습니다.",
+      rows: pictures.filter((p) => steps.has(p.file)).map(pair),
+    },
+    {
+      title: "버튼과 선택 컨트롤",
       description:
         "버튼은 초기 화면입니다. 체크박스·스위치는 끝 번호 0이 초기, 1이 Space 입력 후, 2가 클릭 후입니다.",
-      rows: pictures.filter((p) => !fields.has(p.file)).map(pair),
+      rows: pictures.filter((p) => !fields.has(p.file) && !steps.has(p.file)).map(pair),
     },
     {
       title: "입력과 선택",
       description:
-        "320px 초기 화면입니다. 입력칸은 글자 추가와 제출, 선택은 비활성 항목 차단과 값 변경을 검사합니다." +
-        (summary.labelDifferences ? " Freya 선택 상자는 필드명을 접근성 설명에 기록합니다. 웹의 접근성 이름과 차이가 있습니다." : ""),
+        "320px 초기 화면입니다. 키보드와 클릭으로 입력 제출과 선택 변경을 검사합니다. 비활성 선택 상자를 포함해 최종 접근성 노드에서 필드명과 선택값을 따로 검사합니다. 운영체제의 최종 낭독은 확인하지 않았습니다.",
       rows: pictures.filter((p) => fields.has(p.file)).map(pair),
     },
   ].filter((group) => group.rows.length);
@@ -95,19 +137,35 @@ export async function report(includeCatalog = false) {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(pathToFileURL(pagePath).href);
-    if (summary.windows.length) {
-      await page.getByRole("button", { name: "픽셀 차이 보기" }).click();
-      await page.locator("figure img").evaluate((img) => img.decode());
-      await page.getByRole("button", { name: "나란히 보기" }).click();
-    }
     for (const [i, g] of groups.entries()) {
       await page.locator("nav button").nth(i).click();
+      if (g.rows[0].delta) {
+        await page.getByRole("button", { name: "픽셀 차이 보기" }).click();
+        await page.locator("figure img").evaluate((img) => img.decode());
+        await page.getByRole("button", { name: "나란히 보기" }).click();
+      }
       await page.getByRole("button", { name: "다음", exact: true }).click();
       await page.getByRole("heading", { name: g.rows[1].title, exact: true }).waitFor();
       await page.getByLabel("장면 검색").fill(g.rows.at(-1).id);
       await page.getByRole("heading", { name: g.rows.at(-1).title, exact: true }).waitFor();
       await page.locator("figure img").evaluate((img) => img.decode());
     }
+    const jump = page.getByLabel("설치 항목 바로가기");
+    assert.equal(await jump.locator("option").count(), summary.items + 1);
+    for (const item of ["select", "button", "sidebar"]) {
+      await jump.selectOption(item);
+      const rows = groups.flatMap((g) => g.rows).filter((row) => row.item === item);
+      await page.getByRole("heading", { name: rows[0].title, exact: true }).waitFor();
+      await page.getByRole("button", { name: "픽셀 차이가 큰 순서로 보기" }).click();
+      const largest = rows.sort((a, b) => b.large - a.large)[0];
+      await page.getByRole("heading", { name: largest.title, exact: true }).waitFor();
+      await page.locator("figure img").evaluate((img) => img.decode());
+    }
+    await jump.selectOption("native-select");
+    await page.getByText(/OS 메뉴는 캡처되지 않습니다/).waitFor();
+    await page.getByText(/검사 항목.*문구/).waitFor();
+    await page.setViewportSize({ width: 320, height: 680 });
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "좁은 화면 가로 넘침");
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

@@ -360,7 +360,11 @@ impl Command {
         }
     }
     pub fn dialog(self, open: State<bool>) -> Dialog {
-        Dialog::new(open).title(self.label.clone()).body(self)
+        Dialog::new(open)
+            .layout(crate::dialog::Layout::Command)
+            .show_close(false)
+            .title(self.label.clone())
+            .body(self)
     }
     fn entry(&self, t: &Theme, entry: &NavLink, selected: bool) -> Action {
         let cb = self.on_select.clone();
@@ -373,7 +377,7 @@ impl Command {
         let item = row()
             .width(Size::fill())
             .spacing(space(2.))
-            .padding(space(2.))
+            .padding(Gaps::new_symmetric(space(1.5), space(2.)))
             .child(rect().width(Size::flex(1.)).child(text(
                 t,
                 Step::Sm,
@@ -452,7 +456,11 @@ impl Component for Command {
                     .key(&group.title)
                     .a11y_role(AccessibilityRole::Group)
                     .a11y_alt(group.title.clone())
-                    .child(rect().padding(space(2.)).child(note(t, &group.title)))
+                    .child(
+                        rect()
+                            .padding(Gaps::new_symmetric(space(1.5), space(2.)))
+                            .child(note(t, &group.title)),
+                    )
                     .children(entries),
             );
         }

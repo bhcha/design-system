@@ -44,7 +44,6 @@ export function verifyFields(scenes, web, native) {
   for (const rows of [web, native]) {
     assert.deepEqual(rows.map((r) => r.id), scenes.map((s) => s.id), "입력·선택 실측 누락");
   }
-  const differences = [];
   for (const [index, { id, component, props }] of scenes.entries()) {
     const input = component === "input";
     const disabled = Boolean(props.disabled);
@@ -54,6 +53,7 @@ export function verifyFields(scenes, web, native) {
       disabled,
       invalid: Boolean(props.invalid),
       tab: !disabled,
+      pointer: disabled ? [] : [input ? "submit:" + props.value + "x" : "change:last"],
       events: disabled ? [] : [input ? "submit:" + props.value + "x" : "change:last"],
     };
     if (!input) {
@@ -66,12 +66,11 @@ export function verifyFields(scenes, web, native) {
       assert.deepEqual(n[key], value, id + " Freya " + key);
     }
     assert.equal(w.name, name, id + " React 접근성 이름");
-    if (!input && n.name === null) {
-      assert.equal(n.description, name, id + " Freya 필드 설명");
-      differences.push({ id, reactName: w.name, freyaLabel: n.name, freyaDescription: n.description });
-    } else {
-      assert.equal(n.name, name, id + " Freya 접근성 이름");
+    assert.equal(n.name, name, id + " Freya 접근성 이름");
+    if (!input) {
+      const node = n.finalNode;
+      assert.equal(node?.value, expected.display, id + " 최종 선택값");
+      assert.equal(node.name, name, id + " 최종 접근성 이름");
     }
   }
-  return differences;
 }

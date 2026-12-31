@@ -801,11 +801,11 @@
       "958ff9d54d8c117e9c5e11f05b528052a02d08e67b6e8f6451b73a4dc62b4f95"
     ],
     "drawer/DrawerClose": [
-      "navigation/panels.rs#header",
+      "navigation/panels.rs#SheetPanel",
       "237973c1d88b0d8aa1ebad84fc99e74fe14c9dd12a2d871a8e8a5d824c7f1141"
     ],
     "drawer/DrawerContent": [
-      "navigation/panels.rs#portal",
+      "navigation/panels.rs#SheetPanel",
       "237973c1d88b0d8aa1ebad84fc99e74fe14c9dd12a2d871a8e8a5d824c7f1141"
     ],
     "drawer/DrawerDescription": [
@@ -1481,11 +1481,11 @@
       "d248d874c68777312587d4ec524549d031c122ddff9dc715d1769c0a80a41075"
     ],
     "sheet/SheetClose": [
-      "navigation/panels.rs#header",
+      "navigation/panels.rs#SheetPanel",
       "237973c1d88b0d8aa1ebad84fc99e74fe14c9dd12a2d871a8e8a5d824c7f1141"
     ],
     "sheet/SheetContent": [
-      "navigation/panels.rs#portal",
+      "navigation/panels.rs#SheetPanel",
       "89aac0249044dd4ed233bdda214e96dae8f440e26646cc552a0b49f2ebd410ec"
     ],
     "sheet/SheetDescription": [

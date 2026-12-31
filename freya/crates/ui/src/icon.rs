@@ -33,6 +33,11 @@ icons!(
     Info = "info",
     User = "user",
     Sparkle = "sparkle",
+    Calendar = "calendar",
+    PanelLeft = "panel-left",
+    Play = "play",
+    Pause = "pause",
+    RotateCcw = "rotate-ccw",
 );
 
 /// 정사각 아이콘. 뜻은 곁의 글이나 버튼의 이름이 전하므로 접근성 트리에서 숨긴다.

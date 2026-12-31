@@ -292,7 +292,7 @@ pub fn table_header(r: Rect) -> Rect {
 pub fn table_body(rows: impl IntoIterator<Item = Element>) -> Rect {
     slot(rect(), "table-body")
         .a11y_role(Role::RowGroup)
-        .children(rows.into_iter())
+        .children(rows)
 }
 pub fn table_footer(t: &Theme, r: Rect) -> Rect {
     slot(rect(), "table-footer")

@@ -187,6 +187,7 @@ impl Component for NumberedSteps {
                 .into_element()
         });
         slot(stack(4.), "numbered-steps")
+            .padding(Gaps::new_symmetric(space(4.), 0.))
             .a11y_role(Role::List)
             .children(rows)
     }
@@ -251,10 +252,15 @@ impl Component for FlowSteps {
             let face = if let Some(click) = item.on_open.clone() {
                 Pressable::new(surface, &item.label, click, t)
                     .link()
+                    .current_page(item.tone == FlowTone::Current)
                     .compact()
                     .into_element()
             } else {
-                surface.into_element()
+                surface
+                    .maybe(item.tone == FlowTone::Current, |r| {
+                        r.a11y_builder(|n| n.set_aria_current(crate::accesskit::AriaCurrent::Step))
+                    })
+                    .into_element()
             };
             row(2.)
                 .key(&item.id)
@@ -269,7 +275,11 @@ impl Component for FlowSteps {
             slot: "flow-steps",
             name: self.label.clone(),
             inset_ring: true,
-            child: row(2.).a11y_role(Role::List).children(steps).into_element(),
+            child: row(2.)
+                .padding(Gaps::new(0., 0., space(1.), 0.))
+                .a11y_role(Role::List)
+                .children(steps)
+                .into_element(),
         }
     }
 }
@@ -441,10 +451,10 @@ impl Component for OrderList {
                     let request = on_move.clone();
                     Button::new()
                         .size(ButtonSize::IconSm)
-                        .variant(ButtonVariant::Ghost)
+                        .variant(ButtonVariant::Outline)
                         .enabled(direction.destination(i, self.items.len()).is_some())
                         .label(mark)
-                        .a11y_label(format!("{} {name}", item.label))
+                        .a11y_label(format!("{}번째 항목을 {name}", i + 1))
                         .on_press(move |()| request.call((id.clone(), direction)))
                 };
                 row(1.).child(control(Move::Up, "↑", "위로")).child(control(
@@ -489,7 +499,7 @@ impl Component for OrderList {
                 }))
                 .into_element()
         });
-        slot(stack(2.), "order-list")
+        slot(stack(1.), "order-list")
             .a11y_role(Role::List)
             .children(items)
     }

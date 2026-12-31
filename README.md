@@ -12,7 +12,8 @@ Next.js 16 · React 19 · Tailwind CSS v4 기반이다.
 
 [Freya 작업 공간](freya/README.md)은 같은 저장소의 React 카탈로그와 공통 명세를 읽는다.
 `npm run freya:watch`로 토큰과 구현 목록을 동기화한다. `npm run freya:compare`는 React와 Freya를 각각 실행해 화면과 동작을 비교한다.
-[실행 화면과 측정 범위](freya/evidence/README.md)에서 결과를 확인할 수 있다.
+[설치 항목 137종의 비교 범위](freya/README.md#같은-입력으로-검사하는-범위)와 [최초 통합 당시의 실행 화면](freya/evidence/README.md)을 참고한다.
+X11이 없는 환경은 `npm run freya:compare:headless`로 검사하고 `build/freya/index.html`에서 결과를 확인한다.
 
 ## 실행
 
