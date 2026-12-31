@@ -1,0 +1,56 @@
+{
+  "catalog": "0a28bcd26d5ea1c2ca93cc6cffcdf1f1c43c015923a303dd0a980703defc14bb",
+  "foundation": "97a9d3f9448751896f148844f98d71d1fabe78adddf6cd8dc542ee88ed1477ed",
+  "items": 137,
+  "bindings": 377,
+  "samples": 274,
+  "shared": 460,
+  "webOnly": [
+    "checkbox-default-light-cancel",
+    "checkbox-default-dark-cancel",
+    "checkbox-app-light-cancel",
+    "checkbox-app-dark-cancel",
+    "switch-default-light-cancel-default",
+    "switch-default-light-cancel-sm",
+    "switch-default-dark-cancel-default",
+    "switch-default-dark-cancel-sm",
+    "switch-app-light-cancel-default",
+    "switch-app-light-cancel-sm",
+    "switch-app-dark-cancel-default",
+    "switch-app-dark-cancel-sm"
+  ],
+  "buttonWidthMaxDifference": 1.484375,
+  "frames": 780,
+  "meanMaxChannelDelta": 1.375135216346156,
+  "failures": 0,
+  "windows": [
+    {
+      "id": "default-light",
+      "total": 345600,
+      "changed": 9666,
+      "large": 7246,
+      "meanMaxChannelDelta": 1.7023813657407407
+    },
+    {
+      "id": "default-dark",
+      "total": 345600,
+      "changed": 9740,
+      "large": 7287,
+      "meanMaxChannelDelta": 1.614988425925926
+    },
+    {
+      "id": "app-light",
+      "total": 345600,
+      "changed": 9907,
+      "large": 8568,
+      "meanMaxChannelDelta": 2.155818865740741
+    },
+    {
+      "id": "app-dark",
+      "total": 345600,
+      "changed": 10062,
+      "large": 8439,
+      "meanMaxChannelDelta": 1.876122685185185
+    }
+  ]
+}

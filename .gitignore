@@ -58,3 +58,5 @@ next-env.d.ts
 /examples/tauri-vite/src-tauri/target
 /examples/tauri-vite/src-tauri/gen
 
+# Freya
+/freya/target/
