@@ -1256,6 +1256,12 @@ const ROOTS = ["main"]; // 컴포넌트 밖에 두거나 useMemo 로 같은 배�
 
 `date-picker` 는 버튼에서 여는 달력이다. 운영체제의 날짜 · 시간 선택기를 띄우지 않는다. `Input type="date"` 를 쓰던 자리에 바꿔 넣는다.
 
+**요청 밖에서 더한 것 (#151)** — 기존 호출과의 호환성을 위해 공개한 아홉 속성을 모두 유지한다.
+- `open` 으로 편집 화면과 달력의 열림 상태를 맞추고, `onOpenChange` 로 열고 닫는 요청을 받는다.
+- `size` 는 입력줄에 맞춰 버튼 크기를 정한다. `align` 은 줄 끝처럼 공간이 좁을 때 버튼을 기준으로 달력을 정렬한다.
+- `defaultTime` 은 날짜가 비어 있을 때 시작 시각을 정한다. `min` 과 `max` 는 각각 선택할 수 있는 첫날과 마지막 날이다.
+- `locale` 은 달과 요일을 표시할 언어를, `name` 은 폼으로 보낼 필드 이름을 정한다.
+
 ```tsx
 <FormField label="기한">
   <DatePicker value={due} onValueChange={setDue} disablePast />
@@ -1276,6 +1282,10 @@ const ROOTS = ["main"]; // 컴포넌트 밖에 두거나 useMemo 로 같은 배�
 
 `audio-waveform` 은 녹음한 메모 하나를 다시 듣는 줄이다. 재생 버튼 · 파형 · 시간 · 빼기를 그린다. 소리 파일을 읽거나 재생하지 않으므로
 세기 값 · 재생 여부 · 위치 · 길이는 앱이 넘긴다. 새 npm 패키지는 필요 없다.
+
+**요청 밖에서 더한 것 (#151)** — 기존 재생 화면과의 호환성을 위해 공개한 세 속성을 모두 유지한다.
+- `onSeekCommit` 은 이동을 마친 위치를 받는다. 끄는 동안에는 위치만 표시하고 놓을 때 재생 위치를 바꿀 수 있다.
+- `seekStep` 은 방향키로 옮길 초 수(기본 1초), `seekLargeStep` 은 Shift+방향키나 PageUp · PageDown 으로 옮길 초 수(기본 5초)다.
 
 ```tsx
 <audio ref={audio} src={url} onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)} onEnded={() => setPlaying(false)} />
