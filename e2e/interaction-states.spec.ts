@@ -3292,7 +3292,7 @@ test("GoogleSignInButton — 표본: 비활성과 처리 중이 서로 다르다
 // ── ThumbnailButton (이슈 #27) ──────────────────────────────
 // 표본은 상호작용 구역이 아니라 입력·편집 구역에 있다.
 
-const THUMBNAIL = '[data-specimen="thumbnail-button.tsx"]';
+const THUMBNAIL = '[data-specimen="thumbnail-button.tsx"][data-specimen-state="동작 · 선택 · 비활성 · 영상"]';
 
 function thumbnail(page: Page, name: string) {
   return page.locator(THUMBNAIL).getByRole("button", { name, exact: true });
@@ -3657,6 +3657,8 @@ test("접힌 사이드바 — 포커스가 밖의 여닫는 버튼으로 옮겨 
 test("접힌 사이드바 — 포커스가 함께 접히는 다른 사이드바 안의 버튼으로 가지 않는다", async ({ page }) => {
   const sample = titlebarSpecimen(page);
   const wrapper = sample.locator('[data-slot="sidebar-wrapper"]');
+  // React가 기존 DOM에 연결되기 전에 자식을 끼우면 표본이 다시 만들어지면서 포커스를 잃는다.
+  await hydrated(wrapper);
   await wrapper.evaluate((node) => {
     const other = document.createElement("div");
     other.dataset.slot = "sidebar";

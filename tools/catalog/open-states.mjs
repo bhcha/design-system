@@ -83,14 +83,15 @@ export async function captureOpenStates(page, save) {
   await close(slot("popover-content"));
 
   const collapsible = page.locator('[data-specimen*="collapsible.tsx"]');
+  const candidates = collapsible.locator('[data-slot="collapsible-content"]');
   const disclosure = button(collapsible, "작업 후보 펼치기");
   await center(disclosure);
   await disclosure.click();
-  await visible(slot("collapsible-content"));
+  await visible(candidates);
   await record(collapsible.locator('[data-slot="collapsible"]'), "collapsible", "작업 후보 펼침",
     ["Collapsible", "CollapsibleTrigger", "CollapsibleContent"]);
   await disclosure.click();
-  await hidden(slot("collapsible-content"));
+  await hidden(candidates);
 
   const help = button(site("help-overlay"), "도움말 열기");
   await center(help);
@@ -129,8 +130,9 @@ export async function captureOpenStates(page, save) {
   // 자동으로 깜박이는 텍스트 커서는 입력한 내용과 결과의 시각 비교에서 제외한다.
   const caret = await page.addStyleTag({ content: "input { caret-color: transparent !important }" });
   try {
-    const search = site("combobox").locator('input[aria-label="프로젝트 검색"]');
-    const field = site("combobox").locator('[data-slot="input-group"]').filter({ has: page.locator("input") });
+    const projectInput = page.locator('input[aria-label="프로젝트 검색"]');
+    const search = site("combobox").locator(projectInput);
+    const field = site("combobox").locator('[data-slot="input-group"]').filter({ has: projectInput });
     await center(search);
     await search.fill("Sample");
     await visible(slot("combobox-item").nth(1));

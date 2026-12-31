@@ -37,8 +37,15 @@ export async function captureStates(browser, url, save) {
     locale: "ko-KR", timezoneId: "Asia/Seoul" });
   await page.addInitScript({ path: "examples/tauri-vite/parity/init.js" });
   await page.goto(url);
+  // 긴 표본 위에 고정 내비게이션이 겹치지 않도록 전시 액자 검사와 같은 조건에서 촬영한다.
+  await page.addStyleTag({
+    content: 'nav[aria-label="전역"], nav[aria-label="섹션"] { position: static !important; }',
+  });
   const frames = [];
-  await page.exposeFunction("captureState", state => { frames.push(state); return save(page, [state], "images/states/" + frames.length); });
+  await page.exposeFunction("captureState", (state, viewportOnly) => {
+    frames.push(state);
+    return save(page, [state], "images/states/" + frames.length, viewportOnly);
+  });
   await page.evaluate(() => {
     window.saveState = async (node, state) => {
       const target = node.ownerDocument.defaultView.frameElement ?? node;
@@ -49,12 +56,13 @@ export async function captureStates(browser, url, save) {
       const margin = target === node ? 20 : 0;
       const left = Math.max(0, Math.floor(rect.left) - margin);
       const top = Math.max(0, Math.floor(rect.top + scrollY) - margin);
+      const bottom = Math.ceil(rect.bottom + scrollY) + margin;
       await window.captureState({
         name: state.name, components: state.components, exports: [], styles: state.slots,
         ...(target !== node && { subject: { x, y, width, height } }),
         left, top, width: Math.min(innerWidth, Math.ceil(rect.right) + margin) - left,
-        height: Math.ceil(rect.bottom + scrollY) + margin - top,
-      });
+        height: bottom - top,
+      }, top >= scrollY && bottom <= scrollY + innerHeight);
     };
   });
   const source = readFileSync("examples/tauri-vite/parity/probe.js", "utf8");

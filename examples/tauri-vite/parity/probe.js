@@ -240,6 +240,13 @@ async function probe(onState) {
         });
       }
     }
+    const profile = example("profile");
+    const avatar = profile.querySelector('[data-slot="avatar"]');
+    avatar.scrollIntoView({ block: "center" });
+    await waitFor(() => avatar.querySelector("img")?.naturalWidth, "프로필 사진");
+    check(getComputedStyle(avatar).overflow === "hidden" &&
+      avatar.getBoundingClientRect().bottom < profile.querySelector('[data-slot="card-title"]').getBoundingClientRect().top,
+      "프로필 사진이 원형 영역 안에 있고 이름을 가리지 않음");
     const sidebar = example("spacious-sidebar");
     const row = sidebar.querySelector('[data-slot="sidebar-menu-button"]');
     check(row.getBoundingClientRect().height >= 36 && row.querySelector("span").getBoundingClientRect().left -
@@ -290,7 +297,9 @@ async function probe(onState) {
       await waitFor(() => order.querySelector('[role="status"]').textContent === amount, "주문 금액 " + amount);
     }
   }
+  const previousTop = scrollY;
   await checkExamples();
+  scrollTo({ top: previousTop, behavior: "instant" });
 
   // 공용 카탈로그에서 이름과 초기값을 확인하고 각 조작 후 원래 상태로 되돌린다.
   for (const [role, labelId, name, initial, disabled = false] of [

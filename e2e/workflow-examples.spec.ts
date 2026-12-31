@@ -28,6 +28,13 @@ test("공백 답장을 막고 엔터와 보내기 버튼은 대화 목록에 한
 
 test("팔로워 수와 사진의 개별·일괄 선택 수가 실제 선택 상태를 따른다", async ({ page }) => {
   const profile = page.locator('[data-example="profile"]');
+  await expect(profile.getByRole("img", { name: "다온의 풍경 사진" })).toBeVisible();
+  const name = profile.getByText("다온", { exact: true });
+  await name.evaluate((node) => node.scrollIntoView({ block: "center" }));
+  await expect.poll(() => name.evaluate((node) => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    return node.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  })).toBe(true);
   const follow = profile.getByRole("button", { name: "다온 팔로우" });
   const stats = profile.getByRole("definition");
   await expect(stats).toHaveText(["128", "346", "79"]);

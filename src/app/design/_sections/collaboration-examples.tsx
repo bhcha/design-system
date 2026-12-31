@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardMedia, CardTitle } from "@/components/ui/card";
@@ -61,9 +61,8 @@ function Profile() {
     <Card data-example="profile" className="w-full">
       <CardMedia className="aspect-4/1"><div className="flex aspect-4/1 items-center overflow-hidden"><Photo index={1} /></div></CardMedia>
       <CardContent className="flex flex-col items-center gap-3 text-center">
-        <Avatar size="xl">
-          <AvatarImage src="/design-samples/jeju.png" alt="다온의 풍경 사진" className="max-w-none size-2/1 object-left-top" />
-          <AvatarFallback>온</AvatarFallback>
+        <Avatar size="xl" className="justify-center overflow-hidden">
+          <span className="aspect-3/2 h-full shrink-0"><Photo index={0} alt="다온의 풍경 사진" /></span>
         </Avatar>
         <div><CardTitle>다온</CardTitle><p className="text-muted-foreground">섬의 빛과 계절을 기록합니다.</p></div>
         <Separator />
