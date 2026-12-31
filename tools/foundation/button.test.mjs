@@ -72,14 +72,27 @@ test("전용 컴포넌트의 값·없는 속성·잘못된 단위·상태 누락
   }
 });
 
-test("실측 누락·높이 변경·로딩 시 폭 변화·굵기 변경 시 배경 변화를 잡는다", () => {
-  const rows = scenes.map(({ id, expected }) => ({ id, ...expected, width: 90, background: "test" }));
+test("실측 누락과 시각·접근성·입력별 동작 차이를 잡는다", () => {
+  const rows = scenes.map(({ id, props, expected }) => {
+    const active = !expected.disabled && !expected.busy;
+    return {
+      id, ...expected, width: 90, background: "test", role: button.role, name: props.children,
+      tab: !expected.disabled, presses: active ? 3 : 0, clicks: active ? [1, 1, 1] : [0, 0, 0],
+    };
+  });
   verifyButtons(scenes, rows);
   assert.throws(() => verifyButtons(scenes, rows.slice(1)), /실측 장면 누락/);
   for (const [id, values, message] of [
     ["omitted", { height: 1 }, /height/],
     ["busy", { width: 89 }, /폭/],
     ["normal-weight", { background: "other" }, /배경/],
+    ["default-xs-enabled", { role: "link" }, /역할/],
+    ["default-xs-disabled", { name: "" }, /접근 가능한 이름/],
+    ["busy", { tab: false }, /포커스/],
+    ["default-xs-disabled", { tab: true }, /포커스/],
+    ["default-xs-enabled", { clicks: [2, 0, 1] }, /클릭별 활성화/],
+    ["busy", { clicks: [0, 0, 1] }, /클릭별 활성화/],
+    ["disabled-wins", { presses: 1 }, /활성화 횟수/],
   ]) {
     const bad = rows.map(row => row.id === "app-dark-" + id ? { ...row, ...values } : row);
     assert.throws(() => verifyButtons(scenes, bad), message);

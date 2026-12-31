@@ -68,11 +68,17 @@ export function buttonScenes({ components, tokens, button }) {
 export function verifyButtons(scenes, results) {
   assert.deepEqual(results.map(r => r.id), scenes.map(s => s.id), "실측 장면 누락");
   const byId = new Map(results.map(r => [r.id, r]));
-  for (const { id, expected } of scenes) {
+  for (const { id, props, expected } of scenes) {
     const actual = byId.get(id);
     for (const [key, value] of Object.entries(expected)) {
       assert.equal(actual[key], value, id + " " + key + " 측정값 " + actual[key] + " 기준 " + value);
     }
+    assert.equal(actual.role, "button", id + " 역할");
+    assert.equal(actual.name, props.children, id + " 접근 가능한 이름");
+    assert.equal(actual.tab, !expected.disabled, id + " 포커스");
+    const count = expected.disabled || expected.busy ? 0 : 1;
+    assert.deepEqual(actual.clicks, [count, count, count], id + " Enter·Space·클릭별 활성화");
+    assert.equal(actual.presses, 3 * count, id + " 활성화 횟수");
   }
   for (const { tone, scheme } of contexts) {
     const get = name => byId.get([tone, scheme, name].join("-"));

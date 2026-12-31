@@ -1,6 +1,7 @@
 //! 옆 메뉴의 장면.
 use freya::prelude::*;
 use serde_json::Value;
+use tokens::{Step, Weight};
 use ui::{
     button::{Button, ButtonVariant},
     icon::Icon,
@@ -8,6 +9,7 @@ use ui::{
         Sidebar, SidebarGroup, SidebarItem, SidebarProvider, SidebarSize, sidebar_input,
         sidebar_separator,
     },
+    text::text,
 };
 
 use crate::EventLog;
@@ -146,9 +148,22 @@ impl Component for Menu {
                     .width(Size::fill())
                     .spacing(tokens::space(2.))
                     .child(sidebar_separator(theme))
-                    .child(label().text("설정")),
+                    .child(text(
+                        theme,
+                        Step::Sm,
+                        Weight::Normal,
+                        theme.color.sidebar_foreground,
+                        "설정",
+                    )),
             ),
-            inset: label().text(active.read().clone()).into_element(),
+            inset: text(
+                theme,
+                Step::Base,
+                Weight::Normal,
+                theme.color.foreground,
+                active.read().clone(),
+            )
+            .into_element(),
         }
         .into_element()
     }

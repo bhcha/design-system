@@ -12,6 +12,13 @@ const read = (name) => JSON.parse(readFileSync(base + name, "utf8"));
 const png = (path) => "data:image/png;base64," + readFileSync(base + path, "base64");
 export async function report(includeCatalog = false) {
   const { summary, pictures } = read("results.json");
+  const fields = new Set(read("fields.json").map((s) => s.id));
+  const pair = (p) => ({
+    id: p.file,
+    title: p.file,
+    pair: png("common/" + p.file + ".png"),
+    ...stats(p, p.width * p.height),
+  });
   const title = (id) =>
     (id.startsWith("app") ? "앱" : "기본") + " · " + (id.endsWith("dark") ? "어둡게" : "밝게");
   const stats = (p, total) => ({ mean: p.meanMaxChannelDelta, large: (p.large * 100) / total });
@@ -31,14 +38,16 @@ export async function report(includeCatalog = false) {
       title: "공통 화면",
       description:
         "버튼은 초기 화면입니다. 체크박스·스위치는 끝 번호 0이 초기, 1이 Space 입력 후, 2가 클릭 후입니다.",
-      rows: pictures.map((p) => ({
-        id: p.file,
-        title: p.file,
-        pair: png("common/" + p.file + ".png"),
-        ...stats(p, 240 * 96),
-      })),
+      rows: pictures.filter((p) => !fields.has(p.file)).map(pair),
     },
-  ];
+    {
+      title: "입력과 선택",
+      description:
+        "320px 초기 화면입니다. 입력칸은 글자 추가와 제출, 선택은 비활성 항목 차단과 값 변경을 검사합니다." +
+        (summary.labelDifferences ? " Freya 선택 상자는 필드명을 접근성 설명에 기록합니다. 웹의 접근성 이름과 차이가 있습니다." : ""),
+      rows: pictures.filter((p) => fields.has(p.file)).map(pair),
+    },
+  ].filter((group) => group.rows.length);
   if (includeCatalog) {
     const rows = read("samples.json").map((s) => ({
       id: s.item + "-" + s.scheme,
@@ -86,9 +95,11 @@ export async function report(includeCatalog = false) {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(pathToFileURL(pagePath).href);
-    await page.getByRole("button", { name: "픽셀 차이 보기" }).click();
-    await page.locator("figure img").evaluate((img) => img.decode());
-    await page.getByRole("button", { name: "나란히 보기" }).click();
+    if (summary.windows.length) {
+      await page.getByRole("button", { name: "픽셀 차이 보기" }).click();
+      await page.locator("figure img").evaluate((img) => img.decode());
+      await page.getByRole("button", { name: "나란히 보기" }).click();
+    }
     for (const [i, g] of groups.entries()) {
       await page.locator("nav button").nth(i).click();
       await page.getByRole("button", { name: "다음", exact: true }).click();
