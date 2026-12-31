@@ -388,6 +388,23 @@ async function probe(onState) {
   [...panel.querySelectorAll("button")].find((b) => b.textContent === "설정").click();
   await waitFor(() => !panel.isConnected && picker.textContent === "2026년 12월 26일 (토) 오후 02:30", "DatePicker 설정");
   check(document.activeElement === picker, "DatePicker 를 닫은 뒤 포커스가 버튼에 없음");
+
+  const ghost = document.querySelector('[data-slot="date-picker"][aria-label="도구 모음 고른 기한"]');
+  check(ghost, "ghost DatePicker 열기 버튼");
+  const clear = "rgba(0, 0, 0, 0)";
+  const paint = (el) => [getComputedStyle(el).borderTopColor, getComputedStyle(el).backgroundColor];
+  check(paint(ghost).every((color) => color === clear), "ghost DatePicker 에 테두리나 바탕이 있음");
+  check(paint(picker)[0] !== clear, "DatePicker 의 기본 테두리가 사라짐");
+  ghost.scrollIntoView({ block: "center" });
+  ghost.click();
+  const ghostPanel = await waitFor(() => document.querySelector('[data-slot="date-picker-panel"]'), "ghost DatePicker 열기");
+  const ghostFace = ghostPanel.closest('[data-slot="popover-content"]');
+  await waitFor(() => [ghost, ghostFace].every((el) => el.getAnimations().every((a) => a.playState === "finished")), "ghost DatePicker 등장 끝");
+  check(ghost.getAttribute("aria-expanded") === "true" && paint(ghost)[1] !== clear, "펼친 ghost DatePicker 가 강조되지 않음");
+  await record(ghost, "date-picker / ghost open", ["date-picker", "button"]);
+  ghostPanel.querySelector('[data-day="2026-12-26"] button').click();
+  await waitFor(() => !ghostPanel.isConnected && ghost.textContent === "2026년 12월 26일 (토)", "ghost DatePicker 날짜 고르기");
+  check(document.activeElement === ghost, "ghost DatePicker 를 닫은 뒤 포커스가 버튼에 없음");
   scrollTo(0, 0);
 
   // 두 환경에서 똑같이 넘쳐도 실패하도록 좁은 창 양끝과 본문 폭을 직접 검사한다.

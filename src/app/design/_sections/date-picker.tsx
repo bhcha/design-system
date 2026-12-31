@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ko } from "react-day-picker/locale";
+import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent } from "@/components/ui/card";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -58,6 +59,18 @@ export function DatePickerSection() {
         <DatePicker aria-label="비활성 날짜" defaultValue="2026-12-24" disabled />
         <DatePicker aria-label="읽기 전용 날짜" defaultValue="2026-12-24" readOnly />
       </Specimen>
+      <Specimen name="date-picker.tsx" state="ghost — 도구 모음의 빈 값 / 값 있음">
+        <DatePicker aria-label="도구 모음 기한" variant="ghost" size="sm" today={TODAY} />
+        <DatePicker aria-label="도구 모음 고른 기한" variant="ghost" size="sm" today={TODAY} defaultValue="2026-12-24" />
+        <Button variant="ghost" size="sm" weight="normal">
+          저장할 곳
+        </Button>
+      </Specimen>
+      <Specimen name="date-picker.tsx" state="ghost — 오류 / 비활성 / 읽기 전용">
+        <DatePicker aria-label="ghost 오류 날짜" variant="ghost" size="sm" today={TODAY} aria-invalid />
+        <DatePicker aria-label="ghost 비활성 날짜" variant="ghost" size="sm" defaultValue="2026-12-24" disabled />
+        <DatePicker aria-label="ghost 읽기 전용 날짜" variant="ghost" size="sm" defaultValue="2026-12-24" readOnly />
+      </Specimen>
     </Section>
   );
 }
@@ -73,6 +86,13 @@ export function DatePickerToneSpecimen() {
       </Card>
       <DatePicker aria-label="앱 톤 기한" size="sm" today={TODAY} />
       <DatePicker aria-label="앱 톤 알림" size="sm" today={TODAY} withTime defaultValue="2026-12-24T09:00" />
+      <div className="flex flex-wrap items-center gap-1">
+        <DatePicker aria-label="앱 톤 도구 모음 기한" variant="ghost" size="sm" today={TODAY} />
+        <DatePicker aria-label="앱 톤 도구 모음 고른 기한" variant="ghost" size="sm" today={TODAY} defaultValue="2026-12-24" />
+        <Button variant="ghost" size="sm" weight="normal">
+          저장할 곳
+        </Button>
+      </div>
     </div>
   );
 }
