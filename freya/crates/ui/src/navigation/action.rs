@@ -78,6 +78,7 @@ pub(super) struct Action {
     active: bool,
     hover: bool,
     radius: Option<f32>,
+    ring_side: RingSide,
 }
 
 impl Action {
@@ -103,6 +104,7 @@ impl Action {
             active: false,
             hover: true,
             radius: None,
+            ring_side: RingSide::Inside,
         }
     }
     pub(super) fn id(mut self, id: AccessibilityId) -> Self {
@@ -139,6 +141,10 @@ impl Action {
     }
     pub(super) fn width(mut self, size: Size) -> Self {
         self.width = size;
+        self
+    }
+    pub(super) fn outside_ring(mut self) -> Self {
+        self.ring_side = RingSide::Outside;
         self
     }
     pub(super) fn radius(mut self, radius: f32) -> Self {
@@ -252,7 +258,7 @@ impl Component for Action {
             in_group(lock.listen(target), use_focus_group()),
         )
         .width(self.width.clone())
-        .side(RingSide::Inside)
+        .side(self.ring_side)
         .tab_stop(id, tabstop)
     }
 }

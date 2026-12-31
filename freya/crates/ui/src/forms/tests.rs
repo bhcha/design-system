@@ -507,3 +507,19 @@ fn long_form_label_keeps_required_marker_in_view() {
         "{marker:?}"
     );
 }
+
+#[test]
+fn google_sign_in_keeps_its_size_and_centers_loading_on_the_whole_button() {
+    let scene = Scene::demo("google-sign-in-button");
+    let normal = scene
+        .node("google-sign-in-button", 0)
+        .layout()
+        .visible_area();
+    let loading = scene
+        .node("google-sign-in-button", 2)
+        .layout()
+        .visible_area();
+    let spinner = scene.node("button-spinner", 0).layout().visible_area();
+    assert_eq!(normal.size, loading.size);
+    assert_eq!(spinner.center(), loading.center());
+}

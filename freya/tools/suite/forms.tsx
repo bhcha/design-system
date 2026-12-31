@@ -209,6 +209,7 @@ export const cases: Record<string, Example> = {
     steps: [{ key: "Tab", states: [focused(iconButton)], absent: ["복사됨", "복사 실패"] }],
   },
   "google-sign-in-button": {
+    geometry: [googleButton],
     render: function GoogleActions() {
       const [result, setResult] = useState("");
       const signIn = () => setResult("로그인 요청");

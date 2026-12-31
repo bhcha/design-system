@@ -820,6 +820,44 @@ mod tests {
     }
 
     #[test]
+    fn docs_pager_spaces_the_caption_and_title_and_stacks_at_small_widths() {
+        let t = theme(Tone::Base, Mode::Light);
+        let height = space(4.) * 2.
+            + f32::from(t.text.get(Step::Xs).line)
+            + space(2.)
+            + f32::from(t.text.get(Step::Sm).line);
+        for width in [space(180.), space(80.)] {
+            let (test, _) = gallery_at_width("docs-pager", width);
+            let cards = nodes(&test, "docs-pager-link");
+            let prev = cards[0].layout().visible_area();
+            let next = cards[1].layout().visible_area();
+            assert_eq!(prev.height(), height);
+            assert_eq!(next.height(), height);
+            let label = |value: &str| {
+                test.find(|node, el| {
+                    (Label::try_downcast(el)?.text.as_ref() == value)
+                        .then(|| node.layout().visible_area())
+                })
+                .unwrap()
+            };
+            let title = label("문서 만들기");
+            assert_eq!(title.min_y(), label("이전 문서").max_y() + space(2.));
+            assert_eq!(title.min_x(), prev.min_x() + space(4. + 4. + 2.));
+            assert_eq!(
+                label("정보 구조와 탐색").max_x(),
+                next.max_x() - space(4. + 4. + 2.)
+            );
+            if width < SM {
+                assert_eq!(next.min_y(), prev.max_y() + space(4.));
+                assert_eq!(next.min_x(), prev.min_x());
+            } else {
+                assert_eq!(next.min_y(), prev.min_y());
+                assert_eq!(next.min_x(), prev.max_x() + space(4.));
+            }
+        }
+    }
+
+    #[test]
     fn floating_side_panel_drags_both_edges_and_hides_grips_on_small_windows() {
         let (mut test, _) = gallery_at_width("side-panel", 960.);
         let grip = "side-panel-resize";

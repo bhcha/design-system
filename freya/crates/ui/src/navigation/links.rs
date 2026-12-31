@@ -457,43 +457,59 @@ impl Component for DocsPager {
         if self.previous.is_none() && self.next.is_none() {
             return rect();
         }
+        let narrow = Platform::get().current_window().root_size.read().width < SM;
         let cards = [(&self.previous, false), (&self.next, true)]
             .into_iter()
+            .filter(|(item, _)| !narrow || item.is_some())
             .map(|(item, is_next)| {
-                let link = item.as_ref().map(|entry| {
-                    let title = if is_next {
-                        format!("{} →", entry.label)
-                    } else {
-                        format!("← {}", entry.label)
-                    };
-                    let content = wide()
-                        .spacing(space(1.))
-                        .padding(space(4.))
-                        .corner_radius(t.radius.xl)
-                        .border(hairline(t.color.border))
-                        .maybe(is_next, |r| r.cross_align(Alignment::End))
-                        .child(note(
-                            t,
-                            if is_next {
-                                "다음 문서"
-                            } else {
-                                "이전 문서"
-                            },
-                        ))
-                        .child(heading(t, title));
-                    self.route
-                        .link("docs-pager-link", entry, content)
-                        .width(Size::fill())
-                        .radius(t.radius.xl)
-                });
-                rect()
+                let cell = rect().width(if narrow { Size::fill() } else { Size::flex(1.) });
+                let Some(entry) = item else {
+                    return cell.into_element();
+                };
+                let ink = t.color.card_foreground;
+                let caption = if is_next {
+                    "다음 문서"
+                } else {
+                    "이전 문서"
+                };
+                let arrow = || {
+                    rect().rotate(if is_next { 90. } else { -90. }).child(icon(
+                        Icon::ArrowUp,
+                        t.space(4.),
+                        ink,
+                    ))
+                };
+                let title = text(t, Step::Sm, Weight::Medium, ink, entry.label.clone())
                     .width(Size::flex(1.))
-                    .maybe_child(link)
+                    .maybe(is_next, |l| l.text_align(TextAlign::End));
+                let content = wide()
+                    .spacing(t.space(2.))
+                    .padding(t.space(4.))
+                    .maybe(is_next, |r| r.cross_align(Alignment::End))
+                    .child(note(t, caption))
+                    .child(
+                        row()
+                            .width(Size::fill())
+                            .spacing(t.space(2.))
+                            .maybe(!is_next, |r| r.child(arrow()))
+                            .child(title)
+                            .maybe(is_next, |r| r.child(arrow())),
+                    );
+                cell.background(t.color.card)
+                    .corner_radius(t.radius.xl)
+                    .border(crate::face::outline(t.color.border))
+                    .child(
+                        self.route
+                            .link("docs-pager-link", entry, content)
+                            .outside_ring()
+                            .width(Size::fill())
+                            .radius(t.radius.xl),
+                    )
                     .into_element()
             });
-        slot(row(), "docs-pager")
-            .width(Size::fill())
-            .spacing(space(4.))
+        slot(wide(), "docs-pager")
+            .maybe(!narrow, |r| r.horizontal().content(Content::Flex))
+            .spacing(t.space(4.))
             .a11y_role(AccessibilityRole::Navigation)
             .a11y_alt("문서 이동")
             .children(cards)
