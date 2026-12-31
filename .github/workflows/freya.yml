@@ -1,0 +1,33 @@
+name: React and Freya
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  freya:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config build-essential libfontconfig1-dev libfreetype-dev libgl1-mesa-dev libegl1-mesa-dev libgles2-mesa-dev libx11-dev libx11-xcb-dev libxcb1-dev libxcursor-dev libxi-dev libxrandr-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev xvfb xauth x11-utils x11-apps ffmpeg fonts-noto-cjk
+          cd freya && rustup show active-toolchain
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run freya:compare
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: freya-comparison
+          path: |
+            build/freya/
+            build/foundation-web/
+            build/selection-web/
+          retention-days: 14
