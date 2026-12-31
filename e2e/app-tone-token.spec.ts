@@ -385,6 +385,29 @@ test("기본 톤의 md 단추는 sm 과 같은 모양이다", async ({ page }) =
   }
 });
 
+test("이어 붙인 가로 묶음은 양 끝 곡률이 같고, 본문 편집 영역은 Textarea 와 곡률이 같다", async ({ page }) => {
+  await page.goto("/design");
+  const radii = (node: Element) => {
+    const style = getComputedStyle(node);
+    return [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius];
+  };
+  const groups = [page.locator('[data-specimen="button-group.tsx"] [data-slot="button-group"]').first(), page.getByRole("toolbar", { name: "문서 서식" })];
+  for (const [tone, size] of [["default", "8px"], ["app", "10px"]] as const) {
+    await page.evaluate((value) => {
+      if (value === "app") document.documentElement.dataset.uiTone = "app";
+      else delete document.documentElement.dataset.uiTone;
+    }, tone);
+    for (const group of groups) {
+      const buttons = group.locator(":scope > button");
+      await expect.poll(() => buttons.first().evaluate(radii), tone).toEqual([size, "0px", "0px", size]);
+      await expect.poll(() => buttons.nth(1).evaluate(radii), tone).toEqual(["0px", "0px", "0px", "0px"]);
+      await expect.poll(() => buttons.last().evaluate(radii), tone).toEqual(["0px", size, size, "0px"]);
+    }
+    await expect(editorIn(page), tone).toHaveCSS("border-radius", size);
+    await expect(page.locator('textarea[data-slot="textarea"]').first(), tone).toHaveCSS("border-radius", size);
+  }
+});
+
 /* 검색 칸 — 이슈 #56 · #57 · #58 ---------------------------------------------------------------- */
 
 test("검색 칸은 면 #202020 · 안내 글 text-faint · 곡률 12 · 높이 32 이고 테두리가 보이지 않는다", async ({ page }) => {

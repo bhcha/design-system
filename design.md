@@ -277,6 +277,7 @@ components:
 5. **compact 컨트롤** — 원문은 36px 한 단계뿐이다. 작업 화면의 촘촘한 표·도구줄을 위해
    32px compact 단계를 하나 더 둔다(원문 값에서 파생, 새 색·곡률 없음).
 6. **여러 줄 입력(textarea)** — 원문에 없다. pill 로 말면 글이 잘리므로 `{rounded.lg}` 를 쓴다.
+   이 곡률은 11번이 대체한다. 지금은 `control` 8px 다.
 7. **입력 컨트롤의 포커스 테두리** — Input·Textarea·NativeSelect 및 InputGroup은
    포커스 시에도 기본 `border-input`(hairline)을 유지한다. 원문의 ink 테두리는
    불투명 파란 링과 맞닿으면 두꺼운 이중 테두리로 보여 사용하지 않는다(이슈 #8).
