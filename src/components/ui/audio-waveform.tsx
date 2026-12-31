@@ -32,6 +32,7 @@
  * 키보드·ARIA
  *   Tab 은 재생 → 파형 → 빼기. 재생 버튼의 이름은 누르면 일어날 일이다(aria-pressed 없음).
  *   파형은 role=slider(input[type=range]) 이고 aria-valuetext 가 보이는 시간 글자와 같다.
+ *   길이 확인 전에는 보이는 글자가 --:-- / --:-- 이고 읽는 글자는 labels.unknownTime 이다.
  *   ← → ↑ ↓ seekStep(1초), Shift+방향키 · PageUp · PageDown seekLargeStep(5초), Home · End 양 끝.
  *   누르거나 끌면 간격과 상관없이 그 자리로 간다. 시간축은 dir 과 상관없이 왼쪽에서 오른쪽이다.
  *   오류와 불러오는 중은 role=status 로 알린다. 재생 중의 시간은 알리지 않는다.

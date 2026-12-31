@@ -8,7 +8,7 @@
  *
  * 토큰
  *   bg-sidebar(surface-soft) · text-sidebar-foreground · 항목 hover/활성 bg-sidebar-accent · 경계 sidebar-border(hairline)
- *   floating/inset 은 rounded-lg + ring-1 hairline — 그림자 없음 · 포커스 ring-2 ring-sidebar-ring(불투명)
+ *   floating/inset 은 rounded-lg + ring-1 hairline — 그림자 없음 · 포커스 ui-focus(2px outline, --ring)
  *   폭 spacing×64(256px) · 아이콘 spacing×12(48px) · 모바일 18rem(Sheet) — Density compact 에서 폭·아이콘 폭도 0.8배
  *   앱 톤(적용 차이 22): 나머지 행의 글자·아이콘 muted-foreground · 고른 행 sidebar-accent 면에 sidebar-accent-foreground(선 없음)
  *   · 올린 면 accent · 행 곡률 rounded-control

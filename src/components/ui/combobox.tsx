@@ -9,7 +9,7 @@
  *
  * 토큰
  *   입력 = input-group pill(h-control rounded-control border-input-strong) · 칩 rounded-full bg-accent text-xs
- *   칩 묶음은 입력과 같은 border-input-strong 이고, 여러 줄로 감길 수 있어 rounded-lg(적용 차이 6 과 같은 이유)
+ *   칩 묶음은 입력과 같은 border-input-strong · rounded-control 이다. 여러 줄로 감겨도 같다
  *   목록 bg-popover · rounded-lg · ring-1 ring-border shadow-popover · 그림자 없음 · 항목 highlight bg-accent
  *
  * 상태

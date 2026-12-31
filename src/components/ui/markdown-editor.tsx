@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
  *   markdownEditorTheme — EditorView.theme() 에 그대로 넘기는 객체. 엔진의 style 은 레이어 밖이라 utilities 로는 이기지 못한다
  *
  * 토큰
- *   틀 — Textarea 와 같다: rounded-control · border-input-strong · bg-background(어두운 쪽 bg-input/30, 앱 톤 bg-muted)
+ *   틀 — Textarea 와 같다: rounded-control · border-input-strong · bg-background(어두운 쪽 bg-input/30, 어두운 앱 톤 bg-muted)
  *   여백 — 가로는 .cm-line(16px, 앱 톤 12px), 세로는 .cm-content(8px). 틀에 주면 스크롤 막대가 테두리에서 떨어진다
  *   글 — --font-mono · --text-sm, 터치에서는 16px 이상(적용 차이 12)
  *   문법 색 — --color-syntax-* 여섯 · --foreground · --color-charcoal
