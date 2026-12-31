@@ -82,6 +82,8 @@ gh issue list --repo bhcha/design-system --state open
 - 인계할 때는 고정한 커밋에서 `npm run catalog:check`로 검증한 `build/foundation.json`의 버전과 출처,
   변경한 컴포넌트 ID와 토큰, 비교할 장면 ID와 기대 동작을 남긴다. 생성 파일은 직접 고치지 않는다.
   공통 명세에 없는 동작이나 웹 전용 입력은 구분해서 적는다.
+- Freya 구현을 맡은 세션은 [항목별 비교 순서](freya/README.md#하나를-고치고-비교하는-순서)에 따라 고친 상태의 입력과 기대값을 추가한다.
+  `npm run freya:compare`로 전체를 대조한다. X11이 없으면 `npm run freya:compare:headless`로 검사하고 CI의 실제 창 결과를 따로 확인한다.
 - React 웹·Tauri 검사 결과와 Freya 실측 결과를 구분한다. Freya에서 같은 기준을 확인하지 못한 항목은
   미구현·미측정·차이 있음 중 해당 상태와 근거를 남긴다. 카탈로그 등재만으로 세 환경의 동등성을 판정하지 않는다.
 

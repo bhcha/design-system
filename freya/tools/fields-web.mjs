@@ -53,7 +53,20 @@ const results = await withPreview(scenes, output, async (page) => {
     }
     await page.keyboard.press("Enter");
     const events = await page.evaluate(() => window.fieldEvents());
-    rows.push({ id, role, name, disabled, invalid, display, tab, events });
+    await page.evaluate(sample => window.showField(sample), { ...scene, id: id + "-pointer" });
+    const box = await field.boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    if (component === "input") {
+      await page.keyboard.press("End");
+      await page.keyboard.press("x");
+      await page.keyboard.press("Enter");
+    } else if (!disabled) {
+      await page.getByRole("option", { name: "마지막" }).click();
+    } else {
+      assert.equal(await page.getByRole("listbox").count(), 0, id + " 비활성 선택 열림");
+    }
+    const pointer = await page.evaluate(() => window.fieldEvents());
+    rows.push({ id, role, name, disabled, invalid, display, tab, events, pointer });
   }
   return rows;
 }, "freya/tools/fields-web.tsx");
