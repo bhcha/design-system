@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import assert from "node:assert/strict";
 import sharp from "sharp";
+import { verifySuite } from "./suite/check.mjs";
 import { verifyFields } from "./fields.mjs";
 import { verifyButtons } from "../../tools/foundation/button.mjs";
 const read = (path) => JSON.parse(readFileSync(path, "utf8"));
@@ -37,8 +38,30 @@ if (!headless) {
   );
 }
 const fields = read(out + "fields.json");
-const labelDifferences = verifyFields(fields, read(out + "fields-web.json"), read(out + "fields-native.json"));
-const errors = [];
+verifyFields(fields, read(out + "fields-web.json"), read(out + "fields-native.json"));
+const suite = read(out + "suite/suite.json");
+const suiteWeb = read(out + "suite/web.json");
+const suiteNative = read(out + "suite/native.json");
+const { errors, frames } = verifySuite(items, suite, read(out + "suite/inputs.json"), suiteWeb, suiteNative);
+const { themes } = read("freya/compare/reference/tokens.json");
+const scopes = new Map();
+for (const [i, scene] of suite.entries()) {
+  if (!["theme-scope", "tone", "density"].includes(scene.item)) continue;
+  const app = scene.tone === "app" || scene.item === "tone";
+  const dark = scene.scheme === "dark" || scene.item === "theme-scope";
+  const theme = themes[(app ? "app-" : "base-") + (dark ? "dark" : "light")];
+  const height = scene.item === "density" && !app ? 32 : theme.control.default;
+  const areas = [suiteWeb, suiteNative].map((rows) =>
+    rows[i].observations[0].nodes.find((n) => n.slot === "button"),
+  );
+  assert(
+    areas.every((node) => node?.height === height),
+    scene.id + " 범위 내 버튼 높이",
+  );
+  // 글꼴 렌더러에 따른 한 화소 이내의 반올림 차이는 허용한다.
+  assert(Math.abs(areas[0].width - areas[1].width) <= 1, scene.id + " 범위 내 버튼 너비");
+  scopes.set(scene.id + "-0", { areas, color: theme.color.primary.rgba.slice(0, 3) });
+}
 const pictures = [];
 const widths = [];
 const compareKey = (id, key, w, n) => {
@@ -48,9 +71,9 @@ const common = ["height", "disabled", "role"];
 const choice = ["width", "readOnly", "tab", "name", "states"];
 const pairs = out + "common/";
 mkdirSync(pairs, { recursive: true });
-async function inspect(file, webDir, width = 240, height = 96) {
+async function inspect(file, webDir, width = 240, height = 96, item, nativeDir = "native") {
   const left = "build/" + webDir + "/" + file + ".png";
-  const right = out + "native/" + file + ".png";
+  const right = out + nativeDir + "/" + file + ".png";
   const frame = (path) => sharp(path).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const [a, b] = await Promise.all([frame(left), frame(right)]);
   for (const pix of [a, b]) {
@@ -58,6 +81,18 @@ async function inspect(file, webDir, width = 240, height = 96) {
     assert.equal(pix.info.height, height, file);
     assert.equal(pix.info.channels, 3, file);
   }
+  const scope = scopes.get(file);
+  if (scope) {
+    for (const [i, { x, y }] of scope.areas.entries()) {
+      const at = (Math.round(y + 10) * width + Math.round(x + 8)) * 3;
+      const rgb = [a, b][i].data.subarray(at, at + 3);
+      assert(
+        rgb.every((v, c) => Math.abs(v - scope.color[c]) <= 2),
+        file + " 버튼 배경색 " + rgb.join(","),
+      );
+    }
+  }
+  const delta = Buffer.alloc(width * height);
   let changed = 0,
     large = 0,
     peakSum = 0;
@@ -67,10 +102,15 @@ async function inspect(file, webDir, width = 240, height = 96) {
       Math.abs(a.data[i + 1] - b.data[i + 1]),
       Math.abs(a.data[i + 2] - b.data[i + 2]),
     );
+    delta[i / 3] = peak;
     if (peak) changed++;
     if (peak > 16) large++;
     peakSum += peak;
   }
+  await sharp(delta, { raw: { width, height, channels: 1 } })
+    .greyscale()
+    .png()
+    .toFile(pairs + file + "-delta.png");
   await sharp({ create: { width: width * 2, height, channels: 3, background: "white" } })
     .composite([
       { input: left, left: 0, top: 0 },
@@ -78,7 +118,7 @@ async function inspect(file, webDir, width = 240, height = 96) {
     ])
     .png()
     .toFile(pairs + file + ".png");
-  pictures.push({ file, width, height, changed, large, meanMaxChannelDelta: peakSum / (width * height) });
+  pictures.push({ file, item, width, height, changed, large, meanMaxChannelDelta: peakSum / (width * height) });
 }
 for (const [i, n] of measured.entries()) {
   const { id } = n;
@@ -92,10 +132,29 @@ for (const [i, n] of measured.entries()) {
     ? ["busy", "loadingSlot", "tab", "name", "clicks", "presses", "fontSize", "weight", "lineHeight", "radius"]
     : [...choice, ...(w.role === "checkbox" ? ["boxSize"] : ["trackWidth", "trackHeight", "thumb"])];
   for (const key of [...common, ...extra]) compareKey(id, key, w[key], n[key]);
-  if (button) await inspect(id, "foundation-web");
-  else for (let step = 0; step < 3; step++) await inspect(id + "-" + step, "selection-web");
+  if (button) await inspect(id, "foundation-web", 240, 96, "button");
+  else
+    for (let step = 0; step < 3; step++)
+      await inspect(id + "-" + step, "selection-web", 240, 96, scenes[i].component.split("/")[0]);
 }
-for (const { id } of fields) await inspect(id, "freya/fields-web", 320, 240);
+for (const { id, component } of fields) await inspect(id, "freya/fields-web", 320, 240, component);
+for (const { file, width, height, item } of frames)
+  await inspect(file, "freya/suite/web", width, height, item, "suite/native");
+const coverage = items.map((item) => {
+  const shots = pictures.filter((p) => p.item === item);
+  assert(shots.length > 0, item + " 비교 화면 누락");
+  const scenarios = suite.filter((s) => s.item === item);
+  const count =
+    scenarios.length || [...scenes, ...fields].filter((s) => s.component.split("/")[0] === item).length;
+  return {
+    item,
+    scenarios: count,
+    frames: shots.length,
+    interaction: !scenarios.length || scenarios.some((s) => s.steps.length > 0),
+    different: shots.filter((p) => p.changed > 0).length,
+    maxLargePercent: Math.max(...shots.map((p) => (100 * p.large) / (p.width * p.height))),
+  };
+});
 const firstTheme = new Map();
 for (const { item, scheme, file } of samples) {
   assert.equal(file, item + "-" + scheme + ".png", "표본 파일 불일치");
@@ -117,9 +176,11 @@ const summary = {
   items: items.length,
   bindings: Object.keys(lock.ids).length,
   samples: samples.length,
-  shared: scenes.length + fields.length,
+  shared: scenes.length + fields.length + suite.length,
+  interactionItems: coverage.filter((c) => c.interaction).length,
+  displayItems: coverage.filter((c) => !c.interaction).map((c) => c.item),
+  different: pictures.filter((p) => p.changed > 0).length,
   fieldScenes: fields.length,
-  labelDifferences: labelDifferences.length,
   webOnly: selections.rows.filter((s) => s.scope === "web").map((s) => s.id),
   buttonWidthMaxDifference: Math.max(...widths.map((x) => x.difference)),
   frames: pictures.length,
@@ -127,7 +188,10 @@ const summary = {
   failures: errors.length,
   windows,
 };
-writeFileSync(out + "results.json", JSON.stringify({ summary, errors, labelDifferences, widths, pictures }, null, 2) + "\n");
+writeFileSync(
+  out + "results.json",
+  JSON.stringify({ summary, errors, coverage, widths, pictures }, null, 2) + "\n",
+);
 writeFileSync(out + "summary.json", JSON.stringify(summary, null, 2) + "\n");
 console.log(summary);
 if (errors.length) {

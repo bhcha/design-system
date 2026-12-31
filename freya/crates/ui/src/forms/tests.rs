@@ -84,6 +84,17 @@ impl Scene {
 }
 
 #[test]
+fn icon_actions_meet_touch_target() {
+    let scene = Scene::demo("icon-button");
+    let target = theme(Tone::Base, Mode::Light).control.touch;
+    for slot in ["icon-button", "button-link"] {
+        let area = scene.node(slot, 0).layout().area;
+        assert_eq!(area.width(), target);
+        assert_eq!(area.height(), target);
+    }
+}
+
+#[test]
 fn checkbox_mixed_read_only_and_disabled() {
     let mut scene = Scene::new(|| {
         rect()
@@ -163,6 +174,28 @@ fn radio_arrows_skip_unavailable_and_wrap() {
 }
 
 #[test]
+fn slider_large_step_and_spoken_value_keep_numeric_value() {
+    let mut scene = Scene::new(|| {
+        let mut seconds = use_state(|| 0.);
+        Slider::single("재생 위치", seconds(), move |n| seconds.set(n))
+            .with_large_step(5.)
+            .with_value_text(format!("00:{:02} / 01:40", seconds() as i32))
+            .into_element()
+    });
+    scene.named(NamedKey::Tab);
+    scene.named(NamedKey::ArrowRight);
+    assert_eq!(scene.a11y("slider-thumb", 0).numeric_value(), Some(1.));
+    scene.named(NamedKey::PageUp);
+    let thumb = scene.a11y("slider-thumb", 0);
+    assert_eq!(thumb.numeric_value(), Some(6.));
+    assert_eq!(thumb.value(), Some("00:06 / 01:40"));
+    scene.modified(Key::Named(NamedKey::ArrowLeft), Modifiers::SHIFT);
+    assert_eq!(scene.a11y("slider-thumb", 0).numeric_value(), Some(1.));
+    scene.named(NamedKey::PageDown);
+    assert_eq!(scene.a11y("slider-thumb", 0).numeric_value(), Some(0.));
+}
+
+#[test]
 fn slider_has_independent_named_thumbs() {
     let mut scene = Scene::demo("slider");
     scene.named(NamedKey::Tab);
@@ -184,17 +217,22 @@ fn slider_has_independent_named_thumbs() {
 #[test]
 fn calendar_has_six_weeks_and_calendar_selection_changes() {
     let mut scene = Scene::demo("calendar");
-    let last = scene.a11y("calendar-day-button", 41);
+    // 12월의 빈 두 칸(11월 29·30일)과 날짜 40개가 여섯 주를 채운다.
+    let first = scene.a11y("calendar-day-button", 0);
+    assert_eq!(first.label(), Some("2026년 12월 1일 화요일"));
+    assert!(first.is_disabled());
+    let last = scene.a11y("calendar-day-button", 39);
     assert_eq!(last.role(), Role::Button);
-    scene.click("calendar-day-button", 14);
+    assert_eq!(last.label(), Some("2027년 1월 9일 토요일"));
+    scene.click("calendar-day-button", 12);
     assert_eq!(
-        scene.a11y("calendar-day-button", 14).is_selected(),
+        scene.a11y("calendar-day-button", 12).is_selected(),
         Some(true)
     );
     scene.named(NamedKey::ArrowRight);
     scene.named(NamedKey::Enter);
     assert_eq!(
-        scene.a11y("calendar-day-button", 15).is_selected(),
+        scene.a11y("calendar-day-button", 13).is_selected(),
         Some(true)
     );
 }
@@ -236,8 +274,16 @@ fn combo_filters_with_keyboard_and_closes_after_single_selection() {
     scene.named(NamedKey::ArrowDown);
     scene.named(NamedKey::Enter);
     assert_eq!(scene.a11y("combobox", 0).is_expanded(), Some(false));
-    assert_eq!(
-        scene.a11y("input-group-control", 0).placeholder(),
-        Some("전시관")
-    );
+    let value = scene.0.find(|_, el| {
+        let run = Paragraph::try_downcast(el)?;
+        (el.accessibility().builder.role() == Role::TextRun).then(|| {
+            run.spans
+                .iter()
+                .map(|span| span.text.as_ref())
+                .collect::<String>()
+        })
+    });
+    assert_eq!(value.as_deref(), Some("전시관"));
+    scene.named(NamedKey::ArrowDown);
+    assert_eq!(scene.a11y("combobox-item", 3).label(), Some("야외 극장"));
 }

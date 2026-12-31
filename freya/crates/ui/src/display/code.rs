@@ -240,6 +240,14 @@ impl CodeViewer {
             fill: false,
         }
     }
+    fn copy_button(&self, title: &str) -> Option<CopyButton> {
+        (self.error.is_none() && !self.code.trim().is_empty()).then(|| CopyButton {
+            value: self.code.clone(),
+            label: format!("{title} 복사"),
+            show_result: true,
+            enabled: true,
+        })
+    }
     fn code_lines(&self, t: &Theme, room: f32) -> Rect {
         let code = self.code.strip_suffix('\n').unwrap_or(&self.code);
         let lines = code.split('\n');
@@ -302,34 +310,42 @@ impl Component for CodeViewer {
         let mut room = use_state(|| space(80.));
         let language = self.language.label();
         let filename = self.filename.clone().unwrap_or_else(|| language.into());
-        let enabled = self.error.is_none() && !self.code.is_empty();
+        let copy = self.copy_button(&filename);
+        let has_code = copy.is_some();
+        // 배지는 파일명 바로 뒤에 놓는다. 오른쪽 동작을 제외한 공간이 모자라면 파일명만 줄인다.
+        let mut heading_width = use_state(|| space(48.));
+        let mut badge_width = use_state(|| 0.);
+        let caption_width = heading_width()
+            - if self.filename.is_some() {
+                badge_width() + space(2.)
+            } else {
+                0.
+            };
         let caption = mono(t, Step::Sm, t.color.foreground, filename.clone())
-            .width(Size::flex(1.))
+            .max_width(Size::px(caption_width.max(0.)))
             .max_lines(1)
             .text_overflow(TextOverflow::Ellipsis);
+        let heading = row(2.)
+            .width(Size::flex(1.))
+            .on_sized(move |e: Event<SizedEventData>| heading_width.set_if_modified(e.area.width()))
+            .child(caption)
+            .maybe_child(self.filename.as_ref().map(|_| {
+                badge(t, language, BadgeVariant::Status(Status::Neutral)).on_sized(
+                    move |e: Event<SizedEventData>| badge_width.set_if_modified(e.area.width()),
+                )
+            }));
         let head = across(2.)
             .padding(Gaps::new_symmetric(space(2.), space(4.)))
-            .child(caption)
-            .maybe_child(
-                self.filename
-                    .as_ref()
-                    .map(|_| badge(t, language, BadgeVariant::Status(Status::Neutral))),
-            )
-            .children(self.actions.clone())
-            .child(CopyButton {
-                value: self.code.clone(),
-                label: "코드 복사".into(),
-                show_result: true,
-                enabled,
-            });
-        let body = if enabled {
+            .child(heading)
+            .child(row(1.).children(self.actions.clone()).maybe_child(copy));
+        let body = if has_code {
             let code = self.code_lines(t, room());
             let content = if self.wrap {
                 code.into_element()
             } else {
                 SideScroll {
                     slot: "code-scroll",
-                    name: filename.clone(),
+                    name: format!("{filename} 코드"),
                     inset_ring: true,
                     child: code.into_element(),
                 }
@@ -358,7 +374,7 @@ impl Component for CodeViewer {
                     },
                     self.error
                         .clone()
-                        .unwrap_or_else(|| "표시할 코드가 없습니다.".into()),
+                        .unwrap_or_else(|| "표시할 코드가 없다.".into()),
                 ))
                 .into_element()
         };
@@ -369,8 +385,7 @@ impl Component for CodeViewer {
                 room.set_if_modified(e.area.width());
             })
             .maybe(self.fill, |r| r.height(Size::fill()).content(Content::Flex))
-            .background(t.color.card)
-            .border(hairline(t.color.border))
+            .background(t.color.muted)
             .corner_radius(t.radius.xl)
             .overflow(Overflow::Clip)
             .child(head)
@@ -666,7 +681,7 @@ impl Component for Sample {
                 TerminalLine::Command("npm run check".into()),TerminalLine::Output("Checking components…".into()),
                 TerminalLine::Result("✓ Ready".into())],caption:Some("컴포넌트 검사".into())}.into_element(),
             "install-snippet"=>InstallSnippet("npm install --save-dev typescript".into()).into_element(),
-            "code-viewer"=>CodeViewer{filename:Some("summary.sql".into()),highlight:vec![2..=2],..CodeViewer::new(Language::Sql,
+            "code-viewer"=>CodeViewer{filename:Some("summary.sql".into()),highlight:std::iter::once(2..=2).collect(),..CodeViewer::new(Language::Sql,
                 "SELECT category, count(*) AS total\nFROM documents\nWHERE archived = false\nGROUP BY category;")}.into_element(),
             "chat-message"=>{
                 let question=ChatMessage{speaker:"나".into(),sender:Sender::User,body:"최근 문서를 찾아 주세요.".into(),..Default::default()};
@@ -693,6 +708,22 @@ pub(super) fn demo(item: &str) -> Option<Element> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn copy_uses_the_original_code_and_is_omitted_for_empty_or_error_states() {
+        for code in ["", "  \t\n"] {
+            assert!(
+                CodeViewer::new(Language::Sql, code)
+                    .copy_button("SQL")
+                    .is_none()
+            );
+        }
+        let mut view = CodeViewer::new(Language::Sql, "  SELECT 1;\n");
+        let copy = view.copy_button("summary.sql").unwrap();
+        assert_eq!(copy.label, "summary.sql 복사");
+        assert_eq!(copy.value, view.code);
+        view.error = Some("읽기 실패".into());
+        assert!(view.copy_button("summary.sql").is_none());
+    }
     #[test]
     fn syntax_preserves_whitespace_unicode_and_unterminated_strings() {
         for line in [

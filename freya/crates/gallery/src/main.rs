@@ -13,7 +13,7 @@ use std::{
 
 use freya::prelude::*;
 use gallery::{EventLog, Request, app, scenes};
-use tokens::{FONT_FILES, Mode, Tone};
+use tokens::{Mode, Tone, window_fonts::UNPACKED};
 
 const SIZE: (f64, f64) = (720., 480.);
 
@@ -62,8 +62,8 @@ fn main() -> ExitCode {
     .with_title("Freya 표본")
     .with_size(SIZE.0, SIZE.1);
     let mut config = LaunchConfig::new().with_window(window);
-    for font in &FONT_FILES {
-        config = config.with_font(font.family, font.bytes);
+    for (family, bytes) in UNPACKED.iter() {
+        config = config.with_font(*family, bytes.as_slice());
     }
     launch(config);
     ExitCode::SUCCESS

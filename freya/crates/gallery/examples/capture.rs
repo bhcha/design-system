@@ -9,11 +9,15 @@ use serde_json::{Value, json};
 use std::{collections::HashMap, fs, path::Path, rc::Rc};
 use tokens::{Mode, Tone};
 
+#[path = "capture/suite.rs"]
+mod suite;
+
 use tokens::test_fonts as fonts;
 struct Screen {
     test: TestingRunner,
     log: EventLog,
     checked: SelectionValue,
+    select_node: Option<Value>,
 }
 impl Screen {
     fn new(request: Request, size: (f32, f32)) -> Self {
@@ -36,14 +40,27 @@ impl Screen {
         }
         test.sync_and_update();
         test.run_in(|| scene.set(Some(request)));
-        let mut result = Self { test, log, checked };
+        let mut result = Self {
+            test,
+            log,
+            checked,
+            select_node: None,
+        };
         result.settle();
         result
     }
     fn settle(&mut self) {
         for _ in 0..6 {
             self.test.handle_events_immediately();
-            self.test.sync_and_update();
+            for (_, node) in self.test.sync_and_update().nodes {
+                if node.class_name() == Some("select-trigger")
+                    && node.role() == AccessibilityRole::ComboBox
+                {
+                    self.select_node = Some(json!({
+                        "name":node.label(), "value":node.value(), "description":node.description()
+                    }));
+                }
+            }
         }
     }
     fn slot(&self, name: &str) -> Option<TestingNode> {
@@ -225,24 +242,22 @@ fn measure_field(dir: &Path, s: &Value) -> Value {
     let id = s["id"].as_str().unwrap();
     let component = s["component"].as_str().unwrap();
     let input = component == "input";
-    let mut screen = Screen::new(
-        Request {
-            component: component.into(),
-            tone: if s["tone"] == "app" {
-                Tone::App
-            } else {
-                Tone::Base
-            },
-            mode: if s["scheme"] == "dark" {
-                Mode::Dark
-            } else {
-                Mode::Light
-            },
-            props: s["props"].clone(),
-            bare: false,
+    let request = Request {
+        component: component.into(),
+        tone: if s["tone"] == "app" {
+            Tone::App
+        } else {
+            Tone::Base
         },
-        (320., 240.),
-    );
+        mode: if s["scheme"] == "dark" {
+            Mode::Dark
+        } else {
+            Mode::Light
+        },
+        props: s["props"].clone(),
+        bare: false,
+    };
+    let mut screen = Screen::new(request.clone(), (320., 240.));
     let node = if input {
         screen
             .test
@@ -262,15 +277,46 @@ fn measure_field(dir: &Path, s: &Value) -> Value {
     };
     let mut m = json!({"id":id,"role":role,"name":a.label(),"disabled":a.is_disabled(),"invalid":a.invalid().is_some()});
     if !input {
-        // Select는 빌더의 설명에 필드명을, 값에 화면의 선택 문구를 기록한다.
+        let value = screen.node("select-value");
+        let display = value
+            .children()
+            .into_iter()
+            .find_map(|child| {
+                Label::try_downcast(child.element().as_ref()).map(|label| label.text.to_string())
+            })
+            .expect("선택 표시 문구 누락");
+        assert_eq!(
+            a.value(),
+            Some(display.as_str()),
+            "{id} 표시 문구와 접근성 값"
+        );
         m["description"] = json!(a.description());
-        m["display"] = json!(a.value());
+        m["display"] = json!(display);
+        m["finalNode"] = screen
+            .select_node
+            .clone()
+            .expect("선택 트리거의 최종 접근성 노드 누락");
     }
     let focus = el.accessibility().a11y_id;
     drop(el);
     screen.test.render_to_file(dir.join(format!("{id}.png")));
     screen.key(Key::Named(NamedKey::Tab), Code::Tab);
     m["tab"] = json!(screen.test.run_in(|| focus.is_some_and(|x| x.is_focused())));
+    if !input && m["disabled"] == false {
+        assert_eq!(m["tab"], true, "{id} 선택 트리거의 Tab 포커스 누락");
+        // Freya가 빌더에 표시값을 반영한 뒤의 접근성 노드를 별도로 측정한다.
+        let focused = screen.test.run_in(|| {
+            let window = Platform::get().current_window();
+            let node = window.focused_accessibility_node.peek();
+            assert_eq!(node.role(), AccessibilityRole::ComboBox, "{id} 선택 역할");
+            json!({
+                "name": node.label(),
+                "value": node.value(),
+                "description": node.description(),
+            })
+        });
+        assert_eq!(m["finalNode"], focused, "{id} 포커스 전후의 선택 정보");
+    }
     assert!(screen.log.take().is_empty(), "{id} 입력 전 콜백");
     if input {
         screen.key(Key::Named(NamedKey::End), Code::End);
@@ -300,10 +346,35 @@ fn measure_field(dir: &Path, s: &Value) -> Value {
     }
     screen.key(Key::Named(NamedKey::Enter), Code::Enter);
     m["events"] = json!(screen.log.take());
+    drop(screen);
+    let mut pointer = Screen::new(request, (320., 240.));
+    pointer.click(if input { "input" } else { "select-trigger" });
+    if input {
+        pointer.key(Key::Named(NamedKey::End), Code::End);
+        pointer.key(Key::Character("x".into()), Code::KeyX);
+        pointer.key(Key::Named(NamedKey::Enter), Code::Enter);
+    } else if m["disabled"] == false {
+        let nodes = suite::snapshot(&pointer);
+        suite::send(
+            &mut pointer,
+            &nodes,
+            &json!({"click":"@select-item","index":2}),
+        )
+        .expect("마지막 항목");
+    } else {
+        assert!(
+            pointer.slot("select-content").is_none(),
+            "{id} 비활성 선택 열림"
+        );
+    }
+    m["pointer"] = json!(pointer.log.take());
     m
 }
 
 fn main() {
+    if let Some(dir) = std::env::args().nth(1) {
+        return suite::run(Path::new(&dir));
+    }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../build/freya");
     let dir = root.join("native");
     fs::create_dir_all(&dir).unwrap();

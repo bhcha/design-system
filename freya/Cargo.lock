@@ -1290,8 +1290,6 @@ dependencies = [
 [[package]]
 name = "freya-core"
 version = "0.5.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a7dbc32481ad013899760d0c0cf1bd56865ecbc19de9df2daa67e9205587668d"
 dependencies = [
  "accesskit",
  "async-io",

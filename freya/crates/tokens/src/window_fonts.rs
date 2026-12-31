@@ -1,4 +1,5 @@
-//! 찍을 때 쓰는 글꼴 바이트.
+//! 실행 창과 테스트 렌더러가 함께 쓰는 글꼴 바이트.
+//! macOS에서 freya-winit의 빈 글꼴 관리자는 WOFF2를 직접 열지 못하므로 먼저 푼다.
 //!
 //! 싣는 글꼴은 `woff2`로 눌려 있다. 장면마다 새 창을 띄우면 글꼴 전부를 매번 다시 푸는데, 이것이 장면
 //! 하나의 시간 대부분이고 그동안 Skia의 잠금을 쥐어 다른 스레드도 기다린다. 그래서 프로세스마다 한 번만
@@ -13,7 +14,7 @@ pub static UNPACKED: LazyLock<Vec<(&'static str, Vec<u8>)>> = LazyLock::new(|| {
     FONT_FILES
         .iter()
         .map(|font| {
-            // 풀지 못하면 원래 파일을 그대로 쓴다. 느릴 뿐 결과는 같다.
+            // 원본을 직접 지원하는 환경을 위한 마지막 대안이다. 아래 검사에서 두 경로를 확인한다.
             let bytes = unpack(font.bytes).unwrap_or_else(|| font.bytes.to_vec());
             (font.family, bytes)
         })
@@ -62,6 +63,20 @@ fn unpack(packed: &[u8]) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn all_fonts_load_in_the_window_font_manager() {
+        // freya-winit의 launch_inner와 같은 초기화 경로로 검사한다.
+        let manager = FontMgr::custom_empty().unwrap_or_default();
+        assert_eq!(UNPACKED.len(), FONT_FILES.len());
+        for (family, bytes) in UNPACKED.iter() {
+            assert!(
+                manager
+                    .new_from_data(SkData::new_copy(bytes), None)
+                    .is_some(),
+                "창에서 {family} 읽기 실패"
+            );
+        }
+    }
     #[test]
     fn unpacked_fonts_have_the_same_tables() {
         let read = |bytes: &[u8]| {

@@ -351,6 +351,7 @@ impl Component for SideNav {
             .a11y_alt(self.title.clone())
             .padding(space(2.))
             .spacing(space(3.))
+            .child(heading(t, &self.title))
             .children(groups)
     }
 }
@@ -510,13 +511,41 @@ impl Component for GlobalNav {
     fn render(&self) -> impl IntoElement {
         let t = use_consume::<&'static Theme>();
         let width = Platform::get().current_window().root_size.read().width;
-        let compact = width < space(128.);
-        let mut links = if compact {
-            wide()
-        } else {
-            row().spacing(space(4.))
-        };
+        let compact = width < LG;
+        let mut tray_width = use_state(|| width - space(12.));
+        let link_padding = Gaps::new_symmetric(0., t.pick(0., space(3.)));
+        let mut links = row().spacing(space(6.)).maybe(compact, |r| {
+            r.width(Size::fill())
+                .content(Content::wrap_spacing(space(4.)))
+                .padding(Gaps::new(0., 0., space(4.), 0.))
+                .on_sized(move |e: Event<SizedEventData>| {
+                    tray_width.set_if_modified(e.area.width())
+                })
+        });
         for item in &self.items {
+            // 접힌 메뉴에서는 남은 폭에 먼저 말줄임하면 줄바꿈에 필요한 너비를 잃는다.
+            let label = text(
+                t,
+                t.pick(Step::Sm, Step::Base),
+                Weight::Medium,
+                if item.disabled {
+                    t.color.mute
+                } else {
+                    t.color.foreground
+                },
+                item.label.clone(),
+            )
+            .max_lines(1)
+            .text_overflow(TextOverflow::Ellipsis)
+            .maybe(self.route.active(&item.id), |label| {
+                label.text_decoration(TextDecoration::Underline)
+            })
+            .maybe(compact, |label| {
+                label
+                    .text_overflow(TextOverflow::Clip)
+                    .overflow(Overflow::Clip)
+                    .max_width(Size::px((tray_width() - link_padding.horizontal()).max(0.)))
+            });
             links = links.child(
                 rect().key(&item.id).child(
                     self.route
@@ -524,21 +553,18 @@ impl Component for GlobalNav {
                             "global-nav-link",
                             item,
                             rect()
-                                .padding(space(1.))
-                                .child(self.route.text(t, item, Step::Sm)),
+                                .height(Size::px(space(6.)))
+                                .main_align(Alignment::Center)
+                                .padding(link_padding)
+                                .child(label),
                         )
                         .plain(),
                 ),
             );
         }
-        let navigation = if compact {
-            Collapsible::new("메뉴", links).into_element()
-        } else {
-            links.into_element()
-        };
         let brand = text(
             t,
-            Step::Lg,
+            Step::Sm,
             Weight::Semibold,
             t.color.foreground,
             self.brand.clone(),
@@ -549,14 +575,26 @@ impl Component for GlobalNav {
             .child(
                 row()
                     .width(Size::fill())
-                    .min_height(Size::px(space(14.)))
-                    .padding(Gaps::new_symmetric(0., space(4.)))
-                    .spacing(space(4.))
+                    .height(Size::px(space(14.) - line::HAIRLINE))
+                    .padding(Gaps::new_symmetric(0., space(6.)))
+                    .spacing(space(6.))
                     .child(brand)
-                    .child(rect().width(Size::flex(1.)).child(navigation))
+                    .child(
+                        rect()
+                            .width(Size::flex(1.))
+                            .maybe_child((!compact).then(|| links.clone())),
+                    )
                     .children(self.actions.clone()),
             )
             .child(divider(t))
+            .maybe_child((compact && !self.items.is_empty()).then(|| {
+                super::disclose::NavMenu(Collapsible::new(
+                    "메뉴",
+                    wide()
+                        .padding(Gaps::new_symmetric(0., space(6.)))
+                        .child(links),
+                ))
+            }))
     }
 }
 

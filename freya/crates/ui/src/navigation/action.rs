@@ -157,7 +157,10 @@ impl Component for Action {
         let id = self.id.unwrap_or(own);
         let focus = use_focus(id);
         let mut hover = use_state(|| false);
-        let tabstop = self.enabled && self.tabstop;
+        // Base UI의 Tab은 비활성 항목도 방향키로 읽을 수 있으나 선택할 수는 없다.
+        let enabled = self.enabled;
+        let keyboard = enabled || self.role == AccessibilityRole::Tab;
+        let tabstop = keyboard && self.tabstop;
         let lock = use_tab_from_here(id, tabstop);
         let mut keys = use_press_keys(id);
         let radius = self.radius.unwrap_or(t.radius.sm);
@@ -209,36 +212,38 @@ impl Component for Action {
                         }
                     })
                     .on_press(move |_| press.call(()))
-                    .on_key_down(move |e: Event<KeyboardEventData>| {
-                        let stroke = keys.stroke(e.data());
-                        let input = KeyInput {
-                            repeat: stroke.repeat,
-                            ..KeyInput::from(e.data())
-                        };
-                        if on_key
-                            .as_ref()
-                            .is_some_and(|cb| cb.call(input.clone()) == KeyPass::Stop)
+            })
+            .maybe(keyboard, |r| {
+                r.on_key_down(move |e: Event<KeyboardEventData>| {
+                    let stroke = keys.stroke(e.data());
+                    let input = KeyInput {
+                        repeat: stroke.repeat,
+                        ..KeyInput::from(e.data())
+                    };
+                    if on_key
+                        .as_ref()
+                        .is_some_and(|cb| cb.call(input.clone()) == KeyPass::Stop)
+                    {
+                        e.prevent_default();
+                        e.stop_propagation();
+                    } else if enabled
+                        && input.presses()
+                        && !(role == AccessibilityRole::Link
+                            && input.key != Key::Named(NamedKey::Enter))
+                    {
+                        e.stop_propagation();
+                        if !crate::button::is_command_enter(e.data()) && keys.down(e.data(), stroke)
                         {
-                            e.prevent_default();
-                            e.stop_propagation();
-                        } else if input.presses()
-                            && !(role == AccessibilityRole::Link
-                                && input.key != Key::Named(NamedKey::Enter))
-                        {
-                            e.stop_propagation();
-                            if !crate::button::is_command_enter(e.data())
-                                && keys.down(e.data(), stroke)
-                            {
-                                down.call(());
-                            }
+                            down.call(());
                         }
-                    })
-                    .on_key_up(move |e: Event<KeyboardEventData>| {
-                        if keys.up(e.data()) {
-                            up.call(())
-                        }
-                    })
-                    .on_global_key_up(|e: Event<KeyboardEventData>| forget_press_origin(e.data()))
+                    }
+                })
+                .on_key_up(move |e: Event<KeyboardEventData>| {
+                    if keys.up(e.data()) && enabled {
+                        up.call(())
+                    }
+                })
+                .on_global_key_up(|e: Event<KeyboardEventData>| forget_press_origin(e.data()))
             })
             .child(self.content.clone());
         focus_ring(

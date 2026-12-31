@@ -4,12 +4,15 @@ use freya_testing::prelude::*;
 use tokens::{Mode, Tone, theme};
 use ui::icon::{Icon, icon};
 
+const GAP: f32 = 8.;
+const ICON: f32 = 48.;
+
 fn sheet() -> impl IntoElement {
     let theme = theme(Tone::App, Mode::Light);
-    rect().horizontal().spacing(8.).padding(8.).children(
+    rect().horizontal().spacing(GAP).padding(GAP).children(
         Icon::ALL
             .iter()
-            .map(|one| icon(*one, 48., theme.color.ring).into_element()),
+            .map(|one| icon(*one, ICON, theme.color.ring).into_element()),
     )
 }
 
@@ -19,7 +22,7 @@ fn blank() -> impl IntoElement {
 
 #[test]
 fn icons_are_drawn_and_hidden_from_readers() {
-    let size = Size2D::new(800., 64.);
+    let size = Size2D::new(GAP + (ICON + GAP) * Icon::ALL.len() as f32, ICON + GAP * 2.);
     let (mut test, ()) = TestingRunner::new(sheet, size, |_| {}, 1.);
     test.sync_and_update();
     let hidden = test.find_many(|_, element| {

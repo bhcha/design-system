@@ -510,13 +510,10 @@ pub fn sidebar_separator(theme: &Theme) -> Element {
 pub fn sidebar_trigger(mut open: State<bool>) -> Button {
     Button::new()
         .variant(ButtonVariant::Ghost)
-        .size(ButtonSize::Sm)
+        .size(ButtonSize::IconSm)
         .slot("sidebar-trigger")
-        .label(if open() {
-            "메뉴 접기"
-        } else {
-            "메뉴 열기"
-        })
+        .icon_start(Icon::PanelLeft)
+        .a11y_label("사이드바 열기·닫기")
         .expanded(open())
         .on_press(move |()| open.set(!open()))
 }

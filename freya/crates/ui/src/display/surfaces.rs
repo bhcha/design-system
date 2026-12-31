@@ -167,21 +167,26 @@ impl Component for CardGroup {
         let t = use_consume::<&'static Theme>();
         let mut wide = use_state(|| false);
         let horizontal = wide();
-        let group = slot(stack(0.), "card-group")
+        let mut group = slot(stack(0.), "card-group")
             .overflow(Overflow::Clip)
             .corner_radius(t.radius.xl)
             .border(hairline(t.color.border))
-            .background(t.color.border)
-            .spacing(line::HAIRLINE)
+            .a11y_role(Role::Group)
             .on_sized(move |e: Event<SizedEventData>| {
                 wide.set_if_modified(e.visible_area.width() >= space(180.));
             })
             .maybe(horizontal, |r| r.horizontal().content(Content::Flex));
-        group.children(self.0.iter().map(|card| {
-            card.surface(t, true)
-                .maybe(horizontal, |r| r.width(Size::flex(1.)))
-                .into_element()
-        }))
+        // 앱 톤의 반투명 카드 뒤로 구분선 색이 비치지 않게 경계만 그린다.
+        for (index, card) in self.0.iter().enumerate() {
+            if index > 0 {
+                group = group.child(atoms::separator(t, horizontal));
+            }
+            group = group.child(
+                card.surface(t, true)
+                    .maybe(horizontal, |r| r.width(Size::flex(1.))),
+            );
+        }
+        group
     }
 }
 
@@ -503,7 +508,22 @@ impl Component for Alert {
             .action
             .clone()
             .map(|a| slot(rect(), "alert-action").child(a));
+        // 제목과 설명을 함께 쓸 때 동작은 설명 다음 줄에 놓는다.
+        let mut narrow = use_state(|| false);
+        let below = self.description.is_some() || narrow();
+        let copy = stack(0.5).child(title).maybe_child(description);
+        let body = if below {
+            stack(2.).child(copy).maybe_child(action)
+        } else {
+            across(3.)
+                .child(copy.width(Size::flex(1.)))
+                .maybe_child(action)
+        };
         slot(across(2.), "alert")
+            .on_sized(move |e: Event<SizedEventData>| {
+                narrow.set_if_modified(e.area.width() < space(96.));
+            })
+            .cross_align(Alignment::Start)
             .a11y_role(Role::Alert)
             .background(bg)
             .border(hairline(edge))
@@ -512,14 +532,12 @@ impl Component for Alert {
                 space(2.) + line::HAIRLINE,
                 space(2.5) + line::HAIRLINE,
             ))
-            .maybe_child(self.icon.map(|i| icon(i, space(4.), ink)))
-            .child(
-                stack(0.5)
-                    .width(Size::flex(1.))
-                    .child(title)
-                    .maybe_child(description),
-            )
-            .maybe_child(action)
+            .maybe_child(self.icon.map(|i| {
+                rect()
+                    .padding(Gaps::new(space(0.5), 0., 0., 0.))
+                    .child(icon(i, space(4.), ink))
+            }))
+            .child(body.width(Size::flex(1.)))
     }
 }
 
@@ -595,47 +613,73 @@ impl Component for PromoBanner {
         let mut narrow = use_state(|| false);
         let label = if self.ad { "광고" } else { "안내" };
         let reserved = self.reserve_lines.clamp(0, 2);
-        let reserve = space(6.) + (1 + reserved) as f32 * f32::from(t.text.get(Step::Sm).line);
+        let text_height = (1 + reserved) as f32 * f32::from(t.text.get(Step::Sm).line);
+        let reserve = space(6.)
+            + if narrow() {
+                text_height + space(2.) + t.control.sm
+            } else {
+                text_height.max(t.control.sm)
+            };
         let container = slot(rect(), "promo-banner")
             .width(Size::fill())
+            .on_sized(move |e: Event<SizedEventData>| {
+                narrow.set_if_modified(e.area.width() < space(192.));
+            })
             .maybe(reserved != 0, |r| r.min_height(Size::px(reserve)));
-        let Some(title) = self.title.as_deref().filter(|v| !v.is_empty()) else {
+        let Some(title) = self.title.as_deref().filter(|v| !v.trim().is_empty()) else {
             return hidden(container);
         };
-        let line = row(2.)
-            .child(badge(t, label, BadgeVariant::Secondary))
-            .child(heading(
-                t,
-                title,
-                Step::Sm,
-                t.color.foreground,
-                self.heading_level.clamp(2, 6),
-            ));
-        let content = stack(1.)
+        let badge_variant = if self.ad {
+            BadgeVariant::Outline
+        } else {
+            BadgeVariant::Secondary
+        };
+        let line = across(2.)
+            .cross_align(Alignment::Start)
+            .child(badge(t, label, badge_variant))
+            .child(
+                rect()
+                    .width(Size::flex(1.))
+                    .maybe((2..=6).contains(&self.heading_level), |r| {
+                        let level = self.heading_level;
+                        r.a11y_role(Role::Heading)
+                            .a11y_builder(move |n| n.set_level(level))
+                    })
+                    .child(text(
+                        t,
+                        Step::Sm,
+                        Weight::Semibold,
+                        t.color.foreground,
+                        title.to_owned(),
+                    )),
+            );
+        let content = stack(0.)
             .width(if narrow() {
                 Size::fill()
             } else {
                 Size::flex(1.)
             })
             .child(line)
-            .maybe_child(
-                self.description
-                    .clone()
-                    .map(|s| words(t, Step::Sm, t.color.muted_foreground, s)),
-            );
-        let main = if narrow() { stack(2.) } else { across(3.) };
+            .maybe_child(self.description.clone().map(|s| {
+                slot(
+                    words(t, Step::Sm, t.color.muted_foreground, s),
+                    "promo-banner-description",
+                )
+            }));
+        let main = slot(
+            if narrow() { stack(2.) } else { across(3.) },
+            "promo-banner-main",
+        );
         container
             .a11y_role(Role::Region)
             .a11y_alt(format!("{label} {title}"))
-            .on_sized(move |e: Event<SizedEventData>| {
-                narrow.set_if_modified(e.visible_area.width() < space(112.));
-            })
             .padding(space(3.))
             .background(t.color.card)
             .corner_radius(t.radius.lg)
             .border(hairline(t.color.border))
             .child(
                 across(3.)
+                    .maybe(narrow(), |r| r.cross_align(Alignment::Start))
                     .maybe_child(self.media.clone().map(|m| {
                         rect()
                             .width(Size::px(space(15.)))
@@ -645,9 +689,11 @@ impl Component for PromoBanner {
                             .child(m)
                     }))
                     .child(
-                        main.width(Size::flex(1.))
-                            .child(content)
-                            .maybe_child(self.action.clone()),
+                        main.width(Size::flex(1.)).child(content).maybe_child(
+                            self.action
+                                .clone()
+                                .map(|a| slot(rect(), "promo-banner-action").child(a)),
+                        ),
                     )
                     .maybe_child(self.on_close.clone().map(|close| {
                         Button::new()
@@ -676,25 +722,34 @@ impl ChildrenExt for Empty {
 impl Component for Empty {
     fn render(&self) -> impl IntoElement {
         let t = use_consume::<&'static Theme>();
-        let header = slot(stack(2.), "empty-header")
+        let header = slot(stack(if t.is_app() { 1.5 } else { 2. }), "empty-header")
             .cross_align(Alignment::Center)
-            .maybe_child(
-                self.media
-                    .clone()
-                    .map(|m| slot(rect(), "empty-media").child(m)),
-            )
+            .maybe_child(self.media.clone().map(|m| {
+                slot(rect(), "empty-media")
+                    .padding(Gaps::new(0., 0., space(2.), 0.))
+                    .child(m)
+            }))
             .child(slot(
                 text(
                     t,
-                    Step::Base,
-                    Weight::Medium,
+                    if t.is_app() { Step::Xl } else { Step::Sm },
+                    if t.is_app() {
+                        Weight::Semibold
+                    } else {
+                        Weight::Medium
+                    },
                     t.color.foreground,
                     self.title.clone(),
                 ),
                 "empty-title",
             ))
             .child(slot(
-                words(t, Step::Sm, t.color.muted_foreground, &self.description),
+                words(
+                    t,
+                    if t.is_app() { Step::Xs } else { Step::Sm },
+                    t.color.muted_foreground,
+                    &self.description,
+                ),
                 "empty-description",
             ));
         slot(stack(4.), "empty")
@@ -797,13 +852,17 @@ impl Component for PricingCard {
                     .map(|p| words(t, Step::Sm, secondary, p)),
             );
         let header = stack(2.)
-            .child(text(t, Step::Xl, Weight::Medium, ink, self.name.clone()))
+            .child(
+                rect()
+                    .a11y_role(Role::Heading)
+                    .a11y_builder(|n| n.set_level(3))
+                    .child(text(t, Step::Xl, Weight::Medium, ink, self.name.clone())),
+            )
             .maybe_child(
                 self.tagline
                     .clone()
                     .map(|s| words(t, Step::Sm, secondary, s)),
-            )
-            .child(price);
+            );
         let features = (!self.features.is_empty()).then(|| {
             stack(2.).a11y_role(Role::List).children(
                 self.features
@@ -814,13 +873,14 @@ impl Component for PricingCard {
         slot(stack(4.), "pricing-card")
             .a11y_role(Role::Article)
             .a11y_alt(self.name.clone())
-            .padding(space(8.))
+            .padding(space(8.) + line::HAIRLINE)
             .corner_radius(t.radius.lg)
             .border(hairline(edge))
             .background(bg)
             .maybe_child(self.icon.map(|i| icon(i, space(5.), ink)))
             .child(header)
-            .maybe_child(self.action.clone())
+            .child(price)
+            .maybe_child(self.action.clone().map(crate::button::FillButtonWidth))
             .maybe_child(features.is_some().then(|| {
                 rule(t).background(if self.dark {
                     c.on_dark_border
@@ -841,25 +901,30 @@ pub fn quote_block(t: &Theme, body: &str, source: &str, plain: bool) -> Rect {
             t.color.foreground,
             body,
         )))
-        .child(rect().a11y_role(Role::FigureCaption).child(words(
-            t,
-            Step::Xs,
-            t.color.charcoal,
-            source,
-        )));
+        .child(
+            row(0.)
+                .a11y_role(Role::FigureCaption)
+                .maybe_child(
+                    plain.then(|| hidden(rect().child(words(t, Step::Xs, t.color.charcoal, "— ")))),
+                )
+                .child(words(t, Step::Xs, t.color.charcoal, source)),
+        );
     if plain {
         block
     } else {
-        stack(0.)
-            .background(t.color.primary)
+        block
+            .background(t.color.muted)
             .corner_radius(t.radius.sm)
-            .padding(Gaps::new(0., 0., 0., line::QUOTE))
-            .child(
-                block
-                    .padding(Gaps::new_symmetric(space(2.), space(3.)))
-                    .background(t.color.muted)
-                    .corner_radius(t.radius.sm),
-            )
+            .border(hairline(t.color.primary).width(BorderWidth {
+                left: line::QUOTE,
+                ..Default::default()
+            }))
+            .padding(Gaps::new(
+                space(2.),
+                space(3.),
+                space(2.),
+                space(3.) + line::QUOTE,
+            ))
     }
 }
 
@@ -884,12 +949,12 @@ impl Component for Sample {
                     action: Some(badge(t, "기본", BadgeVariant::Secondary).into_element()),
                     ..Card::new("언어")
                 }
-                .child(words(t, Step::Base, t.color.foreground, "한국어")),
+                .child(words(t, Step::Sm, t.color.foreground, "한국어")),
                 Card {
                     description: Some("검색과 표시에 사용".into()),
                     ..Card::new("시간대")
                 }
-                .child(words(t, Step::Base, t.color.foreground, "서울")),
+                .child(words(t, Step::Sm, t.color.foreground, "서울")),
             ])
             .into_element(),
             "section-panel" => SectionPanel {
@@ -904,7 +969,7 @@ impl Component for Sample {
             .into_element(),
             "page-header" => PageHeader {
                 title: "작업 기록".into(),
-                eyebrow: Some("History".into()),
+                eyebrow: Some("HISTORY".into()),
                 description: Some("최근 30일 동안의 변경 내용입니다.".into()),
                 actions: Some(Action("내보내기", "내보냄").into_element()),
             }
@@ -989,7 +1054,16 @@ impl Component for Sample {
             "empty" => Empty {
                 title: "새로운 작업".into(),
                 description: "첫 작업을 추가해 보세요.".into(),
-                media: Some(icon(Icon::Sparkle, t.control.icon, t.color.foreground).into_element()),
+                media: Some(
+                    rect()
+                        .width(Size::px(space(8.)))
+                        .height(Size::px(space(8.)))
+                        .background(t.color.muted)
+                        .corner_radius(t.radius.lg)
+                        .center()
+                        .child(icon(Icon::Sparkle, space(4.), t.color.foreground))
+                        .into_element(),
+                ),
                 ..Default::default()
             }
             .child(Action("작업 추가", "추가됨"))

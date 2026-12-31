@@ -481,6 +481,9 @@ fn read_only_allows_browsing_and_reports_only_open_transitions() {
     let mut desk = opened(app);
     let info = trigger_info(&desk);
     assert!(info.is_read_only() && info.is_required());
+    assert_eq!(info.label(), Some("지역"));
+    assert_eq!(info.description(), None);
+    assert_eq!(info.value(), Some("서울"));
     assert_eq!(desk.log(), ["true"]);
     desk.press(NamedKey::ArrowDown);
     desk.press(NamedKey::Enter);

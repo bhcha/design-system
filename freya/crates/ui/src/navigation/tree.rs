@@ -492,9 +492,30 @@ impl Component for MillerItemBody {
         wide()
             .padding(space(2.))
             .spacing(space(1.))
-            .child(note(t, &self.0.id))
-            .child(heading(t, &self.0.label))
-            .maybe_child(self.0.detail.as_ref().map(|s| note(t, s)))
+            .child(
+                text(
+                    t,
+                    Step::Xs,
+                    Weight::Semibold,
+                    t.color.charcoal,
+                    self.0.id.clone(),
+                )
+                .max_lines(1)
+                .text_overflow(TextOverflow::Ellipsis),
+            )
+            .child(text(
+                t,
+                Step::Base,
+                Weight::Normal,
+                t.color.foreground,
+                self.0.label.clone(),
+            ))
+            .maybe_child(
+                self.0
+                    .detail
+                    .as_ref()
+                    .map(|s| text(t, Step::Xs, Weight::Normal, t.color.charcoal, s.clone())),
+            )
     }
 }
 
@@ -506,7 +527,7 @@ pub struct MillerColumns {
     pub on_select: Option<EventHandler<(usize, String)>>,
 }
 impl MillerColumns {
-    fn item_link(&self, item: &NavLink, column: usize) -> Action {
+    fn item_link(&self, t: &Theme, item: &NavLink, column: usize) -> Action {
         let mut selected = self.selected;
         let active = selected.read().get(column) == Some(&item.id);
         let id = item.id.clone();
@@ -514,7 +535,21 @@ impl MillerColumns {
         Action::new(
             "miller-item",
             item.label.clone(),
-            MillerItemBody(item.clone()),
+            wide()
+                .padding(Gaps::new(0., 0., 0., line::QUOTE))
+                .corner_radius(t.radius.lg)
+                .border(
+                    hairline(if active {
+                        t.color.primary
+                    } else {
+                        t.color.border
+                    })
+                    .width(BorderWidth {
+                        left: line::QUOTE,
+                        ..Default::default()
+                    }),
+                )
+                .child(MillerItemBody(item.clone())),
             move |()| {
                 {
                     let mut selection = selected.write();
@@ -530,6 +565,7 @@ impl MillerColumns {
         .enabled(!item.disabled)
         .role(AccessibilityRole::Link)
         .selected(active)
+        .radius(t.radius.lg)
         .highlight(active)
     }
     fn columns(&self, t: &Theme, keyboard: bool) -> Rect {
@@ -555,6 +591,7 @@ impl MillerColumns {
         let window = Platform::get().current_window().root_size.read().width;
         let mut width = use_state(|| window);
         let mut sizes = use_state(Vec::<f32>::new);
+        let mut heights = use_state(HashMap::<usize, f32>::new);
         let mut level = use_state(|| 0usize);
         let mut pending = use_state(|| None::<AccessibilityId>);
         use_side_effect_with_deps(&pending(), move |target| {
@@ -564,16 +601,23 @@ impl MillerColumns {
             }
         });
         let at = level().min(count.saturating_sub(1));
-        let desktop = width() >= space(256.);
+        let viewport = Platform::get().current_window().root_size.read().width;
+        let desktop = viewport >= XL;
         let handles = keyboard && desktop && count > 1;
-        let span = if !keyboard || desktop {
+        let span = if desktop {
             count
-        } else if width() < space(192.) {
+        } else if viewport < MD {
             count.min(1)
         } else {
             count.min(3)
         };
         let start = at.saturating_sub(span / 2).min(count.saturating_sub(span));
+        // 가장 긴 열에 높이를 맞추고 창보다 긴 목록에만 내부 스크롤을 쓴다.
+        let header_height = f32::from(t.text.get(Step::Xs).line) + space(4.) + line::QUOTE;
+        let max_height = (start..start + span)
+            .filter_map(|i| heights.read().get(&i).copied())
+            .reduce(f32::max)
+            .map(|height| height + header_height + line::HAIRLINE * 2.);
         let width_left = (width() - space(2.) * count.saturating_sub(1) as f32).max(0.);
         let default_width = width_left / count.max(1) as f32;
         let widths = if sizes.read().len() == count {
@@ -608,7 +652,7 @@ impl MillerColumns {
                 let grid = grid.clone();
                 let navigate = navigate.clone();
                 let button =
-                    self.item_link(item, c)
+                    self.item_link(t, item, c)
                         .id(grid[c][i].0)
                         .on_key(move |input: KeyInput| {
                             if !keyboard {
@@ -634,12 +678,45 @@ impl MillerColumns {
             let head = row()
                 .width(Size::fill())
                 .spacing(space(2.))
-                .padding(space(2.))
-                .child(heading(t, &g.title))
-                .child(note(t, g.items.len().to_string()));
+                .padding(Gaps::new_symmetric(space(2.), space(3.)))
+                .child(text(
+                    t,
+                    Step::Xs,
+                    Weight::Semibold,
+                    t.color.primary,
+                    (c + 1).to_string(),
+                ))
+                .child(
+                    rect()
+                        .width(Size::flex(1.))
+                        .a11y_role(AccessibilityRole::Heading)
+                        .child(
+                            text(
+                                t,
+                                Step::Xs,
+                                Weight::Semibold,
+                                t.color.charcoal,
+                                g.title.clone(),
+                            )
+                            .max_lines(1)
+                            .text_overflow(TextOverflow::Ellipsis),
+                        ),
+                )
+                .child(text(
+                    t,
+                    Step::Xs,
+                    Weight::Semibold,
+                    t.color.charcoal,
+                    g.items.len().to_string(),
+                ));
             let items = wide()
                 .padding(space(1.))
-                .spacing(space(1.))
+                .on_sized(move |event: Event<SizedEventData>| {
+                    let height = event.area.height();
+                    if heights.peek().get(&c) != Some(&height) {
+                        heights.write().insert(c, height);
+                    }
+                })
                 .children(links)
                 .maybe_child(g.items.is_empty().then(|| muted(t, "항목이 없습니다.")));
             columns.push(
@@ -654,8 +731,9 @@ impl MillerColumns {
                     .content(Content::Flex)
                     .border(hairline(t.color.border))
                     .corner_radius(t.radius.lg)
+                    .padding(line::HAIRLINE)
                     .child(head)
-                    .child(divider(t))
+                    .child(divider(t).height(Size::px(line::QUOTE)))
                     .child(wide().height(Size::flex(1.)).child(ScrollArea::new(items)))
                     .into_element(),
             );
@@ -694,7 +772,10 @@ impl MillerColumns {
                 slot(row(), "miller-navigation")
                     .width(Size::fill())
                     .spacing(space(3.))
-                    .padding(space(2.))
+                    .padding(Gaps::new_symmetric(
+                        space(2.) + line::HAIRLINE,
+                        space(3.) + line::HAIRLINE,
+                    ))
                     .border(hairline(t.color.border))
                     .corner_radius(t.radius.lg)
                     .a11y_role(AccessibilityRole::Navigation)
@@ -708,15 +789,28 @@ impl MillerColumns {
                         .on_press(move |()| back.call(at.saturating_sub(1))),
                     )
                     .child(
-                        rect()
-                            .width(Size::flex(1.))
-                            .center()
-                            .child(note(t, format!("{} / {count}", at + 1)))
-                            .child(
-                                heading(t, &self.columns[at].title)
+                        rect().width(Size::flex(1.)).center().child(
+                            rect()
+                                .cross_align(Alignment::End)
+                                .child(text(
+                                    t,
+                                    Step::Xs,
+                                    Weight::Normal,
+                                    t.color.charcoal,
+                                    format!("{} / {count}", at + 1),
+                                ))
+                                .child(
+                                    text(
+                                        t,
+                                        Step::Base,
+                                        Weight::Semibold,
+                                        t.color.foreground,
+                                        self.columns[at].title.clone(),
+                                    )
                                     .max_lines(1)
                                     .text_overflow(TextOverflow::Ellipsis),
-                            ),
+                                ),
+                        ),
                     )
                     .child(
                         outline(
@@ -756,7 +850,8 @@ impl MillerColumns {
                 row()
                     .width(Size::fill())
                     .height(Size::flex(1.))
-                    .maybe(!handles, |r| r.spacing(space(2.)))
+                    .map(max_height, |r, height| r.max_height(Size::px(height)))
+                    .maybe(!handles, |r| r.spacing(space(3.)))
                     .children(columns),
             )
     }

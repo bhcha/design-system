@@ -109,7 +109,12 @@ fn shell(t: &Theme, label: &str, plain: bool, left: bool, right: bool) -> Rect {
         .maybe(!plain, |r| {
             r.border(hairline(t.color.border))
                 .corner_radius(t.radius.container)
-                .padding(Gaps::new(space(1.), end, space(1.), start))
+                .padding(Gaps::new(
+                    space(1.) + line::HAIRLINE,
+                    end + line::HAIRLINE,
+                    space(1.) + line::HAIRLINE,
+                    start + line::HAIRLINE,
+                ))
         })
 }
 
@@ -193,7 +198,7 @@ impl Component for AudioWaveform {
             .size(ButtonSize::IconSm)
             .enabled(ready)
             .variant(ButtonVariant::Ghost)
-            .label(if playing { "Ⅱ" } else { "▶" })
+            .icon_start(if playing { Icon::Pause } else { Icon::Play })
             .a11y_label(if playing { "일시정지" } else { "재생" })
             .on_press(move |()| change.call(!playing));
         let toggle = if self.status == AudioStatus::Loading {
@@ -359,7 +364,7 @@ impl Component for AudioWaveformRecording {
             Button::new()
                 .size(ButtonSize::IconSm)
                 .variant(ButtonVariant::Ghost)
-                .label(if paused { "▶" } else { "Ⅱ" })
+                .icon_start(if paused { Icon::Play } else { Icon::Pause })
                 .a11y_label(if paused {
                     "녹음 계속"
                 } else {
@@ -405,16 +410,66 @@ pub struct Figure {
     pub width: u32,
     pub height: u32,
 }
+// SvgViewer는 빈 FontMgr를 사용하므로 도판의 text 요소를 그리지 못한다.
+// 텍스트를 포함한 내장 도판은 시스템 폰트로 그리되 원본이나 크기가 바뀔 때만 갱신한다.
+#[derive(PartialEq)]
+struct FigureSvg {
+    source: ImageSource,
+    width: i32,
+    height: i32,
+}
+
+impl FigureSvg {
+    fn render_text(&self) -> Option<freya::elements::image::ImageHandle> {
+        use freya::engine::prelude::{FontMgr, raster_n32_premul, svg};
+        let ImageSource::Bytes(_, bytes) = &self.source else {
+            return None;
+        };
+        if !bytes.windows(5).any(|tag| tag == b"<text") {
+            return None;
+        }
+        let mut dom = svg::Dom::from_bytes(bytes, FontMgr::new()).ok()?;
+        let size = (self.width, self.height);
+        dom.set_container_size(size);
+        let mut root = dom.root();
+        root.set_width(svg::Length::new(self.width as f32, svg::LengthUnit::PX));
+        root.set_height(svg::Length::new(self.height as f32, svg::LengthUnit::PX));
+        let mut surface = raster_n32_premul(size)?;
+        dom.render(surface.canvas());
+        Some(freya::elements::image::ImageHandle::new(
+            surface.image_snapshot(),
+            Bytes::new(),
+        ))
+    }
+}
+
+impl Component for FigureSvg {
+    fn render(&self) -> impl IntoElement {
+        if let Some(handle) = self.render_text() {
+            image(handle).expanded().snap_to_grid(true).into_element()
+        } else {
+            SvgViewer::new(self.source.clone())
+                .expanded()
+                .async_rasterization(false)
+                .into_element()
+        }
+    }
+}
+
 impl Component for Figure {
     fn render(&self) -> impl IntoElement {
         let t = use_consume::<&'static Theme>();
         let mut width = use_state(|| space(80.));
         let height = width() * self.height as f32 / self.width.max(1) as f32;
         let image = if self.svg {
-            SvgViewer::new(self.source.clone())
-                .expanded()
-                .async_rasterization(false)
-                .into_element()
+            // 큰 도판도 종횡비를 유지하면서 한 변의 래스터 크기를 제한한다.
+            let scale = (width().max(height) / 4096.).max(1.);
+            FigureSvg {
+                source: self.source.clone(),
+                width: (width() / scale).round().max(1.) as i32,
+                height: (height / scale).round().max(1.) as i32,
+            }
+            .into_element()
         } else {
             ImageViewer::new(self.source.clone())
                 .expanded()
@@ -424,7 +479,7 @@ impl Component for Figure {
             .width(Size::fill())
             .height(Size::px(height))
             .overflow(Overflow::Clip)
-            .corner_radius(t.radius.sm)
+            .corner_radius((t.radius.xl, t.radius.sm))
             .a11y_role(Role::Image)
             .a11y_alt(self.alt.clone())
             .on_sized(move |e: Event<SizedEventData>| {
@@ -432,7 +487,7 @@ impl Component for Figure {
             })
             .child(image);
         slot(stack(2.), "figure")
-            .padding(space(3.))
+            .padding(Gaps::new(0., space(3.), space(3.), space(3.)))
             .corner_radius(t.radius.lg)
             .border(hairline(t.color.border))
             .background(t.color.card)

@@ -21,9 +21,32 @@ use crate::{
     text::{heading_tracking, text},
 };
 
+/// 각 조합에서 원본 DialogContent에 주는 폭과 배치.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Layout {
+    Default,
+    Video,
+    Reading,
+    Command,
+    Help,
+}
+impl Layout {
+    fn width(self, window: f32) -> f32 {
+        let inset = (window - space(8.)).max(0.);
+        match self {
+            Self::Reading if window >= space(160.) => window.min(space(180.)),
+            Self::Video => inset.min(space(180.)),
+            Self::Help => inset.min(space(80.)),
+            _ if window < space(160.) => inset,
+            _ => inset.min(space(96.)),
+        }
+    }
+}
+
 #[derive(Clone, PartialEq)]
 pub struct Dialog {
     open: State<bool>,
+    layout: Layout,
     title: Cow<'static, str>,
     description: Option<Cow<'static, str>>,
     body: Option<Element>,
@@ -40,6 +63,7 @@ impl Dialog {
     pub fn new(open: State<bool>) -> Self {
         Self {
             open,
+            layout: Layout::Default,
             title: Cow::Borrowed(""),
             description: None,
             body: None,
@@ -50,6 +74,11 @@ impl Dialog {
             on_close: None,
             key: DiffKey::None,
         }
+    }
+
+    pub(crate) fn layout(mut self, layout: Layout) -> Self {
+        self.layout = layout;
+        self
     }
 
     /// 제목. 접근성 이름이기도 하므로 꼭 준다.
@@ -142,6 +171,11 @@ impl Component for Opened {
                 close,
             },
         )
+        .vertical(match dialog.layout {
+            Layout::Help => crate::overlay::Vertical::Bottom,
+            Layout::Command => crate::overlay::Vertical::Third,
+            _ => crate::overlay::Vertical::Center,
+        })
         .tab(TabKey::Cycle)
         .return_to(dialog.return_to.unwrap_or(before))
         .on_key(|input: KeyInput| match input.key {
@@ -222,11 +256,22 @@ impl Component for Surface {
             }
         });
 
-        let title_step = theme.pick(Step::Base, Step::Xl);
+        let reading = dialog.layout == Layout::Reading;
+        let help = dialog.layout == Layout::Help;
+        let command = dialog.layout == Layout::Command;
+        let title_step = match dialog.layout {
+            Layout::Reading => Step::Xl,
+            Layout::Help => Step::Sm,
+            _ => theme.pick(Step::Base, Step::Xl),
+        };
         let heading = text(
             theme,
             title_step,
-            theme.pick(Weight::Medium, Weight::Semibold),
+            if reading {
+                Weight::Semibold
+            } else {
+                theme.pick(Weight::Medium, Weight::Semibold)
+            },
             color.popover_foreground,
             dialog.title.clone(),
         );
@@ -236,9 +281,15 @@ impl Component for Surface {
             heading
         };
         let described = dialog.description.is_some();
-        let head = slot(rect(), "dialog-header")
+        let head = rect()
             .width(Size::fill())
-            .spacing(space(2.))
+            .spacing(if help {
+                space(3.)
+            } else if reading {
+                space(1.)
+            } else {
+                space(2.)
+            })
             .child(
                 slot(rect(), "dialog-title")
                     .a11y_id(title_id)
@@ -259,18 +310,43 @@ impl Component for Surface {
                         words,
                     ))
             }));
+        // 긴 제목은 줄을 바꾸고 한 줄 제목도 닫기 버튼 높이를 확보한다.
+        let head = if reading && dialog.show_close {
+            rect()
+                .horizontal()
+                .content(Content::Flex)
+                .width(Size::fill())
+                .child(head.width(Size::flex(1.)))
+                .child(
+                    rect()
+                        .width(Size::px(theme.control.sm + space(3.)))
+                        .height(Size::px(theme.control.sm)),
+                )
+        } else {
+            head.maybe(dialog.show_close, |r| {
+                r.padding(Gaps::new(0., space(8.), 0., 0.))
+            })
+        };
+        let head = slot(head, "dialog-header");
         let content = rect()
             .width(Size::fill())
-            .padding(space(4.))
-            .spacing(space(4.))
-            .child(head)
+            .padding(match dialog.layout {
+                Layout::Command => 0.,
+                Layout::Reading => space(6.),
+                _ => space(4.),
+            })
+            .maybe(help, |r| {
+                r.padding(Gaps::new(space(4.), space(4.), space(3.), space(4.)))
+            })
+            .spacing(if help { space(3.) } else { space(4.) })
+            .maybe_child((!command).then_some(head))
             .maybe_child(
                 dialog
                     .body
                     .clone()
                     .map(|body| rect().width(Size::fill()).child(body)),
             );
-        let compact = window.root_size.read().width < space(160.);
+        let compact = !help && window.root_size.read().width < space(160.);
         let footer = (!dialog.footer.is_empty()).then(|| {
             let mut buttons = dialog.footer.clone();
             if compact {
@@ -281,12 +357,16 @@ impl Component for Surface {
                 .maybe(!compact, |row| row.horizontal().main_align(Alignment::End))
                 .spacing(space(2.))
                 .padding(Gaps::new(
-                    theme.pick(space(4.) + line::HAIRLINE, space(1.)),
+                    if help {
+                        0.
+                    } else {
+                        theme.pick(space(4.) + line::HAIRLINE, space(1.))
+                    },
                     space(4.),
                     space(4.),
                     space(4.),
                 ))
-                .maybe(!theme.is_app(), |footer| {
+                .maybe(!theme.is_app() && !help, |footer| {
                     footer
                         .background(fade(color.muted, 50.))
                         .border(hairline(color.border).width(BorderWidth {
@@ -299,8 +379,9 @@ impl Component for Surface {
         let close = dialog.show_close.then(|| {
             let close = self.close.clone();
             // 원본의 닫기는 오른쪽 위에 보이지만 DOM에서는 맨 뒤다.
+            let inset = if reading { space(6.) } else { space(2.) };
             let button = rect()
-                .position(Position::new_absolute().top(space(2.)).right(space(2.)))
+                .position(Position::new_absolute().top(inset).right(inset))
                 .child(
                     Button::new()
                         .variant(ButtonVariant::Ghost)
@@ -348,6 +429,7 @@ impl Component for Surface {
                     .maybe_child(footer)
                     .maybe_child(close),
             );
+        let label = dialog.title.clone();
         let panel = slot(
             floating(
                 color.popover,
@@ -362,12 +444,16 @@ impl Component for Surface {
         .a11y_role(AccessibilityRole::Dialog)
         .a11y_builder(move |node| {
             node.set_modal();
-            node.set_labelled_by([title_id]);
+            if command {
+                node.set_label(label.to_string());
+            } else {
+                node.set_labelled_by([title_id]);
+            }
             if described {
                 node.set_described_by([description_id]);
             }
         })
-        .width(Size::px((window.width - space(8.)).min(space(96.)).max(0.)))
+        .width(Size::px(dialog.layout.width(window.width)))
         .overflow(Overflow::Clip)
         // 면에 포커스가 있을 때의 키. 듣는 이가 없으면 겹침 면까지 올라가지도 않는다.
         .on_key_down(move |event: Event<KeyboardEventData>| {

@@ -140,7 +140,7 @@ pub(crate) enum Entry {
 }
 
 /// 떠 있는 목록. 열려 있는 동안만 그린다.
-#[derive(PartialEq)]
+#[derive(Clone, PartialEq)]
 pub(crate) struct PopupList {
     pub popup: Popup,
     pub level: usize,
@@ -224,6 +224,33 @@ fn target(count: usize, loops: bool, key: &NamedKey, current: Option<usize>) -> 
     }
 }
 
+/// 여러 면이 같은 바깥 클릭 감지 영역을 쓴다. 키보드 포커스는 마지막 면만 관리한다.
+#[derive(Clone, PartialEq)]
+pub(crate) struct Cascade {
+    pub list: PopupList,
+    pub child: Option<(usize, Box<Self>)>,
+    pub parent: Option<(AccessibilityId, Area)>,
+    pub left: f32,
+    pub back: Option<EventHandler<()>>,
+    pub resume: EventHandler<usize>,
+}
+
+impl Component for Cascade {
+    fn render_key(&self) -> DiffKey {
+        let mut indices = Vec::new();
+        let mut cursor = self;
+        while let Some((at, next)) = &cursor.child {
+            indices.push(*at);
+            cursor = next;
+        }
+        DiffKey::from(&indices)
+    }
+
+    fn render(&self) -> impl IntoElement {
+        self.list.render_panel(Some(self))
+    }
+}
+
 impl Component for PopupList {
     // 하위 목록은 별도 포커스와 스크롤 범위를 갖는다.
     fn render_key(&self) -> DiffKey {
@@ -231,6 +258,16 @@ impl Component for PopupList {
     }
 
     fn render(&self) -> impl IntoElement {
+        self.render_panel(None)
+    }
+}
+
+impl PopupList {
+    fn render_panel(&self, cascade: Option<&Cascade>) -> Element {
+        let child = cascade.and_then(|c| c.child.as_ref());
+        let expanded = child.map(|(at, _)| *at);
+        let parent = cascade.and_then(|c| c.parent);
+        let parent_row = use_state(Area::zero);
         let theme = use_consume::<&'static Theme>();
         let still = use_still();
         let surface = use_a11y();
@@ -272,6 +309,10 @@ impl Component for PopupList {
                     return;
                 }
                 started.set(true);
+                if let Some(at) = expanded {
+                    walk.sight.reveal(at);
+                    return;
+                }
                 match begin.filter(|at| *at < walk.items.len()) {
                     Some(at) => walk.go(at),
                     None => surface.request_focus(),
@@ -305,6 +346,7 @@ impl Component for PopupList {
         });
 
         let nested = self.level > 0;
+        let back = cascade.and_then(|c| c.back.clone());
         let branches = self
             .items
             .iter()
@@ -323,8 +365,12 @@ impl Component for PopupList {
                 let Key::Named(key) = &input.key else {
                     return KeyPass::Pass;
                 };
-                if *key == NamedKey::ArrowLeft && nested {
-                    activate.call(0);
+                if nested && matches!(key, NamedKey::ArrowLeft | NamedKey::Escape) {
+                    if let Some(back) = &back {
+                        back.call(());
+                    } else {
+                        activate.call(0);
+                    }
                     return KeyPass::Stop;
                 }
                 if *key == NamedKey::ArrowRight
@@ -363,6 +409,10 @@ impl Component for PopupList {
                 id: walk.items[at],
                 surface: walk.surface,
                 lines: walk.sight.lines.clone(),
+                track: (expanded == Some(at)).then_some(parent_row),
+                resume: cascade
+                    .filter(|_| expanded.is_some())
+                    .map(|c| c.resume.clone()),
                 look: self.items[at].clone(),
                 pick: pick.clone(),
                 on_key: on_key.clone(),
@@ -379,7 +429,11 @@ impl Component for PopupList {
             .children(self.entries.iter().map(|entry| self.entry(entry, &line)));
         let roll = walk.sight.roll;
         let mut seen = roll.view;
-        let limit = (room - gap - WINDOW_MARGIN).max(0.);
+        let limit = if parent.is_some() {
+            (window.height - 2. * WINDOW_MARGIN).max(0.)
+        } else {
+            (room - gap - WINDOW_MARGIN).max(0.)
+        };
         let arrows = self.role == AccessibilityRole::ListBox && (*content.read() > limit);
         let scroll_button = |up: bool| {
             let step = theme.control.sm;
@@ -409,7 +463,8 @@ impl Component for PopupList {
             .on_sized(move |event: Event<SizedEventData>| seen.set_if_modified(Some(event.area)))
             .child(list);
 
-        let (role, trigger, named) = (self.role, popup.trigger, self.named_by_trigger);
+        let trigger = parent.map_or(popup.trigger, |(id, _)| id);
+        let (role, named) = (self.role, self.named_by_trigger);
         let panel = slot(
             floating(
                 theme.color.popover,
@@ -444,6 +499,35 @@ impl Component for PopupList {
             )
         });
 
+        let panel = if let Some((at, child)) = child {
+            let area = *parent_row.read();
+            rect()
+                .child(panel)
+                .maybe_child((area.width() > 0.).then(|| {
+                    let mut next = (**child).clone();
+                    next.parent = Some((walk.items[*at], area));
+                    next
+                }))
+        } else {
+            panel
+        };
+        if let (Some(cascade), Some((_, row))) = (cascade, parent) {
+            let height = (*content.read()).min(limit);
+            let top = (row.min_y() - self.pad)
+                .min(window.height - WINDOW_MARGIN - height)
+                .max(WINDOW_MARGIN);
+            return rect()
+                .position(Position::new_global().left(cascade.left).top(top))
+                .on_key_down(move |event: Event<KeyboardEventData>| {
+                    if on_key.call(KeyInput::from(event.data())) == KeyPass::Stop {
+                        event.prevent_default();
+                        event.stop_propagation();
+                    }
+                })
+                .child(panel)
+                .into_element();
+        }
+
         Overlay::new(
             Placement::Anchored {
                 anchor,
@@ -455,6 +539,7 @@ impl Component for PopupList {
         )
         .return_to(popup.trigger)
         .on_key(on_key)
+        .into_element()
     }
 }
 
@@ -487,6 +572,8 @@ struct PopupItem {
     id: AccessibilityId,
     surface: AccessibilityId,
     lines: Rc<RefCell<HashMap<usize, Area>>>,
+    track: Option<State<Area>>,
+    resume: Option<EventHandler<usize>>,
     look: ItemLook,
     pick: Callback<usize, ()>,
     on_key: Callback<KeyInput, KeyPass>,
@@ -500,7 +587,8 @@ impl Component for PopupItem {
         // 버튼과 같은 규칙이다. Enter는 누를 때, 빈칸은 뗄 때 고르고 다른 조각에서 누른 채 넘어온 키는 듣지 않는다.
         let mut keys = use_press_keys(id);
         let look = &self.look;
-        let lit = focus().is_focused();
+        let expanded = self.track.is_some();
+        let lit = focus().is_focused() || expanded;
         let (fill, ink) = match (lit, look.enabled) {
             (false, true) => (Color::TRANSPARENT, look.ink),
             (false, false) => (Color::TRANSPARENT, theme.color.mute),
@@ -561,9 +649,15 @@ impl Component for PopupItem {
         let enabled = look.enabled;
         let radius = theme.radius.menu_item;
         let pick = self.pick.clone();
+        let hover = use_hook(|| Rc::new(std::cell::Cell::new(0_u64)));
+        let enter = hover.clone();
+        let open_submenu = pick.clone();
         let (pick_down, pick_up) = (pick.clone(), pick.clone());
         let on_key = self.on_key.clone();
         let lines = self.lines.clone();
+        let track = self.track;
+        let resume = self.resume.clone();
+        let sibling = resume.is_some();
         let item = slot(rect(), look.slot)
             .a11y_id(id)
             .a11y_role(look.role)
@@ -584,11 +678,15 @@ impl Component for PopupItem {
                 }
                 if submenu {
                     node.set_has_popup(crate::accesskit::HasPopup::Menu);
+                    node.set_expanded(expanded);
                 }
             })
             .width(Size::fill())
             .on_sized(move |event: Event<SizedEventData>| {
                 lines.borrow_mut().insert(at, event.area);
+                if let Some(mut area) = track {
+                    area.set_if_modified(event.area);
+                }
             })
             .background(fill)
             .corner_radius(radius)
@@ -600,8 +698,35 @@ impl Component for PopupItem {
             ))
             .maybe(enabled, |item| {
                 item.on_press(move |_| pick.call(at))
-                    .on_pointer_move(move |_| id.request_focus())
+                    .maybe(submenu && !expanded, |item| {
+                        item.on_pointer_enter(move |event: Event<PointerEventData>| {
+                            if !matches!(event.data(), PointerEventData::Mouse(_)) {
+                                return;
+                            }
+                            // 지나가는 포인터로는 열지 않는다. 떠나거나 다른 줄에
+                            // 포커스가 가면 예약했던 열기를 취소한다.
+                            let ticket = enter.get();
+                            let current = enter.clone();
+                            let open = open_submenu.clone();
+                            spawn(async move {
+                                timer(std::time::Duration::from_millis(150)).await;
+                                if current.get() == ticket && (sibling || id.is_focused()) {
+                                    open.call(at);
+                                }
+                            });
+                        })
+                    })
+                    .on_pointer_move(move |_| {
+                        if let Some(resume) = &resume {
+                            if !submenu {
+                                resume.call(at);
+                            }
+                        } else {
+                            id.request_focus();
+                        }
+                    })
                     .on_pointer_leave(move |_| {
+                        hover.set(hover.get().wrapping_add(1));
                         if id.is_focused() {
                             surface.request_focus();
                         }

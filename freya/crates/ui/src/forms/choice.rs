@@ -230,11 +230,7 @@ fn choice_card_body(t: &'static Theme, option: &Choice, on: bool, media: Option<
         t,
         Step::Base,
         Weight::Semibold,
-        if option.enabled {
-            t.color.foreground
-        } else {
-            t.color.mute
-        },
+        t.color.foreground,
         option.title.clone(),
     ));
     if !option.description.is_empty() {
@@ -258,7 +254,11 @@ fn choice_card_body(t: &'static Theme, option: &Choice, on: bool, media: Option<
     row()
         .width(Size::fill())
         .spacing(space(3.))
-        .padding(space(3.) + line::QUOTE)
+        // ChoiceCard는 Item의 앱 톤 기본 안쪽 여백을 유지한다.
+        .padding(Gaps::new_symmetric(
+            t.pick(space(3.), space(2.25)) + line::QUOTE,
+            t.pick(space(3.), space(3.75)) + line::QUOTE,
+        ))
         .maybe_child(media)
         .child(copy)
         .child(ring)
@@ -275,11 +275,16 @@ fn radio_mark(t: &'static Theme, on: bool, enabled: bool) -> Rect {
         .width(Size::px(t.control.icon))
         .height(Size::px(t.control.icon))
         .border(hairline(if on { ink } else { t.color.input_strong }))
+        .maybe(on && enabled, |r| r.background(ink))
         .corner_radius(t.radius.full)
         .maybe(on, |r| {
             r.child(
                 rect()
-                    .background(ink)
+                    .background(if enabled {
+                        t.color.primary_foreground
+                    } else {
+                        ink
+                    })
                     .corner_radius(t.radius.full)
                     .width(Size::px(space(2.)))
                     .height(Size::px(space(2.))),
@@ -383,16 +388,34 @@ impl Component for ChoiceControl {
                     } else {
                         Step::Base
                     },
-                    if kind == ChoiceKind::Check {
-                        Weight::Normal
-                    } else {
-                        Weight::Medium
+                    match kind {
+                        ChoiceKind::Check => Weight::Normal,
+                        ChoiceKind::RadioList => t.pick(Weight::Semibold, Weight::Medium),
+                        _ => Weight::Medium,
                     },
-                    ink,
+                    if kind == ChoiceKind::RadioList && enabled {
+                        t.pick(c.foreground, c.charcoal)
+                    } else {
+                        ink
+                    },
                     title.clone(),
                 ));
                 if !option.description.is_empty() {
-                    words = words.child(hint(t, option.description.clone()));
+                    words = words.child(if kind == ChoiceKind::RadioList {
+                        text(
+                            t,
+                            Step::Xs,
+                            t.pick(Weight::Normal, Weight::Medium),
+                            if enabled {
+                                t.pick(c.charcoal, c.muted_foreground)
+                            } else {
+                                c.charcoal
+                            },
+                            option.description.clone(),
+                        )
+                    } else {
+                        hint(t, option.description.clone())
+                    });
                 }
                 let face = row().width(Size::fill());
                 match kind {
@@ -416,6 +439,8 @@ impl Component for ChoiceControl {
                     ChoiceKind::RadioList => (
                         "radio-list-row",
                         face.padding(Gaps::new_symmetric(t.pick(space(3.), space(2.)), space(3.)))
+                            .cross_align(t.pick(Alignment::Start, Alignment::Center))
+                            .spacing(space(3.))
                             .background(t.pick(
                                 panel_fill,
                                 if hovered() && enabled {
@@ -512,7 +537,7 @@ impl Component for ChoiceControl {
         let change = self.on_change.clone();
         let control = press.use_control(r, move || {
             if let Some(cb) = &change {
-                cb.call(role == Role::RadioButton || !on);
+                cb.call(matches!(role, Role::RadioButton | Role::Link) || !on);
             }
         });
         if full {
@@ -566,10 +591,10 @@ impl ChoiceList {
     }
 }
 
-fn choose(values: &[String], value: &str, multiple: bool, radio: bool) -> Vec<String> {
+fn choose(values: &[String], value: &str, multiple: bool, keep_selected: bool) -> Vec<String> {
     let contains = values.iter().any(|v| v == value);
     if !multiple {
-        if contains && !radio {
+        if contains && !keep_selected {
             return vec![];
         }
         return vec![value.to_owned()];
@@ -588,7 +613,10 @@ impl Component for ChoiceList {
         let t = use_consume::<&'static Theme>();
         let kind = self.kind;
         let radio = kind.role() == Role::RadioButton;
-        let multiple = self.multiple && !radio;
+        // 현재 페이지 링크를 다시 눌러도 현재 페이지는 바뀌지 않는다.
+        // 방향키로 선택까지 옮기는 것은 라디오에만 해당한다.
+        let keep_selected = radio || kind.role() == Role::Link;
+        let multiple = self.multiple && !keep_selected;
         let mut selected = self.selected;
         let values = selected.read().clone();
         let lock = self.read_only;
@@ -597,7 +625,7 @@ impl Component for ChoiceList {
             if lock {
                 return;
             }
-            let next = choose(&selected.peek(), value, multiple, radio);
+            let next = choose(&selected.peek(), value, multiple, keep_selected);
             if *selected.peek() == next {
                 return;
             }
@@ -621,6 +649,9 @@ impl Component for ChoiceList {
         } else {
             stack()
         };
+        if kind == ChoiceKind::Check {
+            group = group.spacing(space(1.5));
+        }
         if kind == ChoiceKind::RadioList {
             group = group
                 .spacing(0.)
@@ -665,11 +696,23 @@ impl Component for ChoiceList {
             ChoiceKind::Toggle => "toggle-group",
             _ => "choice-list",
         };
+        let list = matches!(kind, ChoiceKind::Check | ChoiceKind::RadioList);
         slot(stack(), name)
+            .maybe(list, |r| r.spacing(space(1.)))
             .a11y_role(if radio { Role::RadioGroup } else { Role::Group })
             .a11y_alt(self.label.clone())
             .maybe(!self.label.is_empty(), |r| {
-                r.child(title(t, self.label.clone()))
+                r.child(if list {
+                    text(
+                        t,
+                        Step::Xs,
+                        Weight::Semibold,
+                        t.color.charcoal,
+                        self.label.clone(),
+                    )
+                } else {
+                    title(t, self.label.clone())
+                })
             })
             .child(group)
     }
