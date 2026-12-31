@@ -6,10 +6,11 @@ function center({ data, info: { width, height } }, controlWidth) {
   for (let y = 0; y < height; y++) {
     for (let x = left; x < width; x++) {
       const at = (y * width + x) * 3;
-      const weight = Math.max(
-        Math.abs(data[at] - data[0]),
-        Math.abs(data[at + 1] - data[1]),
-        Math.abs(data[at + 2] - data[2]),
+      // LCD 가장자리에서 한 채널만 진한 픽셀이 과대평가되지 않게 RGB 거리로 잰다.
+      const weight = Math.hypot(
+        data[at] - data[0],
+        data[at + 1] - data[1],
+        data[at + 2] - data[2],
       );
       ink += weight;
       sx += (x + 0.5) * weight;

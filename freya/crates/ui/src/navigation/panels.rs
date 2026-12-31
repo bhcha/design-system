@@ -915,6 +915,7 @@ impl Tooltip {
             } else {
                 size.height <= above || above > below
             };
+            let tooltip = card.is_none();
             let content = if let Some(card) = card {
                 floating(
                     t.color.popover,
@@ -928,22 +929,18 @@ impl Tooltip {
                 )
             } else {
                 let padding = space(3.);
-                let room = (available.min(space(80.)) - padding * 2.).max(0.);
                 let bubble = slot(shadowed(t.shadow.popover, rect()), "tooltip-content")
                     .a11y_role(AccessibilityRole::Tooltip)
                     .background(t.color.foreground)
                     .corner_radius(t.radius.container)
                     .padding(Gaps::new_symmetric(space(1.5), padding))
-                    .child(
-                        text(
-                            t,
-                            Step::Xs,
-                            Weight::Normal,
-                            t.color.background,
-                            self.description.clone(),
-                        )
-                        .max_width(Size::px(room)),
-                    );
+                    .child(text(
+                        t,
+                        Step::Xs,
+                        Weight::Normal,
+                        t.color.background,
+                        self.description.clone(),
+                    ));
                 rect().child(bubble).maybe(size.width >= padding * 2., |r| {
                     let side = space(2.5);
                     let inset = space(0.5);
@@ -972,9 +969,16 @@ impl Tooltip {
                 rect()
                     .position(place)
                     .layer(Layer::Overlay)
-                    .on_sized(move |e: Event<SizedEventData>| measured.set_if_modified(e.area.size))
+                    // 전역 위치여도 자동 폭은 트리거 부모의 남은 폭을 따른다.
+                    // 창 기준으로 줄을 감싸고 실제 말풍선 폭으로만 정렬한다.
+                    .maybe(tooltip, |r| {
+                        r.width(Size::px(available.min(space(80.))))
+                            .interactive(false)
+                    })
                     .opacity(if size.width > 0. { 1. } else { 0. })
-                    .child(content),
+                    .child(content.on_sized(move |e: Event<SizedEventData>| {
+                        measured.set_if_modified(e.area.size)
+                    })),
             )
         } else {
             None

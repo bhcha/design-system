@@ -326,7 +326,12 @@ impl Component for Combobox {
         });
         let submit = pick.clone();
         let mut field = InputGroup::new(query, self.label.clone())
-            .after(combo_trigger(self.enabled, open, id))
+            // 웹의 inline-end 버튼은 InputGroup 바깥 여백에서 0.3rem을 뺀다.
+            .after(
+                rect()
+                    .margin(Gaps::new(0., -space(1.2), 0., 0.))
+                    .child(combo_trigger(self.enabled, open, id)),
+            )
             .on_key(move |input: KeyInput| {
                 if input.composing {
                     return KeyPass::Pass;

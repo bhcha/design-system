@@ -21,3 +21,11 @@ test("선택 글자의 농도 차이는 허용하고 1px 이동, 양쪽의 어�
   assert.equal(check(label(2), label(2)), 1);
   assert.equal(check(label(0, 0, 0), label()), 1);
 });
+
+test("색 채널 구성이 달라도 배경과 RGB 거리가 같으면 같은 무게로 센다", () => {
+  const lcd = label(0, 0, 0);
+  lcd.data.set([150, 200, 0], (27 * lcd.info.width + 50) * 3);
+  lcd.data.set([0, 0, 250], (27 * lcd.info.width + 63) * 3);
+  assert.deepEqual(verifySelectionLabel("lcd", label(), lcd, control), []);
+  assert.equal(verifySelectionLabel("lcd", label(0, 1), lcd, control).length, 1);
+});

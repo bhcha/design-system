@@ -149,3 +149,29 @@ fn tooltip_fits_text_and_casts_shadow_without_a_ring() {
         })
         .unwrap();
 }
+
+#[test]
+fn tooltip_uses_window_space_inside_a_narrow_toolbar_item() {
+    fn app() -> Element {
+        let tip = Tooltip::new(Button::new().label("A"), "변경 내용을 저장합니다.");
+        rect()
+            .expanded()
+            .cross_align(Alignment::End)
+            .child(rect().width(Size::px(space(9.))).child(TooltipProvider {
+                delay: TooltipDelay {
+                    show: Duration::ZERO,
+                    hide: Duration::ZERO,
+                },
+                children: vec![tip.into_element()],
+            }))
+            .into_element()
+    }
+    let mut desk = Desk::new(app, Tone::App);
+    desk.hover("tooltip-trigger", 0);
+    desk.test.poll_n(Duration::from_millis(10), 4);
+    desk.settle();
+    let tip = desk.area("tooltip-content", 0).unwrap();
+    assert!(tip.width() > space(9.), "{tip:?}");
+    assert!(tip.max_x() <= 640. - ui::overlay::WINDOW_MARGIN, "{tip:?}");
+    assert!(tip.height() <= space(8.), "{tip:?}");
+}

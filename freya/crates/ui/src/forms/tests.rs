@@ -430,6 +430,11 @@ fn typing_and_formatting_preserve_unicode_boundaries() {
 #[test]
 fn combo_filters_with_keyboard_and_closes_after_single_selection() {
     let mut scene = Scene::demo("combobox");
+    let group = scene.node("input-group", 0).layout().visible_area();
+    let trigger = scene.node("combobox-trigger", 0).layout().visible_area();
+    let gap = group.max_x() - trigger.max_x();
+    let expected = line::HAIRLINE + space(2.8);
+    assert!((gap - expected).abs() < 1. / line::STEPS, "{gap}");
     scene.named(NamedKey::Tab);
     scene.press(Key::Character("관".into()));
     assert_eq!(scene.a11y("combobox", 0).is_expanded(), Some(true));
