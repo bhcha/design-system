@@ -12,11 +12,13 @@
  *   name 을 주면 숨은 input 이 값을 폼에 싣는다.
  *
  * 토큰
- *   Button outline · weight normal · 자리표시 글 text-muted-foreground
+ *   Button outline(기본) 또는 ghost(도구 모음) · weight normal · 자리표시 글 text-muted-foreground
+ *   앱 톤의 ghost 는 가리킴 · 펼침 · 포커스에서 글자색이 바뀌므로 자리표시 글도 버튼의 색을 따른다.
  *   팝오버 여백 p-3 + 칸 44px × 7 = 폭 332px · 줄 32px(Calendar plain) · 아래 줄 구분선 border-border
  *
  * 상태
  *   빈 값 / 값 있음 / 열림 / aria-invalid / disabled / readOnly(열리지 않지만 포커스를 받고 값을 폼에 싣는다)
+ *   variant 는 버튼의 모양만 바꾼다. 가리킴 · 펼침 · 포커스 · 오류 · 비활성은 같은 variant 의 Button 과 같다.
  *   날짜만: 날짜를 누르면 바로 정해지고 닫힌다. 고른 날을 다시 누르면 값은 그대로이고 닫힌다.
  *   withTime: 날짜와 시간은 고르는 중의 값이고 설정을 눌러야 정해진다. Esc 나 바깥을 누르면 버린다.
  *   형식이 틀렸거나 달력에 없는 날(2026-02-30)은 빈 값으로 보인다. min · max 밖의 값은 고치지 않고 그대로 보인다.
@@ -142,6 +144,8 @@ export type DatePickerProps = {
   name?: string
   disabled?: boolean
   readOnly?: boolean
+  /** 버튼의 모양. 폼 칸은 outline, 테두리 없는 버튼과 나란히 놓는 도구 모음은 ghost. */
+  variant?: "outline" | "ghost"
   size?: "sm" | "md" | "default" | "lg"
   align?: React.ComponentProps<typeof PopoverContent>["align"]
   id?: string
@@ -172,6 +176,7 @@ function DatePicker({
   name,
   disabled = false,
   readOnly = false,
+  variant = "outline",
   size = "default",
   align = "start",
   className,
@@ -215,7 +220,7 @@ function DatePicker({
     <Button
       {...props}
       data-slot="date-picker"
-      variant="outline"
+      variant={variant}
       weight="normal"
       size={size}
       disabled={disabled}
@@ -227,7 +232,14 @@ function DatePicker({
   const face = (
     <>
       {readOnly ? null : <CalendarIcon aria-hidden="true" />}
-      <span id={valueId} className={cn("truncate", !date && !disabled && "text-muted-foreground")}>
+      <span
+        id={valueId}
+        className={cn(
+          "truncate",
+          !date && !disabled && "text-muted-foreground",
+          !date && !disabled && variant === "ghost" && "tone-app:text-inherit"
+        )}
+      >
         {text}
       </span>
     </>

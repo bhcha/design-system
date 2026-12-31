@@ -1318,6 +1318,7 @@ const ROOTS = ["main"]; // 컴포넌트 밖에 두거나 useMemo 로 같은 배�
   <DatePicker value={due} onValueChange={setDue} disablePast />
 </FormField>
 <DatePicker aria-label="알림" withTime minuteStep={10} value={remindAt} onValueChange={setRemindAt} />
+<DatePicker aria-label="기한" variant="ghost" size="sm" value={due} onValueChange={setDue} />
 ```
 
 - **값은 글자다.** `"2026-12-24"`, `withTime` 이면 `"2026-12-24T09:00"`, 비어 있으면 `null`. 시간대가 없다. 형식이 틀리거나 달력에 없는 날은 빈 값으로 보인다. `name` 을 주면 폼에 실린다(빈 값은 `""`). 폼의 `reset` 은 따라가지 않으니 값을 화면이 갖는다.
@@ -1325,6 +1326,7 @@ const ROOTS = ["main"]; // 컴포넌트 밖에 두거나 useMemo 로 같은 배�
 - **고를 수 있는 날** — `min` · `max` · `disablePast`. 지난 날은 고를 수 있어도 흐리게 보인다. "오늘"은 열 때 기기의 날짜이고 `today` 로 바꾼다.
 - **시간** — `minuteStep`(기본 30분) 간격의 목록에서 고른다. 값이 간격에 맞지 않으면(09:07) 그 값도 목록에 넣는다. 날짜가 비어 있을 때 처음 시간은 `defaultTime`(기본 `"09:00"`)이다.
 - **비우기** — 값이 있으면 팝오버 아래에 `지우기` 가 있다. 비울 수 없는 칸이면 `clearable={false}` 를 준다.
+- **버튼의 모양** — `variant` 는 `outline`(기본)과 `ghost` 다. 폼 칸은 `outline` 을 쓰고, `ghost` 는 테두리 없는 버튼과 한 줄에 놓는 도구 모음에 쓴다. 가리킴 · 펼침 · 포커스 · 오류 · 비활성은 `Button` 의 같은 `variant` 와 같다.
 - **글자** — `labels` 로 `dialog` · `time` · `apply` · `clear` · `am` · `pm` 을, `locale` 로 달과 요일을 바꾼다.
 - **달력만 쓸 때** — `Calendar variant="plain"` 이 같은 모양이다. 폭은 308px 이고 안쪽 여백은 놓는 쪽이 준다. `mode` 는 single · multiple 만 다룬다. `variant` 를 주지 않은 `Calendar` 는 전과 같다.
 - **확인 범위** — `e2e/date-picker.spec.ts` 와 예제 `e2e/date-picker.spec.ts` 가 Playwright Chromium 에서 검사한다. macOS Tauri WKWebView 의 실제 키 입력, 스크린 리더가 읽는 소리, 터치 기기는 손으로 확인하지 않았다.

@@ -155,6 +155,110 @@ for (const [title, url, name] of [
   });
 }
 
+/** #162 — 도구 모음의 ghost. 바로 옆 Button ghost 를 기준으로 견준다. */
+const CLEAR = "rgba(0, 0, 0, 0)";
+
+const look = (button: Locator) =>
+  button.evaluate((node) => {
+    const { color, backgroundColor, borderTopColor, outlineColor, outlineStyle, outlineWidth, outlineOffset, height } = getComputedStyle(node);
+    return { color, backgroundColor, borderTopColor, outlineColor, outlineStyle, outlineWidth, outlineOffset, height };
+  });
+
+for (const [title, url, prefix] of [
+  ["기본 톤", "/design", ""],
+  ["어두운 앱 톤", "/design/tone-page", "앱 톤 "],
+  ["밝은 앱 톤", "/design/tone-page?theme=light", "앱 톤 "],
+]) {
+  test(`ghost ${title} — 평소 · 가리킴 · 포커스 · 펼침이 옆의 Button ghost 와 같다`, async ({ page }) => {
+    await visit(page, url);
+    const empty = picker(page, `${prefix}도구 모음 기한`);
+    const filled = picker(page, `${prefix}도구 모음 고른 기한`);
+    const button = filled.locator("xpath=following-sibling::button[1]");
+    await expect(button).toHaveText("저장할 곳");
+    const text = (trigger: Locator) => trigger.locator("span").evaluate((node) => getComputedStyle(node).color);
+
+    const rest = await look(button);
+    expect(rest).toMatchObject({ backgroundColor: CLEAR, borderTopColor: CLEAR });
+    await button.hover();
+    await animationsSettled(page);
+    const hover = await look(button);
+    expect(hover.backgroundColor).not.toBe(CLEAR);
+    await page.mouse.move(0, 0);
+    await filled.focus();
+    await page.keyboard.press("Tab");
+    await expect(button).toBeFocused();
+    await animationsSettled(page);
+    const focus = await look(button);
+    expect(focus.outlineStyle).toBe("solid");
+    await button.blur();
+    await animationsSettled(page);
+
+    for (const trigger of [empty, filled]) {
+      expect(await look(trigger)).toEqual(rest);
+      await trigger.hover();
+      await animationsSettled(page);
+      expect(await look(trigger)).toEqual(hover);
+      if (prefix || trigger === filled) expect(await text(trigger)).toBe(hover.color);
+      await page.mouse.move(0, 0);
+      await button.focus();
+      await page.keyboard.press("Shift+Tab");
+      if (trigger === empty) await page.keyboard.press("Shift+Tab");
+      await expect(trigger).toBeFocused();
+      await animationsSettled(page);
+      expect(await look(trigger)).toEqual(focus);
+      if (prefix || trigger === filled) expect(await text(trigger)).toBe(focus.color);
+
+      await page.keyboard.press("Enter");
+      await expect(face(page)).toBeVisible();
+      await animationsSettled(page);
+      await expect(trigger).toHaveAttribute("aria-expanded", "true");
+      const { color, backgroundColor, borderTopColor } = await look(trigger);
+      expect({ color, backgroundColor, borderTopColor }).toEqual({
+        color: hover.color,
+        backgroundColor: hover.backgroundColor,
+        borderTopColor: hover.borderTopColor,
+      });
+      await page.keyboard.press("Escape");
+      await expect(face(page)).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+      await trigger.blur();
+      await animationsSettled(page);
+    }
+  });
+}
+
+test("ghost 도 고르기 · 지우기 · 오류 · 비활성 · 읽기 전용이 같고, 주지 않으면 outline 이다", async ({ page }) => {
+  await visit(page);
+  const trigger = await open(page, "도구 모음 기한");
+  await cell(face(page), "2026-12-18").click();
+  await expect(face(page)).toHaveCount(0);
+  await expect(trigger).toHaveText("2026년 12월 18일 (금)");
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await face(page).getByRole("button", { name: "지우기" }).click();
+  await expect(face(page)).toHaveCount(0);
+  await expect(trigger).toHaveText("날짜 선택");
+  await expect(trigger).toBeFocused();
+
+  const color = (name: string) =>
+    page.evaluate((name) => {
+      const probe = document.createElement("i");
+      probe.style.color = `var(${name})`;
+      document.body.append(probe);
+      const { color } = getComputedStyle(probe);
+      probe.remove();
+      return color;
+    }, name);
+  await expect(picker(page, "ghost 오류 날짜")).toHaveCSS("border-top-color", await color("--destructive"));
+  await expect(picker(page, "ghost 비활성 날짜")).toBeDisabled();
+  await expect(picker(page, "ghost 비활성 날짜")).toHaveCSS("background-color", await color("--muted"));
+  await picker(page, "ghost 읽기 전용 날짜").focus();
+  await page.keyboard.press("Enter");
+  await expect(picker(page, "ghost 읽기 전용 날짜")).toBeFocused();
+  await expect(face(page)).toHaveCount(0);
+  await expect(picker(page, "시작하는 날")).toHaveCSS("border-top-color", await color("--color-hairline-strong"));
+});
+
 test("폭 520 창에서 잘리지 않고, 낮은 창에서는 팝오버 안에서만 스크롤한다", async ({ page }) => {
   await page.setViewportSize({ width: 520, height: 720 });
   await visit(page, "/design/tone-page");

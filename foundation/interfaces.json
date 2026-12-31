@@ -1134,6 +1134,7 @@
       "size": {"kind":"choice","choices":["default","sm","md","lg"],"default":"default"},
       "today": {"kind":"string"},
       "value": {"kind":"string","nullable":true},
+      "variant": {"kind":"choice","choices":["outline","ghost"],"default":"outline"},
       "withTime": {"kind":"boolean","default":false}
     }
   },
