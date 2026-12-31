@@ -1205,6 +1205,62 @@ mod tests {
     }
 
     #[test]
+    fn drawer_content_accepts_touch_swipes_but_not_mouse_drags() {
+        for show_handle in [false, true] {
+            let (mut test, changes) = TestingRunner::new(
+                || {
+                    let mut changes = use_consume::<State<Vec<bool>>>();
+                    let mut sheet = Sheet::new(
+                        outline("열기"),
+                        "제목",
+                        slot(wide().height(Size::px(120.)), "test-body"),
+                    )
+                    .side(Side::Right);
+                    sheet.footer = vec![outline("작업").slot("test-action").into_element()];
+                    sheet.on_change =
+                        Some(EventHandler::new(move |open| changes.write().push(open)));
+                    Drawer(sheet).show_swipe_handle(use_consume::<bool>())
+                },
+                (560., 480.).into(),
+                |runner| {
+                    runner.provide_root_context(|| -> &'static Theme {
+                        theme(Tone::Base, Mode::Light)
+                    });
+                    runner.provide_root_context(|| crate::still::Still);
+                    runner.provide_root_context(|| show_handle);
+                    runner.provide_root_context(|| State::create(Vec::<bool>::new()))
+                },
+                1.,
+            );
+            settle(&mut test);
+            press(&mut test, NamedKey::Tab);
+            press(&mut test, NamedKey::Enter);
+            let points = |test: &TestingRunner, slot: &str| {
+                let center = nodes(test, slot)[0].layout().area.center();
+                let (x, y) = (f64::from(center.x), f64::from(center.y));
+                ((x, y), (x + 64., y))
+            };
+            for slot in ["test-body", "drawer-header", "test-action"] {
+                let (start, end) = points(&test, slot);
+                test.move_cursor(start);
+                test.press_cursor(start);
+                test.move_cursor(end);
+                test.release_cursor(end);
+                settle(&mut test);
+                test.run_in(|| assert_eq!(changes.read().as_slice(), &[true], "{slot}"));
+                assert_eq!(nodes(&test, "drawer-popup").len(), 1, "{slot}");
+            }
+            let (start, end) = points(&test, "test-body");
+            test.press_touch(start);
+            test.move_touch(end);
+            test.release_touch(end);
+            settle(&mut test);
+            test.run_in(|| assert_eq!(changes.read().as_slice(), &[true, false]));
+            assert!(nodes(&test, "drawer-popup").is_empty());
+        }
+    }
+
+    #[test]
     fn drawer_handle_faces_the_content_and_swipes_toward_the_window_edge() {
         for side in [Side::Left, Side::Right, Side::Top, Side::Bottom] {
             let (mut test, ()) = TestingRunner::new(
@@ -1245,6 +1301,24 @@ mod tests {
             } else {
                 assert_eq!(panel.height(), 384.);
                 assert_eq!(handle.height(), 12.);
+            }
+            if side == Side::Bottom {
+                // 긴 내용에서 위로 스크롤한 뒤 아래로 되돌려도 드로어를 닫지 않는다.
+                let top =
+                    |test: &TestingRunner| nodes(test, "drawer-content")[0].layout().area.min_y();
+                let initial = top(&test);
+                let at = (f64::from(panel.center().x), f64::from(panel.center().y));
+                for distance in [-80., 64.] {
+                    let before = top(&test);
+                    test.press_touch(at);
+                    test.move_touch((at.0, at.1 + distance));
+                    settle(&mut test);
+                    test.release_touch((at.0, at.1 + distance));
+                    settle(&mut test);
+                    assert_eq!(nodes(&test, "drawer-popup").len(), 1);
+                    assert!((top(&test) - before) * (distance as f32) > 0.);
+                }
+                assert!(top(&test) < initial);
             }
             let (x, y) = (f64::from(handle.center().x), f64::from(handle.center().y));
             for (name, cursor) in [

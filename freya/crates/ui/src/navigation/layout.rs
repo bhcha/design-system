@@ -299,9 +299,7 @@ impl ScrollArea {
             .child(ScrollBar::new(context).theme(theme))
             .into_element()
     }
-}
-impl Component for ScrollArea {
-    fn render(&self) -> impl IntoElement {
+    pub(super) fn viewport(&self, view: ScrollView) -> Rect {
         let t = use_consume::<&'static Theme>();
         let reserved = if self.stable && self.show_scrollbar {
             space(2.5)
@@ -317,22 +315,27 @@ impl Component for ScrollArea {
             .height(Size::fill())
             .overflow(Overflow::Clip)
             .child(
-                ScrollView::new()
-                    .direction(if self.horizontal {
-                        Direction::Horizontal
-                    } else {
-                        Direction::Vertical
-                    })
-                    .show_scrollbar(self.show_scrollbar)
-                    .auto_hide_scrollbars(!self.stable)
-                    .scrollbar(move |ctx| Self::scrollbar(t, ctx))
-                    .child(
-                        rect()
-                            .padding(inset)
-                            .maybe(!self.horizontal, |r| r.width(Size::fill()))
-                            .child(self.body.clone()),
-                    ),
+                view.direction(if self.horizontal {
+                    Direction::Horizontal
+                } else {
+                    Direction::Vertical
+                })
+                .show_scrollbar(self.show_scrollbar)
+                .auto_hide_scrollbars(!self.stable)
+                .scrollbar(move |ctx| Self::scrollbar(t, ctx))
+                .child(
+                    rect()
+                        .padding(inset)
+                        .maybe(!self.horizontal, |r| r.width(Size::fill()))
+                        .child(self.body.clone()),
+                ),
             )
+    }
+}
+
+impl Component for ScrollArea {
+    fn render(&self) -> impl IntoElement {
+        self.viewport(ScrollView::new())
     }
 }
 

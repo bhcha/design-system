@@ -444,7 +444,17 @@ impl Component for SheetPanel {
             space(96.)
         };
         let panel_id = use_a11y();
-        let mut start = use_state(|| None::<f32>);
+        let mut mouse_start = use_state(|| None::<f32>);
+        let mut touch_start = use_state(|| None::<(u64, f32)>);
+        // 짧은 내용에서는 ScrollView가 터치 이동까지 소비하지 않게 한다.
+        let scroll = use_scroll_controller(ScrollConfig::default);
+        let view = ScrollView::new_controlled(scroll).drag_scrolling(
+            !drawer
+                || scroll
+                    .bounds
+                    .read()
+                    .is_some_and(|(content, viewport)| content.height > viewport.height),
+        );
         let stroke = line::HAIRLINE;
         let radius = if drawer { t.radius.xl } else { 0. };
         // 창과 닿지 않는 변에만 선과 곡률을 적용한다.
@@ -488,18 +498,27 @@ impl Component for SheetPanel {
         .corner_radius(corners)
         .on_pointer_press(|e: Event<PointerEventData>| e.stop_propagation())
         .maybe(drawer, |panel| {
-            // 손잡이가 숨겨져도 면을 끌어 닫을 수 있다.
+            // 웹 Drawer.Content처럼 터치는 면 전체에서, 마우스는 손잡이에서만 시작한다.
             let dismiss = close.clone();
             crate::overlay::in_group(panel, crate::overlay::use_focus_group())
                 .a11y_id(panel_id)
                 .a11y_auto_focus(true)
                 .on_pointer_down(move |e: Event<PointerEventData>| {
-                    if e.data().is_primary() {
-                        start.set(Some(side.distance(e.global_location())));
+                    if let PointerEventData::Touch(touch) = e.data() {
+                        touch_start
+                            .set(Some((touch.finger_id, side.distance(e.global_location()))));
                     }
                 })
                 .on_global_pointer_up(move |e: Event<PointerEventData>| {
-                    let from = start.write().take();
+                    let from = match e.data() {
+                        PointerEventData::Mouse(_) if e.is_primary() => mouse_start.write().take(),
+                        PointerEventData::Touch(touch) => touch_start
+                            .write()
+                            .take()
+                            .filter(|(finger, _)| *finger == touch.finger_id)
+                            .map(|(_, from)| from),
+                        _ => None,
+                    };
                     if let Some(from) = from
                         && side.distance(e.global_location()) - from >= space(12.)
                     {
@@ -519,7 +538,7 @@ impl Component for SheetPanel {
             .child(if horizontal {
                 wide()
                     .height(Size::flex(1.))
-                    .child(ScrollArea::new(self.sheet.content.clone()))
+                    .child(ScrollArea::new(self.sheet.content.clone()).viewport(view.clone()))
                     .into_element()
             } else {
                 self.sheet.content.clone()
@@ -533,8 +552,7 @@ impl Component for SheetPanel {
                 - stroke
                 - if drawer { space(24.) } else { 0. }
                 - if handle { space(3.) } else { 0. };
-            ScrollView::new()
-                .width(Size::fill())
+            view.width(Size::fill())
                 .height(Size::Inner)
                 .max_height(Size::px(limit.max(0.)))
                 .child(content)
@@ -542,9 +560,9 @@ impl Component for SheetPanel {
         };
         let last = matches!(side, Side::Top | Side::Left);
         panel
-            .maybe_child((handle && !last).then_some(DrawerSwipeHandle(side)))
+            .maybe_child((handle && !last).then_some(DrawerSwipeHandle(side, mouse_start)))
             .child(content)
-            .maybe_child((handle && last).then_some(DrawerSwipeHandle(side)))
+            .maybe_child((handle && last).then_some(DrawerSwipeHandle(side, mouse_start)))
             .maybe_child(self.sheet.show_close.then(|| {
                 crate::tab_order::TabLast(
                     rect()
@@ -589,11 +607,12 @@ impl Component for ConfiguredDrawer {
     }
 }
 #[derive(PartialEq)]
-struct DrawerSwipeHandle(Side);
+struct DrawerSwipeHandle(Side, State<Option<f32>>);
 impl Component for DrawerSwipeHandle {
     fn render(&self) -> impl IntoElement {
         let t = use_consume::<&'static Theme>();
-        let (width, height, bar_width, bar_height) = if self.0.horizontal() {
+        let Self(side, mut start) = *self;
+        let (width, height, bar_width, bar_height) = if side.horizontal() {
             (Size::px(space(3.)), Size::fill(), space(1.), space(24.))
         } else {
             (Size::fill(), Size::px(space(3.)), space(24.), space(1.))
@@ -601,9 +620,14 @@ impl Component for DrawerSwipeHandle {
         slot(rect(), "drawer-swipe-handle")
             .width(width)
             .height(height)
-            .maybe(self.0.horizontal(), |r| r.horizontal())
+            .on_pointer_down(move |e: Event<PointerEventData>| {
+                if e.button() == Some(MouseButton::Left) {
+                    start.set(Some(side.distance(e.global_location())));
+                }
+            })
+            .maybe(side.horizontal(), |r| r.horizontal())
             .cross_align(Alignment::Center)
-            .main_align(if matches!(self.0, Side::Bottom | Side::Right) {
+            .main_align(if matches!(side, Side::Bottom | Side::Right) {
                 Alignment::End
             } else {
                 Alignment::Start
