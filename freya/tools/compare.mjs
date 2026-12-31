@@ -3,7 +3,9 @@ import { isDeepStrictEqual } from "node:util";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import assert from "node:assert/strict";
 import sharp from "sharp";
+import { verifySelectionLabel } from "./selection-label.mjs";
 import { verifyPaint } from "./suite/paint.mjs";
+import { verifyShadows } from "./suite/shadow.mjs";
 import { verifySuite } from "./suite/check.mjs";
 import { verifyFields } from "./fields.mjs";
 import { verifyButtons } from "../../tools/foundation/button.mjs";
@@ -45,6 +47,7 @@ const suiteWeb = read(out + "suite/web.json");
 const suiteNative = read(out + "suite/native.json");
 const { errors, frames } = verifySuite(items, suite, read(out + "suite/inputs.json"), suiteWeb, suiteNative);
 errors.push(...(await verifyPaint(out + "suite", suite, suiteWeb, suiteNative)));
+errors.push(...(await verifyShadows(out + "suite", suite, suiteWeb, suiteNative)));
 const { themes } = read("freya/compare/reference/tokens.json");
 const scopes = new Map();
 for (const [i, scene] of suite.entries()) {
@@ -73,15 +76,24 @@ const common = ["height", "disabled", "role"];
 const choice = ["width", "readOnly", "tab", "name", "states"];
 const pairs = out + "common/";
 mkdirSync(pairs, { recursive: true });
+function reportImageFailure(error) {
+  // 저장한 결과를 다시 대조할 때도 누락된 캡처보다 앞선 조작 실패를 먼저 알린다.
+  for (const failure of errors) console.error(failure);
+  throw error;
+}
 async function inspect(file, webDir, width = 240, height = 96, item, nativeDir = "native") {
   const left = "build/" + webDir + "/" + file + ".png";
   const right = out + nativeDir + "/" + file + ".png";
   const frame = (path) => sharp(path).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  const [a, b] = await Promise.all([frame(left), frame(right)]);
+  const [a, b] = await Promise.all([frame(left), frame(right)]).catch(reportImageFailure);
   for (const pix of [a, b]) {
     assert.equal(pix.info.width, width, file);
     assert.equal(pix.info.height, height, file);
     assert.equal(pix.info.channels, 3, file);
+  }
+  if (webDir === "selection-web") {
+    const control = web.get(file.slice(0, file.lastIndexOf("-")));
+    errors.push(...verifySelectionLabel(file, a, b, control));
   }
   const scope = scopes.get(file);
   if (scope) {
@@ -163,7 +175,8 @@ for (const { item, scheme, file } of samples) {
   const { data, info } = await sharp(out + "native/" + file)
     .removeAlpha()
     .raw()
-    .toBuffer({ resolveWithObject: true });
+    .toBuffer({ resolveWithObject: true })
+    .catch(reportImageFailure);
   assert.deepEqual([info.width, info.height, info.channels], [720, 480, 3], file);
   if (firstTheme.has(item)) {
     if (firstTheme.get(item).equals(data)) errors.push({ item, key: "밝고 어두운 표본이 동일함" });

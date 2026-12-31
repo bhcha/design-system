@@ -417,11 +417,14 @@ impl Component for ComboSample {
         let selected = use_state(Vec::new);
         let value = use_state(|| Some("draft".to_owned()));
         if self.0 {
-            let size = t.text.get(Step::Sm).size;
-            let tight = tokens::TypeSize { size, line: size };
             let options = ["도서관", "전시관", "문화회관", "야외 극장"];
             stack()
-                .child(title(t, "행사 장소").line_height(tight.ratio()))
+                .child(crate::text::tight_label(
+                    t,
+                    Weight::Medium,
+                    t.color.foreground,
+                    "행사 장소",
+                ))
                 .child(Combobox {
                     groups: vec![OptionGroup {
                         label: String::new(),

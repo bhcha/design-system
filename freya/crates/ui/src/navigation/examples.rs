@@ -307,7 +307,7 @@ impl Component for Sample {
             ])
             .into_element(),
             "window-titlebar" => {
-                let mut bar = WindowTitlebar::new(heading(t, "프로젝트 상세"));
+                let mut bar = WindowTitlebar::new(body(t, "프로젝트 상세"));
                 bar.actions.push(
                     ghost(if open() { "고정 해제" } else { "고정" })
                         .size(crate::button::ButtonSize::Xs)
@@ -371,11 +371,20 @@ impl Component for Sample {
                         .height(Size::fill())
                         .background(t.color.muted)
                         .center()
-                        .child(heading(t, "왼쪽")),
-                    wide()
-                        .center()
-                        .height(Size::fill())
-                        .child(heading(t, "오른쪽")),
+                        .child(text(
+                            t,
+                            Step::Base,
+                            Weight::Semibold,
+                            t.color.foreground,
+                            "왼쪽",
+                        )),
+                    wide().center().height(Size::fill()).child(text(
+                        t,
+                        Step::Base,
+                        Weight::Semibold,
+                        t.color.foreground,
+                        "오른쪽",
+                    )),
                 ))
                 .into_element(),
             "scroll-area" => rect()
@@ -384,9 +393,13 @@ impl Component for Sample {
                 .border(hairline(t.color.border))
                 .corner_radius(t.radius.control)
                 .child(ScrollArea::new(
-                    wide().padding(space(4.)).spacing(space(2.)).children(
-                        (1..=35).map(|n| body(t, format!("마일스톤 {n}")).into_element()),
-                    ),
+                    // CSS의 border는 스크롤 내용의 시작점 안쪽에 한 줄을 차지한다.
+                    wide()
+                        .padding(space(4.) + line::HAIRLINE)
+                        .spacing(space(2.))
+                        .children(
+                            (1..=35).map(|n| body(t, format!("마일스톤 {n}")).into_element()),
+                        ),
                 ))
                 .into_element(),
             "tree-view" => rect()
@@ -533,7 +546,6 @@ impl Component for Sample {
             "hover-card" => HoverCard {
                 trigger: ghost("Sample 웹 개편"),
                 content: wide()
-                    .spacing(space(1.))
                     .child(heading(t, "Sample 웹 개편"))
                     .child(muted(t, "마일스톤 2 · 검토 중 · 작업 12건"))
                     .into_element(),

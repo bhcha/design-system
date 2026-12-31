@@ -1,6 +1,6 @@
 //! 일반 글 입력, 안내, 오류, 숨은 제출 값과 본문 편집.
 use super::*;
-use crate::markdown::MarkdownBody;
+use crate::{input, markdown::MarkdownBody};
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct HiddenField {
@@ -21,19 +21,34 @@ impl Component for HiddenField {
     }
 }
 
+fn label_target(control_id: Option<AccessibilityId>) -> Rect {
+    slot(rect(), "field-label").map(control_id, |r, id| {
+        r.on_pointer_press(move |_: Event<PointerEventData>| id.request_focus())
+    })
+}
 pub fn field_label(
     t: &'static Theme,
     label: impl Into<String>,
     control_id: Option<AccessibilityId>,
 ) -> Rect {
-    slot(rect(), "field-label")
-        .child(title(t, label))
-        .map(control_id, |r, id| {
-            r.on_pointer_press(move |_: Event<PointerEventData>| id.request_focus())
-        })
+    label_target(control_id).child(crate::text::tight_label(
+        t,
+        Weight::Medium,
+        t.color.foreground,
+        label.into(),
+    ))
+}
+fn muted_text(t: &'static Theme, label: impl Into<String>) -> Label {
+    text(
+        t,
+        Step::Sm,
+        Weight::Normal,
+        t.color.muted_foreground,
+        label.into(),
+    )
 }
 pub fn field_description(t: &'static Theme, label: impl Into<String>) -> Label {
-    slot(hint(t, label), "field-description")
+    slot(muted_text(t, label), "field-description")
 }
 pub fn field_error(t: &'static Theme, error: impl Into<String>) -> Label {
     slot(
@@ -113,41 +128,78 @@ impl FormField {
 impl Component for FormField {
     fn render(&self) -> impl IntoElement {
         let t = use_consume::<&'static Theme>();
+        const REQUIRED: &str = "필수";
         let name = if self.required {
-            format!("{} *", self.label)
+            format!("{} {REQUIRED}", self.label)
         } else {
             self.label.clone()
         };
-        let messages = self
-            .error
-            .iter()
-            .chain(self.hint.iter())
-            .chain(self.disabled_reason.iter())
-            .cloned()
+        let gap = t.space(2.);
+        let mut title = text(
+            t,
+            Step::Sm,
+            Weight::Medium,
+            t.color.charcoal,
+            self.label.clone(),
+        );
+        if self.required {
+            // 제목이 길어지면 제목만 줄바꿈한다. 필수 표시의 한글 두 글자와 간격을 확보한다.
+            let scale = *Platform::get().current_window().scale_factor.read() as f32;
+            let em = f32::from(t.text.get(Step::Sm).size);
+            let reserve = (em * REQUIRED.chars().count() as f32 + gap) * scale;
+            title = title.max_width(Size::func_data(
+                move |size| Some((size.parent - reserve).max(0.)),
+                &reserve.to_bits(),
+            ));
+        }
+        let label = label_target(self.id)
+            .horizontal()
+            .spacing(gap)
+            .child(title)
+            .maybe(self.required, |r| {
+                r.child(text(
+                    t,
+                    Step::Sm,
+                    Weight::Medium,
+                    t.color.destructive,
+                    REQUIRED,
+                ))
+            });
+        let error = self.error.as_deref().filter(|s| !s.is_empty());
+        let hint = self
+            .hint
+            .as_deref()
+            .filter(|s| error.is_none() && !s.is_empty());
+        let messages = error
+            .or(hint)
+            .into_iter()
+            .chain(self.disabled_reason.as_deref())
             .collect::<Vec<_>>()
             .join(" ");
         let content = field_content()
+            .spacing(t.space(2.))
             .maybe(self.horizontal, |r| r.width(Size::flex(1.)))
             .child(self.control.clone())
-            .maybe_child(self.error.clone().map(|s| field_error(t, s)))
-            .maybe_child(self.hint.clone().map(|s| field_description(t, s)))
+            .maybe_child(error.map(|s| field_error(t, s)))
+            .maybe_child(hint.map(|s| field_description(t, s)))
             .maybe_child(
                 self.disabled_reason
                     .clone()
                     .map(|s| field_description(t, s)),
             );
         slot(stack(), "field")
+            .spacing(t.space(1.5))
             .maybe(self.horizontal, |r| {
                 r.horizontal().content(Content::Flex).spacing(space(4.))
             })
             .a11y_role(Role::Group)
-            .a11y_alt(name.clone())
+            .a11y_alt(name)
             .a11y_builder(move |n| {
                 if !messages.is_empty() {
                     n.set_description(messages.clone());
                 }
             })
-            .child(field_label(t, name, self.id))
+            .child(label)
             .child(content)
     }
 }
@@ -155,7 +207,7 @@ pub fn input_addon(child: impl IntoElement) -> Rect {
     slot(row(), "input-group-addon").child(child)
 }
 pub fn input_text(t: &'static Theme, s: impl Into<String>) -> Label {
-    slot(hint(t, s), "input-group-text")
+    slot(muted_text(t, s), "input-group-text")
 }
 pub fn input_button(label: impl Into<String>, action: impl Into<EventHandler<()>>) -> Button {
     small(label)
@@ -224,8 +276,7 @@ impl InputGroup {
         self
     }
 }
-pub(super) fn search_mark(t: &'static Theme) -> Rect {
-    let c = &t.color;
+fn search_mark(t: &'static Theme, color: Color) -> Rect {
     slot(rect(), "search-mark")
         .center()
         .width(Size::px(t.control.icon))
@@ -236,14 +287,14 @@ pub(super) fn search_mark(t: &'static Theme) -> Rect {
                 .width(Size::px(t.control.icon_sm))
                 .height(Size::px(t.control.icon_sm))
                 .corner_radius(t.radius.full)
-                .border(Border::new().fill(c.charcoal).width(line::QUOTE)),
+                .border(hairline(color)),
         )
         .child(
             rect()
                 .position(Position::new_absolute().right(0.).bottom(0.))
                 .width(Size::px(space(1.5)))
-                .height(Size::px(line::QUOTE))
-                .background(c.charcoal)
+                .height(Size::px(line::HAIRLINE))
+                .background(color)
                 .rotate(45.),
         )
 }
@@ -273,6 +324,18 @@ impl Component for InputGroup {
         };
         let row_height =
             |count: usize| f32::from(t.text.get(step).line) * count as f32 + inset + inset;
+        // InputGroup은 부가 요소 쪽에만 1.5칸을 둔다. 바깥 여백은 두 톤 모두 4칸이다.
+        let start = self.search || self.before.is_some();
+        let end = self.after.is_some();
+        let grouped = start || end;
+        let outer = if grouped {
+            t.space(4.)
+        } else {
+            input::inset(t)
+        };
+        let inner = t.space(1.5);
+        let left = if start { inner } else { outer };
+        let right = if end { inner } else { outer };
         let mut editor = TextArea::new(self.value)
             .a11y_id(id)
             .step(step)
@@ -283,7 +346,7 @@ impl Component for InputGroup {
             .invalid(self.invalid)
             .truncate_placeholder(!multi)
             .width(Size::flex(1.))
-            .padding(Gaps::new_symmetric(inset, 0.))
+            .padding(Gaps::new(inset, right, inset, left))
             .slot(if multi {
                 "input-group-textarea"
             } else {
@@ -301,39 +364,50 @@ impl Component for InputGroup {
         if let Some(cb) = self.on_selection.clone() {
             editor = editor.on_selection(cb);
         }
-        let fill = if !self.enabled || (self.search && !focused) {
-            c.muted
-        } else if t.is_dark() && !self.search {
-            t.pick(tokens::fade(c.input, 30.), c.muted)
-        } else {
-            c.background
-        };
+        let (mut fill, mut edge) = input::colors(t, self.enabled, self.invalid);
+        // 웹 InputGroup의 오류 테두리는 어두운 화면에서도 불투명하다.
+        if grouped && self.invalid {
+            edge = c.destructive;
+        }
         let radius = if self.search {
+            fill = if self.enabled && focused {
+                c.background
+            } else if t.is_dark() && self.enabled {
+                fill
+            } else {
+                c.muted
+            };
+            if !self.invalid {
+                edge = Color::TRANSPARENT;
+            }
             t.radius.search
         } else {
+            if grouped && self.enabled && t.is_dark() {
+                fill = tokens::fade(c.input, 30.);
+            }
             t.radius.control
         };
-        let edge = if self.invalid {
-            c.destructive
-        } else if self.search {
-            Color::TRANSPARENT
+        let before = if self.search {
+            let color = if self.enabled { c.charcoal } else { c.mute };
+            Some(input_addon(search_mark(t, color)).maybe_child(self.before.clone()))
         } else {
-            c.input_strong
+            self.before.clone().map(input_addon)
         };
         let body = slot(row(), "input-group")
             .width(Size::fill())
             .background(fill)
             .corner_radius(radius)
             .border(hairline(edge))
-            .padding(Gaps::new_symmetric(
-                line::HAIRLINE,
-                t.pick(space(4.), space(3.)),
-            ))
+            .padding(line::HAIRLINE)
+            .spacing(0.)
             .maybe(!multi, |r| r.height(Size::px(height)))
-            .maybe(self.search, |r| r.child(search_mark(t)))
-            .maybe_child(self.before.clone().map(input_addon))
+            .maybe_child(before.map(|item| item.padding(Gaps::new(inner, 0., inner, outer))))
             .child(editor)
-            .maybe_child(self.after.clone().map(input_addon));
+            .maybe_child(
+                self.after
+                    .clone()
+                    .map(|item| input_addon(item).padding(Gaps::new(inner, outer, inner, 0.))),
+            );
         focus_ring(shows_ring(focus(), true), radius, body).width(Size::fill())
     }
 }
@@ -352,7 +426,13 @@ impl Component for SearchInput {
         slot(stack(), "search-input")
             .spacing(space(1.))
             .maybe(!self.hide_label, |r| {
-                r.child(field_label(theme, field.label.clone(), field.id))
+                r.child(label_target(field.id).child(text(
+                    theme,
+                    Step::Xs,
+                    Weight::Medium,
+                    theme.color.charcoal,
+                    field.label.clone(),
+                )))
             })
             .child(field)
     }
@@ -524,9 +604,20 @@ impl Component for EntrySample {
             "text-input" | "field" => {
                 field.label = "프로젝트 이름".into();
                 field.placeholder = "예: 웹 대시보드 개편…".into();
+                let description = "동사-명사로 짧게 적습니다.";
+                if self.0 == "field" {
+                    return slot(stack(), "field")
+                        .a11y_role(Role::Group)
+                        .a11y_alt(field.label.clone())
+                        .a11y_builder(|n| n.set_description(description))
+                        .child(field_label(t, field.label.clone(), Some(id)))
+                        .child(field)
+                        .child(field_description(t, description))
+                        .into_element();
+                }
                 let mut item = FormField::new("프로젝트 이름", field);
                 item.id = Some(id);
-                item.hint = Some("동사-명사로 짧게 적습니다.".into());
+                item.hint = Some(description.into());
                 item.into_element()
             }
             "search-input" => {
@@ -545,7 +636,7 @@ impl Component for EntrySample {
                 field.label = "검색".into();
                 field.placeholder = "Search models".into();
                 field
-                    .before(search_mark(t))
+                    .before(search_mark(t, t.color.muted_foreground))
                     .after(input_text(t, "⌘K"))
                     .into_element()
             }

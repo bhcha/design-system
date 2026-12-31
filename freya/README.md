@@ -36,14 +36,17 @@ cargo run --locked -p gallery -- video-player
 
 조합에 필요한 React 하위 슬롯에는 Rust의 구조체 필드·빌더·함수 또는 부모 컴포넌트의 렌더링 코드가 대응한다. 예를 들어 `DialogTitle`은 `Dialog::title`로 설정하고 `Surface`에서 그린다. `Checkbox`는 부모의 값을 받아 사용자 요청을 `on_change`로 보낸다. 실제 창과 테스트가 같은 장면 함수를 사용한다.
 
-폼에서는 `ui::forms::DatePicker`를 그대로 쓰면 기존 `outline` 버튼으로 표시된다. 도구 모음에서는 `picker.variant(DatePickerVariant::Ghost).size(ButtonSize::Sm)`으로 옆 버튼과 맞춘다. `DatePickerVariant`는 `ui::forms`에서, `ButtonSize`는 `ui::button`에서 가져온다. 오류를 표시할 때는 `.invalid(true)`를 이어 붙인다.
+폼에서는 `ui::forms::DatePicker`를 그대로 쓰면 기존 `outline` 버튼으로 표시된다. 크기나 오류 상태를 지정하려면 먼저 `.variant(...)`를 호출한다. `DatePickerVariant`는 `ui::forms`에서, `ButtonSize`는 `ui::button`에서 가져온다.
+
+- 기본 폼에 오류 표시 — `picker.variant(DatePickerVariant::Outline).invalid(true)`
+- 도구 모음의 작은 버튼 — `picker.variant(DatePickerVariant::Ghost).size(ButtonSize::Sm)`
 
 ## 자동 동기화
 
 1. `npm run freya:watch`를 켜면 저장할 때마다 카탈로그와 공통 명세를 새로 추출한다. 여러 번 연속 저장하면 실행 중인 작업 뒤에 한 번 더 갱신한다. 한 번만 갱신할 때는 `npm run freya:sync`를 쓴다. 카탈로그 변경을 검토하고 `npm run catalog:update`를 실행할 때도 Freya 생성기를 호출한다.
 2. [생성기](tools/sync.mjs)가 입력 해시와 공통 장면을 확인한다. Chromium으로 CSS 색을 해석하고 네 가지 톤·밝기 조합과 조밀한 화면의 조건별 척도를 생성한다. `palette.in`, `scale.in`, `items.in`, `bindings.lock.json`, `compare/reference/tokens.json`과 로그인 표식은 생성 결과다.
 3. 새 컴포넌트는 해당 모듈의 `coverage.json`에 공개 ID와 `파일.rs#심볼`을 적고 Rust 구현·표본·검사를 함께 추가한다. 실제 동작과 접근성은 구현자가 맞춘다. 동기화는 수작업 코드를 덮어쓰지 않는다. 삭제된 ID, 중복, 누락, 존재하지 않는 심볼, 변경된 웹 입력을 확인한다.
-4. `npm run freya:check`는 검토한 카탈로그와 생성 파일, 원본 글꼴 바이트, 서식, Rust 테스트를 확인한다. `npm run freya:compare`는 여기에 실제 화면과 동작 비교를 추가한다. push와 PR에서도 실행해 14일간 비교 파일을 보관한다.
+4. `npm run freya:check`는 검토한 카탈로그와 생성 파일, 원본 글꼴 바이트, 서식, 전체 대상 Clippy 경고와 Rust 테스트를 확인한다. `npm run freya:compare`는 여기에 실제 화면과 동작 비교를 추가한다. push와 PR에서도 실행해 14일간 비교 파일을 보관한다.
 
 ## 같은 입력으로 검사하는 범위
 
@@ -60,6 +63,11 @@ cargo run --locked -p gallery -- video-player
 설치 항목 137개에 총 1,020개 장면이 있다. 첫 다섯 종류는 492개 장면에서 812쌍을 저장한다. 나머지는 [공통 표본](tools/suite/)의 초기 화면과 조작 직후를 한 쌍씩 저장한다. `results.json`의 `coverage`에서 항목별 장면 수, 조작 여부, 화면 수와 픽셀 차이를 볼 수 있다. 377개 공개 ID에는 부모가 그리는 하위 슬롯도 포함된다. 모든 공개 입력의 조합을 시험하는 것은 아니다.
 
 [입력·선택 장면](tools/fields.mjs)은 비활성을 포함해 Select의 필드명과 선택값을 최종 접근성 트리에서 각각 확인한다. [freya-core 패치](vendor/README.md)를 사용하므로 외부 Cargo 워크스페이스에서도 루트에 같은 패치를 적용한다. OS가 실제로 낭독하는 문구까지 확인한 결과는 아니다.
+
+작은 위치 차이나 그림자 누락은 두 화면의 전체 평균만으로 찾기 어렵다. 다음 두 검사는 허용 범위를 벗어나면 실패한다.
+
+- [Checkbox·Switch 글자](tools/selection-label.mjs) 480쌍에서 배경과의 대비로 가중한 글자 중심을 비교한다. 가로·세로 차이는 각각 0.5px 이내, 각 화면에서 컨트롤과 글자의 세로 중심 차이는 1px 이내여야 한다.
+- [패널 그림자](tools/suite/shadow.mjs)는 DatePicker·Popover·InfoPopover·HoverCard·Tooltip을 열고 네 가지 톤과 밝기 조합에서 확인한다. 패널 위치와 크기는 1px 이내여야 한다. 아래쪽 중앙 50% 너비의 16px 구간에서 양쪽 모두 그림자 명암이 있고 RGB 채널별 차이가 1 이하여야 한다.
 
 ### 하나를 고치고 비교하는 순서
 

@@ -525,15 +525,19 @@ impl DatePicker {
         }
         let with_time = self.with_time;
         let pick = set.clone();
-        let mut content = slot(rect(), "date-picker-content")
+        let surface = crate::face::floating(
+            t.color.popover,
+            t.color.border,
+            t.shadow.popover,
+            t.radius.container,
+            rect(),
+        );
+        let mut content = slot(surface, "date-picker-content")
             .width(Size::px(
                 t.control.touch * WEEKDAYS.len() as f32 + space(6.),
             ))
             .spacing(space(2.))
             .padding(space(3.))
-            .background(t.color.popover)
-            .corner_radius(t.radius.lg)
-            .border(hairline(t.color.border))
             .a11y_role(Role::Dialog)
             .a11y_alt(self.label.clone())
             .child(Calendar {
@@ -577,7 +581,7 @@ impl DatePicker {
                         }
                     });
                 footer = footer
-                    .child(hint(t, "시간"))
+                    .child(hint(t, "시간").margin(Gaps::new(0., 0., 0., space(1.))))
                     .child(
                         Select::new(time)
                             .label("시간")
@@ -595,7 +599,9 @@ impl DatePicker {
             } else {
                 footer = footer.child(clear);
             }
-            content = content.child(field_separator(t)).child(footer);
+            content = content
+                .child(field_separator(t).margin(Gaps::new_symmetric(0., -space(3.))))
+                .child(footer);
         }
         let placement = Placement::Anchored {
             anchor: anchor(),

@@ -78,6 +78,13 @@ pub fn outline(color: Color) -> Border {
     hairline(color).alignment(BorderAlignment::Outer)
 }
 
+/// 테두리가 없는 툴팁에도 같은 토큰의 모든 그림자를 적용한다.
+pub(crate) fn shadowed(shadow: &[tokens::ShadowLayer], surface: Rect) -> Rect {
+    shadow
+        .iter()
+        .fold(surface, |surface, layer| surface.shadow(*layer))
+}
+
 /// 떠 있는 면. 바깥 1px 선과 그림자를 준다.
 pub fn floating(
     fill: Color,
@@ -86,9 +93,7 @@ pub fn floating(
     radius: f32,
     surface: Rect,
 ) -> Rect {
-    shadow
-        .iter()
-        .fold(surface, |surface, layer| surface.shadow(*layer))
+    shadowed(shadow, surface)
         .background(fill)
         .border(outline(border))
         .corner_radius(radius)

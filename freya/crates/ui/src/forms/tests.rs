@@ -260,6 +260,29 @@ fn date_picker(value: &'static str) -> DatePicker {
 }
 
 #[test]
+fn date_picker_uses_popover_ring_radius_and_shadow_layers() {
+    for tone in [Tone::Base, Tone::App] {
+        for mode in [Mode::Light, Mode::Dark] {
+            let mut scene = Scene::new(move || {
+                crate::scope::ThemeScope::new(mode)
+                    .tone(tone)
+                    .child(date_picker(""))
+                    .into_element()
+            });
+            scene.click("button", 0);
+            let node = scene.node("date-picker-content", 0);
+            let element = node.element();
+            let style = element.style();
+            let t = theme(tone, mode);
+            assert_eq!(style.borders, [crate::face::outline(t.color.border)]);
+            assert_eq!(style.corner_radius, t.radius.container.into());
+            let layers = t.shadow.popover.iter().copied().map(Shadow::from);
+            assert_eq!(style.shadows, layers.collect::<Vec<_>>());
+        }
+    }
+}
+
+#[test]
 fn date_picker_read_only_matches_outline_and_ghost_button_faces() {
     // 읽기 전용일 때만 달력 아이콘이 없어 같은 글자의 Button과 직접 비교할 수 있다.
     for variant in [ButtonVariant::Outline, ButtonVariant::Ghost] {
@@ -425,4 +448,57 @@ fn combo_filters_with_keyboard_and_closes_after_single_selection() {
     assert_eq!(value.as_deref(), Some("전시관"));
     scene.named(NamedKey::ArrowDown);
     assert_eq!(scene.a11y("combobox-item", 3).label(), Some("야외 극장"));
+}
+
+#[test]
+fn required_field_shows_the_marker_beside_the_title_and_replaces_the_hint_on_error() {
+    let scene = Scene::new(|| {
+        let mut field = FormField::new("코드", rect());
+        field.required = true;
+        field.hint = Some("여섯 자리 숫자".into());
+        field.error = Some("코드를 입력하세요.".into());
+        field.into_element()
+    });
+    let group = scene.a11y("field", 0);
+    assert_eq!(group.label(), Some("코드 필수"));
+    assert_eq!(group.description(), Some("코드를 입력하세요."));
+
+    // 접근성 이름과 별개로 화면에도 제목과 필수 표시가 나란히 있어야 한다.
+    let visible = |text: &str| {
+        scene.0.find(|node, el| {
+            (Label::try_downcast(el)?.text.as_ref() == text).then(|| node.layout().visible_area())
+        })
+    };
+    let title = visible("코드").unwrap();
+    let marker = visible("필수").unwrap();
+    assert_eq!(marker.min_y(), title.min_y());
+    assert_eq!(marker.min_x(), title.max_x() + space(2.));
+    assert!(marker.width() > 0. && marker.height() > 0.);
+    assert!(visible("여섯 자리 숫자").is_none());
+    assert!(visible("코드를 입력하세요.").is_some());
+}
+
+#[test]
+fn long_form_label_keeps_required_marker_in_view() {
+    let scene = Scene::new(|| {
+        let mut field = FormField::new(
+            "공유하는 문서에 입력할 본인의 이름과 소속 부서를 포함한 정식 명칭을 적어주세요",
+            rect(),
+        );
+        field.required = true;
+        rect()
+            .width(Size::px(space(72.)))
+            .child(field)
+            .into_element()
+    });
+    let marker = scene
+        .0
+        .find(|node, el| {
+            (Label::try_downcast(el)?.text.as_ref() == "필수").then(|| node.layout().visible_area())
+        })
+        .unwrap();
+    assert!(
+        marker.width() > space(5.) && marker.max_x() <= space(4.) + space(72.),
+        "{marker:?}"
+    );
 }

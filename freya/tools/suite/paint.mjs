@@ -15,10 +15,17 @@ export async function verifyPaint(out, scenes, web, native) {
       for (const [side, rows] of Object.entries({ web, native })) {
         const nodes = rows[i].observations[j]?.nodes ?? [];
         const file = id + "-" + j;
-        const { data, info } = await sharp(join(out, side, file + ".png"))
-          .removeAlpha()
-          .raw()
-          .toBuffer({ resolveWithObject: true });
+        let frame;
+        try {
+          frame = await sharp(join(out, side, file + ".png"))
+            .removeAlpha()
+            .raw()
+            .toBuffer({ resolveWithObject: true });
+        } catch (error) {
+          errors.push(side + " " + file + ".png 캡처 읽기 실패 " + error.message);
+          continue;
+        }
+        const { data, info } = frame;
         for (const { slot, index, left, token } of step.pixels) {
           const node = target(nodes, "@" + slot, side, index);
           const x = Math.round(node?.x + left);

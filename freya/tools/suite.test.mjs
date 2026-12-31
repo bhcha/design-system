@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -137,4 +137,24 @@ test("양쪽 화면에 같은 잘못된 테두리가 생기면 각자 실패한�
   assert.match(errors[1], /^native .*background/);
   sample.pixels[0].left = 1;
   assert.deepEqual(await verify(), []);
+});
+
+test("조작 대상이 없어도 앞선 진단과 양쪽의 누락·손상된 캡처를 모두 알린다", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "suite-paint-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const cases = structuredClone(scenes.slice(0, 1));
+  cases[0].steps[0].pixels = [{ slot: "demo", index: 0, left: 0, token: "background" }];
+  const web = structuredClone(rows.slice(0, 1));
+  web[0].observations[1] = { error: "대상 누락 @button" };
+  const native = rows.slice(0, 1);
+  mkdirSync(join(dir, "web"));
+  mkdirSync(join(dir, "native"));
+  writeFileSync(join(dir, "native", cases[0].id + "-1.png"), "broken");
+
+  const { errors } = verifySuite(catalog, cases, inputs(cases), web, native, false);
+  errors.push(...(await verifyPaint(dir, cases, web, native)));
+  assert.equal(errors.length, 3);
+  assert.match(errors[0], /^web .* 1 대상 누락 @button/);
+  assert.match(errors[1], /^web suite-demo-default-light-1\.png 캡처 읽기 실패/);
+  assert.match(errors[2], /^native suite-demo-default-light-1\.png 캡처 읽기 실패/);
 });

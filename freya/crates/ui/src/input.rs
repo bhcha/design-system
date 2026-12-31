@@ -18,7 +18,7 @@ use crate::{
 const STEP: Step = Step::Base;
 
 /// 면과 테두리의 색. 테두리는 면 위에 겹친다.
-fn colors(theme: &Theme, enabled: bool, invalid: bool) -> (Color, Color) {
+pub(crate) fn colors(theme: &Theme, enabled: bool, invalid: bool) -> (Color, Color) {
     let color = &theme.color;
     let fill = match (theme.is_dark(), enabled) {
         (false, true) => color.background,
@@ -32,6 +32,11 @@ fn colors(theme: &Theme, enabled: bool, invalid: bool) -> (Color, Color) {
         (true, true) => fade(color.destructive, 50.),
     };
     (fill, edge)
+}
+
+/// 테두리를 제외한 입력칸의 좌우 여백.
+pub(crate) fn inset(theme: &Theme) -> f32 {
+    theme.pick(theme.space(4.), theme.space(3.))
 }
 
 #[derive(Clone, PartialEq)]
@@ -135,10 +140,7 @@ impl Component for Input {
             .enabled(self.enabled)
             .invalid(self.invalid)
             .placeholder(self.placeholder.clone().unwrap_or_default())
-            .padding(Gaps::new_symmetric(
-                above,
-                theme.pick(theme.space(4.), theme.space(3.)),
-            ))
+            .padding(Gaps::new_symmetric(above, inset(theme)))
             .on_key(on_key);
         let area = match &self.label {
             Some(label) => area.label(label.clone()),

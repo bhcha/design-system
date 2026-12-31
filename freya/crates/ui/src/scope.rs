@@ -7,7 +7,7 @@ pub enum Density {
     Default,
     Compact { fine_pointer: bool },
 }
-#[derive(Clone, PartialEq)]
+#[derive(Clone, Default, PartialEq)]
 pub struct ThemeScope {
     tone: Option<Palette>,
     mode: Option<Mode>,
@@ -22,16 +22,6 @@ impl Tone {
     }
 }
 
-impl Default for ThemeScope {
-    fn default() -> Self {
-        Self {
-            tone: None,
-            mode: None,
-            density: None,
-            children: vec![],
-        }
-    }
-}
 impl ThemeScope {
     pub fn new(mode: Mode) -> Self {
         Self {

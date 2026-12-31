@@ -65,6 +65,8 @@ const card = name("item", "choice-card");
 const chip = name("toggle", "option-chip");
 const groupToggle = name("toggle-group-item", "toggle");
 const field = name("input", "input-group-control");
+// 웹 input의 테두리는 Freya 편집기를 감싼 input-group에 그려진다.
+const fieldBox = name("input", "input-group");
 const textarea = name("textarea", "input-group-textarea");
 const combo = name("input-group-control", "combobox");
 
@@ -771,13 +773,14 @@ export const cases: Record<string, Example> = {
     ],
   },
   textarea: {
+    geometry: [name("textarea", "input-group")],
     render: () => <Textarea aria-label="메모" placeholder="메모를 적습니다…" rows={3} />,
     texts: ["메모", "메모를 적습니다…"],
     slots: [textarea],
     steps: typing(textarea),
   },
   "text-input": {
-    geometry: ["field"],
+    geometry: ["field", fieldBox],
     render: () => (
       <FormField label="프로젝트 이름" hint={description}>
         <TextInput placeholder={place} />
@@ -788,7 +791,7 @@ export const cases: Record<string, Example> = {
     steps: typing(field),
   },
   "search-input": {
-    geometry: ["input-group"],
+    geometry: ["input-group", "input-group-addon", "input-group-control"],
     render: () => (
       <SearchInput label="설정 검색" labelHidden size="md" className="w-full max-w-64" placeholder="설정 검색…" />
     ),
@@ -797,7 +800,7 @@ export const cases: Record<string, Example> = {
     steps: typing("input-group-control"),
   },
   "input-group": {
-    geometry: ["input-group"],
+    geometry: ["input-group", "input-group-addon", "input-group-control"],
     render: () => (
       <InputGroup>
         <InputGroupAddon>
@@ -814,6 +817,7 @@ export const cases: Record<string, Example> = {
     steps: typing("input-group-control"),
   },
   label: {
+    geometry: [fieldBox],
     render: () => (
       <div className={stack}>
         <Label htmlFor="email">이메일</Label>
@@ -828,6 +832,7 @@ export const cases: Record<string, Example> = {
     ],
   },
   field: {
+    geometry: ["field", fieldBox],
     render: () => (
       <Field>
         <FieldLabel htmlFor="project">프로젝트 이름</FieldLabel>
@@ -843,6 +848,7 @@ export const cases: Record<string, Example> = {
     ],
   },
   "form-field": {
+    geometry: ["field", fieldBox],
     render: function ValidationExample() {
       const [value, setValue] = useState("");
       return (
@@ -851,12 +857,12 @@ export const cases: Record<string, Example> = {
         </FormField>
       );
     },
-    texts: ["완료 기준", invalid],
+    texts: ["완료 기준", "필수", invalid],
     slots: ["field", "field-label", "field-error", field],
     steps: [
-      { key: "Tab", states: [focused(field)] },
-      { key: "x", texts: ["x"], absent: [invalid], missing: ["field-error"] },
-      { key: "Backspace", texts: [invalid], slots: ["field-error"] },
+      { key: "Tab", texts: ["필수"], states: [focused(field)] },
+      { key: "x", texts: ["x", "필수"], absent: [invalid], missing: ["field-error"] },
+      { key: "Backspace", texts: [invalid, "필수"], slots: ["field-error"] },
     ],
   },
   "hidden-field": {
@@ -1003,6 +1009,7 @@ export const cases: Record<string, Example> = {
     ],
   },
   "secret-input": {
+    geometry: ["secret-input", "secret-input-control"],
     render: function SecretExample() {
       const ref = useRef<SecretInputHandle>(null);
       const [result, setResult] = useState("");
