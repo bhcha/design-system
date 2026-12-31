@@ -9,7 +9,7 @@ use freya::prelude::*;
 use tokens::{APP_ICON_OPACITY, Step, Theme, Weight, fade, line};
 
 use crate::{
-    accesskit::HasPopup,
+    accesskit::{HasPopup, Invalid},
     face::{Edge, face, painted, snap},
     focus_ring::{focus_ring, shows_ring},
     icon::{Icon, icon},
@@ -265,6 +265,14 @@ pub(crate) fn is_command_enter(event: &KeyboardEventData) -> bool {
     event.key == Key::Named(NamedKey::Enter) && event.modifiers.intersects(command)
 }
 
+/// 입력값을 보여 주는 버튼. 읽기 전용은 포커스와 원래 면을 유지한다.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) struct FieldTrigger {
+    pub placeholder: bool,
+    pub invalid: bool,
+    pub read_only: bool,
+}
+
 #[derive(Clone, PartialEq)]
 pub struct Button {
     variant: ButtonVariant,
@@ -280,6 +288,7 @@ pub struct Button {
     a11y_id: Option<AccessibilityId>,
     enabled: bool,
     soft_disabled: bool,
+    field: Option<FieldTrigger>,
     has_popup: Option<HasPopup>,
     expanded: Option<bool>,
     on_press: Option<EventHandler<()>>,
@@ -314,6 +323,7 @@ impl Button {
             a11y_id: None,
             enabled: true,
             soft_disabled: false,
+            field: None,
             has_popup: None,
             expanded: None,
             on_press: None,
@@ -398,6 +408,11 @@ impl Button {
         self
     }
 
+    pub(crate) fn field_trigger(mut self, field: FieldTrigger) -> Self {
+        self.field = Some(field);
+        self
+    }
+
     pub fn has_popup(mut self, has_popup: impl Into<Option<HasPopup>>) -> Self {
         self.has_popup = has_popup.into();
         self
@@ -478,14 +493,19 @@ impl Component for Button {
             expanded: self.expanded == Some(true),
             focused: focus() == Focus::Keyboard,
         };
-        let (mut fill, edge, mut ink) = colors(theme, self.variant, now);
+        let (mut fill, mut edge, mut ink) = colors(theme, self.variant, now);
+        let invalid = self.field.is_some_and(|field| field.invalid);
+        let read_only = self.field.is_some_and(|field| field.read_only);
+        if invalid {
+            edge = Edge::Line(theme.color.destructive);
+        }
         if let (true, false, Some((blocked_fill, blocked_ink))) =
             (now.soft_disabled, now.disabled, self.blocked)
         {
             (fill, ink) = (blocked_fill, blocked_ink);
         }
         let busy = self.enabled && self.loading == Some(true);
-        let active = !now.disabled && !now.soft_disabled && !busy;
+        let active = !now.disabled && !now.soft_disabled && !busy && !read_only;
         let lit = now.hovered || now.expanded;
         if in_actions && active && !lit && self.variant != ButtonVariant::Default {
             fill = theme.color.secondary;
@@ -500,9 +520,18 @@ impl Component for Button {
         let fill_width = use_try_consume::<WideAction>().is_some() && !sizes.square;
         let faded = theme.pick(1., APP_ICON_OPACITY);
         let glyph = |name: Icon| rect().opacity(faded).child(icon(name, sizes.icon, ink));
+        // 날짜 칸의 달력에는 data-icon="inline-start"가 없어 일반 안쪽 여백이 남는다.
         let side = |icon: Option<Icon>| match icon {
-            Some(_) => sizes.icon_side,
-            None => sizes.side,
+            Some(_) if self.field.is_none() => sizes.icon_side,
+            _ => sizes.side,
+        };
+        let label_ink = if self.field.is_some_and(|field| field.placeholder)
+            && self.enabled
+            && !(theme.is_app() && self.variant == ButtonVariant::Ghost)
+        {
+            theme.color.muted_foreground
+        } else {
+            ink
         };
         let inner = rect()
             .horizontal()
@@ -520,7 +549,7 @@ impl Component for Button {
             .spacing(sizes.gap)
             .maybe_child(self.icon_start.map(glyph))
             .maybe_child(self.label.clone().map(|label| {
-                text(theme, sizes.step, self.weight, ink, label)
+                text(theme, sizes.step, self.weight, label_ink, label)
                     .max_lines(1)
                     .maybe(self.variant == ButtonVariant::Link, |l| {
                         l.text_decoration(TextDecoration::Underline)
@@ -627,6 +656,9 @@ impl Component for Button {
             .a11y_enabled(active)
             .map(name, |button, label| button.a11y_alt(label))
             .a11y_builder(move |node| {
+                if invalid {
+                    node.set_invalid(Invalid::True);
+                }
                 if busy {
                     node.set_busy();
                     node.set_description(progress.into_owned());

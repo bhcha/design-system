@@ -81,6 +81,11 @@ impl Scene {
             .builder
             .clone()
     }
+    fn focused(&self, name: &str, index: usize) -> bool {
+        let id = self.node(name, index).element().accessibility().a11y_id;
+        self.0
+            .run_in(|| id.is_some_and(|id: AccessibilityId| id.is_focused()))
+    }
 }
 
 #[test]
@@ -234,6 +239,140 @@ fn calendar_has_six_weeks_and_calendar_selection_changes() {
     assert_eq!(
         scene.a11y("calendar-day-button", 13).is_selected(),
         Some(true)
+    );
+}
+
+fn date_picker(value: &'static str) -> DatePicker {
+    DatePicker {
+        label: "기한".into(),
+        placeholder: "날짜 선택".into(),
+        value: use_state(move || value.to_owned()),
+        today: Date::new(2026, 12, 16).unwrap(),
+        range: DateRange::default(),
+        with_time: false,
+        default_time: 540,
+        minute_step: 15,
+        clearable: true,
+        read_only: false,
+        enabled: true,
+        on_change: None,
+    }
+}
+
+#[test]
+fn date_picker_read_only_matches_outline_and_ghost_button_faces() {
+    // 읽기 전용일 때만 달력 아이콘이 없어 같은 글자의 Button과 직접 비교할 수 있다.
+    for variant in [ButtonVariant::Outline, ButtonVariant::Ghost] {
+        let actual = Scene::new(move || {
+            let picker = DatePicker {
+                read_only: true,
+                ..date_picker("2026-12-17")
+            };
+            if variant == ButtonVariant::Ghost {
+                picker.variant(DatePickerVariant::Ghost).into_element()
+            } else {
+                picker.into_element()
+            }
+        })
+        .0
+        .render();
+        let expected = Scene::new(move || {
+            Button::new()
+                .label("2026년 12월 17일 (목)")
+                .variant(variant)
+                .weight(Weight::Normal)
+                .into_element()
+        })
+        .0
+        .render();
+        assert!(actual.as_bytes() == expected.as_bytes(), "{variant:?}");
+    }
+}
+
+#[test]
+fn date_picker_ghost_select_clear_and_escape_return_focus() {
+    let mut scene = Scene::new(|| {
+        date_picker("")
+            .variant(DatePickerVariant::Ghost)
+            .size(ButtonSize::Sm)
+            .into_element()
+    });
+    assert_eq!(scene.a11y("button", 0).label(), Some("기한 날짜 선택"));
+    assert_eq!(
+        scene.a11y("button", 0).has_popup(),
+        Some(accesskit::HasPopup::Dialog)
+    );
+    scene.named(NamedKey::Tab);
+    scene.named(NamedKey::Enter);
+    assert_eq!(scene.a11y("button", 0).is_expanded(), Some(true));
+    scene.named(NamedKey::Escape);
+    assert_eq!(scene.a11y("button", 0).is_expanded(), Some(false));
+    assert!(scene.focused("button", 0));
+    scene.named(NamedKey::Enter);
+    scene.named(NamedKey::ArrowRight);
+    scene.named(NamedKey::Enter);
+    assert_eq!(
+        scene.a11y("button", 0).label(),
+        Some("기한 2026년 12월 17일 (목)")
+    );
+    assert!(scene.focused("button", 0));
+    scene.click("button", 0);
+    assert_eq!(scene.a11y("button", 3).label(), Some("지우기"));
+    scene.click("button", 3);
+    assert_eq!(scene.a11y("button", 0).label(), Some("기한 날짜 선택"));
+    assert!(scene.focused("button", 0));
+}
+
+#[test]
+fn date_picker_default_and_ghost_states() {
+    let mut scene = Scene::new(|| {
+        let ghost = |picker: DatePicker| {
+            picker
+                .variant(DatePickerVariant::Ghost)
+                .size(ButtonSize::Sm)
+        };
+        rect()
+            .child(date_picker(""))
+            .child(ghost(date_picker("")).invalid(true))
+            .child(ghost(DatePicker {
+                enabled: false,
+                ..date_picker("2026-12-18")
+            }))
+            .child(ghost(DatePicker {
+                read_only: true,
+                ..date_picker("2026-12-19")
+            }))
+            .into_element()
+    });
+    let control = &theme(Tone::Base, Mode::Light).control;
+    assert_eq!(
+        scene.node("button", 0).layout().area.height(),
+        control.default
+    );
+    assert_eq!(scene.node("button", 1).layout().area.height(), control.sm);
+    assert_eq!(scene.a11y("button", 0).invalid(), None);
+    assert_eq!(scene.a11y("button", 1).invalid(), Some(Invalid::True));
+    assert!(scene.a11y("button", 2).is_disabled());
+    assert!(scene.a11y("button", 3).is_disabled());
+    scene.named(NamedKey::Tab);
+    scene.named(NamedKey::Tab);
+    assert!(scene.focused("button", 1));
+    scene.named(NamedKey::Tab);
+    assert!(scene.focused("button", 3));
+    scene.named(NamedKey::Enter);
+    scene.click("button", 3);
+    scene.click("button", 2);
+    assert_eq!(scene.a11y("button", 2).is_expanded(), Some(false));
+    assert_eq!(scene.a11y("button", 3).is_expanded(), None);
+    assert_eq!(scene.a11y("button", 3).has_popup(), None);
+    assert!(
+        scene
+            .0
+            .find(
+                |_, el| (el.accessibility().builder.class_name() == Some("date-picker-content"))
+                    .then_some(())
+            )
+            .is_none()
     );
 }
 

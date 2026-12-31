@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import assert from "node:assert/strict";
 import sharp from "sharp";
+import { verifyPaint } from "./suite/paint.mjs";
 import { verifySuite } from "./suite/check.mjs";
 import { verifyFields } from "./fields.mjs";
 import { verifyButtons } from "../../tools/foundation/button.mjs";
@@ -43,6 +44,7 @@ const suite = read(out + "suite/suite.json");
 const suiteWeb = read(out + "suite/web.json");
 const suiteNative = read(out + "suite/native.json");
 const { errors, frames } = verifySuite(items, suite, read(out + "suite/inputs.json"), suiteWeb, suiteNative);
+errors.push(...(await verifyPaint(out + "suite", suite, suiteWeb, suiteNative)));
 const { themes } = read("freya/compare/reference/tokens.json");
 const scopes = new Map();
 for (const [i, scene] of suite.entries()) {

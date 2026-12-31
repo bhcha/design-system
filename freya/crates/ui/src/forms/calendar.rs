@@ -1,5 +1,6 @@
 //! 시간대 변환이 없는 그레고리력. 오늘은 앱에서 해당 지역의 날짜를 구해 주입한다.
 use super::*;
+use crate::button::FieldTrigger;
 use crate::overlay::{Align, Overlay, Placement, TabKey};
 use crate::select::{Select, SelectOption, SelectSize};
 use std::fmt::{Display, Formatter};
@@ -409,8 +410,57 @@ pub struct DatePicker {
     pub enabled: bool,
     pub on_change: Option<EventHandler<String>>,
 }
+/// 폼 칸은 기본 Outline, 도구 모음은 Ghost를 쓴다.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DatePickerVariant {
+    #[default]
+    Outline,
+    Ghost,
+}
+
+/// 기존 DatePicker 구조체 리터럴을 그대로 쓰도록 버튼 설정을 분리한다.
+#[derive(Clone, PartialEq)]
+pub struct ConfiguredDatePicker {
+    picker: DatePicker,
+    variant: DatePickerVariant,
+    size: ButtonSize,
+    invalid: bool,
+}
+impl ConfiguredDatePicker {
+    /// 날짜와 글자가 함께 보이는 크기만 쓴다. 나머지는 기본 크기로 표시한다.
+    pub fn size(mut self, size: ButtonSize) -> Self {
+        self.size = match size {
+            ButtonSize::Sm | ButtonSize::Md | ButtonSize::Lg => size,
+            _ => ButtonSize::Default,
+        };
+        self
+    }
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.invalid = invalid;
+        self
+    }
+}
+impl Component for ConfiguredDatePicker {
+    fn render(&self) -> impl IntoElement {
+        self.picker
+            .render_picker(self.variant, self.size, self.invalid)
+    }
+}
 impl Component for DatePicker {
     fn render(&self) -> impl IntoElement {
+        self.render_picker(DatePickerVariant::Outline, ButtonSize::Default, false)
+    }
+}
+impl DatePicker {
+    pub fn variant(self, variant: DatePickerVariant) -> ConfiguredDatePicker {
+        ConfiguredDatePicker {
+            picker: self,
+            variant,
+            size: ButtonSize::Default,
+            invalid: false,
+        }
+    }
+    fn render_picker(&self, variant: DatePickerVariant, size: ButtonSize, invalid: bool) -> Rect {
         let t = use_consume::<&'static Theme>();
         let mut value = self.value;
         let parsed = parse_value(&value.read());
@@ -447,10 +497,19 @@ impl Component for DatePicker {
             .label(shown.clone())
             .weight(Weight::Normal)
             .a11y_label(format!("{} {shown}", self.label))
-            .variant(ButtonVariant::Outline)
+            .variant(match variant {
+                DatePickerVariant::Outline => ButtonVariant::Outline,
+                DatePickerVariant::Ghost => ButtonVariant::Ghost,
+            })
+            .size(size)
+            .field_trigger(FieldTrigger {
+                placeholder: current.is_none(),
+                invalid,
+                read_only: self.read_only,
+            })
             .enabled(self.enabled)
             .a11y_id(id)
-            .expanded(open())
+            .expanded((!self.read_only).then_some(open() && can_open))
             .on_sized(move |area| anchor.set_if_modified(area))
             .on_press(move |_| {
                 if can_open {
@@ -460,7 +519,9 @@ impl Component for DatePicker {
                 }
             });
         if !self.read_only {
-            trigger = trigger.icon_start(Icon::Calendar);
+            trigger = trigger
+                .has_popup(crate::accesskit::HasPopup::Dialog)
+                .icon_start(Icon::Calendar);
         }
         let with_time = self.with_time;
         let pick = set.clone();
@@ -559,8 +620,12 @@ impl Component for DateSample {
         let today = Date::new(2026, 12, 16).expect("valid date");
         let value = use_state(|| "2026-12-24T14:30".to_string());
         let mut selected = use_state(|| Date::new(2026, 12, 24));
+        let due = use_state(String::new);
+        let invalid = use_state(String::new);
+        let disabled = use_state(|| "2026-12-18".to_string());
+        let read_only = use_state(|| "2026-12-19".to_string());
         if self.0 {
-            DatePicker {
+            let reminder = DatePicker {
                 label: "알림 시각".into(),
                 placeholder: "날짜 선택".into(),
                 value,
@@ -573,8 +638,41 @@ impl Component for DateSample {
                 read_only: false,
                 enabled: true,
                 on_change: None,
-            }
-            .into_element()
+            };
+            let ghost = |label: &str, placeholder: &str, value, enabled, read_only| {
+                DatePicker {
+                    label: label.into(),
+                    placeholder: placeholder.into(),
+                    value,
+                    today,
+                    range: DateRange::default(),
+                    with_time: false,
+                    default_time: 540,
+                    minute_step: 15,
+                    clearable: true,
+                    read_only,
+                    enabled,
+                    on_change: None,
+                }
+                .variant(DatePickerVariant::Ghost)
+                .size(ButtonSize::Sm)
+            };
+            stack()
+                .child(reminder)
+                .child(
+                    row()
+                        .spacing(space(1.))
+                        .child(ghost("도구 모음 기한", "기한 선택", due, true, false))
+                        .child(
+                            small("저장할 곳")
+                                .variant(ButtonVariant::Ghost)
+                                .weight(Weight::Normal),
+                        ),
+                )
+                .child(ghost("오류 기한", "오류 확인", invalid, true, false).invalid(true))
+                .child(ghost("비활성 기한", "날짜 선택", disabled, false, false))
+                .child(ghost("읽기 전용 기한", "날짜 선택", read_only, true, true))
+                .into_element()
         } else {
             Calendar {
                 today,

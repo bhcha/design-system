@@ -2,7 +2,14 @@ import type { ComponentType } from "react";
 
 // 검사에는 실제 화면에서 읽은 값만 사용한다. 이름이 다른 슬롯은 양쪽 식별자를 함께 적는다.
 export type Name = string | { web: string; native: string };
+export type Pixel = {
+  slot: string;
+  index: number;
+  left: number;
+  token: string | { default: string; app: string };
+};
 export type Check = {
+  pixels?: Pixel[]; // 슬롯 왼쪽 변의 가운데에서 left만큼 떨어진 곳의 색 (배경 위에 합성)
   geometry?: Name[]; // 표본에 지정하면 모든 단계, 조작에 지정하면 직후의 대응 슬롯 개수와 위치·크기를 비교
   events?: string[]; // 해당 조작에서 앱으로 보낸 콜백 순서와 값
   texts?: string[]; // 화면의 글자·폼 값·접근성 이름 또는 값에 포함된 문자열

@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import sharp from "sharp";
+import { verifyPaint } from "./suite/paint.mjs";
 import { check, expand, inputs, specialized, validate, verifySuite } from "./suite/check.mjs";
 
 const item = "demo";
@@ -106,4 +111,30 @@ test("같은 슬롯의 개수와 위치·크기를 비교하고 양쪽에 없는
   native[0].observations[1].nodes.push({ slot: "sheet" });
   delete native[1].observations[1].nodes[0].height;
   assert.equal(verify(web, native).length, 2);
+});
+
+test("양쪽 화면에 같은 잘못된 테두리가 생기면 각자 실패한다", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "suite-paint-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const sample = {
+    ...scenes[0],
+    steps: [],
+    pixels: [{ slot: "button", index: 0, left: 0, token: "background" }],
+  };
+  const measured = [{ observations: [{ nodes: [{ slot: "button", x: 1, y: 0, height: 2 }] }] }];
+  for (const side of ["web", "native"]) {
+    mkdirSync(join(dir, side));
+    const image = Buffer.alloc(3 * 3 * 3, 255);
+    image.fill(0, 12, 15); // 가운데 한 점만 다르다.
+    await sharp(image, { raw: { width: 3, height: 3, channels: 3 } })
+      .png()
+      .toFile(join(dir, side, sample.id + "-0.png"));
+  }
+  const verify = () => verifyPaint(dir, [sample], measured, measured);
+  const errors = await verify();
+  assert.equal(errors.length, 2);
+  assert.match(errors[0], /^web .*background/);
+  assert.match(errors[1], /^native .*background/);
+  sample.pixels[0].left = 1;
+  assert.deepEqual(await verify(), []);
 });

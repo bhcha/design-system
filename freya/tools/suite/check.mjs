@@ -174,6 +174,7 @@ export function validate(specs, catalog, full) {
           "events",
           "rowOffsets",
           "geometry",
+          "pixels",
           "apart",
         ].some((k) => step[k]?.length),
         spec.item + " 기대값 누락",
