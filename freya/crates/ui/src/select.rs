@@ -362,10 +362,10 @@ impl Component for Select {
                 if invalid {
                     node.set_invalid(Invalid::True);
                 }
-                // 값이 있으면 Freya가 값으로 이름을 덮는다. 잃은 이름은 설명에 남긴다.
+                // 필드명과 표시값을 따로 전달한다. 최종 트리는 vendor/README.md 참고.
                 node.set_value(words.to_string());
                 if let Some(name) = &name {
-                    node.set_description(name.to_string());
+                    node.set_label(name.to_string());
                 }
             })
             .on_sized(move |event: Event<SizedEventData>| {
