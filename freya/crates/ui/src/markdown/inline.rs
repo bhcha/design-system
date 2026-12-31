@@ -225,9 +225,11 @@ impl Component for MarkdownLink {
         let href = self.href.clone();
         let line = rich(theme, ink.step, ink.weight, ink.color);
         let words: Element = match plain(&self.content) {
-            Some(content) => font_box(text(theme, ink.step, ink.weight, ink.color, content))
-                .text_decoration(TextDecoration::Underline)
-                .into_element(),
+            Some(content) => font_box(crate::text::unshifted(
+                theme, ink.step, ink.weight, ink.color, content,
+            ))
+            .text_decoration(TextDecoration::Underline)
+            .into_element(),
             None => self
                 .content
                 .iter()

@@ -4,7 +4,7 @@ use tokens::{Step, Theme, Weight};
 
 /// 꾸밈 없는 글.
 ///
-/// `text_height(All)`과 `line_height`를 함께 줘야 높이와 기준선이 CSS와 같아진다.
+/// 줄 높이는 그대로 두고, CSS와 Skia의 기준선 반올림 차이만큼 위아래 여백을 서로 옮긴다.
 /// 색, 글꼴, 굵기, 크기는 물려받게 두지 않고 늘 직접 준다. 비교 도구가 여기서 읽는다.
 pub fn text(
     theme: &Theme,
@@ -13,9 +13,54 @@ pub fn text(
     color: Color,
     content: impl Into<std::borrow::Cow<'static, str>>,
 ) -> Label {
-    let size = theme.text.get(step);
+    label_at(
+        theme,
+        step,
+        theme.text.get(step),
+        weight,
+        color,
+        content.into(),
+    )
+}
+
+/// Label과 FieldLabel의 leading-none. 줄 높이가 바뀌면 기준선도 다시 계산한다.
+pub(crate) fn tight_label(
+    theme: &Theme,
+    weight: Weight,
+    color: Color,
+    content: impl Into<std::borrow::Cow<'static, str>>,
+) -> Label {
+    let size = theme.text.get(Step::Sm).size;
+    let tight = tokens::TypeSize { size, line: size };
+    label_at(theme, Step::Sm, tight, weight, color, content.into())
+}
+
+fn label_at(
+    theme: &Theme,
+    step: Step,
+    size: tokens::TypeSize,
+    weight: Weight,
+    color: Color,
+    content: std::borrow::Cow<'static, str>,
+) -> Label {
+    let shift = theme.font.label_shift(size, &content);
+    unshifted(theme, step, weight, color, content)
+        .line_height(size.ratio())
+        .padding(Gaps::new(shift, 0., -shift, 0.))
+}
+
+/// 글꼴 상자나 배율로 다시 배치되는 글에는 고정된 줄 높이의 보정을 적용하지 않는다.
+pub(crate) fn unshifted(
+    theme: &Theme,
+    step: Step,
+    weight: Weight,
+    color: Color,
+    content: impl Into<std::borrow::Cow<'static, str>>,
+) -> Label {
     style(
-        label().text(content).line_height(size.ratio()),
+        label()
+            .text(content)
+            .line_height(theme.text.get(step).ratio()),
         theme,
         step,
         weight,

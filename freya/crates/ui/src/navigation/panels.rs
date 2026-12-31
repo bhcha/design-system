@@ -3,7 +3,8 @@ use super::*;
 use crate::{
     accesskit::HasPopup,
     dialog::Dialog,
-    overlay::{Align, Overlay, Placement, TabKey},
+    face::shadowed,
+    overlay::{Align, Overlay, Placement, TabKey, WINDOW_MARGIN},
 };
 use std::time::Duration;
 
@@ -464,11 +465,7 @@ impl Component for SheetPanel {
             Side::Left => (Gaps::new(0., stroke, 0., 0.), (0., radius, radius, 0.)),
             Side::Right => (Gaps::new(0., 0., 0., stroke), (radius, 0., 0., radius)),
         };
-        let panel = t
-            .shadow
-            .dialog
-            .iter()
-            .fold(rect(), |r, layer| r.shadow(*layer));
+        let panel = shadowed(t.shadow.dialog, rect());
         let panel = slot(
             panel,
             if drawer {
@@ -716,10 +713,10 @@ impl Popover {
                     .map(|s| slot(wide(), "popover-description").child(muted(t, s))),
             )
     }
-    fn panel(&self, t: &Theme, info: bool) -> Rect {
+    fn panel(&self, t: &Theme, info: bool, anchor: Area, mut bounds: State<Area>) -> Rect {
         let max_width = if info { space(80.) } else { space(72.) };
         let window = *Platform::get().current_window().root_size.read();
-        let width = (window.width - crate::overlay::WINDOW_MARGIN * 2.).clamp(0., max_width);
+        let width = (window.width - WINDOW_MARGIN * 2.).clamp(0., max_width);
         let content = slot(wide(), "popover-content")
             .width(Size::px(width))
             .padding(if info { space(4.) } else { space(2.5) })
@@ -728,28 +725,50 @@ impl Popover {
             .a11y_alt(self.title.clone())
             .child(self.header(t, info))
             .maybe_child(self.content.clone());
-        let arrow = self.arrow.then(|| {
-            let left = width / 2. - space(1.);
-            rect()
-                .width(Size::px(space(2.)))
-                .height(Size::px(space(2.)))
-                .background(t.color.popover)
-                .border(hairline(t.color.border))
-                .rotate(45.)
-                .position(Position::new_absolute().left(left).top(-space(1.)))
-        });
-        rect().maybe_child(arrow).child(floating(
+        let surface = floating(
             t.color.popover,
             t.color.border,
             t.shadow.popover,
             t.radius.container,
             content,
-        ))
+        );
+        rect().child(surface).maybe(self.arrow, |wrapper| {
+            // 창 가장자리에서 밀리거나 위로 뒤집힌 뒤의 실제 면을 기준으로 꼬리를 놓는다.
+            let panel = bounds();
+            let size = space(2.5);
+            let inset = space(4.);
+            let wrapper = wrapper
+                .on_sized(move |e: Event<SizedEventData>| bounds.set_if_modified(e.visible_area));
+            if panel.width() < inset * 2. + size {
+                return wrapper;
+            }
+            let left = (anchor.center().x - panel.min_x() - size / 2.)
+                .clamp(inset, panel.width() - inset - size);
+            let above = panel.min_y() < anchor.min_y();
+            let top = if above { panel.height() } else { 0. } - size / 2.;
+            wrapper.child(
+                slot(rect(), "popover-arrow")
+                    .a11y_builder(|node| node.set_hidden())
+                    // 몸체의 그림자와 바깥선을 꼬리 안쪽으로 비치지 않게 덮는다.
+                    .layer(Layer::Relative(1))
+                    .width(Size::px(size))
+                    .height(Size::px(size))
+                    .background(t.color.popover)
+                    .border(hairline(t.color.border).width(BorderWidth {
+                        top: line::HAIRLINE,
+                        left: line::HAIRLINE,
+                        ..Default::default()
+                    }))
+                    .rotate(if above { -135. } else { 45. })
+                    .position(Position::new_absolute().left(left).top(top)),
+            )
+        })
     }
     fn render_panel(&self, info: bool) -> Rect {
         let t = use_consume::<&'static Theme>();
         let id = use_a11y();
         let mut area = use_state(Area::zero);
+        let bounds = use_state(Area::zero);
         let local = use_state(|| false);
         let mut open = self.open.unwrap_or(local);
         let button = self
@@ -764,15 +783,25 @@ impl Popover {
         let placement = Placement::Anchored {
             anchor: area(),
             align: self.align,
-            gap: space(2.),
+            gap: if self.arrow {
+                space(3.)
+            } else if info {
+                space(2.)
+            } else {
+                space(1.)
+            },
         };
         slot(rect(), "popover")
             .child(button)
             .maybe_child(open().then(|| {
-                Overlay::new(placement, move |()| open.set(false), self.panel(t, info))
-                    .return_to(id)
-                    .tab(TabKey::Cycle)
-                    .focus_first()
+                Overlay::new(
+                    placement,
+                    move |()| open.set(false),
+                    self.panel(t, info, area(), bounds),
+                )
+                .return_to(id)
+                .tab(TabKey::Cycle)
+                .focus_first()
             }))
     }
 }
@@ -844,6 +873,7 @@ impl Tooltip {
         let mut open = use_state(|| false);
         let mut hovering = use_state(|| false);
         let mut version = use_state(|| 0u64);
+        let mut measured = use_state(Size2D::zero);
         let wants_open = !self.disabled && (hovering() || focus() == Focus::Keyboard);
         use_side_effect_with_deps(&wants_open, move |want| {
             let want = *want;
@@ -869,49 +899,86 @@ impl Tooltip {
         let popup = if open() && !self.disabled {
             let window = *Platform::get().current_window().root_size.read();
             let at = area();
-            let width = (window.width - space(4.)).max(0.).min(if card.is_some() {
-                space(64.)
+            let size = measured();
+            let gap = space(1.);
+            let available = (window.width - WINDOW_MARGIN * 2.).max(0.);
+            let offset = if card.is_some() { space(1.) } else { 0. };
+            let x = (at.center().x - size.width / 2. + offset).clamp(
+                WINDOW_MARGIN,
+                (window.width - size.width - WINDOW_MARGIN).max(WINDOW_MARGIN),
+            );
+            let above = at.min_y() - gap - WINDOW_MARGIN;
+            let below = window.height - at.max_y() - gap - WINDOW_MARGIN;
+            // 툴팁은 위쪽, 미리보기 카드는 아래쪽부터 시도한다.
+            let on_top = if card.is_some() {
+                size.height > below && above > below
             } else {
-                space(44.)
-            });
-            let x = (at.center().x - width / 2.)
-                .clamp(space(1.), (window.width - width - space(1.)).max(space(1.)));
+                size.height <= above || above > below
+            };
+            let tooltip = card.is_none();
             let content = if let Some(card) = card {
                 floating(
                     t.color.popover,
                     t.color.border,
                     t.shadow.popover,
-                    t.radius.lg,
-                    slot(wide(), "hover-card-content")
+                    t.radius.container,
+                    slot(rect(), "hover-card-content")
+                        .width(Size::px(available.min(space(64.))))
                         .padding(space(2.5))
                         .child(card),
                 )
             } else {
-                slot(wide(), "tooltip-content")
+                let padding = space(3.);
+                let bubble = slot(shadowed(t.shadow.popover, rect()), "tooltip-content")
                     .a11y_role(AccessibilityRole::Tooltip)
                     .background(t.color.foreground)
                     .corner_radius(t.radius.container)
-                    .padding(Gaps::new_symmetric(space(1.5), space(2.5)))
+                    .padding(Gaps::new_symmetric(space(1.5), padding))
                     .child(text(
                         t,
                         Step::Xs,
                         Weight::Normal,
                         t.color.background,
                         self.description.clone(),
-                    ))
+                    ));
+                rect().child(bubble).maybe(size.width >= padding * 2., |r| {
+                    let side = space(2.5);
+                    let inset = space(0.5);
+                    let left = (at.center().x - x).clamp(padding, size.width - padding) - side / 2.;
+                    let top = if on_top { size.height - inset } else { inset } - side / 2.;
+                    r.child(
+                        rect()
+                            .a11y_builder(|node| node.set_hidden())
+                            .layer(Layer::Relative(1))
+                            .width(Size::px(side))
+                            .height(Size::px(side))
+                            .background(t.color.foreground)
+                            .corner_radius(inset)
+                            .rotate(45.)
+                            .position(Position::new_absolute().left(left).top(top)),
+                    )
+                })
             };
             let place = Position::new_global().left(x);
-            let place = if at.max_y() + space(28.) > window.height {
-                place.bottom(window.height - at.min_y() + space(1.))
+            let place = if on_top {
+                place.bottom(window.height - at.min_y() + gap)
             } else {
-                place.top(at.max_y() + space(1.))
+                place.top(at.max_y() + gap)
             };
             Some(
                 rect()
                     .position(place)
                     .layer(Layer::Overlay)
-                    .width(Size::px(width))
-                    .child(content),
+                    // 전역 위치여도 자동 폭은 트리거 부모의 남은 폭을 따른다.
+                    // 창 기준으로 줄을 감싸고 실제 말풍선 폭으로만 정렬한다.
+                    .maybe(tooltip, |r| {
+                        r.width(Size::px(available.min(space(80.))))
+                            .interactive(false)
+                    })
+                    .opacity(if size.width > 0. { 1. } else { 0. })
+                    .child(content.on_sized(move |e: Event<SizedEventData>| {
+                        measured.set_if_modified(e.area.size)
+                    })),
             )
         } else {
             None

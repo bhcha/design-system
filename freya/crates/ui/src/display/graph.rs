@@ -337,7 +337,7 @@ impl Component for Vertex {
                     .maybe_child(self.node.unconfirmed.then(|| label("미확인".into())))
             })
             .child(
-                text(
+                crate::text::unshifted(
                     t,
                     Step::Sm,
                     Weight::Medium,

@@ -126,7 +126,7 @@ impl Component for Checkbox {
         let initial = self.default_checked;
         let local = use_state(move || initial);
         let checked = self.checked;
-        let on = checked.unwrap_or_else(|| local());
+        let on = checked.unwrap_or_else(|| *local.read());
         let mixed = self.indeterminate;
         let invalid = self.invalid;
         let mut press = Press::new(
@@ -381,25 +381,24 @@ impl Component for ChoiceControl {
                 } else {
                     checkbox_box(t, on, false, enabled, false)
                 };
-                let mut words = rect().width(Size::flex(1.)).child(text(
-                    t,
-                    if kind == ChoiceKind::Radio {
-                        Step::Sm
-                    } else {
-                        Step::Base
-                    },
-                    match kind {
-                        ChoiceKind::Check => Weight::Normal,
-                        ChoiceKind::RadioList => t.pick(Weight::Semibold, Weight::Medium),
-                        _ => Weight::Medium,
-                    },
-                    if kind == ChoiceKind::RadioList && enabled {
-                        t.pick(c.foreground, c.charcoal)
-                    } else {
-                        ink
-                    },
-                    title.clone(),
-                ));
+                let caption = match kind {
+                    ChoiceKind::Radio => {
+                        crate::text::tight_label(t, Weight::Medium, c.foreground, title.clone())
+                    }
+                    ChoiceKind::RadioList => text(
+                        t,
+                        Step::Base,
+                        t.pick(Weight::Semibold, Weight::Medium),
+                        if enabled {
+                            t.pick(c.foreground, c.charcoal)
+                        } else {
+                            ink
+                        },
+                        title.clone(),
+                    ),
+                    _ => text(t, Step::Base, Weight::Normal, ink, title.clone()),
+                };
+                let mut words = rect().width(Size::flex(1.)).child(caption);
                 if !option.description.is_empty() {
                     words = words.child(if kind == ChoiceKind::RadioList {
                         text(

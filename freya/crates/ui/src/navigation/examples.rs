@@ -307,7 +307,7 @@ impl Component for Sample {
             ])
             .into_element(),
             "window-titlebar" => {
-                let mut bar = WindowTitlebar::new(heading(t, "프로젝트 상세"));
+                let mut bar = WindowTitlebar::new(body(t, "프로젝트 상세"));
                 bar.actions.push(
                     ghost(if open() { "고정 해제" } else { "고정" })
                         .size(crate::button::ButtonSize::Xs)
@@ -371,11 +371,20 @@ impl Component for Sample {
                         .height(Size::fill())
                         .background(t.color.muted)
                         .center()
-                        .child(heading(t, "왼쪽")),
-                    wide()
-                        .center()
-                        .height(Size::fill())
-                        .child(heading(t, "오른쪽")),
+                        .child(text(
+                            t,
+                            Step::Base,
+                            Weight::Semibold,
+                            t.color.foreground,
+                            "왼쪽",
+                        )),
+                    wide().center().height(Size::fill()).child(text(
+                        t,
+                        Step::Base,
+                        Weight::Semibold,
+                        t.color.foreground,
+                        "오른쪽",
+                    )),
                 ))
                 .into_element(),
             "scroll-area" => rect()
@@ -384,9 +393,13 @@ impl Component for Sample {
                 .border(hairline(t.color.border))
                 .corner_radius(t.radius.control)
                 .child(ScrollArea::new(
-                    wide().padding(space(4.)).spacing(space(2.)).children(
-                        (1..=35).map(|n| body(t, format!("마일스톤 {n}")).into_element()),
-                    ),
+                    // CSS의 border는 스크롤 내용의 시작점 안쪽에 한 줄을 차지한다.
+                    wide()
+                        .padding(space(4.) + line::HAIRLINE)
+                        .spacing(space(2.))
+                        .children(
+                            (1..=35).map(|n| body(t, format!("마일스톤 {n}")).into_element()),
+                        ),
                 ))
                 .into_element(),
             "tree-view" => rect()
@@ -533,7 +546,6 @@ impl Component for Sample {
             "hover-card" => HoverCard {
                 trigger: ghost("Sample 웹 개편"),
                 content: wide()
-                    .spacing(space(1.))
                     .child(heading(t, "Sample 웹 개편"))
                     .child(muted(t, "마일스톤 2 · 검토 중 · 작업 12건"))
                     .into_element(),
@@ -804,6 +816,44 @@ mod tests {
                     .is_empty(),
                 "{item}"
             );
+        }
+    }
+
+    #[test]
+    fn docs_pager_spaces_the_caption_and_title_and_stacks_at_small_widths() {
+        let t = theme(Tone::Base, Mode::Light);
+        let height = space(4.) * 2.
+            + f32::from(t.text.get(Step::Xs).line)
+            + space(2.)
+            + f32::from(t.text.get(Step::Sm).line);
+        for width in [space(180.), space(80.)] {
+            let (test, _) = gallery_at_width("docs-pager", width);
+            let cards = nodes(&test, "docs-pager-link");
+            let prev = cards[0].layout().visible_area();
+            let next = cards[1].layout().visible_area();
+            assert_eq!(prev.height(), height);
+            assert_eq!(next.height(), height);
+            let label = |value: &str| {
+                test.find(|node, el| {
+                    (Label::try_downcast(el)?.text.as_ref() == value)
+                        .then(|| node.layout().visible_area())
+                })
+                .unwrap()
+            };
+            let title = label("문서 만들기");
+            assert_eq!(title.min_y(), label("이전 문서").max_y() + space(2.));
+            assert_eq!(title.min_x(), prev.min_x() + space(4. + 4. + 2.));
+            assert_eq!(
+                label("정보 구조와 탐색").max_x(),
+                next.max_x() - space(4. + 4. + 2.)
+            );
+            if width < SM {
+                assert_eq!(next.min_y(), prev.max_y() + space(4.));
+                assert_eq!(next.min_x(), prev.min_x());
+            } else {
+                assert_eq!(next.min_y(), prev.min_y());
+                assert_eq!(next.min_x(), prev.max_x() + space(4.));
+            }
         }
     }
 

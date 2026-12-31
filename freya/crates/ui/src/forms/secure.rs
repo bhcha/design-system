@@ -1,5 +1,6 @@
 //! 붙여넣기 전용 자격 증명과 한 개의 접근성 입력으로 작동하는 인증 코드.
 use super::*;
+use crate::input;
 use freya::clipboard::Clipboard;
 use std::{cell::RefCell, rc::Rc};
 
@@ -131,20 +132,13 @@ impl Component for SecretInput {
             self.notice,
             status
         );
+        let (fill, edge) = input::colors(t, enabled, invalid);
         let control = slot(row(), "secret-input-control")
             .width(Size::fill())
             .height(Size::px(t.control.default))
-            .padding(Gaps::new_symmetric(0., t.pick(space(4.), space(3.))))
-            .background(if enabled {
-                t.color.background
-            } else {
-                t.color.muted
-            })
-            .border(hairline(if invalid {
-                t.color.destructive
-            } else {
-                t.color.input_strong
-            }))
+            .padding(Gaps::new_symmetric(0., input::inset(t) + line::HAIRLINE))
+            .background(fill)
+            .border(hairline(edge))
             .corner_radius(t.radius.control)
             .a11y_role(Role::PasswordInput)
             .a11y_id(id)
@@ -162,7 +156,9 @@ impl Component for SecretInput {
                     t,
                     Step::Base,
                     Weight::Normal,
-                    if len == 0 {
+                    if !enabled {
+                        t.color.mute
+                    } else if len == 0 {
                         t.color.muted_foreground
                     } else {
                         t.color.foreground

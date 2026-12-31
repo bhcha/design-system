@@ -441,7 +441,13 @@ impl Component for GoogleSignInButton {
             .clone()
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| self.action.default_label().to_owned());
-        let ink = if enabled { c.brand_google_ink } else { c.mute };
+        // ui-google-mark는 어두운 화면에서도 밝은 화면의 비활성 글자색을 쓴다.
+        let ink = if enabled {
+            c.brand_google_ink
+        } else {
+            tokens::theme(t.tone, tokens::Mode::Light).color.mute
+        };
+        let step = t.pick(Step::Sm, Step::Base);
         let bg = if !enabled || hover() && !busy {
             c.brand_google_neutral
         } else {
@@ -456,7 +462,10 @@ impl Component for GoogleSignInButton {
         .width(Size::px(space(5.)))
         .height(Size::px(space(5.)))
         .a11y_builder(|node| node.set_hidden());
+        // 처리 중으로 전환해도 크기가 바뀌지 않는다. 미리 잰 버튼 전체의 중앙에 놓는다.
+        let mut width = use_state(|| 0.);
         let view = slot(row(), "google-sign-in-button")
+            .on_sized(move |e: Event<SizedEventData>| width.set_if_modified(e.area.width()))
             .height(Size::px(t.control.lg))
             .spacing(space(2.5))
             .padding(Gaps::new_symmetric(0., space(3.)))
@@ -473,23 +482,17 @@ impl Component for GoogleSignInButton {
                 }
             })
             .child(brand)
-            .child(
-                rect()
-                    .center()
-                    .child(
-                        text(t, Step::Sm, Weight::Medium, ink, label)
-                            .maybe(busy, |r| r.opacity(0.)),
-                    )
-                    .maybe(busy, |r| {
-                        r.child(
-                            rect()
-                                .position(Position::new_absolute().left(0.).top(0.))
-                                .expanded()
-                                .center()
-                                .child(crate::button::Spinner(ink)),
-                        )
-                    }),
-            );
+            .child(text(t, step, Weight::Medium, ink, label).maybe(busy, |r| r.opacity(0.)))
+            .maybe(busy, |r| {
+                r.child(
+                    rect()
+                        .position(Position::new_absolute().left(-space(3.)).top(0.))
+                        .width(Size::px(width()))
+                        .height(Size::px(t.control.lg))
+                        .center()
+                        .child(crate::button::Spinner(ink)),
+                )
+            });
         let cb = self.on_press.clone();
         press.use_control(view, move || {
             if !busy {

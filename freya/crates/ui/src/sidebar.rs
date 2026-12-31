@@ -111,6 +111,11 @@ impl SidebarItem {
         self.action = Some(button.slot("sidebar-menu-action"));
         self
     }
+    /// 이 행 아래의 하위 메뉴를 교체한다.
+    #[expect(
+        clippy::should_implement_trait,
+        reason = "SidebarMenuSub에 대응하는 공개 빌더로, 기존 앱의 호출을 유지한다."
+    )]
     pub fn sub(mut self, items: impl IntoIterator<Item = SidebarItem>) -> Self {
         self.children = items.into_iter().collect();
         self

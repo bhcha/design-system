@@ -326,7 +326,12 @@ impl Component for Combobox {
         });
         let submit = pick.clone();
         let mut field = InputGroup::new(query, self.label.clone())
-            .after(combo_trigger(self.enabled, open, id))
+            // 웹의 inline-end 버튼은 InputGroup 바깥 여백에서 0.3rem을 뺀다.
+            .after(
+                rect()
+                    .margin(Gaps::new(0., -space(1.2), 0., 0.))
+                    .child(combo_trigger(self.enabled, open, id)),
+            )
             .on_key(move |input: KeyInput| {
                 if input.composing {
                     return KeyPass::Pass;
@@ -417,11 +422,14 @@ impl Component for ComboSample {
         let selected = use_state(Vec::new);
         let value = use_state(|| Some("draft".to_owned()));
         if self.0 {
-            let size = t.text.get(Step::Sm).size;
-            let tight = tokens::TypeSize { size, line: size };
             let options = ["도서관", "전시관", "문화회관", "야외 극장"];
             stack()
-                .child(title(t, "행사 장소").line_height(tight.ratio()))
+                .child(crate::text::tight_label(
+                    t,
+                    Weight::Medium,
+                    t.color.foreground,
+                    "행사 장소",
+                ))
                 .child(Combobox {
                     groups: vec![OptionGroup {
                         label: String::new(),

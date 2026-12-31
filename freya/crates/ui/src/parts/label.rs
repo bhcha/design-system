@@ -2,9 +2,9 @@
 use std::borrow::Cow;
 
 use freya::prelude::*;
-use tokens::{Step, Theme, TypeSize, Weight, space};
+use tokens::{Theme, Weight, space};
 
-use crate::{slot::slot, text::text};
+use crate::{slot::slot, text::tight_label};
 
 /// 컨트롤과 그 글. 글을 눌러도 `on_press`가 불린다. 컨트롤을 누른 것은 컨트롤만 받는다.
 ///
@@ -41,14 +41,13 @@ impl Label {
 impl Component for Label {
     fn render(&self) -> impl IntoElement {
         let theme = use_consume::<&'static Theme>();
-        let step = Step::Sm;
-        // 원본의 `leading-none`. 줄 높이가 글자 크기와 같다.
-        let size = theme.text.get(step).size;
-        let tight = TypeSize { size, line: size };
-        let color = theme.color.muted_foreground;
-        let content = text(theme, step, Weight::Normal, color, self.label.clone())
-            .line_height(tight.ratio())
-            .max_lines(1);
+        let content = tight_label(
+            theme,
+            Weight::Normal,
+            theme.color.muted_foreground,
+            self.label.clone(),
+        )
+        .max_lines(1);
         let control = self.control.clone().map(|control| {
             rect()
                 .on_pointer_press(|event: Event<PointerEventData>| event.stop_propagation())
