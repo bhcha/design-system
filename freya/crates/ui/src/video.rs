@@ -3,7 +3,9 @@
 use crate::{
     button::{Button, ButtonSize, ButtonVariant},
     dialog::Dialog,
+    face::floating,
     forms::{Scale, Slider},
+    icon::Icon,
     overlay::Page,
     slot::slot,
     text::text,
@@ -17,7 +19,8 @@ pub struct VideoPlayer {
     label: String,
     frames: Rc<[Bytes]>,
     fps: u32,
-    step: usize,
+    step: u32,
+    large_step: u32,
     on_seek: Option<EventHandler<Duration>>,
 }
 impl VideoPlayer {
@@ -28,12 +31,17 @@ impl VideoPlayer {
             label: label.into(),
             frames,
             fps,
-            step: fps as usize * 5,
+            step: 1,
+            large_step: 5,
             on_seek: None,
         }
     }
     pub fn seek_step(mut self, seconds: u32) -> Self {
-        self.step = (seconds.max(1) as usize).saturating_mul(self.fps as usize);
+        self.step = seconds.max(1);
+        self
+    }
+    pub fn seek_large_step(mut self, seconds: u32) -> Self {
+        self.large_step = seconds.max(1);
         self
     }
     pub fn on_seek(mut self, callback: impl Into<EventHandler<Duration>>) -> Self {
@@ -41,47 +49,70 @@ impl VideoPlayer {
         self
     }
 }
-fn clock(seconds: usize) -> String {
-    format!("{}:{:02}", seconds / 60, seconds % 60)
+fn clock(seconds: usize, hours: bool) -> String {
+    let time = format!("{:02}:{:02}", seconds / 60 % 60, seconds % 60);
+    if hours {
+        format!("{}:{time}", seconds / 3600)
+    } else {
+        time
+    }
 }
 impl Component for VideoPlayer {
     fn render(&self) -> impl IntoElement {
         let t = use_consume::<&'static Theme>();
         let mut index = use_state(|| 0usize);
         let mut playing = use_state(|| false);
-        let last = self.frames.len().saturating_sub(1);
-        let current = index().min(last);
+        // 마지막 프레임의 시작과 영상 끝은 한 프레임만큼 다르다.
+        // 끝에서는 마지막 이미지를 유지하되 시간과 콜백에는 전체 길이를 쓴다.
+        let end = self.frames.len();
+        let current = index().min(end);
         let fps = self.fps;
-        let step = self.step;
+        let mut width = use_state(|| 0.0_f32);
+        let length = end as f64 / fps as f64;
+        let ended = current == end && end > 0;
+        let position = current as f64 / fps as f64;
+        let time = if self.frames.is_empty() {
+            String::from("--:-- / --:--")
+        } else {
+            let hours = length >= 3600.;
+            format!(
+                "{} / {}",
+                clock(position as usize, hours),
+                clock(length as usize, hours)
+            )
+        };
         let on_seek = self.on_seek.clone();
         let toggle = move || {
-            if !*playing.peek() && *index.peek() >= last {
+            if !*playing.peek() && *index.peek() >= end {
                 index.set(0)
             }
             let value = !*playing.peek();
             playing.set(value);
         };
         let seek = move |at: usize| {
-            let at = at.min(last);
+            let at = at.min(end);
+            if at == end {
+                playing.set(false);
+            }
             index.set(at);
             if let Some(cb) = &on_seek {
                 cb.call(Duration::from_secs_f64(at as f64 / fps as f64));
             }
         };
-        let mut prev = seek.clone();
-        let mut next = seek.clone();
-        let mut jump = seek.clone();
         let mut drag = seek;
         let timeline = Slider {
-            enabled: last > 0,
+            enabled: end > 0,
             scale: Scale {
-                max: last.max(1) as f64,
+                max: if end > 0 { length } else { 1. },
+                step: self.step as f64,
                 ..Scale::default()
             },
-            ..Slider::single("영상 재생 위치", current as f64, move |frame: f64| {
-                drag(frame.round() as usize)
+            ..Slider::single("재생 위치", position, move |seconds: f64| {
+                drag((seconds * fps as f64).round() as usize)
             })
-        };
+        }
+        .with_large_step(self.large_step as f64)
+        .with_value_text(time.clone());
         let running = playing();
         let generation = use_hook(|| Rc::new(std::cell::Cell::new(0usize)));
         let previous = use_hook(|| Rc::new(std::cell::Cell::new(false)));
@@ -96,7 +127,8 @@ impl Component for VideoPlayer {
                             break;
                         }
                         let at = *index.peek();
-                        if at >= last {
+                        if at + 1 >= end {
+                            index.set(end);
                             playing.set(false);
                             break;
                         }
@@ -106,101 +138,82 @@ impl Component for VideoPlayer {
             }
         }
         let mut action = toggle;
-        let frame = self.frames.get(current).cloned().map(|bytes| {
-            ImageViewer::new(bytes)
-                .image_cover(ImageCover::Center)
-                .width(Size::fill())
-                .height(Size::fill())
-        });
-        let button = |s| {
-            Button::new()
-                .size(ButtonSize::Sm)
-                .variant(ButtonVariant::Outline)
-                .label(s)
+        let frame = self
+            .frames
+            .get(current.min(end.saturating_sub(1)))
+            .cloned()
+            .map(|bytes| {
+                ImageViewer::new(bytes)
+                    .image_cover(ImageCover::Center)
+                    .width(Size::fill())
+                    .height(Size::fill())
+            });
+        let (glyph, action_name) = if running {
+            (Icon::Pause, "일시정지")
+        } else if ended {
+            (Icon::RotateCcw, "다시 재생")
+        } else {
+            (Icon::Play, "재생")
         };
+        let controls = floating(
+            t.color.popover,
+            t.color.border,
+            t.shadow.popover,
+            t.radius.container,
+            slot(rect(), "video-player-controls"),
+        )
+        .horizontal()
+        .layer(Layer::Relative(1))
+        .content(Content::Flex)
+        .cross_align(Alignment::Center)
+        .spacing(space(2.))
+        .padding((space(1.), space(3.), space(1.), space(1.)))
+        .width(Size::px((width() - space(4.)).max(0.)))
+        .position(Position::new_absolute().left(space(2.)).bottom(space(2.)))
+        .child(
+            Button::new()
+                .size(ButtonSize::IconSm)
+                .variant(ButtonVariant::Ghost)
+                .a11y_label(action_name)
+                .icon_start(glyph)
+                .slot("video-player-toggle")
+                .enabled(end > 0)
+                .on_press(move |()| action()),
+        )
+        .child(
+            slot(rect(), "video-player-seek")
+                .width(Size::flex(1.))
+                .child(timeline),
+        )
+        .child(slot(rect(), "video-player-time").child(text(
+            t,
+            Step::Xs,
+            Weight::Normal,
+            t.color.charcoal,
+            time,
+        )));
+        let height = width() * 9. / 16.;
         slot(rect(), "video-player")
             .a11y_role(AccessibilityRole::Group)
             .a11y_alt(self.label.clone())
             .width(Size::fill())
-            .spacing(space(2.))
-            .on_key_down(move |e: Event<KeyboardEventData>| {
-                let key = match e.key {
-                    Key::Named(k) => k,
-                    _ => return,
-                };
-                let amount = if e.modifiers.contains(Modifiers::SHIFT) {
-                    step.saturating_mul(2)
-                } else {
-                    step
-                };
-                match key {
-                    NamedKey::ArrowLeft => jump(current.saturating_sub(amount)),
-                    NamedKey::ArrowRight => jump(current.saturating_add(amount)),
-                    NamedKey::Home => jump(0),
-                    NamedKey::End => jump(last),
-                    _ => return,
-                }
-                e.prevent_default();
-                e.stop_propagation();
+            .on_sized(move |event: Event<SizedEventData>| width.set_if_modified(event.area.width()))
+            .height(Size::px(height.max(space(16.))))
+            .center()
+            .background(t.color.muted)
+            .corner_radius(t.radius.container)
+            .overflow(Overflow::Clip)
+            .maybe_child(frame)
+            .maybe(self.frames.is_empty(), |r| {
+                r.child(text(
+                    t,
+                    Step::Sm,
+                    Weight::Medium,
+                    t.color.foreground,
+                    "영상을 불러올 수 없습니다.",
+                ))
             })
-            .child(
-                rect()
-                    .width(Size::fill())
-                    .height(Size::px(space(54.)))
-                    .center()
-                    .background(t.color.black)
-                    .corner_radius(t.radius.container)
-                    .overflow(Overflow::Clip)
-                    .maybe_child(frame)
-                    .maybe(self.frames.is_empty(), |r| {
-                        r.child(text(
-                            t,
-                            Step::Sm,
-                            Weight::Medium,
-                            t.color.white,
-                            "영상을 불러올 수 없습니다.",
-                        ))
-                    }),
-            )
-            .child(timeline)
-            .child(
-                rect()
-                    .horizontal()
-                    .cross_align(Alignment::Center)
-                    .spacing(space(2.))
-                    .child(
-                        button(if running {
-                            "일시 정지"
-                        } else if current == last && last > 0 {
-                            "다시 재생"
-                        } else {
-                            "재생"
-                        })
-                        .enabled(last > 0)
-                        .on_press(move |()| action()),
-                    )
-                    .child(
-                        button("이전")
-                            .enabled(current > 0)
-                            .on_press(move |()| prev(current.saturating_sub(step))),
-                    )
-                    .child(
-                        button("다음")
-                            .enabled(current < last)
-                            .on_press(move |()| next(current.saturating_add(step))),
-                    )
-                    .child(text(
-                        t,
-                        Step::Sm,
-                        Weight::Normal,
-                        t.color.foreground,
-                        format!(
-                            "{} / {}",
-                            clock(current / fps as usize),
-                            clock(self.frames.len().div_ceil(fps as usize))
-                        ),
-                    )),
-            )
+            .child(controls)
     }
 }
 #[derive(Clone, PartialEq)]
@@ -220,6 +233,7 @@ impl Component for VideoDialog {
             .maybe(open(), |r| {
                 r.child(
                     Dialog::new(open)
+                        .layout(crate::dialog::Layout::Video)
                         .title(self.0.label.clone())
                         .show_close(true)
                         .return_to(id)
@@ -232,7 +246,8 @@ impl Component for VideoDialog {
 mod tests {
     #[test]
     fn minutes_and_seconds() {
-        assert_eq!(super::clock(69), "1:09");
+        assert_eq!(super::clock(69, false), "01:09");
+        assert_eq!(super::clock(3661, true), "1:01:01");
     }
 
     #[test]
@@ -268,10 +283,11 @@ mod tests {
             }
         };
         press(NamedKey::Tab, Code::Tab);
+        press(NamedKey::Tab, Code::Tab);
         press(NamedKey::End, Code::End);
-        assert_eq!(logged.get(), Duration::from_secs(3));
+        assert_eq!(logged.get(), Duration::from_millis(3100));
         press(NamedKey::ArrowLeft, Code::ArrowLeft);
-        assert_eq!(logged.get(), Duration::from_millis(2900));
+        assert_eq!(logged.get(), Duration::from_secs(2));
         press(NamedKey::Home, Code::Home);
         assert_eq!(logged.get(), Duration::ZERO);
     }

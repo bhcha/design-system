@@ -3,7 +3,7 @@ use freya::prelude::*;
 use serde_json::Value;
 use tokens::{Step, Weight};
 use ui::{
-    button::{Button, ButtonVariant},
+    button::{Button, ButtonSize, ButtonVariant},
     icon::Icon,
     sidebar::{
         Sidebar, SidebarGroup, SidebarItem, SidebarProvider, SidebarSize, sidebar_input,
@@ -96,7 +96,7 @@ impl Component for Menu {
             .on_press(move |()| active.set("details".into()))]);
             items[1] = items[1].clone().action(
                 Button::new()
-                    .label("추가")
+                    .size(ButtonSize::IconXs).icon_start(Icon::Sparkle).a11y_label("추가")
                     .variant(ButtonVariant::Ghost)
                     .on_press(move |()| active.set("추가".into())),
             );
@@ -114,7 +114,7 @@ impl Component for Menu {
         if self.full {
             groups[0] = groups[0].clone().label("설정").group_action(
                 Button::new()
-                    .label("기본값")
+                    .size(ButtonSize::IconXs).icon_start(Icon::User).a11y_label("기본값").variant(ButtonVariant::Ghost)
                     .on_press(move |()| active.set("account".into())),
             );
             let needle = search.read().clone();

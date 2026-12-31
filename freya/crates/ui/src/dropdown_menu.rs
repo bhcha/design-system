@@ -2,7 +2,7 @@
 //!
 //! 해부도: 트리거(`Button`, `dropdown-menu-trigger`) → 면(`dropdown-menu-content`) →
 //! 이름표(`-label`), 항목(`-item`: 아이콘 + 글 + 단축키 `-shortcut`), 구분선(`-separator`).
-//! 면의 속과 키는 `popup_list`가 맡는다. 하위 메뉴는 같은 면 안에서 앞뒤로 이동한다.
+//! 면의 속과 키는 `popup_list`가 맡는다. 하위 메뉴는 옆에 펼치되 양쪽 모두 좁으면 같은 면 안에서 앞뒤로 이동한다.
 use std::borrow::Cow;
 
 use freya::prelude::*;
@@ -13,8 +13,8 @@ use crate::{
     button::Button,
     icon::Icon,
     key::KeyInput,
-    overlay::Align,
-    popup_list::{Entry, ItemLook, PopupList, Start, by_keyboard, use_popup},
+    overlay::{Align, Placement, WINDOW_MARGIN},
+    popup_list::{Cascade, Entry, ItemLook, Popup, PopupList, Start, by_keyboard, use_popup},
     slot::slot,
     text::text,
 };
@@ -209,33 +209,118 @@ impl Component for DropdownMenu {
     }
 }
 
+const MENU_WIDTH: f32 = space(32.);
+
+#[derive(Clone, Copy)]
+struct MenuPath {
+    popup: Popup,
+    path: State<Vec<usize>>,
+    level: usize,
+}
+
+impl MenuPath {
+    fn return_to(mut self, level: usize, index: usize) {
+        self.path.write().truncate(level);
+        self.popup.open.set(Some(Start::Item(index)));
+    }
+}
+
 impl DropdownMenu {
-    fn list(
+    fn list(&self, theme: &Theme, popup: Popup, start: Start, path: State<Vec<usize>>) -> Element {
+        let mut pages = vec![self.items.as_slice()];
+        let mut triggers = Vec::new();
+        for &pos in path.read().iter() {
+            let rows = pages.last().unwrap();
+            let Some(MenuEntry::Submenu(parent, nested)) = rows.get(pos) else {
+                break;
+            };
+            if !parent.enabled {
+                break;
+            }
+            triggers.push(
+                rows[..pos]
+                    .iter()
+                    .filter(|entry| matches!(entry, MenuEntry::Item(_) | MenuEntry::Submenu(_, _)))
+                    .count(),
+            );
+            pages.push(nested);
+        }
+        let depth = triggers.len();
+        let window = *Platform::get().current_window().root_size.read();
+        let anchor = *popup.anchor.read();
+        let width = anchor.width().max(MENU_WIDTH);
+        let gap = space(1.);
+        let placement = Placement::Anchored {
+            anchor,
+            align: self.align,
+            gap,
+        };
+        let (x, _) = placement.resolve(window, Size2D::new(width, 0.));
+        let step = width + gap;
+        let needed = depth as f32 * step;
+        let right = window.width - x - width - WINDOW_MARGIN;
+        let left = x - WINDOW_MARGIN;
+        let stacked = depth == 0 || window.width < space(96.) || needed > right.max(left);
+        let direction = if right >= needed { step } else { -step };
+        let mut child = None;
+        for (level, rows) in pages.into_iter().enumerate().rev() {
+            let current = MenuPath { popup, path, level };
+            let back = level.checked_sub(1).map(|previous| {
+                let index = triggers[previous];
+                EventHandler::new(move |()| current.return_to(previous, index))
+            });
+            let list = self.page(
+                theme,
+                current,
+                rows,
+                start,
+                back.clone().filter(|_| stacked),
+            );
+            if stacked {
+                return list.into_element();
+            }
+            let pane = Cascade {
+                list,
+                child: triggers.get(level).copied().zip(child),
+                back,
+                resume: EventHandler::new(move |at| current.return_to(level, at)),
+                left: x + direction * level as f32,
+                parent: None,
+            };
+            if level == 0 {
+                return pane.into_element();
+            }
+            child = Some(Box::new(pane));
+        }
+        unreachable!("항상 루트 메뉴가 있다")
+    }
+
+    fn page(
         &self,
         theme: &Theme,
-        popup: crate::popup_list::Popup,
-        start: Start,
-        mut path: State<Vec<usize>>,
+        current: MenuPath,
+        rows: &[MenuEntry],
+        mut start: Start,
+        back: Option<EventHandler<()>>,
     ) -> PopupList {
+        let MenuPath {
+            popup,
+            mut path,
+            level,
+        } = current;
         let mut items = Vec::new();
         let mut entries = Vec::new();
         let mut actions = Vec::new();
-        let mut rows = &self.items;
-        for &pos in path.read().iter() {
-            if let Some(MenuEntry::Submenu(_, nested)) = rows.get(pos) {
-                rows = nested;
-            } else {
-                break;
-            }
-        }
         let mut open = popup.open;
-        if !path.peek().is_empty() {
-            let back = MenuItem::new("‹ 이전 메뉴").on_press(move |()| {
-                path.write().pop();
-                open.set(Some(Start::First));
-            });
-            items.push(look(theme, &back));
-            actions.push(back.on_press.clone());
+        if let Some(back) = back {
+            // 한 면에서만 쓰는 이전 버튼은 실제 메뉴 항목의 인덱스에 넣지 않는다.
+            start = match start {
+                Start::First => Start::Item(1),
+                Start::Item(at) => Start::Item(at + 1),
+                other => other,
+            };
+            items.push(look(theme, &MenuItem::new("‹ 이전 메뉴")));
+            actions.push(Some(back));
             entries.push(Entry::Item(0));
         }
         for (pos, entry) in rows.iter().enumerate() {
@@ -247,8 +332,9 @@ impl DropdownMenu {
                     entries.push(Entry::Item(items.len()));
                     items.push(sub);
                     actions.push(Some(EventHandler::new(move |()| {
+                        path.write().truncate(level);
                         path.write().push(pos);
-                        open.set(Some(Start::Item(1)));
+                        open.set(Some(Start::First));
                     })));
                 }
                 MenuEntry::Item(item) => {
@@ -268,18 +354,18 @@ impl DropdownMenu {
             }
         }
         PopupList {
-            level: path.peek().len(),
+            level,
             popup,
             start,
             align: self.align,
-            slot: if path.peek().is_empty() {
+            slot: if level == 0 {
                 "dropdown-menu-content"
             } else {
                 "dropdown-menu-sub-content"
             },
             role: AccessibilityRole::Menu,
             named_by_trigger: true,
-            min_width: space(32.),
+            min_width: MENU_WIDTH,
             pad: space(1.),
             loops: true,
             items,

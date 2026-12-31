@@ -231,6 +231,20 @@ fn colors(theme: &Theme, variant: ButtonVariant, now: Situation) -> (Color, Edge
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct RoundActions(pub bool);
 
+/// PricingCard처럼 버튼 하나로 가로 폭을 채우는 동작 자리다. 아이콘 버튼은 정사각을 지킨다.
+#[derive(PartialEq)]
+pub(crate) struct FillButtonWidth(pub Element);
+
+#[derive(Clone, Copy)]
+struct WideAction;
+
+impl Component for FillButtonWidth {
+    fn render(&self) -> impl IntoElement {
+        use_provide_context(|| WideAction);
+        self.0.clone()
+    }
+}
+
 /// 연속 누름을 세는 몸짓의 이름. 앱 전체에 하나라 자리와 시간이 가까운 누름을 센다.
 #[derive(Clone, PartialEq)]
 struct ButtonClicks;
@@ -483,6 +497,7 @@ impl Component for Button {
         };
 
         let sizes = metrics(theme, self.size);
+        let fill_width = use_try_consume::<WideAction>().is_some() && !sizes.square;
         let faded = theme.pick(1., APP_ICON_OPACITY);
         let glyph = |name: Icon| rect().opacity(faded).child(icon(name, sizes.icon, ink));
         let side = |icon: Option<Icon>| match icon {
@@ -493,7 +508,9 @@ impl Component for Button {
             .horizontal()
             .center()
             .height(Size::fill())
-            .maybe(sizes.square, |inner| inner.width(Size::fill()))
+            .maybe(sizes.square || fill_width, |inner| {
+                inner.width(Size::fill())
+            })
             .padding(Gaps::new(
                 0.,
                 side(self.icon_end),
@@ -603,6 +620,7 @@ impl Component for Button {
         let button = slot(body, self.slot)
             .height(Size::px(sizes.height))
             .maybe(sizes.square, |button| button.width(Size::px(sizes.height)))
+            .maybe(fill_width, |button| button.width(Size::fill()))
             .a11y_id(id)
             .a11y_role(AccessibilityRole::Button)
             .a11y_focusable(self.enabled || lock.stepping())
@@ -691,6 +709,11 @@ impl Component for Button {
             radius.min(sizes.height / 2.),
             in_group(lock.listen(button), use_focus_group()),
         )
+        .width(if fill_width {
+            Size::fill()
+        } else {
+            Size::Inner
+        })
         .tab_stop(id, self.enabled)
         .snapped()
     }

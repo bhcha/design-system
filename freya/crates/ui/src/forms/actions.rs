@@ -72,7 +72,7 @@ impl Component for Segment {
         let face = rect()
             .center()
             .height(Size::px(t.control.sm))
-            .padding(Gaps::new_symmetric(0., space(3.)))
+            .padding(Gaps::new_symmetric(0., t.pick(space(4.), space(2.5))))
             .maybe(self.vertical, |r| r.width(Size::fill()))
             .background(fill)
             .corner_radius(self.corners)
@@ -221,10 +221,15 @@ impl Component for ButtonLink {
         let id = use_a11y();
         let mut hover = use_state(|| false);
         let href = self.href.clone();
-        let mut press = Press::new(id, Role::Link, self.label.clone(), t.radius.control);
+        let radius = if self.icon.is_some() {
+            t.radius.full
+        } else {
+            t.radius.control
+        };
+        let mut press = Press::new(id, Role::Link, self.label.clone(), radius);
         press.enabled = self.enabled;
         let mut face = slot(row(), "button-link")
-            .corner_radius(t.radius.control)
+            .corner_radius(radius)
             .height(Size::px(t.control.default))
             .center()
             .on_pointer_enter(move |_| hover.set_if_modified(true))
@@ -237,11 +242,12 @@ impl Component for ButtonLink {
         };
         if let Some(symbol) = self.icon {
             face = face
-                .width(Size::px(t.control.default))
-                .background(if hover() {
-                    t.color.accent
+                .width(Size::px(t.control.touch))
+                .height(Size::px(t.control.touch))
+                .background(if hover() && self.enabled {
+                    t.color.hairline_strong
                 } else {
-                    Color::TRANSPARENT
+                    tokens::fade(t.color.hairline_strong, 64.)
                 })
                 .child(icon(
                     symbol,
@@ -275,8 +281,19 @@ pub fn icon_button(
     symbol: Icon,
     press: impl Into<EventHandler<()>>,
 ) -> Button {
+    inline_icon_button(label, symbol, press)
+        .size(ButtonSize::IconLg)
+        .variant(ButtonVariant::Secondary)
+        .round(true)
+}
+
+pub(super) fn inline_icon_button(
+    label: impl Into<String>,
+    symbol: Icon,
+    press: impl Into<EventHandler<()>>,
+) -> Button {
     Button::new()
-        .size(ButtonSize::Icon)
+        .size(ButtonSize::IconSm)
         .variant(ButtonVariant::Ghost)
         .icon_start(symbol)
         .a11y_label(label.into())
@@ -307,7 +324,7 @@ impl Component for CopyButton {
         } else {
             result.to_owned()
         };
-        let button = icon_button(
+        let button = inline_icon_button(
             name,
             if status() == Some(true) {
                 Icon::Check

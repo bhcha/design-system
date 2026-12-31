@@ -14,7 +14,7 @@ impl AppShell {
         Self {
             sidebar: sidebar.into_element(),
             main: main.into_element(),
-            sidebar_width: space(64.),
+            sidebar_width: space(60.),
         }
     }
 }
@@ -22,7 +22,7 @@ impl Component for AppShell {
     fn render(&self) -> impl IntoElement {
         let t = use_consume::<&'static Theme>();
         let width = Platform::get().current_window().root_size.read().width;
-        let compact = width < space(140.);
+        let compact = width < LG;
         slot(wide(), "app-shell")
             .content(Content::Flex)
             .height(Size::fill())
@@ -57,7 +57,9 @@ impl Component for AppShell {
                         Size::fill()
                     })
                     .child(ScrollArea::new(
-                        wide().padding(space(6.)).child(self.main.clone()),
+                        wide()
+                            .padding(if compact { space(4.) } else { space(6.) })
+                            .child(self.main.clone()),
                     )),
             )
     }
@@ -73,10 +75,12 @@ pub struct DocsShell {
 impl Component for DocsShell {
     fn render(&self) -> impl IntoElement {
         let width = Platform::get().current_window().root_size.read().width;
-        let margin = if width < space(128.) {
-            space(4.5)
+        let margin = if width < SM {
+            Gaps::new_symmetric(space(6.), space(4.5))
+        } else if width < XL {
+            Gaps::new_symmetric(space(7.), space(6.))
         } else {
-            space(6.)
+            Gaps::new(space(8.), space(9.), space(12.), space(9.))
         };
         let rail = |element: Element, length: f32| {
             rect()
@@ -91,8 +95,8 @@ impl Component for DocsShell {
             .maybe_child(
                 self.sidebar
                     .clone()
-                    .filter(|_| width >= space(144.))
-                    .map(|e| rail(e, space(55.))),
+                    .filter(|_| width >= XL)
+                    .map(|e| rail(e, if width < XXL { space(55.) } else { space(60.) })),
             )
             .child(
                 rect()
@@ -103,14 +107,14 @@ impl Component for DocsShell {
                     .child(ScrollArea::new(
                         wide()
                             .padding(margin)
-                            .spacing(space(6.))
+                            .spacing(space(8.))
                             .child(self.content.clone()),
                     )),
             )
             .maybe_child(
                 self.toc
                     .clone()
-                    .filter(|_| width >= space(220.))
+                    .filter(|_| width >= XXL)
                     .map(|e| rail(e, space(52.))),
             )
     }
@@ -126,7 +130,7 @@ impl Component for DocsSection {
     fn render(&self) -> impl IntoElement {
         let t = use_consume::<&'static Theme>();
         slot(wide(), "docs-section")
-            .spacing(space(3.))
+            .spacing(space(4.))
             .map(self.id, |r, id| r.a11y_id(id))
             .child(
                 rect()
@@ -134,7 +138,7 @@ impl Component for DocsSection {
                     .a11y_builder(|n| n.set_level(2))
                     .child(text(
                         t,
-                        Step::Xl,
+                        Step::Xl2,
                         Weight::Semibold,
                         t.color.foreground,
                         self.title.clone(),
@@ -629,23 +633,392 @@ impl SidePanel {
         group.second.max = Some(space(132.));
         group
     }
+    /// 웹의 floating + resizable. 창 오른쪽 아래를 기준으로 두 변을 독립적으로 조절한다.
+    /// nav가 참이면 위쪽 56px은 탐색 막대를 위해 비운다.
+    pub fn floating_resizable(mut self, main: impl IntoElement, nav: bool) -> FloatingSidePanel {
+        self.floating = true;
+        FloatingSidePanel {
+            panel: self,
+            main: main.into_element(),
+            nav,
+            initial: SidePanelSize::default(),
+            on_change: None,
+            labels: ("패널 폭 조절".into(), "패널 높이 조절".into()),
+        }
+    }
+}
+
+/// 사용자가 지정한 패널 크기(px). None인 축은 현재 창과 톤의 기본값을 따른다.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SidePanelSize {
+    pub width: Option<f32>,
+    pub height: Option<f32>,
+}
+
+impl SidePanelSize {
+    fn normalized(self) -> Self {
+        let px = |n: Option<f32>| n.filter(|v| v.is_finite() && *v > 0.).map(f32::round);
+        Self {
+            width: px(self.width),
+            height: px(self.height),
+        }
+    }
+}
+
+/// SidePanel::floating_resizable에서 만드는 우측 하단 패널과 본문.
+#[derive(PartialEq)]
+pub struct FloatingSidePanel {
+    panel: SidePanel,
+    main: Element,
+    nav: bool,
+    initial: SidePanelSize,
+    on_change: Option<EventHandler<SidePanelSize>>,
+    labels: (String, String),
+}
+
+impl FloatingSidePanel {
+    /// 마운트 때 한 번만 읽는다. 창에 맞추어 줄여도 원래 요청값은 보존한다.
+    pub fn default_size(mut self, size: SidePanelSize) -> Self {
+        self.initial = size.normalized();
+        self
+    }
+    /// 키 입력이나 드래그가 끝나 크기가 바뀌면 한 번 알린다. 초기화한 축은 None이다.
+    pub fn on_size_change(mut self, handler: impl Into<EventHandler<SidePanelSize>>) -> Self {
+        self.on_change = Some(handler.into());
+        self
+    }
+    /// 폭·높이 조절기의 접근성 이름을 각각 지정한다.
+    pub fn resize_labels(mut self, width: impl Into<String>, height: impl Into<String>) -> Self {
+        self.labels = (width.into(), height.into());
+        self
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct PanelDrag {
+    height: bool,
+    start: f32,
+    at: f32,
+    last: f32,
+    low: f32,
+    high: f32,
+    reset: bool,
+}
+
+#[derive(PartialEq)]
+struct PanelGrip {
+    height: bool,
+    low: f32,
+    high: f32,
+    size: f32,
+    length: f32,
+    label: String,
+    panel_id: AccessibilityId,
+    on_commit: EventHandler<Option<f32>>,
+    drag: State<Option<PanelDrag>>,
+}
+impl Component for PanelGrip {
+    fn render(&self) -> impl IntoElement {
+        let t = use_consume::<&'static Theme>();
+        let id = use_a11y();
+        let focus = use_focus(id);
+        let mut hovered = use_state(|| false);
+        let (height, size, low, high) = (self.height, self.size.round(), self.low, self.high);
+        let mut drag = self.drag;
+        let commit = self.on_commit.clone();
+        let keyboard = commit.clone();
+        let panel_id = self.panel_id;
+        let coordinate = move |e: &PointerEventData| {
+            if height {
+                e.global_location().y as f32
+            } else {
+                e.global_location().x as f32
+            }
+        };
+        let active = drag().is_some_and(|start| start.height == height);
+        let line = slot(rect(), "side-panel-resize")
+            .a11y_id(id)
+            .a11y_role(AccessibilityRole::Splitter)
+            .a11y_focusable(true)
+            .a11y_alt(self.label.clone())
+            .a11y_builder(move |n| {
+                n.push_controlled(panel_id);
+                n.set_orientation(if height {
+                    accesskit::Orientation::Horizontal
+                } else {
+                    accesskit::Orientation::Vertical
+                });
+                n.set_numeric_value(size.into());
+                n.set_min_numeric_value(low.round().into());
+                n.set_max_numeric_value(high.round().into());
+            })
+            .expanded()
+            .on_key_down(move |event: Event<KeyboardEventData>| {
+                if !event.modifiers.is_empty() || drag.peek().is_some() {
+                    return;
+                }
+                let next = match event.key {
+                    Key::Named(NamedKey::Home) => Some(low),
+                    Key::Named(NamedKey::End) => Some(high),
+                    Key::Named(NamedKey::Enter) => None,
+                    Key::Named(NamedKey::ArrowLeft) if !height => Some(size + space(4.)),
+                    Key::Named(NamedKey::ArrowRight) if !height => Some(size - space(4.)),
+                    Key::Named(NamedKey::ArrowUp) if height => Some(size + space(4.)),
+                    Key::Named(NamedKey::ArrowDown) if height => Some(size - space(4.)),
+                    _ => return,
+                };
+                event.prevent_default();
+                event.stop_propagation();
+                let next = next.map(|v| v.clamp(low, high).round());
+                if next != Some(size) {
+                    keyboard.call(next);
+                }
+            });
+        // 포커스의 기준선은 1px, 마우스로 잡는 변은 8px이다.
+        let inset = line::HAIRLINE + space(5.);
+        let span = (self.length - inset * 2.).max(0.);
+        let (x, y, w, h) = if height {
+            (inset, line::HAIRLINE, span, space(2.))
+        } else {
+            (line::HAIRLINE, inset, space(2.), span)
+        };
+        let indicator = rect()
+            .position(Position::new_absolute().left(0.).top(0.))
+            .width(Size::px(if height { span } else { line::HAIRLINE }))
+            .height(Size::px(if height { line::HAIRLINE } else { span }))
+            .background(if active {
+                t.color.foreground
+            } else {
+                t.color.hairline_strong
+            });
+        // 포커스 순서상 손잡이가 먼저 온다. 뒤에 그려지는 스크롤 본문 위에서 포인터를 받는다.
+        rect()
+            .position(Position::new_absolute().left(x).top(y))
+            .layer(Layer::Relative(16))
+            .width(Size::px(w))
+            .height(Size::px(h))
+            .center()
+            .cursor(if height {
+                CursorIcon::RowResize
+            } else {
+                CursorIcon::ColResize
+            })
+            .on_pointer_enter(move |_| hovered.set_if_modified(true))
+            .on_pointer_leave(move |_| hovered.set_if_modified(false))
+            .on_pointer_down(move |e: Event<PointerEventData>| {
+                if !e.data().is_primary() || drag.peek().is_some() {
+                    return;
+                }
+                e.stop_propagation();
+                drag.set(Some(PanelDrag {
+                    height,
+                    start: size,
+                    last: size,
+                    low,
+                    high,
+                    at: coordinate(e.data()),
+                    reset: EventsCombos::<PanelDrag>::pressed(e.global_location()).is_double(),
+                }));
+            })
+            .on_capture_global_pointer_move(move |e: Event<PointerEventData>| {
+                if let Some(mut current) = drag().filter(|start| start.height == height) {
+                    if EventsCombos::<PanelDrag>::moved(e.global_location()) {
+                        current.reset = false;
+                    }
+                    current.last = (current.start + current.at - coordinate(e.data()))
+                        .clamp(current.low, current.high)
+                        .round();
+                    drag.set_if_modified(Some(current));
+                }
+            })
+            .on_capture_global_pointer_up(move |_| {
+                if let Some(current) = drag().filter(|start| start.height == height) {
+                    EventsCombos::<PanelDrag>::released();
+                    drag.set(None);
+                    if current.last != current.start {
+                        commit.call(Some(current.last));
+                    } else if current.reset {
+                        commit.call(None);
+                    }
+                }
+            })
+            .child(
+                focus_ring(
+                    shows_ring(focus(), false),
+                    t.radius.sm,
+                    in_group(line, use_focus_group()),
+                )
+                .tab_stop(id, true)
+                .width(Size::px(if height { span } else { line::HAIRLINE }))
+                .height(Size::px(if height { line::HAIRLINE } else { span })),
+            )
+            .maybe_child((active || hovered()).then_some(indicator))
+    }
+}
+
+impl Component for FloatingSidePanel {
+    fn render(&self) -> impl IntoElement {
+        let t = use_consume::<&'static Theme>();
+        let window = Platform::get().current_window();
+        let root = *window.root_size.read();
+        let panel_id = use_a11y();
+        let mut wanted = use_state(|| self.initial);
+        let drag = use_state(|| None::<PanelDrag>);
+        let commit = |height: bool| {
+            let callback = self.on_change.clone();
+            EventHandler::new(move |value| {
+                let mut next = *wanted.peek();
+                let axis = if height {
+                    &mut next.height
+                } else {
+                    &mut next.width
+                };
+                if *axis == value {
+                    return;
+                }
+                *axis = value;
+                wanted.set(next);
+                if let Some(cb) = &callback {
+                    cb.call(next);
+                }
+            })
+        };
+        if root.width < LG {
+            return wide()
+                .content(Content::Flex)
+                .height(Size::fill())
+                .child(self.main.clone())
+                .child(wide().height(Size::flex(1.)).child(self.panel.clone()));
+        }
+        let margin = space(if t.is_app() { 4. } else { 3. });
+        let min_width = space(if t.is_app() {
+            83.
+        } else if root.width >= XXL {
+            96.
+        } else {
+            80.
+        });
+        let max_width = root.width * 2. / 3.;
+        let max_height =
+            (root.height - 2. * margin - if self.nav { space(14.) } else { 0. }).max(0.);
+        let min_height = max_height.min(space(90.));
+        let default_height = if t.is_app() {
+            max_height.min(space(180.))
+        } else {
+            max_height
+        };
+        // 드래그 중에는 미리보기만 바꾼다. 제자리로 돌아와 놓아도 저장값이 유지된다.
+        let mut preview = wanted();
+        if let Some(current) = drag() {
+            if current.height {
+                preview.height = Some(current.last);
+            } else {
+                preview.width = Some(current.last);
+            }
+        }
+        let width = preview
+            .width
+            .unwrap_or(min_width)
+            .clamp(min_width, max_width);
+        let height = preview
+            .height
+            .unwrap_or(default_height)
+            .clamp(min_height, max_height);
+        wide()
+            .height(Size::fill())
+            .padding(Gaps::new(0., width + margin - space(6.), 0., 0.))
+            .child(self.main.clone())
+            .child(
+                rect()
+                    .position(Position::new_global().right(margin).bottom(margin))
+                    .width(Size::px(width))
+                    .height(Size::px(height))
+                    .child(PanelGrip {
+                        height: false,
+                        low: min_width,
+                        high: max_width,
+                        size: width,
+                        length: height,
+                        label: self.labels.0.clone(),
+                        panel_id,
+                        on_commit: commit(false),
+                        drag,
+                    })
+                    .child(PanelGrip {
+                        height: true,
+                        low: min_height,
+                        high: max_height,
+                        size: height,
+                        length: width,
+                        label: self.labels.1.clone(),
+                        panel_id,
+                        on_commit: commit(true),
+                        drag,
+                    })
+                    .child(self.panel.surface(t).a11y_id(panel_id)),
+            )
+    }
 }
 impl Component for SidePanel {
     fn render(&self) -> impl IntoElement {
-        let t = use_consume::<&'static Theme>();
+        self.surface(use_consume::<&'static Theme>())
+    }
+}
+impl SidePanel {
+    fn surface(&self, t: &'static Theme) -> Rect {
         let close = self.on_close.clone();
-        let header = row()
-            .width(Size::fill())
-            .spacing(space(2.))
-            .padding(space(4.))
-            .child(
-                rect()
-                    .width(Size::flex(1.))
-                    .maybe_child(self.overline.as_ref().map(|v| note(t, v)))
-                    .child(heading(t, &self.title)),
-            )
-            .children(self.actions.clone())
-            .child(close_button("상세 닫기").on_press(close));
+        let app = self.floating && t.is_app();
+        let head_pad = if app {
+            Gaps::new(space(2.), space(2.), space(1.), space(4.))
+        } else {
+            Gaps::new_all(space(4.))
+        };
+        let body_pad = if app {
+            Gaps::new(space(1.), space(2.75), space(1.5), space(2.75))
+        } else {
+            Gaps::new_all(space(4.))
+        };
+        let title = slot(wide(), "card-title")
+            .a11y_role(AccessibilityRole::Heading)
+            .a11y_builder(|n| n.set_level(2))
+            .child(text(
+                t,
+                Step::Base,
+                if app {
+                    Weight::Medium
+                } else {
+                    Weight::Semibold
+                },
+                t.color.foreground,
+                self.title.clone(),
+            ));
+        let header =
+            row()
+                .width(Size::fill())
+                .spacing(space(2.))
+                .padding(head_pad)
+                .maybe(!app && self.overline.is_some(), |r| {
+                    r.cross_align(Alignment::Start)
+                })
+                .child(
+                    rect()
+                        .width(Size::flex(1.))
+                        .spacing(space(0.5))
+                        .maybe_child(self.overline.as_ref().map(|v| {
+                            text(t, Step::Xs, Weight::Medium, t.color.charcoal, v.clone())
+                        }))
+                        .child(title),
+                )
+                .children(self.actions.clone())
+                .child(
+                    close_button("상세 닫기")
+                        .variant(if app {
+                            ButtonVariant::Ghost
+                        } else {
+                            ButtonVariant::Secondary
+                        })
+                        .on_press(close),
+                );
         slot(wide(), "side-panel")
             .content(Content::Flex)
             .height(Size::fill())
@@ -654,8 +1027,16 @@ impl Component for SidePanel {
             .a11y_alt(self.title.clone())
             .overflow(Overflow::Clip)
             .maybe(self.floating, |r| {
-                r.corner_radius(t.radius.container)
-                    .border(hairline(t.color.border))
+                r.corner_radius(if app {
+                    t.radius.panel
+                } else {
+                    t.radius.container
+                })
+                .padding(line::HAIRLINE)
+                .border(hairline(t.color.border))
+            })
+            .maybe(app, |r| {
+                t.shadow.dialog.iter().fold(r, |r, layer| r.shadow(*layer))
             })
             .maybe(!self.floating, |r| {
                 r.border(hairline(t.color.border).width(BorderWidth {
@@ -663,10 +1044,13 @@ impl Component for SidePanel {
                     ..Default::default()
                 }))
             })
-            .child(header)
-            .child(divider(t))
+            .child(
+                slot(wide(), "card-header")
+                    .child(header)
+                    .maybe_child((!app).then(|| divider(t))),
+            )
             .child(wide().height(Size::flex(1.)).child(ScrollArea::new(
-                wide().padding(space(4.)).child(self.body.clone()),
+                wide().padding(body_pad).child(self.body.clone()),
             )))
     }
 }
@@ -674,6 +1058,32 @@ impl Component for SidePanel {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn floating_side_panel_normalizes_each_axis_independently() {
+        for invalid in [0., -1., f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            assert_eq!(
+                SidePanelSize {
+                    width: Some(invalid),
+                    height: Some(394.5)
+                }
+                .normalized(),
+                SidePanelSize {
+                    width: None,
+                    height: Some(395.)
+                }
+            );
+            assert_eq!(
+                SidePanelSize {
+                    width: None,
+                    height: Some(invalid)
+                }
+                .normalized(),
+                SidePanelSize::default()
+            );
+        }
+    }
+
     #[test]
     fn both_minima_and_maxima_clamp_the_grip() {
         let mut left = ResizablePanel::new(rect());

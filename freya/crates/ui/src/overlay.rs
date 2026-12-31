@@ -105,10 +105,18 @@ pub enum TabKey {
     Cycle,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Vertical {
+    Center,
+    Third,
+    Bottom,
+}
+
 /// 열려 있는 동안 그리는 겹침 면. 닫히면 부모가 그리지 않는다.
 #[derive(PartialEq)]
 pub struct Overlay {
     placement: Placement,
+    vertical: Vertical,
     child: Element,
     on_close: EventHandler<()>,
     return_to: Option<AccessibilityId>,
@@ -128,6 +136,7 @@ impl Overlay {
     ) -> Self {
         Self {
             placement,
+            vertical: Vertical::Center,
             child: child.into_element(),
             on_close: on_close.into(),
             return_to: None,
@@ -137,6 +146,11 @@ impl Overlay {
             backdrop: None,
             modal: false,
         }
+    }
+
+    pub(crate) fn vertical(mut self, vertical: Vertical) -> Self {
+        self.vertical = vertical;
+        self
     }
 
     /// 닫힌 뒤 포커스를 돌려받을 요소. 어떻게 닫혔든 돌려준다.
@@ -483,9 +497,14 @@ impl Component for Overlay {
         };
 
         let window = *Platform::get().current_window().root_size.read();
-        let (x, y) = self
-            .placement
-            .resolve(window, size().unwrap_or(Size2D::zero()));
+        let measured = size().unwrap_or(Size2D::zero());
+        let (x, center) = self.placement.resolve(window, measured);
+        let bottom = (window.height - measured.height - space(4.)).max(0.);
+        let y = match self.vertical {
+            Vertical::Center => center,
+            Vertical::Third => (window.height / 3.).min(bottom),
+            Vertical::Bottom => bottom,
+        };
         // 창 가운데나 소수 폭의 트리거에 맞추면 자리가 픽셀 사이에 걸려 1px 선이 번진다. 화면의 픽셀에 맞춘다.
         let scale = *Platform::get().current_window().scale_factor.read() as f32;
         let snap = |at: f32| (at * scale).round() / scale;

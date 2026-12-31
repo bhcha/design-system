@@ -135,6 +135,12 @@ impl Component for Accordion {
     }
 }
 
+enum Summary<'a> {
+    Standard,
+    Tray(Option<&'a str>),
+    Nav,
+}
+
 #[derive(Clone, PartialEq)]
 pub struct Collapsible {
     pub title: String,
@@ -159,7 +165,9 @@ impl Collapsible {
         self.default_open = open;
         self
     }
-    fn disclosure(&self, t: &Theme, meta: Option<&str>, tray: bool) -> Rect {
+    fn disclosure(&self, t: &Theme, summary: Summary<'_>) -> Rect {
+        let tray = matches!(summary, Summary::Tray(_));
+        let nav = matches!(summary, Summary::Nav);
         let local = use_state(|| self.default_open);
         let mut open = self.open.unwrap_or(local);
         let expanded = open();
@@ -169,23 +177,55 @@ impl Collapsible {
         } else {
             t.color.foreground
         };
-        let trigger = row()
-            .width(Size::fill())
-            .spacing(space(2.))
-            .padding(if tray { space(3.) } else { space(1.) })
-            .child(rect().rotate(if expanded { 0. } else { -90. }).child(icon(
-                Icon::ChevronDown,
-                t.control.icon_sm,
-                ink,
-            )))
-            .child(rect().width(Size::flex(1.)).child(text(
-                t,
-                if tray { Step::Base } else { Step::Sm },
-                Weight::Medium,
-                ink,
-                self.title.clone(),
-            )))
-            .maybe_child(meta.map(|v| note(t, v)));
+        let trigger = match summary {
+            Summary::Nav => row()
+                .width(Size::fill())
+                .height(Size::px(space(9.)))
+                .padding(Gaps::new_symmetric(0., space(6.)))
+                .child(text(
+                    t,
+                    Step::Sm,
+                    Weight::Medium,
+                    t.color.charcoal,
+                    self.title.clone(),
+                )),
+            Summary::Tray(meta) => row()
+                .width(Size::fill())
+                .spacing(space(2.))
+                .padding(space(3.))
+                .child(
+                    rect()
+                        .rotate(if expanded { 90. } else { 0. })
+                        .a11y_builder(|n| n.set_hidden())
+                        .child(text(t, Step::Xs, Weight::Normal, t.color.charcoal, "▶")),
+                )
+                .child(rect().width(Size::flex(1.)).child(text(
+                    t,
+                    Step::Base,
+                    Weight::Medium,
+                    ink,
+                    self.title.clone(),
+                )))
+                .maybe_child(
+                    meta.map(|v| text(t, Step::Xs, Weight::Normal, t.color.charcoal, v.to_owned())),
+                ),
+            Summary::Standard => row()
+                .width(Size::fill())
+                .spacing(space(2.))
+                .padding(space(1.))
+                .child(rect().rotate(if expanded { 0. } else { -90. }).child(icon(
+                    Icon::ChevronDown,
+                    t.control.icon_sm,
+                    ink,
+                )))
+                .child(rect().width(Size::flex(1.)).child(text(
+                    t,
+                    Step::Sm,
+                    Weight::Medium,
+                    ink,
+                    self.title.clone(),
+                ))),
+        };
         let button = Action::new(
             "collapsible-trigger",
             self.title.clone(),
@@ -212,8 +252,10 @@ impl Collapsible {
         .maybe(tray, |r| {
             r.background(t.color.background)
                 .border(hairline(t.color.border))
+                .padding(line::HAIRLINE)
                 .corner_radius(t.radius.lg)
         })
+        .maybe_child(nav.then(|| divider(t)))
         .child(button)
         .maybe_child((tray && expanded).then(|| divider(t)))
         .maybe_child(expanded.then(|| {
@@ -225,7 +267,15 @@ impl Collapsible {
 }
 impl Component for Collapsible {
     fn render(&self) -> impl IntoElement {
-        self.disclosure(use_consume::<&'static Theme>(), None, false)
+        self.disclosure(use_consume::<&'static Theme>(), Summary::Standard)
+    }
+}
+#[derive(Clone, PartialEq)]
+pub(super) struct NavMenu(pub Collapsible);
+impl Component for NavMenu {
+    fn render(&self) -> impl IntoElement {
+        self.0
+            .disclosure(use_consume::<&'static Theme>(), Summary::Nav)
     }
 }
 #[derive(Clone, PartialEq)]
@@ -235,8 +285,10 @@ pub struct DisclosureTray {
 }
 impl Component for DisclosureTray {
     fn render(&self) -> impl IntoElement {
-        self.disclosure
-            .disclosure(use_consume::<&'static Theme>(), self.meta.as_deref(), true)
+        self.disclosure.disclosure(
+            use_consume::<&'static Theme>(),
+            Summary::Tray(self.meta.as_deref()),
+        )
     }
 }
 
@@ -298,7 +350,9 @@ impl Tabs {
                 .position(|(i, v)| enabled[i] && v == id)
         };
         let active = locate(&selected.read()).or_else(|| enabled.iter().position(|v| *v));
-        let focus_index = locate(&focused.read()).or(active);
+        let focus_index = keys.iter().position(|id| id == &*focused.read()).or(active);
+        // 비활성 탭도 포커스는 받지만 클릭이나 키로 선택되지는 않는다.
+        let focusable = vec![true; self.panels.len()];
         let (vertical, wrap, activate) = (self.vertical, self.loop_focus, self.activate_on_focus);
         let line = links || self.line;
         let select = {
@@ -348,11 +402,16 @@ impl Tabs {
                 .child(text(t, Step::Sm, Weight::Medium, ink, p.link.label.clone()));
             let (mut click, mut keyboard) = (select.clone(), select.clone());
             let (ids, enabled, keys) = (ids.clone(), enabled.clone(), keys.clone());
+            let focusable = focusable.clone();
             let key = keys[i].clone();
+            let id = ids[i];
             let btn = Action::new("tabs-trigger", p.link.label.clone(), label, move |()| {
-                click(key.clone())
+                click(key.clone());
+                if !links {
+                    id.request_focus();
+                }
             })
-            .id(ids[i])
+            .id(id)
             .enabled(enabled[i])
             .tabstop(links || focus_index == Some(i))
             .selected(live)
@@ -362,9 +421,9 @@ impl Tabs {
                 AccessibilityRole::Tab
             })
             .on_key(move |input: KeyInput| {
-                if !links && let Some(n) = next(&input.key, i, &enabled, vertical, wrap) {
+                if !links && let Some(n) = next(&input.key, i, &focusable, vertical, wrap) {
                     focused.set_if_modified(keys[n].clone());
-                    if activate {
+                    if activate && enabled[n] {
                         keyboard(keys[n].clone());
                     }
                     ids[n].request_focus();

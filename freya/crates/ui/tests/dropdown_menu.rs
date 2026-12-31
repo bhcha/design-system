@@ -3,6 +3,7 @@ mod floating;
 
 use floating::{Desk, Log, NONE, space};
 use freya::prelude::*;
+use freya_testing::prelude::MouseEventName;
 use tokens::Tone;
 use ui::{
     button::Button,
@@ -304,4 +305,152 @@ fn submenu_keyboard_returns_and_restores_trigger() {
     assert_eq!(desk.focused(), "dropdown-menu-trigger#0");
     desk.press(NamedKey::ArrowDown);
     assert_eq!(desk.focused(), "dropdown-menu-sub-trigger#0");
+}
+
+#[test]
+fn leaving_cancels_hover_and_escape_restores_sub_trigger() {
+    let mut desk = Desk::new(nested_menu, Tone::Base);
+    desk.click("dropdown-menu-trigger", 0);
+    desk.hover("dropdown-menu-sub-trigger", 0);
+    desk.mouse(MouseEventName::MouseMove, (610., 350.), MouseButton::Left);
+    desk.test.poll_n(std::time::Duration::from_millis(20), 12);
+    assert!(!desk.shown("dropdown-menu-sub-content"));
+    desk.hover("dropdown-menu-sub-trigger", 0);
+    desk.test.poll_n(std::time::Duration::from_millis(20), 12);
+    assert!(desk.shown("dropdown-menu-sub-content"));
+    desk.press(NamedKey::Escape);
+    assert_eq!(desk.focused(), "dropdown-menu-sub-trigger#0");
+}
+
+const SUB: &str = "dropdown-menu-sub-content";
+const BRANCH: &str = "dropdown-menu-sub-trigger";
+
+#[test]
+fn adjacent_submenu_keeps_parent_visible_and_accepts_pointer_selection() {
+    let mut desk = Desk::new(nested_menu, Tone::Base);
+    desk.click("dropdown-menu-trigger", 0);
+    desk.hover(BRANCH, 0);
+    desk.test.poll_n(std::time::Duration::from_millis(20), 12);
+    let root = desk.area(CONTENT, 0).unwrap();
+    let row = desk.area(BRANCH, 0).unwrap();
+    let sub = desk.area(SUB, 0).unwrap();
+    assert!(sub.min_x() >= root.max_x(), "{root:?} {sub:?}");
+    assert!(
+        sub.min_y() <= row.min_y() && sub.max_y() > row.min_y(),
+        "{row:?} {sub:?}"
+    );
+    assert!(
+        !desk.shown("dropdown-menu-item"),
+        "넓은 화면에는 이전 메뉴 단추가 없다"
+    );
+    desk.click("dropdown-menu-checkbox-item", 0);
+    assert_eq!(desk.log(), ["도구 모음"]);
+    assert!(!desk.shown(CONTENT));
+    assert_eq!(desk.focused(), "dropdown-menu-trigger#0");
+}
+
+fn multi_menu() -> Element {
+    let log = use_consume::<Log>();
+    let first = MenuItem::new("보기").submenu(vec![
+        item("도구 모음", &log).checkbox(true).into(),
+        MenuItem::new("크기").submenu(vec![item("보통", &log).radio(true).into()]),
+    ]);
+    let second = MenuItem::new("모드").submenu(vec![item("밝게", &log).radio(true).into()]);
+    rect()
+        .expanded()
+        .padding(16.)
+        .child(
+            DropdownMenu::new()
+                .trigger(Button::new().label("열기"))
+                .items([
+                    MenuEntry::Label("편집".into()),
+                    item("복사", &log).into(),
+                    first,
+                    second,
+                ]),
+        )
+        .child(Button::new().slot("after").label("뒤 버튼"))
+        .into_element()
+}
+
+#[test]
+fn deeper_menus_restore_each_trigger_and_tab_moves_past_the_menu() {
+    let mut desk = Desk::new(multi_menu, Tone::App);
+    desk.press(NamedKey::Tab);
+    for key in [
+        NamedKey::ArrowDown,
+        NamedKey::ArrowDown,
+        NamedKey::ArrowRight,
+        NamedKey::ArrowDown,
+        NamedKey::ArrowRight,
+    ] {
+        desk.press(key);
+    }
+    assert_eq!(desk.focused(), "dropdown-menu-radio-item#0");
+    let branch = desk.area(SUB, 0).unwrap();
+    let child = desk.area(SUB, 1).unwrap();
+    assert!(child.min_x() >= branch.max_x());
+    desk.press(NamedKey::Escape);
+    assert_eq!(desk.focused(), "dropdown-menu-sub-trigger#2");
+    desk.press(NamedKey::ArrowLeft);
+    assert_eq!(desk.focused(), "dropdown-menu-sub-trigger#0");
+    desk.press(NamedKey::ArrowRight);
+    desk.press(NamedKey::Tab);
+    assert!(!desk.shown(CONTENT) && !desk.shown(SUB));
+    assert_eq!(desk.focused(), "after#0");
+}
+
+#[test]
+fn moving_to_siblings_switches_or_returns_to_the_parent() {
+    let mut desk = Desk::new(multi_menu, Tone::App);
+    desk.click("dropdown-menu-trigger", 0);
+    desk.click(BRANCH, 0);
+    assert!(desk.shown("dropdown-menu-checkbox-item"));
+    desk.hover(BRANCH, 1);
+    desk.test.poll_n(std::time::Duration::from_millis(20), 12);
+    assert!(desk.shown("dropdown-menu-radio-item"));
+    assert!(!desk.shown("dropdown-menu-checkbox-item"));
+    desk.hover("dropdown-menu-item", 0);
+    assert!(!desk.shown(SUB));
+    desk.click("dropdown-menu-item", 0);
+    assert_eq!(desk.log(), ["복사"]);
+}
+
+#[test]
+fn narrow_viewport_retains_single_panel_and_back_button() {
+    let mut desk = Desk::new(nested_menu, Tone::Base);
+    desk.test.run_in(|| {
+        Platform::get()
+            .current_window()
+            .root_size
+            .set((320., 400.).into())
+    });
+    desk.settle();
+    desk.click("dropdown-menu-trigger", 0);
+    desk.click(BRANCH, 0);
+    assert!(desk.shown(SUB) && !desk.shown(CONTENT));
+    assert_eq!(desk.focused(), "dropdown-menu-checkbox-item#0");
+    desk.click("dropdown-menu-item", 0);
+    assert!(desk.shown(CONTENT) && !desk.shown(SUB));
+    assert_eq!(desk.focused(), "dropdown-menu-sub-trigger#0");
+}
+
+#[test]
+fn submenu_flips_left_and_an_outside_click_closes_both_panels() {
+    fn right_aligned() -> Element {
+        rect()
+            .expanded()
+            .padding(Gaps::new(0., 0., 0., 520.))
+            .child(nested_menu())
+            .into_element()
+    }
+    let mut desk = Desk::new(right_aligned, Tone::App);
+    desk.click("dropdown-menu-trigger", 0);
+    desk.click(BRANCH, 0);
+    let root = desk.area(CONTENT, 0).unwrap();
+    let child = desk.area(SUB, 0).unwrap();
+    assert!(child.max_x() <= root.min_x(), "{root:?} {child:?}");
+    desk.click_at((20., 350.));
+    assert!(!desk.shown(CONTENT) && !desk.shown(SUB));
+    assert_eq!(desk.focused(), "dropdown-menu-trigger#0");
 }

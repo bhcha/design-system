@@ -100,7 +100,7 @@ fn combo_separator(t: &'static Theme) -> Rect {
 }
 fn combo_trigger(enabled: bool, open: State<bool>, id: AccessibilityId) -> Button {
     let mut open = open;
-    icon_button("선택 목록", Icon::ChevronDown, move |_| {
+    super::actions::inline_icon_button("목록 열기", Icon::ChevronDown, move |_| {
         open.set(!open());
         id.request_focus();
     })
@@ -132,8 +132,8 @@ impl Component for ComboItem {
         let pick = self.on_pick.clone();
         slot(row(), "combobox-item")
             .width(Size::fill())
-            .height(Size::px(t.control.sm))
-            .padding(Gaps::new_symmetric(0., space(2.)))
+            .height(Size::px(f32::from(t.text.get(Step::Sm).line) + space(2.)))
+            .padding(Gaps::new(0., space(2.), 0., space(1.5)))
             .corner_radius(t.radius.menu_item)
             .a11y_role(Role::ListBoxOption)
             .a11y_alt(option.title.clone())
@@ -176,9 +176,11 @@ fn combo_chip(
         .padding(Gaps::new_symmetric(0., space(2.)))
         .child(title(t, option.title.clone()))
         .child(
-            icon_button(format!("{} 삭제", option.title), Icon::X, move |_| {
-                remove.call(value.clone())
-            })
+            super::actions::inline_icon_button(
+                format!("{} 삭제", option.title),
+                Icon::X,
+                move |_| remove.call(value.clone()),
+            )
             .enabled(enabled)
             .size(ButtonSize::IconXs),
         )
@@ -223,7 +225,7 @@ fn combo_content(
         let mut group_node = slot(stack(), "combobox-group")
             .a11y_role(Role::Group)
             .a11y_alt(group.label.clone())
-            .spacing(space(1.));
+            .spacing(0.);
         if !group.label.is_empty() {
             group_node = group_node.child(combo_label(t, &group.label));
         }
@@ -237,19 +239,28 @@ fn combo_content(
         }
         list = list.child(group_node);
     }
-    slot(rect(), "combobox-content")
-        .background(t.color.popover)
-        .border(hairline(t.color.border))
-        .corner_radius(t.radius.lg)
-        .padding(space(2.))
+    let panel = crate::face::floating(
+        t.color.popover,
+        t.color.border,
+        t.shadow.popover,
+        t.radius.container,
+        rect(),
+    );
+    rect()
         .width(Size::fill())
-        .child(list)
+        .padding(Gaps::new(0., space(2.), 0., line::HAIRLINE))
+        .child(
+            slot(panel, "combobox-content")
+                .width(Size::fill())
+                .padding(space(1.))
+                .child(list),
+        )
 }
-fn combo_value(selections: &[&Choice], multiple: bool, placeholder: &str) -> String {
+fn combo_value(selections: &[&Choice], multiple: bool) -> String {
     if !multiple && let Some(value) = selections.first() {
         return value.title.clone();
     }
-    placeholder.to_owned()
+    String::new()
 }
 
 impl Component for Combobox {
@@ -263,14 +274,6 @@ impl Component for Combobox {
         let mut selected = self.selected;
         let values = selected.read().clone();
         let multiple = self.multiple;
-        let groups = collection(&self.groups, &query.read());
-        let choices = groups
-            .iter()
-            .flat_map(|g| &g.items)
-            .filter(|it| it.enabled)
-            .map(|it| it.value.clone())
-            .collect::<Vec<_>>();
-        let active = choices.get(cursor()).or_else(|| choices.first()).cloned();
         let selected_items = values
             .iter()
             .filter_map(|val| {
@@ -280,6 +283,26 @@ impl Component for Combobox {
                     .find(|it| it.value == *val)
             })
             .collect::<Vec<_>>();
+        // 닫으면 선택한 이름을 실제 입력값으로 복구한다. 다시 열 때는 전체 목록을 제시한다.
+        let committed = combo_value(&selected_items, multiple);
+        let expanded = self.enabled && open();
+        use_side_effect_with_deps(&(expanded, committed.clone()), move |(open, value)| {
+            if !open {
+                query.set_if_modified(value.clone());
+            }
+        });
+        let groups = if *query.read() == committed {
+            self.groups.clone()
+        } else {
+            collection(&self.groups, &query.read())
+        };
+        let choices = groups
+            .iter()
+            .flat_map(|g| &g.items)
+            .filter(|it| it.enabled)
+            .map(|it| it.value.clone())
+            .collect::<Vec<_>>();
+        let active = choices.get(cursor()).or_else(|| choices.first()).cloned();
         let cb = self.on_change.clone();
         let pick = EventHandler::new(move |key: String| {
             let mut next = selected.peek().clone();
@@ -303,7 +326,6 @@ impl Component for Combobox {
         });
         let submit = pick.clone();
         let mut field = InputGroup::new(query, self.label.clone())
-            .before(super::entry::search_mark(t))
             .after(combo_trigger(self.enabled, open, id))
             .on_key(move |input: KeyInput| {
                 if input.composing {
@@ -354,10 +376,10 @@ impl Component for Combobox {
                 KeyPass::Stop
             });
         field.id = Some(id);
-        field.placeholder = combo_value(&selected_items, multiple, &self.placeholder);
+        field.placeholder = self.placeholder.clone();
         field.enabled = self.enabled;
-        let expanded = self.enabled && open();
         slot(stack(), "combobox")
+            .spacing(space(1.5) - line::HAIRLINE)
             .a11y_role(Role::ComboBox)
             .a11y_alt(self.label.clone())
             .a11y_builder(move |n| n.set_expanded(expanded))
@@ -395,9 +417,11 @@ impl Component for ComboSample {
         let selected = use_state(Vec::new);
         let value = use_state(|| Some("draft".to_owned()));
         if self.0 {
+            let size = t.text.get(Step::Sm).size;
+            let tight = tokens::TypeSize { size, line: size };
             let options = ["도서관", "전시관", "문화회관", "야외 극장"];
             stack()
-                .child(title(t, "행사 장소"))
+                .child(title(t, "행사 장소").line_height(tight.ratio()))
                 .child(Combobox {
                     groups: vec![OptionGroup {
                         label: String::new(),

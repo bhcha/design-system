@@ -34,7 +34,7 @@ pub use secure::{InputOtp, SecretHandle, SecretInput, use_secret};
 mod combo;
 pub use combo::{Combobox, NativeSelect, OptionGroup};
 mod number;
-pub use number::{ColorPicker, Hsva, Scale, Slider};
+pub use number::{ColorPicker, ConfiguredSlider, Hsva, Scale, Slider};
 mod calendar;
 pub use calendar::{Calendar, Date, DatePicker, DateRange};
 mod choice;

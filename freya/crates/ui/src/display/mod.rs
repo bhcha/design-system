@@ -61,6 +61,7 @@ struct Pressable {
     child: Element,
     name: String,
     role: Role,
+    current_page: bool,
     width: Size,
     radius: f32,
     press: EventHandler<()>,
@@ -78,6 +79,7 @@ impl Pressable {
             child: child.into_element(),
             name: name.into(),
             role: Role::Button,
+            current_page: false,
             width: Size::fill(),
             radius: t.radius.control,
             press: press.into(),
@@ -94,6 +96,11 @@ impl Pressable {
         self.role = Role::Link;
         self
     }
+
+    fn current_page(mut self, current: bool) -> Self {
+        self.current_page = current;
+        self
+    }
 }
 
 impl Component for Pressable {
@@ -105,6 +112,9 @@ impl Component for Pressable {
         let role = self.role;
         let button=rect().width(if self.width==Size::Inner {Size::Inner} else {Size::fill()})
             .a11y_id(id).a11y_focusable(true).a11y_role(role).a11y_alt(self.name.clone())
+            .maybe(self.current_page, |r| {
+                r.a11y_builder(|n| n.set_aria_current(crate::accesskit::AriaCurrent::Page))
+            })
             .cursor(CursorIcon::Pointer)
             .corner_radius(self.radius)
             .maybe(over(), |r| r.background(self.hover))

@@ -49,6 +49,7 @@ impl Component for ModalDialog {
                 }
             });
         let mut dialog = Dialog::new(open)
+            .layout(crate::dialog::Layout::Reading)
             .title(self.title.clone())
             .body(self.body.clone())
             .return_to(id)
@@ -276,94 +277,89 @@ impl Sheet {
         self.side = side;
         self
     }
-    fn header(&self, t: &Theme, close: EventHandler<()>) -> Rect {
-        let heading = slot(rect(), "sheet-title")
-            .a11y_role(AccessibilityRole::Heading)
-            .child(text(
+    fn header(&self, t: &Theme, drawer: bool) -> Rect {
+        let center = drawer && !self.side.horizontal();
+        let heading = slot(
+            wide(),
+            if drawer {
+                "drawer-title"
+            } else {
+                "sheet-title"
+            },
+        )
+        .a11y_role(AccessibilityRole::Heading)
+        .child(
+            text(
                 t,
                 Step::Base,
-                Weight::Semibold,
+                Weight::Medium,
                 t.color.foreground,
                 self.title.clone(),
-            ));
-        slot(wide(), "sheet-header")
-            .spacing(space(1.))
-            .padding(space(4.))
-            .child(
-                row()
-                    .width(Size::fill())
-                    .child(rect().width(Size::flex(1.)).child(heading))
-                    .maybe_child(
-                        self.show_close
-                            .then(|| close_button("닫기").slot("sheet-close").on_press(close)),
-                    ),
             )
-            .maybe_child(
-                self.description
-                    .as_ref()
-                    .map(|v| slot(wide(), "sheet-description").child(muted(t, v))),
+            .maybe(center, |l| {
+                l.width(Size::fill()).text_align(TextAlign::Center)
+            }),
+        );
+        let pad = space(4.);
+        slot(
+            wide(),
+            if drawer {
+                "drawer-header"
+            } else {
+                "sheet-header"
+            },
+        )
+        .spacing(space(0.5))
+        .padding(Gaps::new(pad, pad, if drawer { 0. } else { pad }, pad))
+        .child(heading)
+        .maybe_child(self.description.as_ref().map(|v| {
+            slot(
+                wide(),
+                if drawer {
+                    "drawer-description"
+                } else {
+                    "sheet-description"
+                },
             )
+            .child(muted(t, v).maybe(center, |l| {
+                l.width(Size::fill()).text_align(TextAlign::Center)
+            }))
+        }))
     }
-    fn footer(&self) -> Rect {
-        slot(wide(), "sheet-footer")
-            .padding(space(4.))
-            .spacing(space(2.))
-            .children(self.footer.clone())
+    fn footer(&self, drawer: bool) -> Rect {
+        let pad = space(4.);
+        slot(
+            wide(),
+            if drawer {
+                "drawer-footer"
+            } else {
+                "sheet-footer"
+            },
+        )
+        .padding(Gaps::new(if drawer { 0. } else { pad }, pad, pad, pad))
+        .spacing(space(2.))
+        .children(
+            self.footer
+                .iter()
+                .cloned()
+                .map(|button| crate::button::FillButtonWidth(button).into_element()),
+        )
     }
     fn portal(
         &self,
         t: &Theme,
         id: AccessibilityId,
         close: EventHandler<()>,
-        drawer: bool,
+        swipe: Option<bool>,
     ) -> Overlay {
         let size = *Platform::get().current_window().root_size.read();
-        let horizontal = self.side.horizontal();
-        let width = if horizontal {
-            space(96.).min(size.width * 0.75)
-        } else {
-            size.width
-        };
-        let height = if horizontal {
-            size.height
-        } else {
-            (size.height - space(12.)).min(space(80.)).max(0.)
-        };
+        let drawer = swipe.is_some();
         let outside = close.clone();
-        let panel = slot(
-            rect(),
-            if drawer {
-                "drawer-content"
-            } else {
-                "sheet-content"
-            },
-        )
-        .position(self.side.position())
-        .width(Size::px(width))
-        .height(Size::px(height))
-        .content(Content::Flex)
-        .a11y_role(AccessibilityRole::Dialog)
-        .a11y_alt(self.title.clone())
-        .a11y_builder(|n| n.set_modal())
-        .background(if drawer {
-            t.color.popover
-        } else {
-            t.color.background
-        })
-        .border(hairline(t.color.border))
-        .maybe(drawer, |r| r.corner_radius(t.radius.xl))
-        .on_pointer_press(|e: Event<PointerEventData>| e.stop_propagation())
-        .maybe_child(drawer.then(|| DrawerSwipeHandle {
-            side: self.side,
+        let panel = SheetPanel {
+            sheet: self.clone(),
+            swipe,
             close: close.clone(),
-        }))
-        .child(self.header(t, close.clone()))
-        .child(
-            wide()
-                .height(Size::flex(1.))
-                .child(ScrollArea::new(self.content.clone())),
-        )
-        .maybe_child((!self.footer.is_empty()).then(|| self.footer()));
+        };
         let placement = rect()
             .width(Size::px(size.width))
             .height(Size::px(size.height))
@@ -377,7 +373,7 @@ impl Sheet {
         Overlay::new(Placement::Centered, close, placement)
             .tab(TabKey::Cycle)
             .modal()
-            .focus_first()
+            .maybe(!drawer, Overlay::focus_first)
             .return_to(id)
             .backdrop(
                 if drawer {
@@ -388,7 +384,8 @@ impl Sheet {
                 t.color.overlay,
             )
     }
-    fn present(&self, drawer: bool) -> Rect {
+    fn present(&self, swipe: Option<bool>) -> Rect {
+        let drawer = swipe.is_some();
         let t = use_consume::<&'static Theme>();
         let id = use_a11y();
         let local = use_state(|| false);
@@ -419,53 +416,204 @@ impl Sheet {
             });
         slot(rect(), if drawer { "drawer" } else { "sheet" })
             .child(trigger)
-            .maybe_child(open().then(|| self.portal(t, id, close, drawer)))
+            .maybe_child(open().then(|| self.portal(t, id, close, swipe)))
+    }
+}
+// Overlay 안에서 포커스 묶음을 받아 드로어 자체에 첫 포커스를 둔다.
+#[derive(PartialEq)]
+struct SheetPanel {
+    sheet: Sheet,
+    // None이면 Sheet, Some이면 Drawer다. 값은 손잡이 표시 여부다.
+    swipe: Option<bool>,
+    close: EventHandler<()>,
+}
+impl Component for SheetPanel {
+    fn render(&self) -> impl IntoElement {
+        let t = use_consume::<&'static Theme>();
+        let close = self.close.clone();
+        let size = *Platform::get().current_window().root_size.read();
+        let side = self.sheet.side;
+        let drawer = self.swipe.is_some();
+        let handle = self.swipe == Some(true);
+        let horizontal = side.horizontal();
+        let width = if !horizontal {
+            size.width
+        } else if size.width < SM {
+            size.width * 0.75
+        } else {
+            space(96.)
+        };
+        let panel_id = use_a11y();
+        let mut start = use_state(|| None::<f32>);
+        let stroke = line::HAIRLINE;
+        let radius = if drawer { t.radius.xl } else { 0. };
+        // 창과 닿지 않는 변에만 선과 곡률을 적용한다.
+        let (inset, corners) = match side {
+            Side::Bottom => (Gaps::new(stroke, 0., 0., 0.), (radius, radius, 0., 0.)),
+            Side::Top => (Gaps::new(0., 0., stroke, 0.), (0., 0., radius, radius)),
+            Side::Left => (Gaps::new(0., stroke, 0., 0.), (0., radius, radius, 0.)),
+            Side::Right => (Gaps::new(0., 0., 0., stroke), (radius, 0., 0., radius)),
+        };
+        let panel = t
+            .shadow
+            .dialog
+            .iter()
+            .fold(rect(), |r, layer| r.shadow(*layer));
+        let panel = slot(
+            panel,
+            if drawer {
+                "drawer-popup"
+            } else {
+                "sheet-content"
+            },
+        )
+        .position(side.position())
+        .width(Size::px(width))
+        .maybe(horizontal, |r| {
+            r.height(Size::px(size.height))
+                .horizontal()
+                .content(Content::Flex)
+        })
+        .a11y_role(AccessibilityRole::Dialog)
+        .a11y_alt(self.sheet.title.clone())
+        .a11y_builder(|n| n.set_modal())
+        .background(t.color.popover)
+        .padding(inset)
+        .border(hairline(t.color.border).width(BorderWidth {
+            top: inset.top(),
+            right: inset.right(),
+            bottom: inset.bottom(),
+            left: inset.left(),
+        }))
+        .corner_radius(corners)
+        .on_pointer_press(|e: Event<PointerEventData>| e.stop_propagation())
+        .maybe(drawer, |panel| {
+            // 손잡이가 숨겨져도 면을 끌어 닫을 수 있다.
+            let dismiss = close.clone();
+            crate::overlay::in_group(panel, crate::overlay::use_focus_group())
+                .a11y_id(panel_id)
+                .a11y_auto_focus(true)
+                .on_pointer_down(move |e: Event<PointerEventData>| {
+                    if e.data().is_primary() {
+                        start.set(Some(side.distance(e.global_location())));
+                    }
+                })
+                .on_global_pointer_up(move |e: Event<PointerEventData>| {
+                    let from = start.write().take();
+                    if let Some(from) = from
+                        && side.distance(e.global_location()) - from >= space(12.)
+                    {
+                        dismiss.call(());
+                    }
+                })
+        });
+        let content = wide()
+            .maybe(drawer, |r| slot(r, "drawer-content"))
+            .maybe(horizontal, |r| {
+                r.width(Size::flex(1.))
+                    .height(Size::fill())
+                    .content(Content::Flex)
+            })
+            .spacing(if drawer { 0. } else { space(4.) })
+            .child(self.sheet.header(t, drawer))
+            .child(if horizontal {
+                wide()
+                    .height(Size::flex(1.))
+                    .child(ScrollArea::new(self.sheet.content.clone()))
+                    .into_element()
+            } else {
+                self.sheet.content.clone()
+            })
+            .maybe_child((!self.sheet.footer.is_empty()).then(|| self.sheet.footer(drawer)));
+        // 위·아래는 실제 내용만큼만 높아진다. 최대 높이를 넘길 때만 스크롤한다.
+        let content = if horizontal {
+            content.into_element()
+        } else {
+            let limit = size.height
+                - stroke
+                - if drawer { space(24.) } else { 0. }
+                - if handle { space(3.) } else { 0. };
+            ScrollView::new()
+                .width(Size::fill())
+                .height(Size::Inner)
+                .max_height(Size::px(limit.max(0.)))
+                .child(content)
+                .into_element()
+        };
+        let last = matches!(side, Side::Top | Side::Left);
+        panel
+            .maybe_child((handle && !last).then_some(DrawerSwipeHandle(side)))
+            .child(content)
+            .maybe_child((handle && last).then_some(DrawerSwipeHandle(side)))
+            .maybe_child(self.sheet.show_close.then(|| {
+                crate::tab_order::TabLast(
+                    rect()
+                        .position(Position::new_absolute().top(space(3.)).right(space(3.)))
+                        .child(
+                            close_button("닫기")
+                                .slot(if drawer {
+                                    "drawer-close"
+                                } else {
+                                    "sheet-close"
+                                })
+                                .on_press(close.clone()),
+                        )
+                        .into_element(),
+                )
+            }))
     }
 }
 impl Component for Sheet {
     fn render(&self) -> impl IntoElement {
-        self.present(false)
+        self.present(None)
     }
 }
 #[derive(Clone, PartialEq)]
 pub struct Drawer(pub Sheet);
 impl Component for Drawer {
     fn render(&self) -> impl IntoElement {
-        self.0.present(true)
+        self.0.present(Some(false))
     }
 }
-#[derive(Clone, PartialEq)]
-struct DrawerSwipeHandle {
-    side: Side,
-    close: EventHandler<()>,
+impl Drawer {
+    /// 웹의 showSwipeHandle과 같다. 기본값은 숨김이다.
+    pub fn show_swipe_handle(self, show: bool) -> impl IntoElement {
+        ConfiguredDrawer(self.0, show)
+    }
 }
+#[derive(PartialEq)]
+struct ConfiguredDrawer(Sheet, bool);
+impl Component for ConfiguredDrawer {
+    fn render(&self) -> impl IntoElement {
+        self.0.present(Some(self.1))
+    }
+}
+#[derive(PartialEq)]
+struct DrawerSwipeHandle(Side);
 impl Component for DrawerSwipeHandle {
     fn render(&self) -> impl IntoElement {
         let t = use_consume::<&'static Theme>();
-        let mut start = use_state(|| None::<f32>);
-        let side = self.side;
-        let close = self.close.clone();
-        slot(wide(), "drawer-swipe-handle")
-            .center()
-            .height(Size::px(space(5.)))
-            .on_pointer_down(move |e: Event<PointerEventData>| {
-                if e.data().is_primary() {
-                    start.set(Some(side.distance(e.global_location())));
-                }
+        let (width, height, bar_width, bar_height) = if self.0.horizontal() {
+            (Size::px(space(3.)), Size::fill(), space(1.), space(24.))
+        } else {
+            (Size::fill(), Size::px(space(3.)), space(24.), space(1.))
+        };
+        slot(rect(), "drawer-swipe-handle")
+            .width(width)
+            .height(height)
+            .maybe(self.0.horizontal(), |r| r.horizontal())
+            .cross_align(Alignment::Center)
+            .main_align(if matches!(self.0, Side::Bottom | Side::Right) {
+                Alignment::End
+            } else {
+                Alignment::Start
             })
-            .on_global_pointer_up(move |e: Event<PointerEventData>| {
-                let from = start.write().take();
-                if let Some(from) = from
-                    && side.distance(e.global_location()) - from >= space(12.)
-                {
-                    close.call(());
-                }
-            })
+            .a11y_builder(|n| n.set_hidden())
             .child(
                 rect()
-                    .width(Size::px(space(12.)))
-                    .height(Size::px(space(1.)))
-                    .background(t.color.border)
+                    .width(Size::px(bar_width))
+                    .height(Size::px(bar_height))
+                    .background(t.color.muted)
                     .corner_radius(t.radius.full),
             )
     }
@@ -519,13 +667,24 @@ impl Popover {
             arrow: false,
         }
     }
-    fn header(&self, t: &Theme) -> Rect {
+    fn header(&self, t: &Theme, info: bool) -> Rect {
+        let (step, weight) = if info {
+            (Step::Base, Weight::Semibold)
+        } else {
+            (Step::Sm, Weight::Medium)
+        };
         slot(wide(), "popover-header")
-            .spacing(space(1.))
+            .spacing(space(0.5))
             .child(
                 slot(rect(), "popover-title")
                     .a11y_role(AccessibilityRole::Heading)
-                    .child(heading(t, &self.title)),
+                    .child(text(
+                        t,
+                        step,
+                        weight,
+                        t.color.foreground,
+                        self.title.clone(),
+                    )),
             )
             .maybe_child(
                 self.description
@@ -533,16 +692,17 @@ impl Popover {
                     .map(|s| slot(wide(), "popover-description").child(muted(t, s))),
             )
     }
-    fn panel(&self, t: &Theme) -> Rect {
+    fn panel(&self, t: &Theme, info: bool) -> Rect {
+        let max_width = if info { space(80.) } else { space(72.) };
         let window = *Platform::get().current_window().root_size.read();
-        let width = (window.width - crate::overlay::WINDOW_MARGIN * 2.).clamp(0., space(72.));
+        let width = (window.width - crate::overlay::WINDOW_MARGIN * 2.).clamp(0., max_width);
         let content = slot(wide(), "popover-content")
             .width(Size::px(width))
-            .padding(space(4.))
-            .spacing(space(2.))
+            .padding(if info { space(4.) } else { space(2.5) })
+            .spacing(if info { space(2.) } else { space(2.5) })
             .a11y_role(AccessibilityRole::Dialog)
             .a11y_alt(self.title.clone())
-            .child(self.header(t))
+            .child(self.header(t, info))
             .maybe_child(self.content.clone());
         let arrow = self.arrow.then(|| {
             let left = width / 2. - space(1.);
@@ -562,9 +722,7 @@ impl Popover {
             content,
         ))
     }
-}
-impl Component for Popover {
-    fn render(&self) -> impl IntoElement {
+    fn render_panel(&self, info: bool) -> Rect {
         let t = use_consume::<&'static Theme>();
         let id = use_a11y();
         let mut area = use_state(Area::zero);
@@ -587,11 +745,16 @@ impl Component for Popover {
         slot(rect(), "popover")
             .child(button)
             .maybe_child(open().then(|| {
-                Overlay::new(placement, move |()| open.set(false), self.panel(t))
+                Overlay::new(placement, move |()| open.set(false), self.panel(t, info))
                     .return_to(id)
                     .tab(TabKey::Cycle)
                     .focus_first()
             }))
+    }
+}
+impl Component for Popover {
+    fn render(&self) -> impl IntoElement {
+        self.render_panel(false)
     }
 }
 #[derive(Clone, PartialEq)]
@@ -604,7 +767,7 @@ impl Component for InfoPopover {
     fn render(&self) -> impl IntoElement {
         let mut pop = Popover::new(ghost(&self.trigger).icon_end(Icon::Info), &self.title);
         pop.content = Some(self.content.clone());
-        pop
+        pop.render_panel(true)
     }
 }
 
@@ -731,6 +894,7 @@ impl Tooltip {
         };
         rect()
             .on_pointer_enter(move |_| hovering.set_if_modified(true))
+            .on_pointer_move(move |_| hovering.set_if_modified(true))
             .on_pointer_leave(move |_| hovering.set_if_modified(false))
             .on_global_key_down(move |e: Event<KeyboardEventData>| {
                 if e.key == Key::Named(NamedKey::Escape) {

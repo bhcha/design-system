@@ -65,6 +65,57 @@ fn highlights(target: Area, window: Size2D) -> [Area; 4] {
         area(0., bottom, window.width, window.height - bottom),
     ]
 }
+/// 강조 영역 오른쪽부터 시도하고 모두 좁으면 부족한 공간이 가장 적은 면을 쓴다.
+fn tour_position(target: Option<Area>, window: Size2D, panel: Size2D) -> (f32, f32) {
+    let edge = space(2.);
+    let gap = space(3.);
+    let limit =
+        |v: f32, size: f32, span: f32| v.clamp(edge, (span - size - edge).max(edge)).round();
+    let (x, y) = if let Some(r) = target {
+        let options = [
+            (
+                window.width - r.max_x() - panel.width,
+                r.max_x() + gap,
+                r.min_y(),
+            ),
+            (
+                r.min_x() - panel.width,
+                r.min_x() - gap - panel.width,
+                r.min_y(),
+            ),
+            (
+                window.height - r.max_y() - panel.height,
+                r.min_x(),
+                r.max_y() + gap,
+            ),
+            (
+                r.min_y() - panel.height,
+                r.min_x(),
+                r.min_y() - gap - panel.height,
+            ),
+        ];
+        let mut best = options[0];
+        for candidate in options {
+            if candidate.0 > best.0 {
+                best = candidate;
+            }
+            if best.0 >= gap + edge {
+                break;
+            }
+        }
+        (best.1, best.2)
+    } else {
+        (
+            (window.width - panel.width) / 2.,
+            (window.height - panel.height) / 2.,
+        )
+    };
+    (
+        limit(x, panel.width, window.width),
+        limit(y, panel.height, window.height),
+    )
+}
+
 impl Component for GuidedTour {
     fn render(&self) -> impl IntoElement {
         let t = use_consume::<&'static Theme>();
@@ -81,7 +132,8 @@ impl Component for GuidedTour {
         let mut overlay = slot(rect(), "guided-tour")
             .position(Position::new_global().left(0.).top(0.))
             .layer(Layer::Overlay);
-        if let Some(target) = item.target {
+        let spotlight = item.target.map(|r| r.inflate(space(2.), space(2.)));
+        if let Some(target) = spotlight {
             for shade in highlights(target, window) {
                 overlay = overlay.child(
                     rect()
@@ -112,7 +164,7 @@ impl Component for GuidedTour {
                     .a11y_builder(|n| n.set_live(accesskit::Live::Polite))
                     .child(note(t, count)),
             )
-            .child(ghost("건너뛰기").on_press(move |()| {
+            .child(ghost("건너뛰기").size(ButtonSize::Xs).on_press(move |()| {
                 open.set(false);
                 if let Some(cb) = &skip {
                     cb.call(());
@@ -121,16 +173,22 @@ impl Component for GuidedTour {
         let controls = row()
             .spacing(space(2.))
             .width(Size::fill())
-            .main_align(Alignment::End)
-            .child(outline("이전").enabled(i > 0).on_press(move |()| {
-                let to = i.saturating_sub(1);
-                step.set(to);
-                if let Some(cb) = &previous {
-                    cb.call(to);
-                }
-            }))
+            .main_align(t.pick(Alignment::SpaceBetween, Alignment::End))
+            .child(
+                outline("이전")
+                    .size(ButtonSize::Sm)
+                    .enabled(i > 0)
+                    .on_press(move |()| {
+                        let to = i.saturating_sub(1);
+                        step.set(to);
+                        if let Some(cb) = &previous {
+                            cb.call(to);
+                        }
+                    }),
+            )
             .child(
                 Button::new()
+                    .size(ButtonSize::Sm)
                     .enabled(item.ready())
                     .label(if last { "완료" } else { "다음" })
                     .on_press(move |()| {
@@ -147,20 +205,15 @@ impl Component for GuidedTour {
                         }
                     }),
             );
-        let placement = item
-            .target
-            .map(|anchor| crate::overlay::Placement::Anchored {
-                anchor,
-                align: crate::overlay::Align::Center,
-                gap: space(3.),
-            })
-            .unwrap_or(crate::overlay::Placement::Centered);
-        let (x, y) = placement.resolve(window, measured());
+        let (x, y) = tour_position(spotlight, window, measured());
         let panel = slot(rect(), "guided-tour-panel")
             .a11y_role(AccessibilityRole::Dialog)
             .a11y_alt(item.title.clone())
+            .layer(Layer::Relative(1))
             .position(Position::new_global().left(x).top(y))
-            .width(Size::px((window.width - space(4.)).clamp(0., space(80.))))
+            .width(Size::px(
+                (window.width - space(4.)).clamp(0., t.pick(space(72.), space(86.))),
+            ))
             .padding(space(4.))
             .spacing(space(3.))
             .on_sized(move |e: Event<SizedEventData>| measured.set_if_modified(e.area.size))
@@ -173,8 +226,24 @@ impl Component for GuidedTour {
                 }
             })
             .child(title)
-            .child(heading(t, &item.title))
-            .child(muted(t, &item.description))
+            .child(
+                wide()
+                    .spacing(t.pick(space(3.), space(2.)))
+                    .child(text(
+                        t,
+                        t.pick(Step::Sm, Step::Base),
+                        t.pick(Weight::Medium, Weight::Semibold),
+                        t.color.foreground,
+                        item.title.clone(),
+                    ))
+                    .child(text(
+                        t,
+                        t.pick(Step::Sm, Step::Xs),
+                        Weight::Normal,
+                        t.color.muted_foreground,
+                        item.description.clone(),
+                    )),
+            )
             .maybe_child(item.content.clone())
             .maybe_child(item.task.as_ref().map(|(text, done)| {
                 note(
@@ -212,6 +281,7 @@ impl Component for HelpOverlay {
         if !open() {
             return rect();
         }
+        let badge_radius = t.control.xs / 2.;
         let badge = |index: usize| {
             rect()
                 .width(Size::px(t.control.xs))
@@ -227,7 +297,7 @@ impl Component for HelpOverlay {
                     (index + 1).to_string(),
                 ))
         };
-        let mut list = wide().spacing(space(3.)).a11y_role(AccessibilityRole::List);
+        let mut list = wide().spacing(space(1.)).a11y_role(AccessibilityRole::List);
         let mut markers = rect()
             .layer(Layer::Overlay)
             .position(Position::new_global().top(0.).left(0.))
@@ -245,19 +315,26 @@ impl Component for HelpOverlay {
                         .height(Size::px(target.height()))
                         .corner_radius(t.radius.control)
                         .border(hairline(t.color.ring))
-                        .child(badge(index)),
+                        .child(
+                            badge(index).position(
+                                Position::new_global()
+                                    .left((target.min_x() - badge_radius).max(0.))
+                                    .top((target.min_y() - badge_radius).max(0.)),
+                            ),
+                        ),
                 );
             }
             let detail = rect()
                 .width(Size::flex(1.))
-                .spacing(space(1.))
                 .child(heading(t, &item.title))
                 .child(muted(t, &item.description))
                 .maybe_child(item.target.is_none().then(|| note(t, "지금 화면에 없음")));
             list = list.child(
                 row()
                     .a11y_role(AccessibilityRole::ListItem)
-                    .spacing(space(3.))
+                    .cross_align(Alignment::Start)
+                    .padding(space(1.))
+                    .spacing(space(2.))
                     .width(Size::fill())
                     .child(badge(index))
                     .child(detail),
@@ -265,19 +342,26 @@ impl Component for HelpOverlay {
         }
         let mut footer = Vec::new();
         if let Some(cb) = self.on_restart.clone() {
-            footer.push(outline("투어 다시 보기").on_press(move |()| {
-                open.set(false);
-                cb.call(());
-            }));
+            footer.push(
+                outline("투어 다시 보기")
+                    .size(ButtonSize::Sm)
+                    .on_press(move |()| {
+                        open.set(false);
+                        cb.call(());
+                    }),
+            );
         }
         footer.push(
             Button::new()
                 .label("닫기")
+                .size(ButtonSize::Sm)
                 .on_press(move |()| open.set(false)),
         );
         let dialog = Dialog::new(open)
+            .layout(crate::dialog::Layout::Help)
+            .show_close(false)
             .title(self.title.clone())
-            .description("번호별로 각 기능을 확인하세요.")
+            .description("화면의 번호와 아래 목록의 번호가 같습니다.")
             .body(list)
             .footer(footer);
         slot(rect(), "help-overlay").child(dialog).child(markers)
@@ -437,6 +521,23 @@ mod tests {
             shades.iter().map(|r| r.width() * r.height()).sum::<f32>(),
             600. * 400. - 30. * 50.
         );
+    }
+    #[test]
+    fn tour_prefers_right_then_left_then_vertical_space() {
+        let window = Size2D::new(720., 480.);
+        let panel = Size2D::new(288., 164.);
+        let at = |x, y| {
+            tour_position(
+                Some(Area::new(Point2D::new(x, y), Size2D::new(130., 52.))),
+                window,
+                panel,
+            )
+        };
+        assert_eq!(at(8., 8.), (150., 8.));
+        assert_eq!(at(570., 8.), (270., 8.));
+        assert_eq!(at(295., 8.), (295., 72.));
+        assert_eq!(at(295., 400.), (295., 224.));
+        assert_eq!(tour_position(None, window, panel), (216., 158.));
     }
     #[test]
     fn required_action_blocks_next_until_done() {

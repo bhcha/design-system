@@ -12,6 +12,13 @@ use freya::prelude::*;
 use freya::torin::geometry::Point2D;
 use tokens::{Step, Theme, Weight, line, space};
 
+// src/app/globals.css의 반응형 기준. 컨테이너가 아닌 창 너비에 적용한다.
+const SM: f32 = space(160.);
+const MD: f32 = space(192.);
+const LG: f32 = space(212.5);
+const XL: f32 = space(256.);
+const XXL: f32 = space(320.);
+
 mod action;
 mod disclose;
 mod feedback;
@@ -30,8 +37,9 @@ pub use disclose::{
 };
 pub use examples::demo;
 pub use layout::{
-    AppShell, DocsSection, DocsShell, FaqList, FaqRow, FloatingStickyBar, ResizableHandle,
-    ResizablePanel, ResizablePanelGroup, ScrollArea, SidePanel, WindowTitlebar,
+    AppShell, DocsSection, DocsShell, FaqList, FaqRow, FloatingSidePanel, FloatingStickyBar,
+    ResizableHandle, ResizablePanel, ResizablePanelGroup, ScrollArea, SidePanel, SidePanelSize,
+    WindowTitlebar,
 };
 pub use links::{
     Breadcrumb, DocsPager, DocsSideNav, DocsToc, GlobalNav, Pagination, PathBreadcrumb, Route,

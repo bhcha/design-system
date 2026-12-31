@@ -70,7 +70,9 @@ impl SecretInput {
             label: label.into(),
             placeholder: "붙여넣기".into(),
             enabled: true,
-            notice: "붙여넣기로만 넣을 수 있습니다. 제출하면 이 칸에서 지웁니다.".into(),
+            notice:
+                "붙여넣기로만 넣을 수 있습니다. 값은 보관하지 않고, 제출하면 이 칸에서 지웁니다."
+                    .into(),
             error: None,
             on_filled_change: None,
         }

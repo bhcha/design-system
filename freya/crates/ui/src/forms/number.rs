@@ -1,5 +1,10 @@
-//! 한 값과 범위 슬라이더. 포인터와 자판이 같은 반올림과 이웃 경계 검사를 통과한다.
+//! 한 값과 범위 슬라이더. 포인터와 자판이 같은 이웃 경계 검사를 통과한다.
 use super::*;
+
+// React Slider의 largeStep 기본값. step의 배수가 아닌 절대 간격이다.
+fn default_large_step() -> f64 {
+    10.
+}
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Scale {
@@ -29,7 +34,13 @@ impl Scale {
     fn ratio(self, n: f64) -> f32 {
         ((n - self.min) / (self.max - self.min)).clamp(0., 1.) as f32
     }
+    fn snap(self, value: f64) -> f64 {
+        self.min + ((value - self.min) / self.step).round() * self.step
+    }
     fn move_thumb(self, values: &[f64], at: usize, proposed: f64) -> Vec<f64> {
+        self.limit_thumb(values, at, self.snap(proposed))
+    }
+    fn limit_thumb(self, values: &[f64], at: usize, proposed: f64) -> Vec<f64> {
         let mut next = values.to_vec();
         if at >= values.len() || !self.valid() || !proposed.is_finite() {
             return next;
@@ -42,19 +53,20 @@ impl Scale {
         };
         let max = values.get(at + 1).map_or(self.max, |b| b - gap);
         if min <= max {
-            let step = ((proposed - self.min) / self.step).round();
-            next[at] = (self.min + step * self.step).clamp(min, max);
+            next[at] = proposed.clamp(min, max);
         }
         next
     }
-    fn key(self, current: f64, key: &Key) -> Option<f64> {
+    fn key(self, current: f64, key: &Key, shift: bool, large_step: f64) -> Option<f64> {
+        let increment = if shift { large_step } else { self.step };
+        let current = self.snap(current);
         Some(match key {
             Key::Named(NamedKey::Home) => self.min,
             Key::Named(NamedKey::End) => self.max,
-            Key::Named(NamedKey::ArrowUp | NamedKey::ArrowRight) => current + self.step,
-            Key::Named(NamedKey::ArrowDown | NamedKey::ArrowLeft) => current - self.step,
-            Key::Named(NamedKey::PageUp) => current + self.step * 10.,
-            Key::Named(NamedKey::PageDown) => current - self.step * 10.,
+            Key::Named(NamedKey::ArrowUp | NamedKey::ArrowRight) => current + increment,
+            Key::Named(NamedKey::ArrowDown | NamedKey::ArrowLeft) => current - increment,
+            Key::Named(NamedKey::PageUp) => current + large_step,
+            Key::Named(NamedKey::PageDown) => current - large_step,
             _ => return None,
         })
     }
@@ -89,19 +101,58 @@ impl Slider {
             on_commit: None,
         }
     }
-    fn move_to(&self, i: usize, proposed: f64, commit: bool) {
-        let next = self.scale.move_thumb(&self.values, i, proposed);
+    /// Shift+방향키와 PageUp/Down의 간격을 지정한다.
+    pub fn with_large_step(self, large_step: f64) -> ConfiguredSlider {
+        ConfiguredSlider {
+            slider: self,
+            large_step: if large_step.is_finite() && large_step > 0. {
+                large_step
+            } else {
+                default_large_step()
+            },
+            value_text: None,
+        }
+    }
+    fn move_to(&self, i: usize, proposed: f64, from_key: bool) {
+        // 키 입력은 현재 값을 반올림한 뒤 큰 간격을 더한다. 큰 간격과 step이
+        // 배수 관계가 아니거나 End가 마지막 눈금 너머여도 다시 반올림하지 않는다.
+        let next = if from_key {
+            self.scale.limit_thumb(&self.values, i, proposed)
+        } else {
+            self.scale.move_thumb(&self.values, i, proposed)
+        };
         if next != self.values {
             self.on_change.call(next.clone());
         }
-        if commit && let Some(callback) = &self.on_commit {
+        if from_key && let Some(callback) = &self.on_commit {
             callback.call(next);
         }
+    }
+}
+// Slider와 Scale의 공개 구조체 리터럴을 그대로 사용할 수 있게 옵션을 분리한다.
+#[derive(PartialEq)]
+pub struct ConfiguredSlider {
+    slider: Slider,
+    large_step: f64,
+    value_text: Option<String>,
+}
+impl ConfiguredSlider {
+    pub fn with_value_text(mut self, value: impl Into<String>) -> Self {
+        self.value_text = Some(value.into());
+        self
+    }
+}
+impl Component for ConfiguredSlider {
+    fn render(&self) -> impl IntoElement {
+        self.slider
+            .render_slider(self.large_step, self.value_text.as_deref())
     }
 }
 #[derive(PartialEq)]
 struct Thumb {
     slider: Slider,
+    large_step: f64,
+    value_text: Option<String>,
     index: usize,
     id: AccessibilityId,
     offset: f32,
@@ -124,6 +175,8 @@ impl Component for Thumb {
         let i = self.index;
         let slider = self.slider.clone();
         let scale = slider.scale;
+        let large_step = self.large_step;
+        let value_text = self.value_text.clone();
         let shown = slider.values[i];
         let size = space(4.);
         let enabled = slider.enabled;
@@ -150,13 +203,21 @@ impl Component for Thumb {
             .a11y_enabled(enabled)
             .a11y_builder(move |n| {
                 n.set_numeric_value(shown);
+                if let Some(text) = &value_text {
+                    n.set_value(text.clone());
+                }
                 n.set_min_numeric_value(scale.min);
                 n.set_max_numeric_value(scale.max);
                 n.set_numeric_value_step(scale.step);
             });
         if enabled {
             thumb = thumb.on_key_down(move |e: Event<KeyboardEventData>| {
-                if let Some(n) = scale.key(shown, &e.key) {
+                if let Some(n) = scale.key(
+                    shown,
+                    &e.key,
+                    e.modifiers.contains(Modifiers::SHIFT),
+                    large_step,
+                ) {
                     slider.move_to(i, n, true);
                     e.prevent_default();
                     e.stop_propagation();
@@ -185,6 +246,11 @@ impl Component for Thumb {
 }
 impl Component for Slider {
     fn render(&self) -> impl IntoElement {
+        self.render_slider(default_large_step(), None)
+    }
+}
+impl Slider {
+    fn render_slider(&self, large_step: f64, value_text: Option<&str>) -> Element {
         let t = use_consume::<&'static Theme>();
         let mut bounds = use_state(Area::default);
         let mut dragging = use_state(|| None::<usize>);
@@ -209,11 +275,13 @@ impl Component for Slider {
                 scale.ratio(n) * travel
             }
         };
-        let start = position(if values.len() > 1 {
-            values[0]
+        let start = if values.len() > 1 {
+            position(values[0]) + size / 2.
+        } else if vertical {
+            length
         } else {
-            scale.min
-        }) + size / 2.;
+            0.
+        };
         let end = position(values[values.len() - 1]) + size / 2.;
         let mut band = along(
             slot(rect(), "slider-track"),
@@ -264,6 +332,8 @@ impl Component for Slider {
         for (index, value) in values.iter().enumerate() {
             body = body.child(Thumb {
                 slider: self.clone(),
+                large_step,
+                value_text: value_text.filter(|_| values.len() == 1).map(str::to_owned),
                 index,
                 id: ids.items[index].1,
                 offset: position(*value),
@@ -517,9 +587,11 @@ impl Component for ColorPicker {
         let mut draft = use_state(move || start);
         let mut exact = use_state(|| None::<Hsva>);
         let parsed = Hsva::parse(&draft.read());
+        // HEX 편집 중에는 미리보기와 팔레트, 슬라이더 모두 직전의 유효한 색을 유지한다.
+        let selected = parsed.or_else(|| Hsva::parse(&value.read()));
         let current = exact()
-            .filter(|v| Some(v.hex()) == parsed.map(Hsva::hex))
-            .or(parsed)
+            .filter(|v| Some(v.hex()) == selected.map(Hsva::hex))
+            .or(selected)
             .unwrap_or_else(|| palette()[5].1);
         let cb = self.on_change.clone();
         let edited = cb.clone();
@@ -559,7 +631,7 @@ impl Component for ColorPicker {
         input.enabled = self.enabled;
         input.invalid = parsed.is_none();
         let preview = rect()
-            .background(if parsed.is_some() {
+            .background(if selected.is_some() {
                 current.paint()
             } else {
                 t.color.muted
@@ -568,7 +640,7 @@ impl Component for ColorPicker {
             .height(Size::px(t.control.default))
             .border(hairline(t.color.input_strong))
             .corner_radius(t.radius.control);
-        let mut root = slot(stack(), "color-picker")
+        let root = slot(stack(), "color-picker")
             .a11y_role(Role::Group)
             .a11y_alt(self.label.clone())
             .child(title(t, self.label.clone()))
@@ -579,21 +651,30 @@ impl Component for ColorPicker {
                     .child(rect().width(Size::flex(1.)).child(input)),
             )
             .maybe(parsed.is_none(), |r| {
-                r.child(field_error(t, "HEX 색상을 확인하세요."))
+                r.child(
+                    rect()
+                        .padding(Gaps::new(space(1.), 0., 0., 0.))
+                        .child(field_error(
+                            t,
+                            "# 뒤에 16진수 6자리 또는 8자리를 입력하세요.",
+                        )),
+                )
             });
+        let mut swatch_rows = stack().padding(Gaps::new_symmetric(space(1.), 0.));
         for swatches in palette().chunks(6) {
             let mut chips = row().width(Size::fill());
             for &(label, color) in swatches {
                 chips = chips.child(Swatch {
                     label,
                     color,
-                    selected: parsed.is_some_and(|v| v.hex() == color.hex()),
+                    selected: selected.is_some_and(|v| v.hex() == color.hex()),
                     enabled: self.enabled,
                     pick: pick.clone(),
                 });
             }
-            root = root.child(chips);
+            swatch_rows = swatch_rows.child(chips);
         }
+        let mut channels = stack().spacing(space(1.));
         for (i, (name, n, max)) in [
             ("색조", current.hue, 360.),
             ("채도", current.saturation, 100.),
@@ -611,15 +692,30 @@ impl Component for ColorPicker {
             slider.enabled = self.enabled;
             slider.gradient = Some(current.gradient(i));
             let unit = if i == 0 { "°" } else { "%" };
-            root = root.child(
+            channels = channels.child(
                 row()
                     .width(Size::fill())
-                    .child(hint(t, name).width(Size::px(space(14.))))
+                    .height(Size::px(space(8.)))
+                    .spacing(space(3.))
+                    .child(
+                        text(t, Step::Sm, Weight::Normal, t.color.foreground, name)
+                            .width(Size::px(space(14.))),
+                    )
                     .child(rect().width(Size::flex(1.)).child(slider))
-                    .child(title(t, format!("{n:.0}{unit}")).width(Size::px(space(12.)))),
+                    .child(
+                        text(
+                            t,
+                            Step::Sm,
+                            Weight::Normal,
+                            t.color.foreground,
+                            format!("{n:.0}{unit}"),
+                        )
+                        .width(Size::px(space(12.)))
+                        .text_align(TextAlign::End),
+                    ),
             );
         }
-        root
+        root.child(swatch_rows).child(channels)
     }
 }
 #[derive(PartialEq)]
@@ -702,6 +798,23 @@ mod tests {
         assert_eq!(s.move_thumb(&[15., 35.], 0, 40.), [25., 35.]);
         assert_eq!(s.move_thumb(&[15., 35.], 1, 7.), [15., 25.]);
         assert_eq!(s.move_thumb(&[15., 35.], 0, 22.), [20., 35.]);
-        assert_eq!(s.key(15., &Key::Named(NamedKey::Home)), Some(10.));
+        assert_eq!(
+            s.key(
+                15.,
+                &Key::Named(NamedKey::Home),
+                false,
+                default_large_step()
+            ),
+            Some(10.)
+        );
+        assert_eq!(
+            s.key(
+                15.,
+                &Key::Named(NamedKey::PageUp),
+                false,
+                default_large_step()
+            ),
+            Some(25.)
+        );
     }
 }

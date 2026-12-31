@@ -177,3 +177,87 @@ fn selectable_grid_confirms_on_mouse_down() {
         Some(true)
     );
 }
+
+fn sample_slot(test: &TestingRunner, name: &str) -> TestingNode {
+    test.find(|node, element| {
+        (element.accessibility().builder.class_name() == Some(name)).then_some(node)
+    })
+    .unwrap_or_else(|| panic!("표본에 슬롯 없음 {name}"))
+}
+
+#[test]
+fn alert_and_banner_actions_follow_description_and_container_width() {
+    // 표본 양옆 여백은 각 16, 배너가 가로로 바뀌는 컨테이너 기준은 768이다.
+    for (item, width, below) in [
+        ("alert", 320., true),
+        ("alert", 960., true),
+        ("promo-banner", 320., true),
+        ("promo-banner", 799., true),
+        ("promo-banner", 800., false),
+    ] {
+        let test = mount(item, Mode::Light, width);
+        let copy = sample_slot(&test, &format!("{item}-description"))
+            .layout()
+            .area;
+        let action = sample_slot(&test, &format!("{item}-action")).layout().area;
+        if below {
+            assert!((copy.min_x() - action.min_x()).abs() < 1., "{item} {width}");
+            assert!(
+                action.min_y() >= copy.max_y() + space(2.) - 1.,
+                "{item} {width}"
+            );
+        } else {
+            assert!(
+                action.min_x() >= copy.max_x() + space(3.) - 1.,
+                "{item} {width}"
+            );
+            assert!(action.min_y() < copy.max_y(), "{item} {width}");
+        }
+    }
+}
+
+#[test]
+fn graph_controls_zoom_and_restore_the_fitted_diagram() {
+    let mut test = mount("graph-view", Mode::Light, 720.);
+    let width = |test: &TestingRunner| sample_slot(test, "graph-node").layout().area.width();
+    let fitted = width(&test);
+    for (label, factor) in [
+        ("확대", 1.2),
+        ("축소", 1.),
+        ("축소", 1. / 1.2),
+        ("처음 위치로", 1.),
+    ] {
+        let button = role(&test, Role::Button)
+            .into_iter()
+            .find(|node| node.element().accessibility().builder.label() == Some(label))
+            .unwrap();
+        let at = button.layout().area.center();
+        for name in [
+            MouseEventName::MouseMove,
+            MouseEventName::MouseDown,
+            MouseEventName::MouseUp,
+        ] {
+            test.send_event(PlatformEvent::Mouse {
+                name,
+                cursor: (f64::from(at.x), f64::from(at.y)).into(),
+                button: Some(MouseButton::Left),
+            });
+            settle(&mut test);
+        }
+        assert!((width(&test) - fitted * factor).abs() < 1., "{label}");
+    }
+}
+
+#[test]
+fn pricing_action_fills_the_card_and_other_buttons_keep_their_content_width() {
+    for width in [320., 720.] {
+        let pricing = mount("pricing-card", Mode::Light, width);
+        let card = sample_slot(&pricing, "pricing-card").layout().area;
+        let action = sample_slot(&pricing, "button").layout().area;
+        let inset = space(8.) + line::HAIRLINE;
+        assert!((action.min_x() - card.min_x() - inset).abs() < 1.);
+        assert!((card.max_x() - action.max_x() - inset).abs() < 1.);
+        let alert = mount("alert", Mode::Light, width);
+        assert!(sample_slot(&alert, "button").layout().area.width() < action.width());
+    }
+}
