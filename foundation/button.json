@@ -1,0 +1,45 @@
+{
+  "id": "button/Button",
+  "role": "button",
+  "radius": "radius-control",
+  "height": {
+    "default": "spacing-control",
+    "xs": "spacing-control-xs",
+    "sm": "spacing-control-sm",
+    "md": "spacing-control-md",
+    "lg": "spacing-control-lg",
+    "icon": "spacing-control",
+    "icon-xs": "spacing-control-xs",
+    "icon-sm": "spacing-control-sm",
+    "icon-md": "spacing-control-md",
+    "icon-lg": "spacing-control-touch",
+    "google": "spacing-control-lg"
+  },
+  "weight": {
+    "medium": "font-weight-medium",
+    "normal": "font-weight-normal"
+  },
+  "owner": {
+    "variant": { "google": "google-sign-in-button/GoogleSignInButton" },
+    "size": { "google": "google-sign-in-button/GoogleSignInButton" }
+  },
+  "text": {
+    "children": "저장하기",
+    "typography": {
+      "default": { "default": "text-sm", "xs": "text-xs", "sm": "text-sm", "md": "text-sm", "lg": "text-sm" },
+      "app": { "default": "text-base", "xs": "text-xs", "sm": "text-base", "md": "text-base", "lg": "text-base" }
+    },
+    "sizes": ["default", "xs", "sm", "md", "lg"],
+    "states": [
+      { "id": "enabled", "input": {}, "expect": { "disabled": false, "busy": false, "loadingSlot": false } },
+      { "id": "disabled", "input": { "disabled": true }, "expect": { "disabled": true, "busy": false, "loadingSlot": false } }
+    ]
+  },
+  "checks": [
+    { "id": "omitted", "input": {}, "expect": { "disabled": false, "busy": false, "loadingSlot": false } },
+    { "id": "idle", "input": { "loading": false }, "expect": { "disabled": false, "busy": false, "loadingSlot": true } },
+    { "id": "busy", "input": { "loading": true }, "expect": { "disabled": false, "busy": true, "loadingSlot": true } },
+    { "id": "disabled-wins", "input": { "loading": true, "disabled": true }, "expect": { "disabled": true, "busy": false, "loadingSlot": true } },
+    { "id": "normal-weight", "input": { "weight": "normal" }, "expect": { "disabled": false, "busy": false, "loadingSlot": false } }
+  ]
+}

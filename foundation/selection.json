@@ -1,0 +1,51 @@
+{
+  "name": "알림 받기",
+  "height": "spacing-control-xs",
+  "components": {
+    "checkbox/Checkbox": {
+      "role": "checkbox",
+      "boxSize": "spacing-control-icon",
+      "indicator": { "on": "color-primary-foreground", "disabled": "color-mute" },
+      "background": { "on": "color-primary", "disabled": "color-muted" }
+    },
+    "switch/Switch": {
+      "role": "switch",
+      "unit": "spacing",
+      "sizes": {
+        "default": { "width": 10, "trackWidth": 9, "trackHeight": 5, "thumb": 4 },
+        "sm": { "width": 8, "trackWidth": 7, "trackHeight": 4, "thumb": 3 }
+      },
+      "indicator": { "on": "color-background", "disabled": "color-mute" },
+      "background": { "on": "color-primary", "off": { "default": "color-hairline-strong", "app": "color-input-strong" }, "disabled": "color-muted" }
+    }
+  },
+  "actions": ["Space", "click"],
+  "outcomes": {
+    "toggleOff": { "values": [false, true, false], "requests": [true, false] },
+    "toggleOn": { "values": [true, false, true], "requests": [false, true] },
+    "fixedOff": { "values": [false, false, false], "requests": [true, true] },
+    "fixedOn": { "values": [true, true, true], "requests": [false, false] },
+    "lockedOff": { "values": [false, false, false], "requests": [] },
+    "lockedOn": { "values": [true, true, true], "requests": [] }
+  },
+  "checks": [
+    { "id": "omitted", "title": "초깃값 생략", "mode": "internal", "input": {}, "expect": "toggleOff" },
+    { "id": "off", "title": "꺼진 상태에서 시작", "mode": "internal", "input": { "defaultChecked": false }, "expect": "toggleOff" },
+    { "id": "on", "title": "켜진 상태에서 시작", "mode": "internal", "input": { "defaultChecked": true }, "expect": "toggleOn" },
+    { "id": "fixed-off", "title": "부모가 꺼짐 유지", "mode": "fixed", "input": { "checked": false }, "expect": "fixedOff" },
+    { "id": "fixed-on", "title": "부모가 켜짐 유지", "mode": "fixed", "input": { "checked": true }, "expect": "fixedOn" },
+    { "id": "accept-off", "title": "부모가 변경 수락 · 꺼짐", "mode": "accept", "input": { "checked": false }, "expect": "toggleOff" },
+    { "id": "accept-on", "title": "부모가 변경 수락 · 켜짐", "mode": "accept", "input": { "checked": true }, "expect": "toggleOn" },
+    { "id": "disabled-off", "title": "비활성 · 꺼짐", "mode": "internal", "input": { "disabled": true }, "expect": "lockedOff" },
+    { "id": "disabled-on", "title": "비활성 · 켜짐", "mode": "internal", "input": { "disabled": true, "defaultChecked": true }, "expect": "lockedOn" },
+    { "id": "readonly-off", "title": "읽기 전용 · 꺼짐", "mode": "internal", "input": { "readOnly": true }, "expect": "lockedOff" },
+    { "id": "readonly-on", "title": "읽기 전용 · 켜짐", "mode": "internal", "input": { "readOnly": true, "defaultChecked": true }, "expect": "lockedOn" },
+    { "id": "disabled-wins", "title": "읽기 전용과 비활성 동시 적용", "mode": "internal", "input": { "disabled": true, "readOnly": true }, "expect": "lockedOff" },
+    { "id": "cancel", "title": "변경 요청 취소 · 웹 전용", "mode": "cancel", "scope": "web", "input": {}, "expect": "fixedOff" }
+  ],
+  "checkboxOnly": [
+    { "id": "mixed-off", "title": "부분 선택 · 초기값 꺼짐", "mode": "internal", "input": { "indeterminate": true }, "expect": "toggleOff" },
+    { "id": "mixed-on", "title": "부분 선택 · 초기값 켜짐", "mode": "internal", "input": { "indeterminate": true, "defaultChecked": true }, "expect": "toggleOn" },
+    { "id": "mixed-disabled", "title": "부분 선택 · 비활성", "mode": "internal", "input": { "indeterminate": true, "disabled": true }, "expect": "lockedOff" }
+  ]
+}

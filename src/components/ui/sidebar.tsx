@@ -12,9 +12,10 @@
  *   폭 spacing×64(256px) · 아이콘 spacing×12(48px) · 모바일 18rem(Sheet) — Density compact 에서 폭·아이콘 폭도 0.8배
  *   앱 톤(적용 차이 22): 나머지 행의 글자·아이콘 muted-foreground · 고른 행 sidebar-accent 면에 sidebar-accent-foreground(선 없음)
  *   · 올린 면 accent · 행 곡률 rounded-control
- *   Sidebar 의 size 는 앱 톤에서만 치수를 바꾼다(색은 같다). 기본 톤에서 md 는 모양이 그대로다.
+ *   Sidebar 의 default · md 는 앱 톤에서만 치수가 달라진다. lg 는 두 톤에 적용한다.
  *     default  행 control-sm · text-sm · 고른 행만 500 · 좌우 8 · 행 사이 2 · 묶음 이름 text-xs 500
  *     md       행 control-md · text-base · 모두 500 · 좌우 10 · 행 사이 4 · 묶음 이름 text-sm 450(설정 화면)
+ *     lg       행 control · 좌우 8 · 아이콘과 글자 사이 12 · 행 사이 4 · 묶음 좌우 16 · 묶음 이름 text-xs 600
  *
  * 상태
  *   펼침 / 접힘(icon·offcanvas) / 모바일(Sheet) / 항목 활성(data-active) / 비활성(text-mute)
@@ -237,8 +238,8 @@ function Sidebar({
   side?: "left" | "right"
   variant?: "sidebar" | "floating" | "inset"
   collapsible?: "offcanvas" | "icon" | "none"
-  /** 메뉴의 치수. md 는 설정 화면용이고 앱 톤에서만 모양이 달라진다. */
-  size?: "default" | "md"
+  /** 메뉴의 치수. md 는 앱 톤의 설정 화면용, lg 는 탐색과 그룹이 많은 화면용이다. */
+  size?: "default" | "md" | "lg"
   /** 좁은 창에서 여는 서랍의 이름과 설명. 없는 키 · 빈 글자는 기본값이다. */
   labels?: Partial<SidebarMobileLabels>
 }) {
@@ -449,7 +450,7 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-header"
       data-sidebar="header"
-      className={cn("flex flex-col gap-2 p-2", className)}
+      className={cn("flex flex-col gap-2 p-2 group-[[data-size=lg]:not([data-collapsible=icon])]/sidebar:p-4", className)}
       {...props}
     />
   )
@@ -460,7 +461,7 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-footer"
       data-sidebar="footer"
-      className={cn("flex flex-col gap-2 p-2", className)}
+      className={cn("flex flex-col gap-2 p-2 group-[[data-size=lg]:not([data-collapsible=icon])]/sidebar:p-4", className)}
       {...props}
     />
   )
@@ -474,7 +475,7 @@ function SidebarSeparator({
     <Separator
       data-slot="sidebar-separator"
       data-sidebar="separator"
-      className={cn("mx-2 bg-sidebar-border data-horizontal:w-auto", className)}
+      className={cn("mx-2 bg-sidebar-border data-horizontal:w-auto group-[[data-size=lg]:not([data-collapsible=icon])]/sidebar:mx-4", className)}
       {...props}
     />
   )
@@ -487,6 +488,7 @@ function SidebarContent({ className, ...props }: React.ComponentProps<"div">) {
       data-sidebar="content"
       className={cn(
         "no-scrollbar flex min-h-0 flex-1 flex-col gap-0 overflow-auto group-data-[collapsible=icon]:overflow-hidden",
+        "group-data-[size=lg]/sidebar:gap-2",
         className
       )}
       {...props}
@@ -499,7 +501,7 @@ function SidebarGroup({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sidebar-group"
       data-sidebar="group"
-      className={cn("relative flex w-full min-w-0 flex-col p-2", className)}
+      className={cn("relative flex w-full min-w-0 flex-col p-2 group-[[data-size=lg]:not([data-collapsible=icon])]/sidebar:px-4 group-data-[size=lg]/sidebar:gap-1", className)}
       {...props}
     />
   )
@@ -516,6 +518,7 @@ function SidebarGroupLabel({
       {
         className: cn(
           "flex h-control-sm pointer-coarse:min-h-control-touch pointer-coarse:pr-control-touch shrink-0 items-center rounded-md px-2 text-xs font-medium text-muted-foreground ring-sidebar-ring ui-focus transition-[margin,opacity] duration-medium ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 [&>svg]:size-control-icon [&>svg]:shrink-0 tone-app:**:data-[slot=badge]:bg-transparent tone-app:**:data-[slot=badge]:font-normal tone-app:**:data-[slot=badge]:text-muted-foreground tone-app:group-data-[size=md]/sidebar:pl-2.5 tone-app:group-data-[size=md]/sidebar:pointer-fine:pr-2.5 tone-app:group-data-[size=md]/sidebar:text-sm tone-app:group-data-[size=md]/sidebar:font-book",
+          "group-data-[size=lg]/sidebar:px-0 group-data-[size=lg]/sidebar:font-semibold group-data-[size=lg]/sidebar:text-sidebar-foreground group-data-[size=lg]/sidebar:pointer-coarse:pr-control-touch",
           className
         ),
       },
@@ -539,7 +542,7 @@ function SidebarGroupAction({
     props: mergeProps<"button">(
       {
         className: cn(
-          "ui-control absolute top-3 right-3 pointer-coarse:top-2 pointer-coarse:right-2 flex size-control-xs items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring ui-focus transition-transform group-data-[collapsible=icon]:hidden  hover:bg-sidebar-accent hover:text-sidebar-accent-foreground tone-app:hover:bg-accent [&>svg]:size-control-icon [&>svg]:shrink-0",
+          "ui-control absolute top-3 right-3 group-data-[size=lg]/sidebar:right-4 pointer-coarse:top-2 pointer-coarse:right-2 flex size-control-xs items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring ui-focus transition-transform group-data-[collapsible=icon]:hidden  hover:bg-sidebar-accent hover:text-sidebar-accent-foreground tone-app:hover:bg-accent [&>svg]:size-control-icon [&>svg]:shrink-0",
           className
         ),
       },
@@ -572,7 +575,7 @@ function SidebarMenu({ className, ...props }: React.ComponentProps<"ul">) {
     <ul
       data-slot="sidebar-menu"
       data-sidebar="menu"
-      className={cn("flex w-full min-w-0 flex-col gap-0 tone-app:gap-0.5 tone-app:group-data-[size=md]/sidebar:gap-1", className)}
+      className={cn("flex w-full min-w-0 flex-col gap-0 tone-app:gap-0.5 tone-app:group-data-[size=md]/sidebar:gap-1 group-data-[size=lg]/sidebar:gap-1 tone-app:group-data-[size=lg]/sidebar:gap-1", className)}
       {...props}
     />
   )
@@ -608,7 +611,7 @@ const sidebarMenuButtonVariants = cva(
       size: {
         // 동작 단추가 있는 행은 md 에서도 오른쪽 32px 을 비운다.
         default:
-          "h-control-sm text-sm tone-app:group-data-[size=md]/sidebar:h-control-md tone-app:group-data-[size=md]/sidebar:px-2.5 tone-app:group-data-[size=md]/sidebar:pointer-fine:group-has-data-[sidebar=menu-action]/menu-item:pr-8 tone-app:group-data-[size=md]/sidebar:text-base tone-app:group-data-[size=md]/sidebar:font-medium",
+          "h-control-sm text-sm tone-app:group-data-[size=md]/sidebar:h-control-md tone-app:group-data-[size=md]/sidebar:px-2.5 tone-app:group-data-[size=md]/sidebar:pointer-fine:group-has-data-[sidebar=menu-action]/menu-item:pr-8 tone-app:group-data-[size=md]/sidebar:text-base tone-app:group-data-[size=md]/sidebar:font-medium group-data-[size=lg]/sidebar:h-control group-data-[size=lg]/sidebar:[&>svg:first-child]:mr-1",
         sm: "h-control-sm text-xs",
         lg: "h-12 text-sm group-data-[collapsible=icon]:p-0!",
       },
@@ -699,7 +702,7 @@ function SidebarMenuAction({
       {
         className: cn(
           "ui-control absolute top-1 right-1 pointer-coarse:top-0 pointer-coarse:right-0 flex size-control-xs items-center justify-center rounded-md p-0 text-sidebar-foreground ring-sidebar-ring ui-focus transition-transform group-data-[collapsible=icon]:hidden peer-hover/menu-button:text-sidebar-accent-foreground pointer-fine:peer-data-[size=default]/menu-button:top-1 pointer-fine:peer-data-[size=lg]/menu-button:top-3 pointer-fine:peer-data-[size=sm]/menu-button:top-1  hover:bg-sidebar-accent hover:text-sidebar-accent-foreground tone-app:hover:bg-accent [&>svg]:size-control-icon [&>svg]:shrink-0",
-          "group-has-[>[data-sidebar=menu-badge]]/menu-item:static col-start-4 row-start-1 self-center pointer-fine:group-has-[>[data-sidebar=menu-badge]]/menu-item:mr-1",
+          "group-data-[size=lg]/sidebar:pointer-fine:peer-data-[size=default]/menu-button:top-[calc((var(--control-default)-var(--control-xs))/2)] group-has-[>[data-sidebar=menu-badge]]/menu-item:static col-start-4 row-start-1 self-center pointer-fine:group-has-[>[data-sidebar=menu-badge]]/menu-item:mr-1",
           "tone-app:forced-colors:peer-data-active/menu-button:bg-[ButtonFace] tone-app:forced-colors:peer-data-active/menu-button:hover:bg-[ButtonFace] tone-app:forced-colors:peer-data-active/menu-button:focus-visible:-outline-offset-4",
           showOnHover &&
             "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 peer-data-active/menu-button:text-sidebar-accent-foreground aria-expanded:opacity-100 md:opacity-0",
@@ -752,7 +755,7 @@ function SidebarMenuSkeleton({
       data-slot="sidebar-menu-skeleton"
       data-sidebar="menu-skeleton"
       className={cn(
-        "flex h-control-sm items-center gap-2 rounded-md px-2 tone-app:group-data-[size=md]/sidebar:h-control-md tone-app:group-data-[size=md]/sidebar:px-2.5",
+        "flex h-control-sm items-center gap-2 rounded-md px-2 tone-app:group-data-[size=md]/sidebar:h-control-md tone-app:group-data-[size=md]/sidebar:px-2.5 group-data-[size=lg]/sidebar:h-control group-data-[size=lg]/sidebar:gap-3",
         className
       )}
       {...props}
@@ -783,6 +786,7 @@ function SidebarMenuSub({ className, ...props }: React.ComponentProps<"ul">) {
       data-sidebar="menu-sub"
       className={cn(
         "col-span-full mx-3.5 flex min-w-0 translate-x-px flex-col gap-1 border-l border-sidebar-border px-2.5 py-0.5 group-data-[collapsible=icon]:hidden",
+        "group-data-[size=lg]/sidebar:mr-0 group-data-[size=lg]/sidebar:ml-4 group-data-[size=lg]/sidebar:py-1 group-data-[size=lg]/sidebar:pr-0 group-data-[size=lg]/sidebar:pl-[calc(var(--control-icon)-var(--spacing))]",
         className
       )}
       {...props}
@@ -798,7 +802,7 @@ function SidebarMenuSubItem({
     <li
       data-slot="sidebar-menu-sub-item"
       data-sidebar="menu-sub-item"
-      className={cn("group/menu-sub-item relative", className)}
+      className={cn("group/menu-sub-item relative group-data-[size=lg]/sidebar:-ml-px", className)}
       {...props}
     />
   )
@@ -821,6 +825,7 @@ function SidebarMenuSubButton({
       {
         className: cn(
           "ui-control flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground ring-sidebar-ring ui-focus group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:text-mute aria-disabled:pointer-events-none aria-disabled:text-mute data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-control-icon [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground tone-app:rounded-control tone-app:[&>svg]:text-inherit tone-app:not-data-active:not-disabled:not-aria-disabled:text-muted-foreground tone-app:not-data-active:not-disabled:not-aria-disabled:hover:text-sidebar-accent-foreground tone-app:not-data-active:not-disabled:not-aria-disabled:active:text-sidebar-accent-foreground tone-app:hover:bg-accent tone-app:active:bg-accent tone-app:data-active:hover:bg-sidebar-accent tone-app:data-active:active:bg-sidebar-accent",
+          "group-data-[size=lg]/sidebar:h-control-md group-data-[size=lg]/sidebar:border-0 group-data-[size=lg]/sidebar:px-2 tone-app:group-data-[size=lg]/sidebar:px-2 group-data-[size=lg]/sidebar:data-active:font-medium",
           className
         ),
       },

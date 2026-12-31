@@ -39,6 +39,8 @@ test.describe("컴포넌트 스냅샷", () => {
     // 전수 표본의 폰트 안정화와 개별 캡처 시간을 확보한다.
     test.setTimeout(120_000);
     await page.goto("/design");
+    // 정적 HTML과 네트워크 유휴만으로는 ARIA 연결과 클라이언트 전용 표본이 준비되지 않는다.
+    await page.locator(".cm-editor").first().waitFor({ state: "attached" });
     await page.evaluate(() => document.fonts.ready);
     await unstickPageChrome(page);
 

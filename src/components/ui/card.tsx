@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  * shadcn/ui card (base-nova, Base UI) — Ollama 테마. shadcn CLI 로 설치한 원본이다.
  *
  * 해부도
- *   Card·Header·Title·Description·Action·Content·Footer
+ *   Card·Media·Header·Title·Description·Action·Content·Footer. CardGroup은 직계 Card를 한 면에 잇는다.
  *
  * 토큰
  *   {component.pricing-card} 문법 — bg-card · ring-1 ring-border · rounded-xl(12px) · 그림자 없음
@@ -15,17 +15,20 @@ import { cn } from "@/lib/utils";
  *   render: <article>·<section>·<figure> 를 카드 자체로 쓴다(서버 컴포넌트 안전, 훅 없음).
  *   variant default(hairline) / dark(반전) / flat(level 0) / muted(soft surface) · size sm / default / lg(32px — pricing-card)
  *
+ *   CardMedia를 첫 자식으로 두면 cover는 위와 양옆을 채운다. inset은 본문 안의 작은 그림이다.
+ *   CardGroup은 reading 폭부터 좌우로, 좁을 때는 위아래로 잇는다.
+ *
  * 키보드·ARIA
- *   시맨틱 없음 — 호출부가 section/article 을 정한다
+ *   호출부가 section/article과 그림의 대체 설명을 정한다. 묶음은 role=group이며 자식 순서를 유지한다.
  *
  * 수용 기준
- *   - 그림자가 없다
+ *   - 그림자가 없다. 묶음은 바깥선 한 겹과 카드 사이 한 줄만 그린다.
  *   - 구분선으로 나눈 ItemGroup 하나만 담으면 위아래 여백이 0 이다. 머리 · 푸터나 다른 자식이 있으면 그대로다
  *   - 색·곡률·크기는 globals.css 의 shadcn 시맨틱 토큰에서만 나온다.
  */
 
 const cardVariants = cva(
-  "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl py-(--card-spacing) text-sm [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 has-[>[data-slot=item-group]:only-child>[data-slot=item-separator]]:py-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=lg]:[--card-spacing:--spacing(8)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
+  "group/card flex flex-col gap-(--card-spacing) overflow-hidden rounded-xl py-(--card-spacing) text-sm [--card-spacing:--spacing(4)] has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 has-[>[data-slot=card-media][data-placement=cover]:first-child]:pt-0 has-[>[data-slot=item-group]:only-child>[data-slot=item-separator]]:py-0 data-[size=sm]:[--card-spacing:--spacing(3)] data-[size=lg]:[--card-spacing:--spacing(8)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
   {
     variants: {
       variant: {
@@ -76,6 +79,52 @@ function Card({
     return React.cloneElement(render, { ...render.props, ...cardProps });
   }
   return <div {...cardProps} />;
+}
+
+function CardMedia({
+  placement = "cover",
+  children,
+  className,
+}: {
+  placement?: "cover" | "inset";
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      data-slot="card-media"
+      data-placement={placement}
+      className={cn(
+        "relative w-full shrink-0 overflow-hidden bg-muted [&>img]:size-full [&>img]:object-cover [&>video]:size-full [&>video]:object-cover",
+        placement === "cover" ? "aspect-3/2" : "aspect-4/3 rounded-md",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+function CardGroup({
+  children,
+  className,
+  ...props
+}: React.ComponentProps<"div"> & { children: React.ReactNode }) {
+  return (
+    <div
+      role="group"
+      data-slot="card-group"
+      className={cn("@container/card-group overflow-hidden rounded-xl ring-1 ring-border", className)}
+      {...props}
+    >
+      <div className={cn(
+        "flex flex-col divide-y divide-border @reading/card-group:flex-row @reading/card-group:divide-x @reading/card-group:divide-y-0",
+        "[&>[data-slot=card]]:min-w-0 [&>[data-slot=card]]:rounded-none [&>[data-slot=card]]:ring-0 @reading/card-group:[&>[data-slot=card]]:flex-1",
+      )}>
+        {children}
+      </div>
+    </div>
+  );
 }
 
 function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
@@ -153,6 +202,8 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
 export {
   Card,
   cardVariants,
+  CardGroup,
+  CardMedia,
   CardHeader,
   CardFooter,
   CardTitle,

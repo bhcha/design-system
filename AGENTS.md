@@ -55,6 +55,10 @@ gh issue list --repo bhcha/design-system --state open
 
 ## 컴포넌트를 추가하거나 고칠 때마다
 
+수정 전 [카탈로그 비교 절차](tools/catalog/README.md)에 따라 `before`를 저장한다. 이미 작업 중이면 기준 커밋을 별도 작업 폴더에 열어 저장한다.
+공개 입력이나 동작을 바꿀 때는 [공통 명세](foundation/README.md)에서 의도한 변경을 먼저 정한다. 상속한 웹 속성은 실제 사용이 확인된 경우에만 공통으로 올린다.
+`npm run foundation:draft`로 구현과 차이를 검토한다. 초안을 통째로 덮어쓰지 않는다.
+
 1. `src/components/ui` 와 `src/app/globals.css` 에서 한 번만 수정한다. `examples/tauri-vite` 의 동기화된 사본은 빌드 때 교체된다.
 2. `src/app/design` 에 변경된 variant · 상태를 실제로 렌더하는 `<Specimen name="이름.tsx" state="…">` 을 둔다.
    제목에 파일명이 없거나 여러 UI를 묶으면 `covers="이름 다른이름"` 으로 실제 사용하는 항목을 명시한다. 표본 이름과 상태 조합을 구분한다.
@@ -63,7 +67,9 @@ gh issue list --repo bhcha/design-system --state open
 4. 변경한 UI를 실제 조합에 놓고 같은 단계의 시작점 · 관계별 간격 · 정보 위계 · 긴 한글과 영문 · 세 자리 이상 수량을 확인한다.
    밝게와 어둡게, 좁은 폭에서도 텍스트 · 배지 · 보조 동작의 충돌을 검사한다. 양쪽에 같은 결함이 있어도 실패하도록
    변경과 관련된 기대값을 공용 검사에 추가한다. 예시는 `/design#composition`과 `checkComposition`을 본다.
-5. `npm run registry:build` 뒤 `npm run check:all` 을 돌린다. 레지스트리 · 표본 누락, 두 환경의 차이가 있으면 해당 표본부터 고치고 다시 검사한다.
+5. `npm run registry:build` 뒤 `after`를 저장한다. `npm run catalog:compare`로 화면과 공개 속성·토큰 차이를 확인한다.
+   `npm run catalog:check`가 보고한 차이가 의도한 변경이면 `npm run catalog:update`로 목록을 갱신해 함께 커밋한다.
+6. `npm run check:all` 을 돌린다. 레지스트리 · 표본 누락, 두 환경의 차이가 있으면 해당 표본부터 고치고 다시 검사한다.
    다음 [검사 범위와 실행법](README.md#웹과-tauri-동등성)을 따른다. 변경한 화면의 기존 스냅샷 검사는 별도로 유지한다.
 
 ## 검증
@@ -77,7 +83,7 @@ npm run typecheck
 npm run test
 npm run e2e        # 화면을 바꿨을 때
 npm run check      # 위 단계(e2e 제외)와 build 를 한 번에
-npm run check:all  # check + 실제 Tauri와 Chromium 비교 + 정적 웹 상호작용 검사
+npm run check:all  # check + 실제 Tauri와 Chromium 비교 + 정적 웹 상호작용 검사 + 표본 캡처 검사
 ```
 
 ## 교차 리뷰 부르기

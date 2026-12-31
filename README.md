@@ -21,6 +21,35 @@ npm run dev
 - `http://localhost:3000/mockup` — Folio 프로젝트 라이브러리 목업
 - `http://localhost:3000/mockup/docs` — Folio 문서 시스템 목업
 
+### 카탈로그에서 조합을 고르는 법
+
+| 화면 | 조합과 사용 기준 |
+|---|---|
+| `/design#controls` | 도구 모음은 `ButtonGroup`으로 동작별로 묶는다. 메뉴가 많은 화면은 `Sidebar size="lg"`로 이름과 하위 메뉴의 시작점을 맞춘다. |
+| `/design#controls` | 화면에 남는 알림은 `ResultCallout layout="inline"`을 쓴다. 남은 시간을 보여 주는 알림은 아래 예처럼 `ToastNotification`에서만 시간을 잰다. |
+| `/design#field-patterns` | 복사와 제출이 필요한 읽기 전용 값은 `Input variant="plain"`으로 표시한다. 파일은 `type="file"`, 여러 파일은 `multiple`을 함께 쓴다. 검색 돋보기와 입력 칸 사이는 `InputGroupAddon`과 `Separator`로 나눈다. |
+| `/design#field-patterns` | `Input mask="####/##/##"`는 text와 tel에서 숫자 자리를 채운다. 변경 이벤트와 폼 제출 값 모두 구분 기호가 들어간다. 날짜 유효성은 사용하는 화면에서 검사한다. `ColorPicker`는 HEX 6자리 또는 불투명도를 포함한 8자리를 쓴다. |
+| `/design#content-patterns` | 표지는 `CardMedia`, 본문 안 사진은 `placement="inset"`, 테두리를 공유하는 목록은 `CardGroup`, 높이가 다른 자료 모음은 `Masonry`를 쓴다. 출처가 있는 짧은 인용은 `QuoteBlock variant="plain"`을 쓴다. |
+| `/design#content-patterns` | `VideoDialog`에 영상 파일 경로를 준다. 외부 플레이어는 앱과 다른 신뢰할 수 있는 HTTPS 출처를 `embedOrigin`에 고정하고 해당 출처의 삽입 주소를 `src`로 전달한다. 플레이어는 자기 출처에서 스크립트와 저장소를 사용할 수 있다. 사용자 입력에서 허용 출처를 만들지 않는다. |
+| `/design#collaboration` · `/design#service` | 대화·프로필·사진 선택·업무 보드·주문·재고·예약·결제는 화면의 상태와 기존 UI를 조합한 예제다. 서버에 전송하거나 저장하지 않는다. |
+| `/design#map` | [Natural Earth 세계 지도](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/)를 로컬 SVG 경로로 표시한다. 지점 다섯 곳의 예시 수치는 키보드로 선택할 수 있는 범례에도 제공한다. |
+
+알림을 표시할 때는 화면에 `Toaster`를 한 번 두고 `sonner`의 `toast.custom`을 호출한다. 닫기와 시간 만료 모두 같은 알림을 지운다. 알림 위에 포인터나 키보드 초점이 있으면 남은 시간이 유지된다.
+
+```tsx
+toast.custom(
+  (id) => (
+    <ToastNotification
+      title="저장 완료"
+      description="수정한 내용을 저장했습니다."
+      duration={5000}
+      onDismiss={() => toast.dismiss(id)}
+    />
+  ),
+  { duration: Infinity },
+)
+```
+
 ### HTML 목업
 
 [`public/mockups/project-library.html`](public/mockups/project-library.html)을 브라우저에서 바로 열 수 있다.
@@ -119,14 +148,24 @@ export function WritingGuide() {
 | `npm run test` | Vitest 단위 테스트 (토큰 · 카탈로그 등재 · 스펙 주석) |
 | `npm run e2e` | Playwright (카탈로그 · 토큰 · 접근성). `npm run build` 뒤 실행하며, 기본 포트 3210이 사용 중이면 `E2E_PORT=43210 npm run e2e` |
 | `npm run registry:build` | `registry.json` 과 `public/r/*.json` 을 다시 만든다 (컴포넌트·토큰·lint 를 바꾼 뒤) |
-| `npm run check` | lint → check:guards → typecheck → test → build 를 한 번에 |
+| `npm run catalog:build` | 설치 항목, 컴포넌트, 속성, 토큰과 표본을 추출하고 [공통 명세](foundation/README.md)와 대조해 `build/catalog.json`, `build/foundation.json`, 버튼·체크박스·스위치 장면을 생성 |
+| `npm run foundation:draft` | 현재 구현의 속성 분류를 검토용 `build/interfaces.proposed.json`으로 저장 |
+| `npm run foundation:web` | 버튼·체크박스·스위치의 치수, 상태, 토큰, 키보드와 클릭을 Chromium에서 공통 명세와 대조 |
+| `npm run catalog:check` | 추출 결과를 승인된 목록과 대조하고 추출·비교 테스트 실행 |
+| `npm run catalog:update` | 검토한 변경을 `tools/catalog/catalog.lock.json`에 기록 |
+| `npm run catalog:capture -- <새 폴더>` | 해당 시점의 카탈로그, 웹 빌드, 기본·보충 표본과 조작 상태를 저장 |
+| `npm run catalog:compare -- <폴더>` | `before`와 `after`를 비교해 오프라인 목업을 만들고 전 항목 탐색 검사 |
+| `npm run catalog:live -- <폴더>` | 두 웹 빌드를 나란히 조작하는 로컬 비교 화면 실행 |
+| `npm run check` | lint → check:guards → typecheck → test → catalog:check → build 를 한 번에 |
 | `npm run example:install` | `examples/tauri-vite` 의 의존성 설치 (`next` 없음) |
 | `npm run example:build` | 예제를 Next 없이 빌드 (`tsc --noEmit` + `vite build`) |
 | `npm run e2e:example` | 예제의 `dist` 를 정적 서버로 띄워 Playwright 로 검사 (`example:build` 뒤에) |
 | `npm run build:web` | React 카탈로그를 한 번 빌드해 `examples/tauri-vite/dist/` 에 출력 |
 | `npm run build:both` | 같은 웹 빌드를 실행하고 그 `dist/` 를 Tauri에 내장해 앱도 생성 |
 | `npm run check:parity` | 검사 전용 Tauri 앱과 Chromium에서 같은 빌드의 표본과 동작 비교 |
-| `npm run check:all` | `check` → `check:parity` → `e2e:example` |
+| `npm run check:all` | `check` → 버튼·체크박스·스위치 실측 → `check:parity` → `e2e:example` → 현재 빌드의 표본과 캡처 검증 |
+
+[카탈로그 추출 규격과 전후 비교 방법](tools/catalog/README.md)을 참고한다. 바꾸기 전에 먼저 `before`를 저장한다.
 
 ## 웹과 Tauri 동등성
 
@@ -159,14 +198,15 @@ npm --prefix examples/tauri-vite run preview  # 웹에서 확인
    사진집 이름이 줄어도 수량과 동작 버튼은 그대로 보이는지 확인한다. 공용 검사의 `checkComposition`은
    이 예시의 사이드바 48건과 본문 8건을 자동으로 확인한다. 320px 창에서 수치 설명(`InfoPopover`)을 열고
    양쪽 여백이 5px씩 남는지, 본문이 가로로 넘치지 않는지도 확인한다. 다른 화면은 해당 조합의 검사를 함께 추가한다.
-4. `npm run registry:build` 로 설치 파일을 갱신하고 `npm run check:all` 로 검증한다. 화면을 바꿨으면 `npm run e2e` 도 돌린다.
+4. `npm run registry:build` 로 설치 파일을 갱신한다. 변경 후 목업과 추출 차이를 검토한 뒤 의도한 차이만 `npm run catalog:update`로 반영한다.
+   `npm run check:all` 로 검증한다. 화면을 바꿨으면 `npm run e2e` 도 돌린다.
    빠르게 차이만 재현하려면 `npm run check:parity` 를 쓴다. [CI](.github/workflows/parity.yml)도 push와 PR에서 `check:all` 을 실행한다.
 5. 실패한 표본 이름 · 상태 · 속성으로 두 화면을 대조한다. 화면별로 컴포넌트 사본을 수정하지 않는다.
    비교를 통과하면 `examples/tauri-vite/test-results/parity.md` 와 GitHub Actions 실행 요약에서 컴포넌트별로 일치한 표본을 볼 수 있다.
    PR에는 바꾼 컴포넌트마다 검사 결과와 확인하지 못한 동작을 적는다.
 
 검사는 레지스트리 전체와 표본 이름, 비어 있는 표본, 하위 요소 수, 역할과 상태, 글자 크기 · 행간 · 굵기, 곡률 · 패딩, 글자색 · 배경색을 비교한다.
-이미지 로드, 재생 전 영상 대기, 체크박스 전환, 대화상자 열기 · 입력 포커스 · 닫기, 페이지 테마와 톤 전환도 확인한다.
+이미지 로드, 재생 전 영상 대기, 체크박스와 스위치 전환·복원, 부분 선택 표시와 비활성 색, 대화상자 열기 · 입력 포커스 · 닫기, 페이지 테마와 톤 전환도 확인한다.
 [세부 범위](examples/tauri-vite/README.md#동등성-검사)를 참고한다. 모든 조작이나 화면 픽셀 전체가 같다는 보장은 없다.
 
 ## 폴더
@@ -180,6 +220,7 @@ src/lib/                   cn()·서체·토큰 JS 미러와 테스트
 tools/design-system-lint/  다른 프로젝트에서 쓸 수 있는 lint 묶음
 tools/eslint-rules/        자체 가드 규칙 (lint 묶음이 쓴다)
 tools/registry/            shadcn 레지스트리 생성기
+tools/catalog/             공개 API·토큰 추출과 전후 비교 도구
 registry.json · public/r/  shadcn 레지스트리 (생성물 — 직접 고치지 않는다)
 e2e/                       Playwright 테스트
 examples/tauri-vite/       React 웹 · Tauri 공용 빌드와 동등성 검사

@@ -1,5 +1,5 @@
 // Playwright와 Tauri가 같은 함수를 각 문서에서 실행한다.
-async function probe() {
+async function probe(onState) {
   const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   function check(condition, label) {
     if (!condition) throw new Error(label);
@@ -97,6 +97,13 @@ async function probe() {
     return measure(root, name, [...covered].sort());
   });
 
+  // 비교 목업에서만 열린 상태를 저장한다. 기본 동등성 검사는 저장소 없이 같은 경로를 지난다.
+  async function record(node, name, components) {
+    const state = measure(node, name, components);
+    specimens.push(state);
+    if (onState) await onState(node, state);
+  }
+
   // 같은 결함이 양쪽에 있더라도 실패시킨다. 비교용 표본에는 실제로 사용한 슬롯만 기록한다.
   async function checkComposition() {
     const frame = document.querySelector('[data-specimen="사진집 편집실"]');
@@ -187,7 +194,7 @@ async function probe() {
         }
         sidebar.style.removeProperty("width");
       }
-      if (dark) specimens.push(measure(album, "사진집 편집실 / 어두운 화면 · 보조 동작", ["sidebar", "theme-scope"]));
+      if (dark) await record(album, "사진집 편집실 / 어두운 화면 · 보조 동작", ["sidebar", "theme-scope"]);
       album.style.flexShrink = "0";
       for (const width of [1280, 1080, 820, 390]) {
         album.style.width = width + "px";
@@ -204,11 +211,138 @@ async function probe() {
   }
   await checkComposition();
 
-  const checkbox = document.querySelector('[aria-labelledby="shadcn-cb-1-label"][role="checkbox"]');
-  check(checkbox?.getAttribute("aria-checked") === "true", "Checkbox 초기값");
-  for (const state of ["false", "true"]) {
-    checkbox.click();
-    await waitFor(() => checkbox.getAttribute("aria-checked") === state, `Checkbox ${state}`);
+  // 두 환경이 똑같이 잘못 표시하는 경우에도 실패하도록 조합별 기준을 먼저 확인한다.
+  async function checkExamples() {
+    const example = (name) => document.querySelector('[data-example="' + name + '"]');
+    for (const name of [
+      "button-groups", "button-toolbar", "inline-alerts", "timed-toast", "spacious-sidebar",
+      "plain-field", "file-selection", "search-suggestions", "formatted-fields", "color-selection",
+      "feature-intro", "cover-card", "side-card", "joined-cards", "masonry", "inline-edits", "plain-quote",
+      "video-preview", "discussion", "profile", "photo-library", "task-board", "tables", "order-quantity",
+      "kitchen", "stock", "booking", "receipt", "region-map",
+    ]) {
+      const node = example(name);
+      check(node && visible(node) && node.scrollWidth <= node.clientWidth + 1, "조합 누락 또는 가로 넘침 — " + name);
+    }
+    for (const name of ["button-groups", "button-toolbar"]) {
+      const groups = example(name).querySelectorAll('[data-slot="button-group"]');
+      check(groups.length === 3, name + " 묶음 수");
+      for (const group of groups) {
+        const buttons = [...group.querySelectorAll("button")];
+        const radius = getComputedStyle(buttons[0]).borderTopLeftRadius;
+        check(parseFloat(radius) > 0, name + " 바깥 모서리");
+        buttons.forEach((button, i) => {
+          const css = getComputedStyle(button);
+          const left = i === 0 ? radius : "0px";
+          const right = i === buttons.length - 1 ? radius : "0px";
+          check(css.borderTopLeftRadius === left && css.borderBottomLeftRadius === left &&
+            css.borderTopRightRadius === right && css.borderBottomRightRadius === right, name + " 모서리 " + i);
+        });
+      }
+    }
+    const profile = example("profile");
+    const avatar = profile.querySelector('[data-slot="avatar"]');
+    avatar.scrollIntoView({ block: "center" });
+    await waitFor(() => avatar.querySelector("img")?.naturalWidth, "프로필 사진");
+    check(getComputedStyle(avatar).overflow === "hidden" &&
+      avatar.getBoundingClientRect().bottom < profile.querySelector('[data-slot="card-title"]').getBoundingClientRect().top,
+      "프로필 사진이 원형 영역 안에 있고 이름을 가리지 않음");
+    const sidebar = example("spacious-sidebar");
+    const row = sidebar.querySelector('[data-slot="sidebar-menu-button"]');
+    check(row.getBoundingClientRect().height >= 36 && row.querySelector("span").getBoundingClientRect().left -
+      row.querySelector("svg").getBoundingClientRect().right === 12, "넓은 메뉴 간격");
+    check(example("inline-alerts").querySelectorAll('[data-slot="alert"]').length === 5, "한 줄 알림 다섯 종류");
+    example("timed-toast").querySelector("[data-show-toast]").click();
+    const notice = await waitFor(() => document.querySelector('[data-sonner-toast] [data-slot="toast-notification"]'), "알림 열기");
+    check(notice.querySelector('[data-slot="toast-countdown"]'), "알림 잔여 시간");
+    notice.querySelector('button[aria-label="알림 닫기"]').click();
+    await waitFor(() => !notice.isConnected, "알림 닫기");
+
+    check(document.querySelector("#review-plain").readOnly && document.querySelector("#review-file").multiple, "읽기 전용 및 여러 파일");
+    check(example("search-suggestions").querySelector('[data-slot="separator"]'), "검색 아이콘 구분선");
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+    for (const [id, raw, expected] of [
+      ["review-date", "20261231", "2026/12/31"], ["review-phone", "01012345678", "(010) 1234-5678"],
+    ]) {
+      const field = document.getElementById(id);
+      setValue.call(field, raw);
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      await waitFor(() => field.value === expected, id + " 입력 형식");
+    }
+    example("formatted-fields").reset();
+    const picker = example("color-selection");
+    const swatch = picker.querySelector('[data-color][aria-pressed="false"]');
+    swatch.click();
+    await waitFor(() => picker.querySelector('input[type="text"], input[data-slot="input"]').value === swatch.dataset.color, "색상 선택");
+    picker.reset();
+
+    check(example("feature-intro").querySelector("button[aria-expanded]"), "상세 안내");
+    for (const name of ["cover-card", "side-card"]) {
+      check(visible(example(name).querySelector('[data-slot="card-media"]')), name + " 이미지");
+    }
+    check(example("joined-cards").querySelectorAll("article").length === 3, "연결형 카드");
+    const tiles = [...example("masonry").querySelectorAll('[data-slot="masonry-item"]')].map((el) => el.getBoundingClientRect());
+    check(tiles.length > 2 && tiles.every((a, i) => tiles.slice(i + 1).every((b) =>
+      a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)), "카드 겹침");
+    check(["mark", "del", "ins", "small"].every((tag) => example("inline-edits").querySelector(tag)) &&
+      example("plain-quote").querySelector("blockquote"), "본문 의미 태그 및 인용");
+    example("video-preview").querySelector("button").click();
+    const player = await waitFor(() => document.querySelector('[data-slot="dialog-content"] [data-slot="video-player"]'), "영상 창 열기");
+    player.closest('[data-slot="dialog-content"]').querySelector('[data-slot="dialog-close"]').click();
+    await waitFor(() => !player.isConnected, "영상 창 닫기");
+
+    const order = example("order-quantity");
+    for (const [action, amount] of [["늘리기", "22,500원"], ["줄이기", "15,000원"]]) {
+      order.querySelector('[aria-label="수량 ' + action + '"]').click();
+      await waitFor(() => order.querySelector('[role="status"]').textContent === amount, "주문 금액 " + amount);
+    }
+  }
+  const previousTop = scrollY;
+  await checkExamples();
+  scrollTo({ top: previousTop, behavior: "instant" });
+
+  // 공용 카탈로그에서 이름과 초기값을 확인하고 각 조작 후 원래 상태로 되돌린다.
+  for (const [role, labelId, name, initial, disabled = false] of [
+    ["checkbox", "shadcn-cb-1-label", "요구사항 정리", true],
+    ["checkbox", "shadcn-cb-2-label", "시안 작성", false],
+    ["checkbox", "shadcn-cb-3-label", "작업 목록 (부분 선택)", "mixed"],
+    ["checkbox", "shadcn-cb-4-label", "보관 목록 (부분 선택 · 비활성)", "mixed", true],
+    ["switch", "more-switch-1-label", "리뷰 알림 받기", false],
+    ["switch", "more-switch-2-label", "승인 시 자동 보관", true],
+    ["switch", "more-switch-3-label", "마일스톤 요약 (compact)", true],
+    ["switch", "more-switch-4-label", "외부 공유 (비활성)", false, true],
+  ]) {
+    const control = document.querySelector(`[role="${role}"][aria-labelledby="${labelId}"]`);
+    check(control && visible(control) && document.getElementById(labelId)?.textContent === name, `${name} 이름`);
+    // 부분 선택에서는 숨은 입력의 값이 바뀌어도 가로선과 mixed는 유지된다.
+    const mixed = initial === "mixed";
+    const input = control.parentElement.querySelector('input[type="checkbox"]');
+    const checked = initial === true;
+    const matches = (value) => {
+      if (control.getAttribute("aria-checked") !== (mixed ? "mixed" : String(value))) return false;
+      if (role !== "checkbox") return true;
+      if (mixed && (!input?.indeterminate || input.checked !== value)) return false;
+      const marks = [...control.querySelectorAll("svg")].filter(visible);
+      if (!mixed && !value) return marks.length === 0;
+      return marks.length === 1 && marks[0].dataset.slot === (mixed ? "checkbox-mixed" : "checkbox-check");
+    };
+    check(matches(checked), `${name} 초기값과 표시`);
+    check((control.getAttribute("aria-disabled") === "true") === disabled, `${name} 비활성 상태`);
+    if (mixed && disabled) {
+      const box = getComputedStyle(control.querySelector('[data-slot="checkbox-box"]'));
+      const muted = box.getPropertyValue("--muted").trim();
+      check(CSS.supports("color", muted) && rgba(box.backgroundColor).join() === rgba(muted).join(),
+        `${name} 배경색은 --muted`);
+    }
+    control.click();
+    if (disabled) {
+      await delay(50);
+      check(matches(checked) && control.tabIndex < 0, `${name} 클릭 무시 및 탭 순서 제외`);
+    } else {
+      await waitFor(() => matches(!checked), `${name} 전환`);
+      control.click();
+      await waitFor(() => matches(checked), `${name} 복원`);
+    }
   }
 
   const trigger = [...document.querySelectorAll("button")].find((b) => b.textContent === "짧은 본문 폼 열기");
@@ -218,7 +352,7 @@ async function probe() {
   field.focus();
   check(document.activeElement === field, "ModalDialog 입력 포커스");
   const dialog = field.closest('[role="dialog"]');
-  specimens.push(measure(dialog, "modal-dialog / open", ["modal-dialog"]));
+  await record(dialog, "modal-dialog / open", ["modal-dialog"]);
   dialog.querySelector('[aria-label="닫기"]').click();
   await waitFor(() => trigger.getAttribute("aria-expanded") === "false"
     && (!dialog.isConnected || dialog.hasAttribute("data-closed")), "ModalDialog 닫기");
@@ -234,7 +368,7 @@ async function probe() {
   const across = ["left", "right"].includes(tail.dataset.side) ? ["top", "bottom"] : ["left", "right"];
   const center = (to[across[0]] + to[across[1]]) / 2;
   check(center > from[across[0]] && center < from[across[1]], "꼬리가 트리거를 가리키지 않음");
-  specimens.push(measure(bubble, "popover / arrow open", ["popover"]));
+  await record(bubble, "popover / arrow open", ["popover"]);
   balloon.click();
   await waitFor(() => balloon.getAttribute("aria-expanded") === "false" && !tail.isConnected, "꼬리 있는 Popover 닫기");
 
@@ -247,7 +381,7 @@ async function probe() {
   await waitFor(() => face.getAnimations().every((a) => a.playState === "finished"), "DatePicker 등장 끝");
   check(document.activeElement?.dataset.day === "2026-12-24", "DatePicker 가 고른 날에 포커스를 주지 않음");
   check(face.scrollHeight === face.clientHeight, "DatePicker 안에 스크롤이 생김");
-  specimens.push(measure(face, "date-picker / open", ["date-picker", "calendar"]));
+  await record(face, "date-picker / open", ["date-picker", "calendar"]);
   panel.querySelector('[data-day="2026-12-26"] button').click();
   await waitFor(() => panel.querySelector('[data-day="2026-12-26"][data-selected]'), "DatePicker 날짜 고르기");
   check(picker.textContent.includes("12월 24일"), "DatePicker 가 설정 전에 값을 바꿈");
@@ -276,7 +410,7 @@ async function probe() {
       const { left, right, width } = popup.getBoundingClientRect();
       return left >= 5 && right <= 315 && width === 310 && popup.scrollWidth === popup.clientWidth;
     }, "320px 수치 설명 양쪽 여백과 본문 줄바꿈");
-    specimens.push(measure(popup, "info-popover / 320px", ["info-popover"]));
+    await record(popup, "info-popover / 320px", ["info-popover"]);
     trigger.click();
     await waitFor(() => !popup.isConnected, "수치 설명 닫기");
   } finally {
@@ -301,7 +435,7 @@ async function probe() {
     await setup(doc);
     check(!!doc.querySelector('[data-ui-theme="dark"][data-ui-theme-extent="page"]') === !light, name);
     check(!!doc.querySelector('[data-ui-tone="app"]') === (view === "tone-page"), name);
-    specimens.push(measure(page, name, [view === "theme-page" ? "theme-scope" : "tone"]));
+    await record(page, name, [view === "theme-page" ? "theme-scope" : "tone"]);
     frame.remove();
   }
 

@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
  *   인용문 --text-base + --color-foreground · 출처 --text-xs + --color-charcoal
  *
  * 상태
- *   상태 없음(표시용).
+ *   기본은 좌측 선과 배경, plain은 면 없이 인용 아래 긴 줄표와 출처만 둔다.
  *
  * 키보드·ARIA
  *   <figure> + <blockquote> + <figcaption>. 인용과 출처가 시맨틱으로 묶인다.
@@ -37,24 +37,28 @@ import { cn } from "@/lib/utils";
 export function QuoteBlock({
   children,
   source,
+  variant = "default",
   className,
 }: {
   children: React.ReactNode;
   /** 출처 위치. 예: "리뷰 회의록 · 10:33~11:04" */
   source: React.ReactNode;
+  variant?: "default" | "plain";
   className?: string;
 }) {
   return (
     <figure
+      data-variant={variant}
       className={cn(
-        "rounded-sm border-l-2 border-primary bg-muted px-3 py-2",
+        variant === "default" && "rounded-sm border-l-2 border-primary bg-muted px-3 py-2",
         className,
       )}
     >
       <blockquote className="text-base break-words text-foreground">
         {children}
       </blockquote>
-      <figcaption className="mt-1 text-xs text-charcoal tabular-nums">
+      <figcaption className="mt-1 text-xs break-words text-charcoal tabular-nums">
+        {variant === "plain" && <span aria-hidden="true">— </span>}
         {source}
       </figcaption>
     </figure>
