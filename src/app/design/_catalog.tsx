@@ -31,7 +31,7 @@ export function Section({
   );
 }
 
-/** 새 화면에서 쓰지 않는 컴포넌트(이슈 #86) — 파일 이름과 대신 쓸 것. 액자 제목에 표시한다. */
+/** 새 화면에서 쓰지 않는 컴포넌트(이슈 #84 · #85 · #86) — 파일 이름과 대신 쓸 것. 액자 제목에 표시한다. */
 const RETIRED: Record<string, string> = {
   "lozenge": "Badge 의 상태 variant",
   "radio-group": "radio-list · radio-card",
@@ -47,6 +47,9 @@ const RETIRED: Record<string, string> = {
   "data-grid": "table · data-table (data-grid-selectable 도 같다)",
   "graph-view": "지금 쓰는 제품 없음",
   "resizable": "지금 쓰는 제품 없음",
+  "text-input": "input · textarea · select · native-select",
+  "side-nav": "sidebar",
+  "app-shell": "sidebar",
 };
 
 /** 액자 이름에 든 파일 가운데 새로 쓰지 않는 것. 여러 파일을 건 액자는 어느 파일인지 함께 적는다. */
