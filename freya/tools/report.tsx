@@ -16,7 +16,7 @@ type Frame = {
 };
 type Data = {
   groups: { title: string; description: string; rows: Frame[] }[];
-  summary: { items: number; shared: number; failures: number; frames: number; webOnly: string[] };
+  summary: { items: number; shared: number; failures: number; frames: number; webOnly: string[]; labelDifferences: number; windows: unknown[] };
 };
 const { groups, summary }: Data = JSON.parse(document.getElementById("data")!.textContent!);
 
@@ -106,12 +106,16 @@ function Report() {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold">React와 Freya 실행 화면 비교</h1>
           <Badge variant={summary.failures ? "destructive" : "secondary"}>
-            검사 오류 {summary.failures}건
+            검사 실패 {summary.failures}건
           </Badge>
+          {summary.labelDifferences > 0 && (
+            <Badge variant="outline">선택 상자 접근성 이름 차이 {summary.labelDifferences}건</Badge>
+          )}
         </div>
         <p className="text-sm text-muted-foreground">
           설치 항목 {summary.items}개 · 공통 장면 {summary.shared}개 · 공통 화면 {summary.frames}쌍 · 웹 전용
           취소 동작 {summary.webOnly.length}개 제외
+          {!summary.windows.length && " · 실제 Freya 창 미측정"}
         </p>
       </header>
       <nav className="flex flex-wrap gap-2" aria-label="비교 범위">

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { contract, digest } from "../../tools/catalog/contract.mjs";
 import { buttonScenes } from "../../tools/foundation/button.mjs";
 import { selectionScenes } from "../../tools/foundation/selection.mjs";
+import { fieldScenes } from "./fields.mjs";
 import { generateTokens } from "./tokens.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -127,13 +128,15 @@ export async function sync(check) {
       mode,
     }));
   writeFileSync(resolve(dir, "scenes.json"), format(common));
+  const fields = fieldScenes();
+  writeFileSync(resolve(dir, "fields.json"), format(fields));
   console.log(
     "Freya",
     items.length,
     "설치 항목",
     ids.length,
     "공개 ID",
-    common.length,
+    common.length + fields.length,
     "공통 장면",
     scenes.length - common.length,
     "웹 전용",

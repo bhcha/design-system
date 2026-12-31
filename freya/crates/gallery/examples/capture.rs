@@ -176,10 +176,15 @@ fn measure(dir: &Path, s: &Value) -> Value {
         }
         m["loadingSlot"] = json!(screen.slot("button-label").is_some());
         m["tab"] = json!(screen.tab(slot));
+        assert!(screen.log.take().is_empty(), "{id} 입력 전 활성화");
         screen.key(Key::Named(NamedKey::Enter), Code::Enter);
+        let enter = screen.log.take().len();
         screen.key(Key::Character(" ".into()), Code::Space);
+        let space = screen.log.take().len();
         screen.click(slot);
-        m["presses"] = json!(screen.log.take().len());
+        let click = screen.log.take().len();
+        m["clicks"] = json!([enter, space, click]);
+        m["presses"] = json!(enter + space + click);
     } else {
         if slot == "checkbox" {
             m["boxSize"] = json!(screen.node("checkbox-box").layout().area.width());
@@ -216,10 +221,100 @@ fn measure(dir: &Path, s: &Value) -> Value {
     m
 }
 
+fn measure_field(dir: &Path, s: &Value) -> Value {
+    let id = s["id"].as_str().unwrap();
+    let component = s["component"].as_str().unwrap();
+    let input = component == "input";
+    let mut screen = Screen::new(
+        Request {
+            component: component.into(),
+            tone: if s["tone"] == "app" {
+                Tone::App
+            } else {
+                Tone::Base
+            },
+            mode: if s["scheme"] == "dark" {
+                Mode::Dark
+            } else {
+                Mode::Light
+            },
+            props: s["props"].clone(),
+            bare: false,
+        },
+        (320., 240.),
+    );
+    let node = if input {
+        screen
+            .test
+            .find(|node, el| {
+                (el.accessibility().builder.role() == AccessibilityRole::TextInput).then_some(node)
+            })
+            .expect("입력칸 접근성 노드 누락")
+    } else {
+        screen.node("select-trigger")
+    };
+    let el = node.element();
+    let a = &el.accessibility().builder;
+    let role = match a.role() {
+        AccessibilityRole::TextInput => "textbox",
+        AccessibilityRole::ComboBox => "combobox",
+        role => panic!("{id} 예상하지 않은 역할 {role:?}"),
+    };
+    let mut m = json!({"id":id,"role":role,"name":a.label(),"disabled":a.is_disabled(),"invalid":a.invalid().is_some()});
+    if !input {
+        // Select는 빌더의 설명에 필드명을, 값에 화면의 선택 문구를 기록한다.
+        m["description"] = json!(a.description());
+        m["display"] = json!(a.value());
+    }
+    let focus = el.accessibility().a11y_id;
+    drop(el);
+    screen.test.render_to_file(dir.join(format!("{id}.png")));
+    screen.key(Key::Named(NamedKey::Tab), Code::Tab);
+    m["tab"] = json!(screen.test.run_in(|| focus.is_some_and(|x| x.is_focused())));
+    assert!(screen.log.take().is_empty(), "{id} 입력 전 콜백");
+    if input {
+        screen.key(Key::Named(NamedKey::End), Code::End);
+        screen.key(Key::Character("x".into()), Code::KeyX);
+    } else {
+        screen.key(Key::Named(NamedKey::Enter), Code::Enter);
+        screen.key(Key::Named(NamedKey::End), Code::End);
+        if m["disabled"] == false {
+            let locked = screen
+                .test
+                .find(|_, el| {
+                    let a = el.accessibility();
+                    (a.builder.class_name() == Some("select-item") && a.builder.is_disabled())
+                        .then_some(a.a11y_id)
+                        .flatten()
+                })
+                .expect("비활성 항목 누락");
+            assert!(
+                screen.test.run_in(|| locked.is_focused()),
+                "{id} End 포커스"
+            );
+        }
+        assert!(screen.log.take().is_empty(), "{id} 선택 전 콜백");
+        screen.key(Key::Named(NamedKey::Enter), Code::Enter);
+        assert!(screen.log.take().is_empty(), "{id} 비활성 항목 선택");
+        screen.key(Key::Named(NamedKey::ArrowUp), Code::ArrowUp);
+    }
+    screen.key(Key::Named(NamedKey::Enter), Code::Enter);
+    m["events"] = json!(screen.log.take());
+    m
+}
+
 fn main() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../build/freya");
     let dir = root.join("native");
     fs::create_dir_all(&dir).unwrap();
+    let fields: Vec<Value> =
+        serde_json::from_slice(&fs::read(root.join("fields.json")).unwrap()).unwrap();
+    let rows: Vec<_> = fields.iter().map(|s| measure_field(&dir, s)).collect();
+    fs::write(
+        root.join("fields-native.json"),
+        serde_json::to_vec_pretty(&rows).unwrap(),
+    )
+    .unwrap();
     let scenes: Vec<Value> =
         serde_json::from_slice(&fs::read(root.join("scenes.json")).unwrap()).unwrap();
     let mut results = vec![];
@@ -269,6 +364,6 @@ fn main() {
     println!(
         "네이티브 표본 {}장, 공통 장면 {}개",
         images.len(),
-        results.len()
+        results.len() + rows.len()
     );
 }
