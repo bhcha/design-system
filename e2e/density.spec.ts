@@ -115,9 +115,17 @@ test("compact 코드의 줄 번호·강조 줄과 표의 머리·칸이 맞는�
   const root = scope(page, "compact");
   for (const n of [1, 4, 7]) {
     const line = root.locator(`#density-compact-sql-L${n}`);
-    const [number, code] = await line.locator("> span").all();
-    const a = await box(number);
-    const b = await box(code);
+    // 위쪽 표본이 뒤늦게 펼쳐지면 줄 전체가 이동한다. 같은 시점의 두 좌표를 비교한다.
+    const parts = await line.evaluate((row) =>
+      Array.from(row.querySelectorAll(":scope > span"), (part) => {
+        const { y, height } = part.getBoundingClientRect();
+        return { y, height };
+      })
+    );
+    expect(parts).toHaveLength(2);
+    const [a, b] = parts;
+    expect(a.height).toBeGreaterThan(0);
+    expect(b.height).toBeGreaterThan(0);
     expect(a.y).toBeCloseTo(b.y, 0);
     expect(a.height).toBeCloseTo(b.height, 0);
   }
