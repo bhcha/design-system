@@ -19,13 +19,15 @@ import { VideoPlayer } from "@/components/ui/video-player";
  *   label은 대화상자 제목과 플레이어의 접근 가능한 이름이다.
  * 수용 기준
  *   - 열기 전에는 플레이어를 만들지 않는다. 닫으면 재생 중인 플레이어가 제거된다.
- *   - 외부 삽입 주소가 지정한 HTTPS 출처와 일치하지 않으면 iframe을 만들지 않는다.
+ *   - 지정한 HTTPS 출처와 다르거나 앱과 같은 출처라면 iframe을 만들지 않는다.
  */
 
 export function trustedEmbedUrl(src: string, embedOrigin: string): string | null {
   try {
     const player = new URL(src);
     const trusted = new URL(embedOrigin);
+    // 스크립트와 자체 저장소를 함께 허용하므로 부모 문서와 같은 출처는 열지 않는다.
+    if (typeof window !== "undefined" && player.origin === window.location.origin) return null;
     if (
       player.protocol !== "https:" || trusted.protocol !== "https:" ||
       player.origin !== trusted.origin || trusted.pathname !== "/" || trusted.search || trusted.hash ||
@@ -71,7 +73,7 @@ export function VideoDialog({
           <iframe
             title={label}
             src={player}
-            sandbox="allow-scripts allow-presentation"
+            sandbox="allow-scripts allow-same-origin allow-presentation"
             allow="fullscreen; picture-in-picture"
             referrerPolicy="strict-origin-when-cross-origin"
             className="aspect-video w-full min-w-0 rounded-container"

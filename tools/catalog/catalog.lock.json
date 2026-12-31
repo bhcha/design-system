@@ -135,7 +135,7 @@
     "tone": "fe5dce6f6ee61fdd3137c6e7e940aaa9d6486eae22b78cee938919f1e1dd7971",
     "tooltip": "8203296f61cbf431579a5e42320b50dc25ff2cecbba596f61e1a6de343a61152",
     "tree-view": "804105b536dcbbdec024e3c397587bf6ca4ce4c52c75bc98b6b30341ad95b980",
-    "video-dialog": "09961e94b98e2f383b81cb9403ecc677d911bbc5305aae570e9830a644d4b24d",
+    "video-dialog": "1348e1f3448003ba3257a82d1fc636b9f30b314402ebfcbd6cee608c30af1776",
     "video-player": "d1866b6631335511ab9f570c1e336788884148834da0db62e02450560552c2d4",
     "window-titlebar": "7c8f86b8ecf85927c5eec989226a675f31bdd35074672d5b9ab69c0e213c15c6"
   },
@@ -514,7 +514,7 @@
     "tooltip/TooltipProvider": "4cebcda7e7a539ccede8b402850b762021d01c6f6e3ac6430658e268d0845d52",
     "tooltip/TooltipTrigger": "bfc4164f54e99b51465260ca688477665ba913837baf3f3d1331e4578ab575cc",
     "tree-view/TreeView": "72df01f2a2a5406f07ffdc562458533114534d3db9a202d70716b863e398bbf3",
-    "video-dialog/VideoDialog": "7151e0a80bdfc8fdc34ebec683c2cf915e339e002df1e26031776f8f27091894",
+    "video-dialog/VideoDialog": "56aa22359fd9476cde94c84223e30b6b6c1e259d86af4115ffc39e6ee93378bd",
     "video-player/VideoPlayer": "b079c90010030bc3af7216e6fa19c04a7159d1d39b5e927e84a84c05e3d87fa0",
     "window-titlebar/WindowTitlebar": "2a1c2104ad8e34eb26ea4809f853931961eb81505e9636d5f4c92f3ab1429782"
   },
@@ -653,7 +653,7 @@
     "src/components/ui/tone.tsx": "ce138fd5b4f490d50d3a50a4e8be214f312091f424cb66b14d055079a8062179",
     "src/components/ui/tooltip.tsx": "63087888182dac085a2b8fb6f0845b40846d370d0b777e32493c033bc47a3e8a",
     "src/components/ui/tree-view.tsx": "990ecac6fb956eb8ff845fdca69025910fc457a8edc894a8c559ae3d41c4a53e",
-    "src/components/ui/video-dialog.tsx": "cad47d1040e12da6a30e4d61e427405d61a4f0c708bf7640e9af443d08b5cded",
+    "src/components/ui/video-dialog.tsx": "79681e054a1dde50d59c213072a13760f4627f712b9f424eba557bf94652e67f",
     "src/components/ui/video-player.tsx": "ca9acecdae23cadfb89e3be39ad89e1fc23b4d87df7bfc5dd5e24e286ea284d5",
     "src/components/ui/window-titlebar.tsx": "fa80b8e4a02d3102154fd26f78886ae6ad579be7e1f8adaa3a66e789c60a4ffd"
   },

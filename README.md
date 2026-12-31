@@ -30,7 +30,7 @@ npm run dev
 | `/design#field-patterns` | 복사와 제출이 필요한 읽기 전용 값은 `Input variant="plain"`으로 표시한다. 파일은 `type="file"`, 여러 파일은 `multiple`을 함께 쓴다. 검색 돋보기와 입력 칸 사이는 `InputGroupAddon`과 `Separator`로 나눈다. |
 | `/design#field-patterns` | `Input mask="####/##/##"`는 text와 tel에서 숫자 자리를 채운다. 변경 이벤트와 폼 제출 값 모두 구분 기호가 들어간다. 날짜 유효성은 사용하는 화면에서 검사한다. `ColorPicker`는 HEX 6자리 또는 불투명도를 포함한 8자리를 쓴다. |
 | `/design#content-patterns` | 표지는 `CardMedia`, 본문 안 사진은 `placement="inset"`, 테두리를 공유하는 목록은 `CardGroup`, 높이가 다른 자료 모음은 `Masonry`를 쓴다. 출처가 있는 짧은 인용은 `QuoteBlock variant="plain"`을 쓴다. |
-| `/design#content-patterns` | `VideoDialog`에 영상 파일 경로를 준다. 외부 플레이어는 앱이 고정한 HTTPS 출처를 `embedOrigin`에 지정하고 해당 출처의 삽입 주소를 `src`로 전달한다. |
+| `/design#content-patterns` | `VideoDialog`에 영상 파일 경로를 준다. 외부 플레이어는 앱과 다른 신뢰할 수 있는 HTTPS 출처를 `embedOrigin`에 고정하고 해당 출처의 삽입 주소를 `src`로 전달한다. 플레이어는 자기 출처에서 스크립트와 저장소를 사용할 수 있다. 사용자 입력에서 허용 출처를 만들지 않는다. |
 | `/design#collaboration` · `/design#service` | 대화·프로필·사진 선택·업무 보드·주문·재고·예약·결제는 화면의 상태와 기존 UI를 조합한 예제다. 서버에 전송하거나 저장하지 않는다. |
 | `/design#map` | [Natural Earth 세계 지도](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/110m-admin-0-countries/)를 로컬 SVG 경로로 표시한다. 지점 다섯 곳의 예시 수치는 키보드로 선택할 수 있는 범례에도 제공한다. |
 
