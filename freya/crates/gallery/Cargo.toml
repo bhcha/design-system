@@ -9,7 +9,7 @@ publish.workspace = true
 [dependencies]
 freya.workspace = true
 serde_json.workspace = true
-tokens.workspace = true
+tokens = { workspace = true, features = ["window-fonts"] }
 ui.workspace = true
 
 [dev-dependencies]
