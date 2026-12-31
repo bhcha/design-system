@@ -7,7 +7,7 @@
  *   InputOTP(숨은 input) ─ Group(pill 묶음) ─ Slot × n · Separator(–)
  *
  * 토큰
- *   슬롯 size-control-lg · 1px border-input · bg-background · text-base · 묶음 양 끝 rounded-control
+ *   슬롯 size-control-lg · 1px border-input-strong · bg-background · text-base · 묶음 양 끝 rounded-control
  *   활성 슬롯 border-foreground + ring-2 ring-ring
  *
  * 상태
@@ -76,7 +76,7 @@ function InputOTPSlot({
       data-slot="input-otp-slot"
       data-active={isActive}
       className={cn(
-        "ui-control ui-active-focus relative flex size-control-lg items-center justify-center border-y border-r border-input bg-background text-base transition-colors duration-fast first:rounded-l-control first:border-l last:rounded-r-control aria-invalid:border-destructive data-[active=true]:z-10 data-[active=true]:aria-invalid:border-destructive dark:bg-input/30",
+        "ui-control ui-active-focus relative flex size-control-lg items-center justify-center border-y border-r border-input-strong bg-background text-base transition-colors duration-fast first:rounded-l-control first:border-l last:rounded-r-control aria-invalid:border-destructive data-[active=true]:z-10 data-[active=true]:aria-invalid:border-destructive dark:bg-input/30",
         className
       )}
       {...props}

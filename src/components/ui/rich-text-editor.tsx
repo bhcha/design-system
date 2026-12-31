@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
  *   도구 모음 → `ButtonGroup`(role 을 "toolbar" 로 덮어 씀) + `Button`(variant="outline" size="sm").
  *   도구는 **동작**(execCommand 한 번)이지 켜고 끄는 상태가 아니므로 Toggle 이 아니라
  *   Button 이다 — 현재 서식 상태를 추적하지 않는데 aria-pressed 를 붙이면 거짓 상태가 된다.
- *   편집 영역은 primitive 가 없다(contenteditable). Textarea 와 같은 테두리·곡률 토큰을 쓴다.
+ *   편집 영역은 primitive 가 없다(contenteditable). Textarea 와 같은 테두리 토큰을 쓴다.
  *
  * 범위 제한
  *   **문서 구조 6종**(굵게 · 기울임 · 소제목 · 글머리 · 번호 · 인용)만
@@ -31,7 +31,7 @@ import { cn } from "@/lib/utils";
  *   도구 버튼 — Button outline sm: 32px · 14px/500 · 1px --color-hairline-strong · hover --color-muted
  *   도구 모음 양 끝 곡률 --radius-full — ButtonGroup 원본은 마지막 버튼 오른쪽을
  *   rounded-lg 로 깎는데, 첫 버튼(왼쪽)이 pill 이라 양 끝이 어긋나므로 pill 로 맞춘다.
- *   편집 영역 배경 --color-background · 테두리 --color-border · 곡률 --radius-lg(여러 줄 영역 — design.md 적용 차이 6)
+ *   편집 영역 배경 --color-background · 테두리 border-input-strong(Textarea 와 같다) · 곡률 --radius-lg(여러 줄 영역 — design.md 적용 차이 6)
  *   최소 높이 min-h-64(256px) · 패딩 p-4 · 본문 --text-base
  *
  * 상태
@@ -133,7 +133,7 @@ export function RichTextEditor({
         onInput={(event) => sync(event.currentTarget.innerHTML)}
         dangerouslySetInnerHTML={{ __html: defaultValue }}
         className={cn(
-          "min-h-64 w-full overflow-y-auto rounded-lg border border-border bg-background p-4",
+          "min-h-64 w-full overflow-y-auto rounded-lg border border-input-strong bg-background p-4",
           "text-base text-foreground",
         )}
       />
