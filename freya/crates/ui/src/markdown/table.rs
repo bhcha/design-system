@@ -60,7 +60,14 @@ impl Table {
                     .main_align(Alignment::Center)
                     .padding(Gaps::new_symmetric(0., space(2.)))
             } else {
-                let bottom = space(2.) + if ruled { line::HAIRLINE } else { 0. };
+                // border-collapse에서 위아래 경계선은 각각 절반씩 이 행에 속한다.
+                // 맨 마지막 본문 행에는 윗선만 있다.
+                let bottom = space(2.)
+                    + if ruled {
+                        line::HAIRLINE
+                    } else {
+                        line::HAIRLINE / 2.
+                    };
                 slot(cell, "table-cell")
                     .a11y_role(AccessibilityRole::Cell)
                     .padding(Gaps::new(space(2.), space(2.), bottom, space(2.)))

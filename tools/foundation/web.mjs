@@ -27,7 +27,7 @@ async function buildPreview(entry) {
   return { css, script: bundle.find(x => x.isEntry).code };
 }
 
-export async function withPreview(scenes, output, run, entry = "tools/foundation/web.tsx") {
+export async function withPreview(scenes, output, run, entry = "tools/foundation/web.tsx", extraArgs = []) {
   assert(scenes.length && new Set(scenes.map(s => s.id)).size === scenes.length, "비어 있거나 중복된 장면");
   for (const { id, tone, scheme } of scenes) {
     assert(/^[a-zA-Z0-9-]+$/.test(id) && ["default", "app"].includes(tone) &&
@@ -38,7 +38,7 @@ export async function withPreview(scenes, output, run, entry = "tools/foundation
   const { css, script } = await previews.get(path);
   mkdirSync(output, { recursive: true });
   // 직전 조작의 부분 래스터 캐시가 둥근 가장자리 픽셀에 남지 않게 한다.
-  const browser = await chromium.launch({ args: ["--disable-partial-raster", "--disable-gpu"] });
+  const browser = await chromium.launch({ args: ["--disable-partial-raster", "--disable-gpu", ...extraArgs] });
   try {
     const page = await browser.newPage({ viewport: { width: 240, height: 96 }, deviceScaleFactor: 1 });
     const errors = [];

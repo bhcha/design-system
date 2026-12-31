@@ -57,6 +57,9 @@ try {
       for (const result of results) if (result.status === "rejected") throw result.reason;
     },
     entry,
+    // Linux Chromium이 글자마다 폭을 정수로 반올림하지 않게 하여
+    // Skia와 같은 소수점 정밀도로 글자 폭과 줄바꿈을 비교한다.
+    process.platform === "linux" ? ["--font-render-hinting=none"] : [],
   );
 } finally {
   rmSync(entry, { force: true });

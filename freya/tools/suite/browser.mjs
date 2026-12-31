@@ -129,6 +129,8 @@ export async function capture(page, scenes, out) {
         document.documentElement.dataset.uiTheme = scheme;
         window.exampleEvents = [];
         window.showExample(id, item);
+        // 테마 전환 후 새 장면에 쓰인 글꼴이 로드될 때까지 기다린다.
+        document.body.getBoundingClientRect();
         await document.fonts.ready;
       },
       { id, item: scene.item, tone: scene.tone, scheme: scene.scheme },
@@ -147,8 +149,25 @@ export async function capture(page, scenes, out) {
         }
       }
       let observation;
-      for (const delay of [32, 100, 350]) {
-        await page.waitForTimeout(delay);
+      for (const delay of [0, 100, 350]) {
+        if (delay) await page.waitForTimeout(delay);
+        // 모션 줄이기에서도 @layer base의 0.01ms 전환은 한 프레임 동안 이전
+        // 글자 크기·위치를 보존한다. 스크린샷과 같은 최종 상태에서 측정한다.
+        await page.evaluate(async () => {
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        });
+        if (scene.item === "drawer") {
+          await page.waitForSelector('[data-slot="drawer-popup"]:is([data-starting-style],[data-ending-style])', {
+            state: "detached",
+            timeout: 3000,
+          });
+        }
+        await page.evaluate(async () => {
+          for (const animation of document.getAnimations()) {
+            if (animation instanceof CSSTransition) animation.finish();
+          }
+          await document.fonts.ready;
+        });
         observation = await page.evaluate(snapshot);
         if (!check(step, observation, "web").length) break;
       }
